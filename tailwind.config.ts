@@ -26,7 +26,9 @@ export default {
 				foreground: 'hsl(var(--foreground))',
 				primary: {
 					DEFAULT: 'hsl(var(--primary))',
-					foreground: 'hsl(var(--primary-foreground))'
+					foreground: 'hsl(var(--primary-foreground))',
+					bright: 'hsl(var(--primary-bright))',
+					'bright-foreground': 'hsl(var(--primary-bright-foreground))'
 				},
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
