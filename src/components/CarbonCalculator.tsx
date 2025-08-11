@@ -115,7 +115,7 @@ const CarbonCalculator = () => {
                 <Button variant="hero" onClick={resetCalculator}>
                   Recalculate
                 </Button>
-                <Button variant="eco">
+                <Button variant="eco" onClick={() => document.getElementById('plans')?.scrollIntoView({ behavior: 'smooth' })}>
                   Start Offsetting
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>

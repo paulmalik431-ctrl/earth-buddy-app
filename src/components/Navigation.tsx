@@ -40,7 +40,13 @@ const Navigation = () => {
 
           {/* CTA Button */}
           <div className="hidden md:block">
-            <Button variant="eco" size="sm">
+            <Button
+              variant="eco"
+              size="sm"
+              onClick={() =>
+                document.getElementById('calculator')?.scrollIntoView({ behavior: 'smooth' })
+              }
+            >
               Get Started
             </Button>
           </div>
@@ -71,7 +77,15 @@ const Navigation = () => {
                   {item.label}
                 </a>
               ))}
-              <Button variant="eco" size="sm" className="w-full">
+              <Button
+                variant="eco"
+                size="sm"
+                className="w-full"
+                onClick={() => {
+                  setIsOpen(false);
+                  document.getElementById('calculator')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+              >
                 Get Started
               </Button>
             </div>

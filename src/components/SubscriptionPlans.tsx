@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, Star, Zap, Crown } from "lucide-react";
+import { toast } from "sonner";
 
 const SubscriptionPlans = () => {
   const plans = [
@@ -155,6 +156,7 @@ const SubscriptionPlans = () => {
                   variant={plan.buttonVariant} 
                   size="lg" 
                   className="w-full"
+                  onClick={() => toast.info('Checkout coming soon')}
                 >
                   {plan.buttonText}
                 </Button>
@@ -172,7 +174,7 @@ const SubscriptionPlans = () => {
           <p className="text-muted-foreground mb-6">
             Need a custom plan for your organization?
           </p>
-          <Button variant="outline" size="lg">
+          <Button variant="outline" size="lg" onClick={() => toast.message('Contact us at sales@eco-app.com')}>
             Contact Enterprise Sales
           </Button>
         </div>

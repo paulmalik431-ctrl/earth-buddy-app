@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MapPin, TreePine, Zap, Waves, ArrowRight } from "lucide-react";
+import { toast } from "sonner";
 
 const ProjectsSection = () => {
   const projects = [
@@ -94,6 +95,10 @@ const ProjectsSection = () => {
     }
   };
 
+  const scrollTo = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  };
+
   return (
     <section id="projects" className="py-20 bg-muted/30">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -169,7 +174,14 @@ const ProjectsSection = () => {
                   </div>
                 </div>
 
-                <Button variant="outline" className="w-full group-hover:border-primary group-hover:text-primary">
+                <Button
+                  variant="outline"
+                  className="w-full group-hover:border-primary group-hover:text-primary"
+                  onClick={() => {
+                    scrollTo('plans');
+                    toast.success('Select a plan to support this project');
+                  }}
+                >
                   Support Project
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
@@ -180,7 +192,7 @@ const ProjectsSection = () => {
 
         {/* View All Projects Button */}
         <div className="text-center mt-12">
-          <Button variant="eco" size="lg">
+          <Button variant="eco" size="lg" onClick={() => scrollTo('projects')}>
             View All Projects
             <ArrowRight className="w-5 h-5 ml-2" />
           </Button>
