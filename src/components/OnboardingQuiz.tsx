@@ -121,7 +121,7 @@ const BG_BY_ID: Record<string, { src: string; alt: string }> = {
 };
 
 const VIDEO_BY_ID: Record<string, string> = {
-  transport_miles: "https://assets.mixkit.co/videos/100631/100631-720.mp4",
+  transport_miles: "/videos/daytime-traffic-56.mp4",
   flights: "/videos/plane-wing-4368.mp4",
   fuel: "/videos/gas-station-51797.mp4",
   renewables: "/videos/solar-rooftop-23276.mp4",
