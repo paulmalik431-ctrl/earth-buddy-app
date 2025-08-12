@@ -5,6 +5,12 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+async function sha256Hex(input: string) {
+  const buf = new TextEncoder().encode(input);
+  const hash = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -44,11 +50,13 @@ Deno.serve(async (req) => {
     }
     const uid = user.id;
 
+    const tokenHash = await sha256Hex(token);
+
     // Load session
     const { data: session, error: sessErr } = await supabase
       .from("mining_sessions")
       .select("id, user_id, status, started_at, ends_at, last_heartbeat, boost_multiplier, streak_day, earned_points")
-      .eq("session_token", token)
+      .eq("session_token_hash", tokenHash)
       .eq("user_id", uid)
       .maybeSingle();
     if (sessErr || !session) {

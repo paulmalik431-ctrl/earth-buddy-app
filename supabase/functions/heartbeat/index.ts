@@ -5,12 +5,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-type Cfg = {
-  base_rate_per_hour: number;
-  streak_step_pct: number;
-  streak_cap_pct: number;
-  seasonal_multiplier: number;
-};
+async function sha256Hex(input: string) {
+  const buf = new TextEncoder().encode(input);
+  const hash = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -51,11 +50,13 @@ Deno.serve(async (req) => {
     }
     const uid = user.id;
 
-    // Load session
+    const tokenHash = await sha256Hex(token);
+
+    // Load session by token hash
     const { data: session, error: sessErr } = await supabase
       .from("mining_sessions")
       .select("id, user_id, status, started_at, ends_at, last_heartbeat, boost_multiplier, streak_day, earned_points")
-      .eq("session_token", token)
+      .eq("session_token_hash", tokenHash)
       .eq("user_id", uid)
       .maybeSingle();
     if (sessErr || !session) {
@@ -79,7 +80,6 @@ Deno.serve(async (req) => {
       .order("created_at", { ascending: false })
       .limit(1)
       .single();
-    const config = (cfg || {}) as Partial<Cfg>;
 
     const now = new Date();
     const lastHb = new Date(session.last_heartbeat as unknown as string);
@@ -95,12 +95,12 @@ Deno.serve(async (req) => {
     }
 
     const elapsedHours = (to - from) / 36e5;
-    const base = Number(config.base_rate_per_hour || 10);
+    const base = Number(cfg?.base_rate_per_hour ?? 10);
     const streakMult = 1 + Math.min(
-      (session.streak_day || 1) * Number(config.streak_step_pct || 0.05),
-      Number(config.streak_cap_pct || 0.5)
+      (session.streak_day || 1) * Number(cfg?.streak_step_pct ?? 0.05),
+      Number(cfg?.streak_cap_pct ?? 0.5)
     );
-    const totalMult = streakMult * Number(config.seasonal_multiplier || 1) * Number(session.boost_multiplier || 1);
+    const totalMult = streakMult * Number(cfg?.seasonal_multiplier ?? 1) * Number(session.boost_multiplier || 1);
     const pointsToAdd = elapsedHours * base * totalMult;
 
     const newEarned = Number(session.earned_points) + pointsToAdd;
@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Ensure balance exists then update (simple read-modify-write)
+    // Ensure balance exists then update
     await supabase.from("eco_balances").upsert({ user_id: uid }, { onConflict: "user_id", ignoreDuplicates: true });
     const { data: bal } = await supabase
       .from("eco_balances")
