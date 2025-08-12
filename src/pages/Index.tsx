@@ -32,12 +32,14 @@ const Index = () => {
         <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-10">
           Verified Climate Projects and Payment Plans
         </h1>
-        <section aria-label="Verified Climate Projects" className="mb-16">
-          <ProjectsSection />
-        </section>
-        <section aria-label="Payment Plans">
-          <SubscriptionPlans />
-        </section>
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <section aria-label="Verified Climate Projects" className="mb-16 lg:mb-0 lg:col-span-7">
+            <ProjectsSection />
+          </section>
+          <section aria-label="Payment Plans" className="lg:col-span-5">
+            <SubscriptionPlans />
+          </section>
+        </div>
       </main>
     </div>
   );
