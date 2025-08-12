@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Leaf } from "lucide-react";
+import { Menu, X } from "lucide-react";
 
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -20,9 +20,13 @@ const Navigation = () => {
         <div className="flex justify-between items-center py-4">
           {/* Logo */}
           <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-gradient-to-br from-primary to-primary-bright rounded-lg flex items-center justify-center">
-              <Leaf className="w-5 h-5 text-white" />
-            </div>
+            <img
+              src="/lovable-uploads/e8ba48ef-ed13-474e-a1dd-1c20e60b6f25.png"
+              alt="Eco App logo"
+              className="w-8 h-8 rounded-lg shadow"
+              width={32}
+              height={32}
+            />
             <span className="text-xl font-bold text-foreground">Eco App</span>
           </div>
 
