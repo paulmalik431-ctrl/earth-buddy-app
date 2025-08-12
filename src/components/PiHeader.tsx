@@ -20,7 +20,7 @@ const PiHeader = () => {
           </div>
         </Link>
         <p className="mt-4 text-sm md:text-base text-muted-foreground">
-          Tap to earn points and fund verified climate projects.
+          Tap to mine ecoin and fund verified climate projects
         </p>
       </div>
     </header>
