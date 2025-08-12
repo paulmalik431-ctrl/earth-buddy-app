@@ -124,8 +124,9 @@ const VIDEO_BY_ID: Record<string, string> = {
   transport_miles: "/videos/daytime-traffic-56.mp4",
   flights: "/videos/plane-wing-4368.mp4",
   fuel: "/videos/gas-station-51797.mp4",
+  shopping: "/videos/mall-interior.mp4",
   renewables: "/videos/solar-rooftop-23276.mp4",
-  // diet, shopping, household will gracefully fall back to image + kenburns
+  // diet, household will gracefully fall back to image + kenburns
 };
 
 interface OnboardingQuizProps {
