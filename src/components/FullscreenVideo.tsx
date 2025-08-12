@@ -10,11 +10,13 @@ const FullscreenVideo: React.FC<FullscreenVideoProps> = ({ src, poster, classNam
   return (
     <div className={"fixed inset-0 -z-10 overflow-hidden " + (className ?? "") } aria-hidden="true">
       <video
+        key={src}
         className="h-full w-full object-cover"
         autoPlay
         loop
         muted
         playsInline
+        preload="auto"
         poster={poster}
       >
         <source src={src} type="video/mp4" />
