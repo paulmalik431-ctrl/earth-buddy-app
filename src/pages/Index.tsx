@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import ProjectsSection from "@/components/ProjectsSection";
 import SubscriptionPlans from "@/components/SubscriptionPlans";
+import PiHeader from "@/components/PiHeader";
 
 const Index = () => {
   useEffect(() => {
@@ -26,6 +27,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PiHeader />
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-10">
           Verified Climate Projects and Payment Plans
