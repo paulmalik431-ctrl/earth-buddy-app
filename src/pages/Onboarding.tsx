@@ -17,7 +17,9 @@ const Onboarding = () => {
 
   return (
     <div className="relative min-h-screen">
-      <FullscreenVideo src="/videos/forest-loop.mp4" />
+      {(!started || result !== null) && (
+        <FullscreenVideo src="/videos/forest-loop.mp4" />
+      )}
 
       {!started && result === null && (
         <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center">

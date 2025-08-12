@@ -88,6 +88,37 @@ const QUESTIONS: Q[] = [
   },
 ];
 
+const BG_BY_ID: Record<string, { src: string; alt: string }> = {
+  transport_miles: {
+    src: "https://images.unsplash.com/photo-1501706362039-c06b2d715385?auto=format&fit=crop&w=1920&q=80",
+    alt: "Aerial view of a highway with several cars",
+  },
+  flights: {
+    src: "https://images.unsplash.com/photo-1474302770737-173ee21bab63?auto=format&fit=crop&w=1920&q=80",
+    alt: "Airplane wing flying above the clouds",
+  },
+  fuel: {
+    src: "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&w=1920&q=80",
+    alt: "Gas station at night with fuel pumps",
+  },
+  diet: {
+    src: "https://images.unsplash.com/photo-1516685018646-549198525c1b?auto=format&fit=crop&w=1920&q=80",
+    alt: "Chef cooking in a professional kitchen",
+  },
+  shopping: {
+    src: "https://images.unsplash.com/photo-1508921912186-1d1a45ebb3c1?auto=format&fit=crop&w=1920&q=80",
+    alt: "Modern shopping mall interior with people",
+  },
+  household: {
+    src: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1920&q=80",
+    alt: "Cozy home interior living room",
+  },
+  renewables: {
+    src: "https://images.unsplash.com/photo-1509395176047-4a66953fd231?auto=format&fit=crop&w=1920&q=80",
+    alt: "Solar panels installed on a rooftop",
+  },
+};
+
 interface OnboardingQuizProps {
   onFinish: (result: number) => void;
 }
@@ -118,6 +149,16 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
 
   return (
     <section className="relative min-h-screen">
+      {/* Dynamic background per question */}
+      <div className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <img
+          src={(BG_BY_ID[q.id]?.src) || "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80"}
+          alt={(BG_BY_ID[q.id]?.alt) || "Background"}
+          className="h-full w-full object-cover"
+          loading="eager"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/60" />
+      </div>
       {/* Top HUD */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-center pt-14">
         <div className="text-center">
