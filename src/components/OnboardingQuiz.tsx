@@ -151,11 +151,12 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
     <section className="relative min-h-screen">
       {/* Dynamic background per question */}
       <div className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <img
-          src={(BG_BY_ID[q.id]?.src) || "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80"}
-          alt={(BG_BY_ID[q.id]?.alt) || "Background"}
-          className="h-full w-full object-cover"
-          loading="eager"
+        <div
+          key={q.id}
+          className="h-full w-full bg-cover bg-center animate-kenburns animate-fade-in will-change-transform"
+          style={{ backgroundImage: `url('${(BG_BY_ID[q.id]?.src) || "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80"}')` }}
+          aria-label={(BG_BY_ID[q.id]?.alt) || "Background"}
+          role="img"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/60" />
       </div>
