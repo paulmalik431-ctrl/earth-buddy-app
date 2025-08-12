@@ -53,7 +53,7 @@ const Onboarding = () => {
         <section className="relative z-10 min-h-screen px-4 flex items-end pb-24">
           <div className="mx-auto w-full max-w-md">
             <div className="rounded-3xl bg-background/90 backdrop-blur-md border border-white/10 p-6 text-center shadow-2xl animate-fade-in">
-              <h2 className="text-white/90 text-lg mb-2">Meet your personal carbon footprint:</h2>
+              <h2 className="text-foreground text-lg mb-2">Meet your personal carbon footprint:</h2>
               <div className="mx-auto mt-2 rounded-2xl bg-background p-6 shadow">
                 <div className="text-5xl font-extrabold text-foreground">{result.toFixed(2)}</div>
                 <div className="text-muted-foreground">Tons CO₂e</div>
