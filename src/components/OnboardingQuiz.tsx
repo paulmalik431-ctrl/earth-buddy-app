@@ -1,0 +1,193 @@
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { ArrowLeft, X, ChevronRight } from "lucide-react";
+
+// Minimal Klima-style quiz for onboarding
+// NOTE: This is self-contained to avoid altering existing calculator component
+
+type Option = { label: string; value: number };
+
+type Q = {
+  id: string;
+  question: string;
+  options: Option[];
+};
+
+const QUESTIONS: Q[] = [
+  {
+    id: "transport_miles",
+    question: "How much do you get around by car annually?",
+    options: [
+      { label: "I don’t drive or ride", value: 0 },
+      { label: "Up to 5,000 km", value: 1 },
+      { label: "5,000 – 10,000 km", value: 2 },
+      { label: "10,000 – 15,000 km", value: 3 },
+    ],
+  },
+  {
+    id: "flights",
+    question: "How would you describe your flying habits in a typical year?",
+    options: [
+      { label: "Rarely or never", value: 0 },
+      { label: "Occasionally", value: 1 },
+      { label: "Regularly", value: 2 },
+      { label: "Enter custom amount", value: 2 },
+    ],
+  },
+  {
+    id: "fuel",
+    question: "What kind of fuel does your car use?",
+    options: [
+      { label: "Electric (green energy)", value: 0 },
+      { label: "Electric", value: 0 },
+      { label: "Natural gas", value: 1 },
+      { label: "Gasoline / Diesel / Hybrid", value: 2 },
+      { label: "I don’t know", value: 1 },
+    ],
+  },
+  {
+    id: "diet",
+    question: "Which best describes your diet?",
+    options: [
+      { label: "Vegan", value: 0 },
+      { label: "Vegetarian", value: 1 },
+      { label: "Occasionally meat", value: 2 },
+      { label: "Regularly meat", value: 3 },
+    ],
+  },
+  {
+    id: "shopping",
+    question: "How much do you shop?",
+    options: [
+      { label: "Rarely", value: 0 },
+      { label: "Average", value: 1 },
+      { label: "Shopper", value: 2 },
+      { label: "Luxury shopper", value: 3 },
+    ],
+  },
+  {
+    id: "household",
+    question: "How many people live in your home?",
+    options: [
+      { label: "Just me", value: 3 },
+      { label: "Two people", value: 2 },
+      { label: "Three people", value: 2 },
+      { label: "Four to six people", value: 1 },
+      { label: "Seven or more people", value: 1 },
+    ],
+  },
+  {
+    id: "renewables",
+    question: "Do you have renewable electricity at home?",
+    options: [
+      { label: "Yes", value: 0 },
+      { label: "Not yet", value: 2 },
+      { label: "Not sure", value: 1 },
+    ],
+  },
+];
+
+interface OnboardingQuizProps {
+  onFinish: (result: number) => void;
+}
+
+const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
+  const [current, setCurrent] = useState(0);
+  const [answers, setAnswers] = useState<number[]>(Array(QUESTIONS.length).fill(undefined as any));
+
+  const baseline = 19.5; // baseline country avg like in Klima
+  const score = useMemo(() => answers.reduce((s, v) => s + (Number.isFinite(v) ? v : 0), 0), [answers]);
+  const estimate = useMemo(() => Math.max(4.8, baseline - score * 0.8), [baseline, score]);
+  const progress = ((current + 1) / QUESTIONS.length) * 100;
+
+  const setAnswer = (value: number) => {
+    const next = [...answers];
+    next[current] = value;
+    setAnswers(next);
+  };
+
+  const nextStep = () => {
+    if (current < QUESTIONS.length - 1) setCurrent((c) => c + 1);
+    else onFinish(Number(estimate.toFixed(2)));
+  };
+
+  const prevStep = () => setCurrent((c) => Math.max(0, c - 1));
+
+  const q = QUESTIONS[current];
+
+  return (
+    <section className="relative min-h-screen">
+      {/* Top HUD */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-center pt-14">
+        <div className="text-center">
+          <div className="text-5xl font-extrabold tracking-tight text-white drop-shadow">{estimate.toFixed(2)}</div>
+          <div className="text-white/90 text-sm">Tons CO₂e</div>
+        </div>
+        <button
+          onClick={prevStep}
+          className="pointer-events-auto absolute left-4 top-12 rounded-full bg-black/40 p-2 text-white"
+          aria-label="Back"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <button
+          onClick={() => onFinish(Number(estimate.toFixed(2)))}
+          className="pointer-events-auto absolute right-4 top-12 rounded-full bg-black/40 p-2 text-white"
+          aria-label="Close"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </header>
+
+      {/* Question card */}
+      <main className="absolute inset-x-0 bottom-28 z-10 px-4">
+        <div className="mx-auto max-w-md rounded-3xl bg-background/90 backdrop-blur-md shadow-xl border border-white/10 p-4 sm:p-6 animate-fade-in">
+          <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-4">{q.question}</h3>
+          <div className="space-y-2">
+            {q.options.map((opt, idx) => {
+              const active = answers[current] === opt.value;
+              return (
+                <button
+                  key={idx}
+                  onClick={() => setAnswer(opt.value)}
+                  className={`w-full text-left rounded-2xl border px-4 py-3 transition hover:shadow ${
+                    active ? "border-primary bg-primary/10" : "border-border bg-background/80"
+                  }`}
+                >
+                  <span className="text-foreground">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </main>
+
+      {/* Bottom bar */}
+      <footer className="absolute inset-x-0 bottom-0 z-10 px-6 pb-8">
+        <div className="mx-auto mb-3 max-w-md">
+          <Progress value={progress} className="h-1.5 bg-white/20" />
+        </div>
+        <div className="mx-auto max-w-md">
+          <Button
+            onClick={nextStep}
+            className="w-full rounded-full h-12 text-base bg-primary-bright text-primary-bright-foreground hover:bg-primary-bright/90"
+            variant="default"
+          >
+            Continue <ChevronRight className="ml-2 h-4 w-4" />
+          </Button>
+          <div className="mt-3 text-center">
+            <button
+              onClick={() => onFinish(Number(estimate.toFixed(2)))}
+              className="text-white/90 underline-offset-4 hover:underline"
+            >
+              Skip
+            </button>
+          </div>
+        </div>
+      </footer>
+    </section>
+  );
+};
+
+export default OnboardingQuiz;
