@@ -182,7 +182,7 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
     <section className="relative min-h-screen">
       {/* Dynamic background per question */}
       {videoSrc ? (
-        <FullscreenVideo key={q.id} src={videoSrc} poster={BG_BY_ID[q.id]?.src} />
+        <FullscreenVideo key={q.id} src={videoSrc} poster={q.id === 'transport_miles' ? undefined : BG_BY_ID[q.id]?.src} />
       ) : (
         <div className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
           <div
