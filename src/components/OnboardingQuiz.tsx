@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, X, ChevronRight } from "lucide-react";
+import FullscreenVideo from "@/components/FullscreenVideo";
 
 // Minimal Klima-style quiz for onboarding
 // NOTE: This is self-contained to avoid altering existing calculator component
@@ -119,6 +120,14 @@ const BG_BY_ID: Record<string, { src: string; alt: string }> = {
   },
 };
 
+const VIDEO_BY_ID: Record<string, string> = {
+  transport_miles: "https://assets.mixkit.co/videos/100631/100631-720.mp4",
+  flights: "https://assets.mixkit.co/videos/4368/4368-720.mp4",
+  fuel: "https://assets.mixkit.co/videos/51797/51797-720.mp4",
+  renewables: "https://assets.mixkit.co/videos/23276/23276-720.mp4",
+  // diet, shopping, household will gracefully fall back to image + kenburns
+};
+
 interface OnboardingQuizProps {
   onFinish: (result: number) => void;
 }
@@ -147,20 +156,46 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
 
   const q = QUESTIONS[current];
 
+  const videoSrc = VIDEO_BY_ID[q.id];
+
+  useEffect(() => {
+    // Preload available videos for smoother transitions
+    const urls = Object.values(VIDEO_BY_ID);
+    const videos = urls.map((u) => {
+      const v = document.createElement("video");
+      v.src = u;
+      v.preload = "auto";
+      v.muted = true;
+      v.playsInline = true as any;
+      return v;
+    });
+    return () => {
+      videos.forEach((v) => {
+        v.src = "";
+        v.load?.();
+      });
+    };
+  }, []);
+
   return (
     <section className="relative min-h-screen">
       {/* Dynamic background per question */}
-      <div className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <div
-          key={q.id}
-          className="h-full w-full bg-cover bg-center animate-kenburns animate-fade-in will-change-transform"
-          style={{ backgroundImage: `url('${(BG_BY_ID[q.id]?.src) || "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80"}')` }}
-          aria-label={(BG_BY_ID[q.id]?.alt) || "Background"}
-          role="img"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/60" />
-      </div>
+      {videoSrc ? (
+        <FullscreenVideo src={videoSrc} poster={BG_BY_ID[q.id]?.src} />
+      ) : (
+        <div className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+          <div
+            key={q.id}
+            className="h-full w-full bg-cover bg-center animate-kenburns animate-fade-in will-change-transform"
+            style={{ backgroundImage: `url('${(BG_BY_ID[q.id]?.src) || "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80"}')` }}
+            aria-label={(BG_BY_ID[q.id]?.alt) || "Background"}
+            role="img"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/60" />
+        </div>
+      )}
       {/* Top HUD */}
+
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-center pt-14">
         <div className="text-center">
           <div className="text-5xl font-extrabold tracking-tight text-white drop-shadow">{estimate.toFixed(2)}</div>
