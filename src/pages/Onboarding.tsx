@@ -25,7 +25,7 @@ const Onboarding = () => {
         <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center">
           <div className="animate-fade-in">
             <img
-              src="/lovable-uploads/e8ba48ef-ed13-474e-a1dd-1c20e60b6f25-transparent.png"
+              src="/lovable-uploads/10a9573e-1a4e-4367-864a-2241f11e7dc1.png"
               alt="Eco App logo"
               className="mx-auto h-16 w-16 rounded-lg shadow-lg"
               width={64}

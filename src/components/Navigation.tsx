@@ -21,7 +21,7 @@ const Navigation = () => {
           {/* Logo */}
           <div className="flex items-center space-x-2">
             <img
-              src="/lovable-uploads/e8ba48ef-ed13-474e-a1dd-1c20e60b6f25.png"
+              src="/lovable-uploads/10a9573e-1a4e-4367-864a-2241f11e7dc1.png"
               alt="Eco App logo"
               className="w-8 h-8 rounded-lg shadow"
               width={32}
