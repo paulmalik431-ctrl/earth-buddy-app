@@ -190,13 +190,6 @@ const ProjectsSection = () => {
           ))}
         </div>
 
-        {/* View All Projects Button */}
-        <div className="text-center mt-12">
-          <Button variant="eco" size="lg" onClick={() => scrollTo('projects')}>
-            View All Projects
-            <ArrowRight className="w-5 h-5 ml-2" />
-          </Button>
-        </div>
       </div>
     </section>
   );
