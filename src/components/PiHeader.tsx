@@ -58,7 +58,7 @@ const PiHeader = () => {
           {/* Main content */}
           <div className="h-full w-full rounded-full flex flex-col items-center justify-center relative z-10 overflow-hidden">
             {/* Energy pulse background */}
-            <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <div className="absolute inset-0 bg-gradient-to-br from-white/2 via-transparent to-white/3 opacity-0 group-hover:opacity-30 transition-opacity duration-1000"></div>
             
             {/* Main icon container */}
             <div className="relative mb-2">
