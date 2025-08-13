@@ -56,14 +56,42 @@ const PiHeader = () => {
           <div className="absolute inset-0 rounded-full border-2 border-white/20 group-hover:border-white/40 transition-colors duration-300"></div>
           
           {/* Main content */}
-          <div className="h-full w-full rounded-full flex flex-col items-center justify-center relative z-10">
-            <div className="relative">
-              <Zap className="w-8 h-8 md:w-10 md:h-10 mb-3 group-hover:scale-125 transition-transform duration-300" />
-              {/* Lightning spark effect */}
-              <div className="absolute -top-1 -right-1 w-3 h-3 bg-yellow-300 rounded-full opacity-0 group-hover:opacity-100 animate-ping"></div>
+          <div className="h-full w-full rounded-full flex flex-col items-center justify-center relative z-10 overflow-hidden">
+            {/* Energy pulse background */}
+            <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            
+            {/* Main icon container */}
+            <div className="relative mb-2">
+              {/* Icon glow backdrop */}
+              <div className="absolute inset-0 bg-white/20 rounded-full blur-xl scale-150 opacity-0 group-hover:opacity-60 transition-all duration-500"></div>
+              
+              {/* Primary icon */}
+              <div className="relative p-3 rounded-full bg-white/10 group-hover:bg-white/20 transition-all duration-300">
+                <Zap className="w-6 h-6 md:w-8 md:h-8 group-hover:scale-110 transition-transform duration-300 drop-shadow-lg" />
+              </div>
+              
+              {/* Multiple spark effects */}
+              <div className="absolute -top-1 -right-1 w-2 h-2 bg-yellow-300 rounded-full opacity-0 group-hover:opacity-100 animate-ping"></div>
+              <div className="absolute -bottom-1 -left-1 w-1.5 h-1.5 bg-blue-300 rounded-full opacity-0 group-hover:opacity-100 animate-ping delay-200"></div>
+              <div className="absolute top-1 -left-2 w-1 h-1 bg-green-300 rounded-full opacity-0 group-hover:opacity-100 animate-ping delay-400"></div>
             </div>
-            <span className="text-lg md:text-xl font-bold tracking-wide">Start Mining</span>
-            <span className="text-xs md:text-sm opacity-90 mt-1">Earn EcoCoins</span>
+            
+            {/* Enhanced text content */}
+            <div className="text-center space-y-1">
+              <span className="block text-lg md:text-xl font-bold tracking-wide text-white drop-shadow-md group-hover:scale-105 transition-transform duration-300">
+                Start Mining
+              </span>
+              <div className="flex items-center gap-1 justify-center">
+                <span className="text-xs md:text-sm text-white/90 font-medium">Earn</span>
+                <span className="text-xs md:text-sm text-yellow-300 font-bold">EcoCoins</span>
+                <div className="w-1 h-1 bg-yellow-300 rounded-full animate-pulse"></div>
+              </div>
+            </div>
+            
+            {/* Floating energy particles */}
+            <div className="absolute top-8 left-8 w-1 h-1 bg-white/40 rounded-full opacity-0 group-hover:opacity-100 animate-bounce delay-100"></div>
+            <div className="absolute bottom-8 right-8 w-1.5 h-1.5 bg-white/30 rounded-full opacity-0 group-hover:opacity-100 animate-bounce delay-300"></div>
+            <div className="absolute top-16 right-12 w-0.5 h-0.5 bg-white/50 rounded-full opacity-0 group-hover:opacity-100 animate-bounce delay-500"></div>
           </div>
           
           {/* Ripple effect */}
