@@ -40,7 +40,13 @@ const Onboarding = () => {
             >
               Calculate your footprint
             </Button>
-            <p className="mt-4 text-white/80">Already a member? <button onClick={() => navigate("/auth")} className="text-white font-semibold underline hover:text-white/90 transition-colors">Log in</button></p>
+            <Button
+              onClick={() => navigate("/auth")}
+              variant="outline"
+              className="mt-4 w-full max-w-md mx-auto block rounded-full h-12 text-base border-white/30 text-white hover:bg-white/10"
+            >
+              Already a member? Log in
+            </Button>
           </div>
         </section>
       )}
