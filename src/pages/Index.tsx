@@ -29,7 +29,7 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <PiHeader />
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
           <section aria-label="Verified Climate Projects" className="mb-16 lg:mb-0 lg:col-span-7">
             <ProjectsSection />
           </section>
