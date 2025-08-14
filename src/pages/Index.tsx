@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import ProjectsSection from "@/components/ProjectsSection";
 import SubscriptionPlans from "@/components/SubscriptionPlans";
 import PiHeader from "@/components/PiHeader";
-import MiningSection from "@/components/MiningSection";
 
 const Index = () => {
   useEffect(() => {
@@ -39,7 +38,6 @@ const Index = () => {
           </section>
         </div>
       </main>
-      <MiningSection />
     </div>
   );
 };
