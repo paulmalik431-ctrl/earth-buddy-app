@@ -61,11 +61,85 @@ const Onboarding = () => {
 
       {result !== null && (
         <section className="relative z-10 min-h-screen px-4 flex items-end pb-24">
+          {/* Dynamic effects based on footprint */}
+          {result <= 5 && (
+            <div className="fixed inset-0 pointer-events-none z-0">
+              <div className="confetti-container">
+                {[...Array(50)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="confetti"
+                    style={{
+                      left: `${Math.random() * 100}%`,
+                      animationDelay: `${Math.random() * 3}s`,
+                      backgroundColor: ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6'][Math.floor(Math.random() * 5)]
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+          
+          {result > 10 && (
+            <div className="fixed inset-0 pointer-events-none z-0">
+              <div className="lightning-container">
+                {[...Array(5)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="lightning"
+                    style={{
+                      left: `${Math.random() * 100}%`,
+                      animationDelay: `${Math.random() * 2}s`
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="mx-auto w-full max-w-md">
             <div className="rounded-3xl bg-background/90 backdrop-blur-md border border-white/10 p-6 text-center shadow-2xl animate-fade-in">
-              <h2 className="text-foreground text-lg mb-2">Meet your personal carbon footprint:</h2>
+              {result <= 5 ? (
+                <div className="mb-4">
+                  <div className="text-2xl mb-2">🎉 Congratulations! 🎉</div>
+                  <h2 className="text-green-600 dark:text-green-400 text-lg font-semibold mb-2">
+                    You have a low carbon footprint!
+                  </h2>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    You're doing great for the environment. Keep up the excellent work!
+                  </p>
+                </div>
+              ) : result > 10 ? (
+                <div className="mb-4">
+                  <div className="text-2xl mb-2">⚡ Time for Action! ⚡</div>
+                  <h2 className="text-red-600 dark:text-red-400 text-lg font-semibold mb-2">
+                    Your footprint is above average
+                  </h2>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Don't worry - we'll help you find ways to reduce your impact!
+                  </p>
+                </div>
+              ) : (
+                <div className="mb-4">
+                  <div className="text-2xl mb-2">🌱 Good Progress! 🌱</div>
+                  <h2 className="text-blue-600 dark:text-blue-400 text-lg font-semibold mb-2">
+                    You're on the right track
+                  </h2>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    There's room for improvement - let's work together!
+                  </p>
+                </div>
+              )}
+              
+              <div className="text-foreground text-lg mb-2">Your personal carbon footprint:</div>
               <div className="mx-auto mt-2 rounded-2xl bg-background p-6 shadow">
-                <div className="text-5xl font-extrabold text-foreground">{result.toFixed(2)}</div>
+                <div className={`text-5xl font-extrabold ${
+                  result <= 5 ? 'text-green-600 dark:text-green-400' :
+                  result > 10 ? 'text-red-600 dark:text-red-400' :
+                  'text-blue-600 dark:text-blue-400'
+                }`}>
+                  {result.toFixed(2)}
+                </div>
                 <div className="text-muted-foreground">Tons CO₂e</div>
               </div>
               <div className="mt-6">

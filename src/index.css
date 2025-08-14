@@ -120,3 +120,82 @@ All colors MUST be HSL for proper theming.
     @apply bg-background text-foreground;
   }
 }
+
+/* Confetti Animation for Good Results */
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-100vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+@keyframes confetti-sway {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(20px);
+  }
+}
+
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  animation: confetti-fall 3s linear infinite, confetti-sway 1s ease-in-out infinite;
+  border-radius: 2px;
+}
+
+/* Lightning Animation for High Emissions */
+@keyframes lightning-flash {
+  0%, 90%, 100% {
+    opacity: 0;
+  }
+  5%, 85% {
+    opacity: 1;
+  }
+}
+
+@keyframes lightning-bolt {
+  0% {
+    transform: translateY(-100px) scaleY(0);
+    opacity: 0;
+  }
+  50% {
+    transform: translateY(0) scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100px) scaleY(0);
+    opacity: 0;
+  }
+}
+
+.lightning {
+  position: absolute;
+  width: 3px;
+  height: 100vh;
+  background: linear-gradient(to bottom, 
+    transparent 0%, 
+    #fbbf24 10%, 
+    #f59e0b 50%, 
+    #d97706 90%, 
+    transparent 100%);
+  animation: lightning-bolt 0.3s ease-in-out infinite;
+  box-shadow: 0 0 10px #fbbf24, 0 0 20px #f59e0b, 0 0 30px #d97706;
+}
+
+.lightning:nth-child(odd) {
+  animation-duration: 0.4s;
+  background: linear-gradient(to bottom, 
+    transparent 0%, 
+    #ef4444 10%, 
+    #dc2626 50%, 
+    #b91c1c 90%, 
+    transparent 100%);
+  box-shadow: 0 0 10px #ef4444, 0 0 20px #dc2626, 0 0 30px #b91c1c;
+}
