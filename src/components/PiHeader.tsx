@@ -351,6 +351,31 @@ const PiHeader = () => {
           </p>
         </div>
 
+        {/* Test Mining Controls - Always Visible */}
+        <div className="mt-4 w-full max-w-md space-y-3 bg-card/90 backdrop-blur-sm rounded-lg p-4 border border-border/50">
+          <div className="text-center">
+            <div className="text-sm font-medium text-foreground mb-2">Mining Controls</div>
+            <div className="flex gap-2 justify-center">
+              <Button 
+                size="sm" 
+                variant="outline" 
+                onClick={() => setStreakDead(!streakDead)}
+                className="border-orange-500 text-orange-700 hover:bg-orange-50"
+              >
+                Toggle Streak Warning
+              </Button>
+              <Button 
+                size="sm" 
+                variant="outline" 
+                onClick={() => setShowAdModal(true)}
+                className="border-blue-500 text-blue-700 hover:bg-blue-50"
+              >
+                Show Ad Modal
+              </Button>
+            </div>
+          </div>
+        </div>
+
         {/* Mining Status Display */}
         {sessionActive && (
           <div className="mt-6 w-full max-w-md space-y-3">
