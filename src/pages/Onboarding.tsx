@@ -58,12 +58,9 @@ const Onboarding = () => {
                 <div className="text-5xl font-extrabold text-foreground">{result.toFixed(2)}</div>
                 <div className="text-muted-foreground">Tons CO₂e</div>
               </div>
-              <div className="mt-6 space-y-3">
+              <div className="mt-6">
                 <Button onClick={() => navigate("/auth", { state: { result } })} className="w-full rounded-full h-12 text-base">
                   Create your account
-                </Button>
-                <Button onClick={() => navigate("/home")} variant="secondary" className="w-full rounded-full h-12 text-base">
-                  Explore without account
                 </Button>
               </div>
             </div>
