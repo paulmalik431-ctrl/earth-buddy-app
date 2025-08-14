@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, TreePine, Zap, Waves, ArrowRight } from "lucide-react";
+import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award } from "lucide-react";
 import { toast } from "sonner";
 
 const ProjectsSection = () => {
+  const [expandedProject, setExpandedProject] = useState<number | null>(null);
+
   const projects = [
     {
       id: 1,
@@ -16,7 +19,17 @@ const ProjectsSection = () => {
       description: "Protecting 10,000 hectares of Amazon rainforest while supporting local communities through sustainable forest management.",
       image: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=500&q=80",
       verified: true,
-      progress: 78
+      progress: 78,
+      fullDescription: "This comprehensive conservation project focuses on protecting vital Amazon rainforest ecosystems through community-based forest management. Working directly with indigenous communities, we implement sustainable practices that preserve biodiversity while providing economic opportunities for local families.",
+      timeline: "2023-2026",
+      beneficiaries: "15,000 people",
+      certifications: ["VCS", "Gold Standard", "CCBS"],
+      details: {
+        area: "10,000 hectares",
+        species: "200+ protected species",
+        communities: "12 indigenous communities involved",
+        jobs: "300 sustainable jobs created"
+      }
     },
     {
       id: 2,
@@ -28,7 +41,17 @@ const ProjectsSection = () => {
       description: "Building solar power infrastructure in rural communities, providing clean energy access to 50,000 people.",
       image: "https://images.unsplash.com/photo-1509391366360-2e959784a276?w=500&q=80",
       verified: true,
-      progress: 92
+      progress: 92,
+      fullDescription: "A large-scale solar energy initiative bringing clean, affordable electricity to rural communities across India. This project replaces diesel generators and grid electricity from coal-fired power plants, significantly reducing carbon emissions while improving quality of life.",
+      timeline: "2022-2025",
+      beneficiaries: "50,000 people",
+      certifications: ["VCS", "CDM"],
+      details: {
+        capacity: "25 MW solar capacity",
+        panels: "80,000 solar panels installed",
+        villages: "35 villages connected",
+        savings: "$2M annual energy cost savings"
+      }
     },
     {
       id: 3,
@@ -40,19 +63,39 @@ const ProjectsSection = () => {
       description: "Restoring coastal mangrove ecosystems that protect shorelines and serve as crucial carbon sinks.",
       image: "https://images.unsplash.com/photo-1583212292454-1fe6229603b7?w=500&q=80",
       verified: true,
-      progress: 65
+      progress: 65,
+      fullDescription: "Comprehensive mangrove restoration project protecting coastal communities from storms and tsunamis while sequestering significant amounts of carbon. These vital ecosystems also support fisheries and provide sustainable livelihoods for coastal families.",
+      timeline: "2023-2027",
+      beneficiaries: "8,500 people",
+      certifications: ["VCS", "Plan Vivo"],
+      details: {
+        area: "500 hectares restored",
+        seedlings: "2M mangrove seedlings planted",
+        protection: "15km of coastline protected",
+        fisheries: "30% increase in fish populations"
+      }
     },
     {
       id: 4,
       title: "Wind Farm Initiative",
       location: "Kenya",
-      type: "Renewable Energy",
+      type: "Renewable Energy", 
       icon: Zap,
       impact: "8,100 tons CO2/year",
       description: "Developing wind energy infrastructure to replace fossil fuel dependency in East Africa.",
       image: "https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=500&q=80",
       verified: true,
-      progress: 45
+      progress: 45,
+      fullDescription: "Major wind energy development project establishing Kenya as a regional leader in renewable energy. This initiative reduces reliance on imported fossil fuels while creating green jobs and technical expertise in the wind energy sector.",
+      timeline: "2024-2028",
+      beneficiaries: "200,000 people", 
+      certifications: ["VCS", "Gold Standard"],
+      details: {
+        capacity: "50 MW wind capacity",
+        turbines: "25 wind turbines",
+        grid: "Connected to national grid",
+        training: "500 locals trained in wind tech"
+      }
     },
     {
       id: 5,
@@ -64,7 +107,17 @@ const ProjectsSection = () => {
       description: "Preventing deforestation and supporting biodiversity conservation in critical forest ecosystems.",
       image: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=500&q=80",
       verified: true,
-      progress: 88
+      progress: 88,
+      fullDescription: "Critical forest protection initiative safeguarding Indonesia's remaining old-growth forests from palm oil expansion and illegal logging. Working with local communities to develop alternative income sources while preserving irreplaceable biodiversity.",
+      timeline: "2021-2025",
+      beneficiaries: "12,000 people",
+      certifications: ["VCS", "CCBS", "FSC"],
+      details: {
+        area: "25,000 hectares protected",
+        species: "150+ endangered species",
+        patrols: "24/7 community patrol system", 
+        alternatives: "Sustainable agriculture programs"
+      }
     },
     {
       id: 6,
@@ -76,7 +129,17 @@ const ProjectsSection = () => {
       description: "Restoring coastal wetlands that provide natural flood protection and carbon sequestration.",
       image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=500&q=80",
       verified: true,
-      progress: 71
+      progress: 71,
+      fullDescription: "Large-scale wetland restoration project along the Gulf Coast, rebuilding natural barriers against hurricanes and storm surge while creating vital habitat for migratory birds and marine life. These restored wetlands also serve as powerful carbon sinks.",
+      timeline: "2022-2026",
+      beneficiaries: "75,000 people",
+      certifications: ["VCS", "ACR"],
+      details: {
+        area: "1,200 hectares restored",
+        protection: "Hurricane surge protection",
+        wildlife: "50+ bird species habitat",
+        research: "Marine research station"
+      }
     }
   ];
 
@@ -112,80 +175,146 @@ const ProjectsSection = () => {
           </p>
         </div>
 
-        {/* Projects Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {/* Expandable Project Buttons */}
+        <div className="space-y-4 max-w-4xl mx-auto">
           {projects.map((project) => (
-            <Card key={project.id} className="group hover:shadow-lg transition-all duration-300 border-border hover:border-primary/30 overflow-hidden">
-              {/* Project Image */}
-              <div className="relative h-48 overflow-hidden">
-                <img 
-                  src={project.image} 
-                  alt={project.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-                <div className="absolute top-4 left-4">
-                  <Badge variant="secondary" className={getTypeColor(project.type)}>
-                    {project.type}
-                  </Badge>
-                </div>
-                {project.verified && (
-                  <div className="absolute top-4 right-4">
-                    <Badge className="bg-primary text-primary-foreground">
-                      ✓ Verified
-                    </Badge>
+            <Card key={project.id} className="transition-all duration-300 border-border overflow-hidden">
+              {/* Project Button Header */}
+              <Button
+                variant="ghost"
+                className="w-full p-6 h-auto text-left flex items-center justify-between hover:bg-accent/50 transition-colors"
+                onClick={() => setExpandedProject(expandedProject === project.id ? null : project.id)}
+              >
+                <div className="flex items-center space-x-4 flex-1">
+                  <div className="relative w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
+                    <img 
+                      src={project.image} 
+                      alt={project.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/20" />
+                    <project.icon className="absolute inset-0 w-6 h-6 text-white m-auto" />
                   </div>
-                )}
-              </div>
-
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <project.icon className="w-5 h-5 text-primary" />
-                    <div className="flex items-center text-sm text-muted-foreground">
-                      <MapPin className="w-4 h-4 mr-1" />
-                      {project.location}
+                  
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center space-x-2 mb-1">
+                      <Badge variant="secondary" className={getTypeColor(project.type) + " text-xs"}>
+                        {project.type}
+                      </Badge>
+                      {project.verified && (
+                        <Badge className="bg-primary text-primary-foreground text-xs">
+                          ✓ Verified
+                        </Badge>
+                      )}
+                    </div>
+                    <h3 className="font-semibold text-lg text-foreground truncate">
+                      {project.title}
+                    </h3>
+                    <div className="flex items-center text-sm text-muted-foreground mt-1">
+                      <MapPin className="w-4 h-4 mr-1 flex-shrink-0" />
+                      <span className="mr-4">{project.location}</span>
+                      <span className="font-medium text-primary">{project.impact}</span>
                     </div>
                   </div>
                 </div>
-                <CardTitle className="text-xl font-semibold text-foreground group-hover:text-primary transition-colors">
-                  {project.title}
-                </CardTitle>
-              </CardHeader>
 
-              <CardContent className="space-y-4">
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  {project.description}
-                </p>
-
-                {/* Impact Stats */}
-                <div className="bg-accent/20 rounded-lg p-3">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm font-medium text-foreground">Impact</span>
-                    <span className="text-sm font-bold text-primary">{project.impact}</span>
+                <div className="flex items-center space-x-3">
+                  <div className="text-right">
+                    <div className="text-sm font-medium text-foreground">{project.progress}% funded</div>
+                    <div className="w-24 bg-background rounded-full h-2 mt-1">
+                      <div 
+                        className="bg-gradient-to-r from-primary to-primary-bright h-2 rounded-full transition-all duration-300"
+                        style={{ width: `${project.progress}%` }}
+                      ></div>
+                    </div>
                   </div>
-                  <div className="w-full bg-background rounded-full h-2">
-                    <div 
-                      className="bg-gradient-to-r from-primary to-primary-bright h-2 rounded-full transition-all duration-300"
-                      style={{ width: `${project.progress}%` }}
-                    ></div>
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-1">
-                    {project.progress}% funded
-                  </div>
+                  {expandedProject === project.id ? (
+                    <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                  ) : (
+                    <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                  )}
                 </div>
+              </Button>
 
-                <Button
-                  variant="outline"
-                  className="w-full group-hover:border-primary group-hover:text-primary"
-                  onClick={() => {
-                    scrollTo('plans');
-                    toast.success('Select a plan to support this project');
-                  }}
-                >
-                  Support Project
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </CardContent>
+              {/* Expanded Content */}
+              {expandedProject === project.id && (
+                <CardContent className="px-6 pb-6 pt-0 animate-fade-in">
+                  <div className="border-t border-border pt-6">
+                    {/* Full Description */}
+                    <p className="text-muted-foreground mb-6 leading-relaxed">
+                      {project.fullDescription}
+                    </p>
+
+                    {/* Key Details Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                      <div className="bg-accent/10 rounded-lg p-4">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Calendar className="w-4 h-4 text-primary" />
+                          <span className="font-medium text-sm">Timeline</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{project.timeline}</p>
+                      </div>
+                      
+                      <div className="bg-accent/10 rounded-lg p-4">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Users className="w-4 h-4 text-primary" />
+                          <span className="font-medium text-sm">Beneficiaries</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{project.beneficiaries}</p>
+                      </div>
+
+                      <div className="bg-accent/10 rounded-lg p-4">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Award className="w-4 h-4 text-primary" />
+                          <span className="font-medium text-sm">Certifications</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {project.certifications.map((cert) => (
+                            <Badge key={cert} variant="outline" className="text-xs">
+                              {cert}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Project Details */}
+                    <div className="bg-muted/30 rounded-lg p-4 mb-6">
+                      <h4 className="font-medium text-foreground mb-3">Project Details</h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {Object.entries(project.details).map(([key, value]) => (
+                          <div key={key} className="flex justify-between">
+                            <span className="text-sm text-muted-foreground capitalize">
+                              {key.replace(/([A-Z])/g, ' $1').trim()}:
+                            </span>
+                            <span className="text-sm font-medium text-foreground">{value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex space-x-3">
+                      <Button
+                        className="flex-1"
+                        onClick={() => {
+                          scrollTo('plans');
+                          toast.success(`Ready to support ${project.title}! Select a plan below.`);
+                        }}
+                      >
+                        Support This Project
+                        <ArrowRight className="w-4 h-4 ml-2" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => toast.info("Learn more feature coming soon!")}
+                      >
+                        Learn More
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              )}
             </Card>
           ))}
         </div>
