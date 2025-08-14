@@ -6,7 +6,7 @@ const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   const navItems = [
-    { href: "/mine", label: "Mine" },
+    { href: "#mining", label: "Mine" },
     { href: "#calculator", label: "Calculator" },
     { href: "#dashboard", label: "Dashboard" },
     { href: "#projects", label: "Projects" },

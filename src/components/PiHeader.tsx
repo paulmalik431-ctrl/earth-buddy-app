@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { Zap, Flame, TrendingUp } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -13,6 +12,10 @@ const PiHeader = () => {
     setStreak(parseInt(savedStreak));
     setCoins(parseInt(savedCoins));
   }, []);
+
+  const scrollToMining = () => {
+    document.getElementById('mining')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
     <header className="relative overflow-hidden bg-gradient-to-br from-primary/20 via-primary/10 to-background">
@@ -38,8 +41,8 @@ const PiHeader = () => {
         </div>
 
         {/* Enhanced Mining Button */}
-        <Link
-          to="/mine"
+        <button
+          onClick={scrollToMining}
           aria-label="Start mining"
           className="group relative block h-44 w-44 md:h-60 md:w-60 rounded-full bg-gradient-to-br from-primary via-primary-bright to-primary text-primary-foreground shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background animate-pulse"
         >
@@ -96,7 +99,7 @@ const PiHeader = () => {
           
           {/* Ripple effect */}
           <div className="absolute inset-0 rounded-full bg-white/10 scale-0 group-active:scale-100 transition-transform duration-200"></div>
-        </Link>
+        </button>
 
         <div className="mt-6 space-y-2">
           <p className="text-base md:text-lg text-muted-foreground font-medium">

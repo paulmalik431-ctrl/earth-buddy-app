@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Timer, Rocket, Zap, Shield } from "lucide-react";
+import { Timer, Rocket, Zap, Shield, TrendingUp } from "lucide-react";
 
 function useDeviceKey() {
   return useMemo(() => {
@@ -25,7 +25,7 @@ type StartResponse = {
   session_length_hours: number;
 };
 
-const Mining = () => {
+const MiningSection = () => {
   const deviceKey = useDeviceKey();
   const [loading, setLoading] = useState(false);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
@@ -34,11 +34,16 @@ const Mining = () => {
   const [effectiveRate, setEffectiveRate] = useState<number>(0);
   const [earnedSession, setEarnedSession] = useState<number>(0);
   const [streakDay, setStreakDay] = useState<number>(1);
+  const [coins, setCoins] = useState(0);
   const hbTimerRef = useRef<number | null>(null);
   const uiTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    document.title = "Eco App – Mining";
+    // Simulate getting streak data from localStorage or API
+    const savedStreak = localStorage.getItem('miningStreak') || '7';
+    const savedCoins = localStorage.getItem('totalCoins') || '1247';
+    setStreakDay(parseInt(savedStreak));
+    setCoins(parseInt(savedCoins));
   }, []);
 
   const sessionActive = !!sessionToken && !!sessionEndsAt;
@@ -156,31 +161,77 @@ const Mining = () => {
   };
 
   return (
-    <main className="min-h-screen bg-background">
-      <section className="container mx-auto px-4 py-6">
-        <header className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Timer className="w-5 h-5" /> Mining
-          </h1>
-        </header>
+    <section id="mining" className="py-20 bg-muted/30">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Section Header */}
+        <div className="text-center mb-16">
+          <h2 className="text-3xl md:text-5xl font-bold text-foreground mb-6 flex items-center justify-center gap-3">
+            <Timer className="w-8 h-8 text-primary" />
+            EcoCoin Mining
+          </h2>
+          <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+            Earn EcoCoins by participating in our sustainable mining program. Help fund climate projects while earning rewards.
+          </p>
+          
+          {/* Stats Header */}
+          <div className="flex justify-center items-center gap-6 mt-8">
+            <div className="flex items-center gap-2 bg-card/80 backdrop-blur-sm rounded-full px-4 py-2 border border-border/50 shadow-sm">
+              <Timer className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium text-foreground">Day {streakDay} streak</span>
+            </div>
+            <div className="flex items-center gap-2 bg-card/80 backdrop-blur-sm rounded-full px-4 py-2 border border-border/50 shadow-sm">
+              <TrendingUp className="w-4 h-4 text-green-500" />
+              <span className="text-sm font-medium text-foreground">{coins.toLocaleString()} coins</span>
+            </div>
+          </div>
+        </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-3 max-w-6xl mx-auto">
+          {/* Main Mining Interface */}
           <Card className="md:col-span-2">
             <CardHeader>
-              <CardTitle>Tap to Start</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Zap className="w-5 h-5 text-primary" />
+                Mining Console
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex flex-col items-center justify-center py-6 gap-6">
-                <button
-                  className="rounded-full w-48 h-48 md:w-56 md:h-56 border border-primary/30 shadow-[0_10px_30px_-10px_hsl(var(--primary)/0.4)] bg-gradient-to-br from-primary/20 to-primary/10 text-foreground hover:from-primary/30 hover:to-primary/20 transition-all"
-                  onClick={sessionActive ? endMining : startMining}
-                  disabled={loading}
-                  aria-label={sessionActive ? "End mining" : "Start mining"}
-                >
-                  <span className="text-xl font-semibold">
-                    {sessionActive ? "End Session" : "Tap to Start"}
-                  </span>
-                </button>
+                {/* Enhanced Mining Button */}
+                <div className="relative">
+                  <button
+                    className="group relative block h-44 w-44 md:h-56 md:w-56 rounded-full bg-gradient-to-br from-primary via-primary-bright to-primary text-primary-foreground shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed"
+                    onClick={sessionActive ? endMining : startMining}
+                    disabled={loading}
+                    aria-label={sessionActive ? "End mining" : "Start mining"}
+                  >
+                    {/* Outer glow ring */}
+                    <div className="absolute -inset-4 rounded-full bg-gradient-to-br from-primary/30 to-primary-bright/30 opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-lg"></div>
+                    
+                    {/* Inner glow effect */}
+                    <div className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 to-transparent opacity-30"></div>
+                    
+                    {/* Floating particles */}
+                    <div className="absolute inset-0 rounded-full overflow-hidden">
+                      <div className="absolute top-2 right-3 w-1 h-1 bg-yellow-300 rounded-full opacity-0 group-hover:opacity-100 animate-ping"></div>
+                      <div className="absolute bottom-4 left-2 w-1.5 h-1.5 bg-blue-300 rounded-full opacity-0 group-hover:opacity-100 animate-ping delay-100"></div>
+                      <div className="absolute -bottom-1 -left-1 w-1.5 h-1.5 bg-blue-300 rounded-full opacity-0 group-hover:opacity-100 animate-ping delay-200"></div>
+                      <div className="absolute top-1 -left-2 w-1 h-1 bg-green-300 rounded-full opacity-0 group-hover:opacity-100 animate-ping delay-400"></div>
+                    </div>
+                    
+                    {/* Enhanced text content */}
+                    <div className="relative z-10 text-center space-y-1 flex flex-col items-center justify-center h-full">
+                      <span className="block text-lg md:text-xl font-bold tracking-wide text-white drop-shadow-md group-hover:scale-105 transition-transform duration-300">
+                        {sessionActive ? "End Session" : "Start Mining"}
+                      </span>
+                      <div className="flex items-center gap-1 justify-center">
+                        <span className="text-xs md:text-sm text-white/90 font-medium">Earn</span>
+                        <span className="text-xs md:text-sm text-yellow-300 font-bold">EcoCoins</span>
+                        <div className="w-1 h-1 bg-yellow-300 rounded-full animate-pulse"></div>
+                      </div>
+                    </div>
+                  </button>
+                </div>
 
                 <div className="text-center space-y-2 w-full">
                   <div className="text-3xl font-mono tabular-nums">
@@ -206,32 +257,52 @@ const Mining = () => {
             </CardContent>
           </Card>
 
+          {/* Mining Stats & Tips */}
           <div className="grid gap-6">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Rocket className="w-4 h-4" /> Session</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <Rocket className="w-4 h-4" /> Session Stats
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                <div className="flex justify-between text-sm"><span>Status</span><span>{sessionActive ? "Active" : "Idle"}</span></div>
-                <div className="flex justify-between text-sm"><span>Streak</span><span>Day {streakDay}</span></div>
-                <div className="flex justify-between text-sm"><span>Earned (session)</span><span>{earnedSession.toFixed(2)} pts</span></div>
+                <div className="flex justify-between text-sm">
+                  <span>Status</span>
+                  <span className={sessionActive ? "text-green-600" : "text-muted-foreground"}>
+                    {sessionActive ? "Active" : "Idle"}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span>Streak</span>
+                  <span>Day {streakDay}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span>Earned (session)</span>
+                  <span>{earnedSession.toFixed(2)} pts</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span>Total Coins</span>
+                  <span className="font-medium text-primary">{coins.toLocaleString()}</span>
+                </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Tips</CardTitle>
+                <CardTitle>Mining Tips</CardTitle>
               </CardHeader>
               <CardContent className="text-sm text-muted-foreground space-y-2">
-                <p>Come back when the timer ends to keep your streak and maximize earnings.</p>
-                <p>Eco App Plus removes ads and boosts your rate.</p>
+                <p>💡 Come back when the timer ends to keep your streak and maximize earnings.</p>
+                <p>🚀 Longer streaks increase your earning rate automatically.</p>
+                <p>⚡ Use ad boosts to temporarily double your mining rate.</p>
+                <p>🛡️ Our anti-abuse system ensures fair mining for everyone.</p>
               </CardContent>
             </Card>
           </div>
         </div>
-      </section>
-    </main>
+      </div>
+    </section>
   );
 };
 
-export default Mining;
+export default MiningSection;
