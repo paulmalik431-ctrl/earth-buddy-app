@@ -342,6 +342,15 @@ const PiHeader = () => {
           <div className="absolute inset-0 rounded-full bg-white/10 scale-0 group-active:scale-100 transition-transform duration-200"></div>
         </button>
 
+        <div className="mt-6 space-y-2">
+          <p className="text-base md:text-lg text-muted-foreground font-medium">
+            {sessionActive ? "Mining in progress..." : "Tap to mine ecoin and fund verified climate projects"}
+          </p>
+          <p className="text-xs md:text-sm text-muted-foreground/70">
+            Keep your streak alive • Mine daily for bonus rewards
+          </p>
+        </div>
+
         {/* Mining Status Display */}
         {sessionActive && (
           <div className="mt-6 w-full max-w-md space-y-3">
@@ -446,15 +455,6 @@ const PiHeader = () => {
             </Card>
           </div>
         )}
-
-        <div className="mt-6 space-y-2">
-          <p className="text-base md:text-lg text-muted-foreground font-medium">
-            {sessionActive ? "Mining in progress..." : "Tap to mine ecoin and fund verified climate projects"}
-          </p>
-          <p className="text-xs md:text-sm text-muted-foreground/70">
-            Keep your streak alive • Mine daily for bonus rewards
-          </p>
-        </div>
       </div>
     </header>
   );
