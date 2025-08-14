@@ -222,18 +222,33 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
       <main className="absolute inset-x-0 bottom-28 z-10 px-4">
         <div className="mx-auto max-w-md rounded-3xl bg-background/90 backdrop-blur-md shadow-xl border border-white/10 p-4 sm:p-6 animate-fade-in">
           <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-4">{q.question}</h3>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {q.options.map((opt, idx) => {
               const active = answers[current] === opt.value;
               return (
                 <button
                   key={idx}
                   onClick={() => setAnswer(opt.value)}
-                  className={`w-full text-left rounded-2xl border px-4 py-3 transition hover:shadow ${
-                    active ? "border-primary bg-primary/10" : "border-border bg-background/80"
+                  className={`group w-full text-left rounded-2xl border px-5 py-4 transition-all duration-200 ${
+                    active 
+                      ? "border-primary bg-gradient-to-r from-primary/20 to-primary/10 shadow-lg shadow-primary/20 ring-2 ring-primary/30" 
+                      : "border-border/50 bg-background/90 hover:border-primary/40 hover:bg-primary/5 hover:shadow-md hover:scale-[1.02]"
                   }`}
                 >
-                  <span className="text-foreground">{opt.label}</span>
+                  <div className="flex items-center justify-between">
+                    <span className={`font-medium ${active ? "text-primary" : "text-foreground"}`}>
+                      {opt.label}
+                    </span>
+                    <div className={`w-4 h-4 rounded-full border-2 transition-all ${
+                      active 
+                        ? "border-primary bg-primary shadow-sm" 
+                        : "border-muted-foreground/30 group-hover:border-primary/60"
+                    }`}>
+                      {active && (
+                        <div className="w-full h-full rounded-full bg-primary-foreground scale-50" />
+                      )}
+                    </div>
+                  </div>
                 </button>
               );
             })}
