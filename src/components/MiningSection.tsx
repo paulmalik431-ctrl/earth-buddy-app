@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Timer, Rocket, Zap, Shield, TrendingUp } from "lucide-react";
+import { Timer, Rocket, Zap, Shield, TrendingUp, Play, AlertTriangle, RotateCcw } from "lucide-react";
 
 function useDeviceKey() {
   return useMemo(() => {
@@ -35,15 +35,36 @@ const MiningSection = () => {
   const [earnedSession, setEarnedSession] = useState<number>(0);
   const [streakDay, setStreakDay] = useState<number>(1);
   const [coins, setCoins] = useState(0);
+  const [showAdModal, setShowAdModal] = useState(false);
+  const [adWatched, setAdWatched] = useState(false);
+  const [streakDead, setStreakDead] = useState(false);
+  const [recoveryUsed, setRecoveryUsed] = useState(0);
+  const [maxRecoveries] = useState(3);
+  const [lastMiningDate, setLastMiningDate] = useState<Date | null>(null);
   const hbTimerRef = useRef<number | null>(null);
   const uiTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    // Simulate getting streak data from localStorage or API
+    // Get streak data and check for missed sessions
     const savedStreak = localStorage.getItem('miningStreak') || '7';
     const savedCoins = localStorage.getItem('totalCoins') || '1247';
+    const savedLastMining = localStorage.getItem('lastMiningDate');
+    const savedRecoveryUsed = localStorage.getItem('recoveryUsed') || '0';
+    
     setStreakDay(parseInt(savedStreak));
     setCoins(parseInt(savedCoins));
+    setRecoveryUsed(parseInt(savedRecoveryUsed));
+    
+    if (savedLastMining) {
+      const lastDate = new Date(savedLastMining);
+      setLastMiningDate(lastDate);
+      
+      // Check if more than 24 hours have passed
+      const hoursSinceLastMining = (Date.now() - lastDate.getTime()) / (1000 * 60 * 60);
+      if (hoursSinceLastMining > 24) {
+        setStreakDead(true);
+      }
+    }
   }, []);
 
   const sessionActive = !!sessionToken && !!sessionEndsAt;
@@ -80,8 +101,59 @@ const MiningSection = () => {
     return true;
   };
 
+  const showAd = () => {
+    setShowAdModal(true);
+  };
+
+  const watchAd = () => {
+    // Simulate ad watching - in real implementation this would show actual ad
+    setTimeout(() => {
+      setAdWatched(true);
+      setShowAdModal(false);
+      toast({ title: "Ad completed!", description: "You can now start mining." });
+      
+      // Reset streak dead state if ad was watched for mining
+      if (streakDead) {
+        setStreakDead(false);
+      }
+      
+      // Proceed to start mining
+      startMining();
+    }, 3000); // Simulate 3 second ad
+  };
+
+  const recoverStreak = () => {
+    if (recoveryUsed >= maxRecoveries) {
+      toast({ 
+        title: "Recovery limit reached", 
+        description: "You've used all 3 recoveries this month. Streak will reset to 0." 
+      });
+      
+      // Reset streak to 0
+      const newStreak = 0;
+      setStreakDay(newStreak);
+      setStreakDead(false);
+      localStorage.setItem('miningStreak', newStreak.toString());
+      localStorage.setItem('lastMiningDate', new Date().toISOString());
+      return;
+    }
+
+    // Use recovery
+    const newRecoveryCount = recoveryUsed + 1;
+    setRecoveryUsed(newRecoveryCount);
+    setStreakDead(false);
+    localStorage.setItem('recoveryUsed', newRecoveryCount.toString());
+    localStorage.setItem('lastMiningDate', new Date().toISOString());
+    
+    toast({ 
+      title: "Streak recovered!", 
+      description: `Recovery ${newRecoveryCount}/${maxRecoveries} used. Watch ad to start mining.` 
+    });
+  };
+
   const startMining = async () => {
     if (!(await ensureAuth())) return;
+    
     try {
       setLoading(true);
       const { data, error } = await supabase.functions.invoke<StartResponse>("start_session", {
@@ -103,6 +175,13 @@ const MiningSection = () => {
       setEffectiveRate(data.effective_rate_per_hour);
       setStreakDay(data.session.streak_day);
       setEarnedSession(0);
+      setAdWatched(false); // Reset ad watched state
+
+      // Update last mining date
+      const currentDate = new Date();
+      setLastMiningDate(currentDate);
+      localStorage.setItem('lastMiningDate', currentDate.toISOString());
+      localStorage.setItem('miningStreak', data.session.streak_day.toString());
 
       toast({ title: "Mining started", description: `Rate: ${data.effective_rate_per_hour.toFixed(2)} pts/hr` });
 
@@ -160,6 +239,24 @@ const MiningSection = () => {
     }
   };
 
+  const handleMiningButtonClick = () => {
+    if (sessionActive) {
+      endMining();
+      return;
+    }
+
+    if (streakDead) {
+      // Show recovery options
+      return;
+    }
+
+    if (!adWatched) {
+      showAd();
+    } else {
+      startMining();
+    }
+  };
+
   return (
     <section id="mining" className="py-20 bg-muted/30">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -186,6 +283,86 @@ const MiningSection = () => {
           </div>
         </div>
 
+        {/* Streak Dead Warning */}
+        {streakDead && (
+          <div className="max-w-4xl mx-auto mb-6">
+            <Card className="border-red-500/50 bg-red-50/50 dark:bg-red-950/20">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <AlertTriangle className="w-6 h-6 text-red-500" />
+                  <h3 className="text-lg font-semibold text-red-700 dark:text-red-400">
+                    Streak Broken!
+                  </h3>
+                </div>
+                <p className="text-red-600 dark:text-red-300 mb-4">
+                  You missed your 24-hour mining window. Your streak is temporarily dead.
+                </p>
+                <div className="flex gap-3">
+                  <Button 
+                    onClick={recoverStreak}
+                    variant="outline"
+                    className="border-red-500 text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                    disabled={recoveryUsed >= maxRecoveries}
+                  >
+                    <RotateCcw className="w-4 h-4 mr-2" />
+                    Recover Streak ({recoveryUsed}/{maxRecoveries})
+                  </Button>
+                  <Button 
+                    onClick={() => {
+                      setStreakDay(0);
+                      setStreakDead(false);
+                      localStorage.setItem('miningStreak', '0');
+                      localStorage.setItem('lastMiningDate', new Date().toISOString());
+                      toast({ title: "Starting fresh", description: "Your streak has been reset to 0." });
+                    }}
+                    variant="ghost"
+                    className="text-muted-foreground"
+                  >
+                    Start Fresh (Day 0)
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Ad Modal */}
+        {showAdModal && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <Card className="w-full max-w-md">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Play className="w-5 h-5" />
+                  Watch Ad to Continue
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-muted-foreground">
+                  Watch a short advertisement to start your mining session and support our platform.
+                </p>
+                <div className="bg-muted/50 rounded-lg p-8 text-center">
+                  <div className="animate-pulse">
+                    <div className="text-lg font-medium mb-2">Advertisement</div>
+                    <div className="text-sm text-muted-foreground">Loading...</div>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <Button onClick={watchAd} className="flex-1">
+                    <Play className="w-4 h-4 mr-2" />
+                    Watch Ad (3s)
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setShowAdModal(false)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
         <div className="grid gap-6 md:grid-cols-3 max-w-6xl mx-auto">
           {/* Main Mining Interface */}
           <Card className="md:col-span-2">
@@ -201,7 +378,7 @@ const MiningSection = () => {
                 <div className="relative">
                   <button
                     className="group relative block h-44 w-44 md:h-56 md:w-56 rounded-full bg-gradient-to-br from-primary via-primary-bright to-primary text-primary-foreground shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed"
-                    onClick={sessionActive ? endMining : startMining}
+                    onClick={handleMiningButtonClick}
                     disabled={loading}
                     aria-label={sessionActive ? "End mining" : "Start mining"}
                   >
