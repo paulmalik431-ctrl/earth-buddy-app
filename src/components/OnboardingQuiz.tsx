@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, X, ChevronRight } from "lucide-react";
 import FullscreenVideo from "@/components/FullscreenVideo";
+import { supabase } from "@/integrations/supabase/client";
 
 // Minimal Klima-style quiz for onboarding
 // NOTE: This is self-contained to avoid altering existing calculator component
@@ -136,11 +137,8 @@ interface OnboardingQuizProps {
 const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
   const [current, setCurrent] = useState(0);
   const [answers, setAnswers] = useState<number[]>(Array(QUESTIONS.length).fill(undefined as any));
-
-  const baseline = 19.5; // baseline country avg like in Klima
-  const score = useMemo(() => answers.reduce((s, v) => s + (Number.isFinite(v) ? v : 0), 0), [answers]);
-  const estimate = useMemo(() => Math.max(4.8, baseline - score * 0.8), [baseline, score]);
-  const progress = ((current + 1) / QUESTIONS.length) * 100;
+  const [estimate, setEstimate] = useState(12.5); // Default estimate
+  const [isCalculating, setIsCalculating] = useState(false);
 
   const setAnswer = (value: number) => {
     const next = [...answers];
@@ -148,12 +146,56 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
     setAnswers(next);
   };
 
-  const nextStep = () => {
-    if (current < QUESTIONS.length - 1) setCurrent((c) => c + 1);
-    else onFinish(Number(estimate.toFixed(2)));
+  // Calculate carbon footprint using the API
+  const calculateFootprint = async () => {
+    setIsCalculating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('calculate-carbon-footprint', {
+        body: {
+          transport_miles: answers[0] || 0,
+          flights: answers[1] || 0,
+          fuel: answers[2] || 0,
+          diet: answers[3] || 0,
+          shopping: answers[4] || 0,
+          household: answers[5] || 0,
+          renewables: answers[6] || 0,
+        }
+      });
+
+      if (error) throw error;
+      
+      setEstimate(data.carbonFootprint);
+      return data.carbonFootprint;
+    } catch (error) {
+      console.error('Error calculating carbon footprint:', error);
+      // Fallback to simple calculation
+      const baseline = 19.5;
+      const score = answers.reduce((s, v) => s + (Number.isFinite(v) ? v : 0), 0);
+      const fallbackEstimate = Math.max(4.8, baseline - score * 0.8);
+      setEstimate(fallbackEstimate);
+      return fallbackEstimate;
+    } finally {
+      setIsCalculating(false);
+    }
+  };
+
+  const nextStep = async () => {
+    if (current < QUESTIONS.length - 1) {
+      setCurrent((c) => c + 1);
+    } else {
+      const finalEstimate = await calculateFootprint();
+      onFinish(Number(finalEstimate.toFixed(2)));
+    }
   };
 
   const prevStep = () => setCurrent((c) => Math.max(0, c - 1));
+
+  // Update estimate in real-time as answers change
+  useEffect(() => {
+    if (answers.some(answer => answer !== undefined)) {
+      calculateFootprint();
+    }
+  }, [answers]);
 
   const q = QUESTIONS[current];
 
