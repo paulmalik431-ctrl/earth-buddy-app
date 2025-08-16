@@ -298,7 +298,13 @@ const PiHeader = () => {
           {/* Main content */}
           <div className="h-full w-full rounded-full flex flex-col items-center justify-center relative z-10 overflow-hidden">
             {/* Energy pulse background */}
-            <div className="absolute inset-0 bg-gradient-to-br from-white/2 via-transparent to-white/3 opacity-0 group-hover:opacity-30 transition-opacity duration-1000"></div>
+            {/* Streak Fire Button with Countdown */}
+            <div className="absolute top-2 right-2 bg-gradient-to-r from-orange-500 to-red-500 rounded-full p-2 shadow-lg animate-pulse">
+              <div className="flex items-center gap-1">
+                <Flame className="w-4 h-4 text-white" />
+                <span className="text-white text-xs font-bold">1000</span>
+              </div>
+            </div>
             
             {/* Main icon container */}
             <div className="relative mb-2">
