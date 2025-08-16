@@ -7,13 +7,222 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "12.2.12 (cd3cf9e)"
   }
   public: {
     Tables: {
+      devices: {
+        Row: {
+          created_at: string
+          device_key: string
+          emulator_flag: boolean | null
+          fingerprint: string | null
+          id: string
+          root_flag: boolean | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          device_key: string
+          emulator_flag?: boolean | null
+          fingerprint?: string | null
+          id?: string
+          root_flag?: boolean | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_key?: string
+          emulator_flag?: boolean | null
+          fingerprint?: string | null
+          id?: string
+          root_flag?: boolean | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      eco_balances: {
+        Row: {
+          balance_points: number
+          created_at: string
+          lifetime_points: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance_points?: number
+          created_at?: string
+          lifetime_points?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance_points?: number
+          created_at?: string
+          lifetime_points?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      eco_ledger: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          meta: Json | null
+          session_id: string | null
+          type: Database["public"]["Enums"]["ledger_type"]
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          meta?: Json | null
+          session_id?: string | null
+          type: Database["public"]["Enums"]["ledger_type"]
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          meta?: Json | null
+          session_id?: string | null
+          type?: Database["public"]["Enums"]["ledger_type"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mining_configs: {
+        Row: {
+          base_rate_per_hour: number
+          boost_duration_minutes: number
+          boost_multiplier: number
+          created_at: string
+          daily_cap_points: number
+          id: string
+          interstitial_freq_end: number
+          interstitial_freq_start: number
+          lifetime_cap_points: number | null
+          max_boosts_per_session: number
+          min_withdraw_points: number
+          rewarded_cooldown_minutes: number
+          seasonal_multiplier: number
+          session_length_hours: number
+          streak_cap_pct: number
+          streak_step_pct: number
+          updated_at: string
+        }
+        Insert: {
+          base_rate_per_hour?: number
+          boost_duration_minutes?: number
+          boost_multiplier?: number
+          created_at?: string
+          daily_cap_points?: number
+          id?: string
+          interstitial_freq_end?: number
+          interstitial_freq_start?: number
+          lifetime_cap_points?: number | null
+          max_boosts_per_session?: number
+          min_withdraw_points?: number
+          rewarded_cooldown_minutes?: number
+          seasonal_multiplier?: number
+          session_length_hours?: number
+          streak_cap_pct?: number
+          streak_step_pct?: number
+          updated_at?: string
+        }
+        Update: {
+          base_rate_per_hour?: number
+          boost_duration_minutes?: number
+          boost_multiplier?: number
+          created_at?: string
+          daily_cap_points?: number
+          id?: string
+          interstitial_freq_end?: number
+          interstitial_freq_start?: number
+          lifetime_cap_points?: number | null
+          max_boosts_per_session?: number
+          min_withdraw_points?: number
+          rewarded_cooldown_minutes?: number
+          seasonal_multiplier?: number
+          session_length_hours?: number
+          streak_cap_pct?: number
+          streak_step_pct?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      mining_sessions: {
+        Row: {
+          boost_multiplier: number
+          created_at: string
+          device_id: string
+          earned_points: number
+          ends_at: string
+          finished_at: string | null
+          id: string
+          last_heartbeat: string
+          session_token: string
+          session_token_hash: string
+          started_at: string
+          status: Database["public"]["Enums"]["session_status"]
+          streak_day: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          boost_multiplier?: number
+          created_at?: string
+          device_id: string
+          earned_points?: number
+          ends_at: string
+          finished_at?: string | null
+          id?: string
+          last_heartbeat?: string
+          session_token: string
+          session_token_hash: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["session_status"]
+          streak_day?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          boost_multiplier?: number
+          created_at?: string
+          device_id?: string
+          earned_points?: number
+          ends_at?: string
+          finished_at?: string | null
+          id?: string
+          last_heartbeat?: string
+          session_token?: string
+          session_token_hash?: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["session_status"]
+          streak_day?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mining_sessions_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       purchase_orders: {
         Row: {
           amount_usd: number
@@ -28,6 +237,7 @@ export type Database = {
           tokens_allocated: boolean | null
           transaction_hash: string | null
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           amount_usd: number
@@ -42,6 +252,7 @@ export type Database = {
           tokens_allocated?: boolean | null
           transaction_hash?: string | null
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           amount_usd?: number
@@ -56,6 +267,46 @@ export type Database = {
           tokens_allocated?: boolean | null
           transaction_hash?: string | null
           updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      user_streaks: {
+        Row: {
+          created_at: string
+          current_streak_days: number
+          id: string
+          last_activity_at: string
+          last_ad_watched_at: string | null
+          streak_started_at: string
+          streak_status: string
+          total_restorations: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_streak_days?: number
+          id?: string
+          last_activity_at?: string
+          last_ad_watched_at?: string | null
+          streak_started_at?: string
+          streak_status?: string
+          total_restorations?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_streak_days?: number
+          id?: string
+          last_activity_at?: string
+          last_ad_watched_at?: string | null
+          streak_started_at?: string
+          streak_status?: string
+          total_restorations?: number
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -64,10 +315,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      check_streak_decay: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
-      [_ in never]: never
+      ledger_type: "earn" | "boost" | "adjust" | "convert" | "revoke"
+      session_status: "active" | "ended" | "expired"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -194,6 +449,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      ledger_type: ["earn", "boost", "adjust", "convert", "revoke"],
+      session_status: ["active", "ended", "expired"],
+    },
   },
 } as const
