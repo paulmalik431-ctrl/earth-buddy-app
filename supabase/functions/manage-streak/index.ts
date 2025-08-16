@@ -1,0 +1,218 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { corsHeaders } from '../_shared/cors.ts'
+
+console.log("Starting manage-streak function")
+
+const supabase = createClient(
+  Deno.env.get('SUPABASE_URL') ?? '',
+  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+)
+
+interface StreakRequest {
+  action: 'watch_ad' | 'restore_streak' | 'get_status'
+  userId: string
+}
+
+interface StreakResponse {
+  success: boolean
+  streak?: {
+    currentStreakDays: number
+    streakStatus: 'full' | 'half_full' | 'half_dead' | 'dead'
+    lastAdWatchedAt?: string
+    totalRestorations: number
+  }
+  message?: string
+  error?: string
+}
+
+Deno.serve(async (req) => {
+  // Handle CORS preflight requests
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders })
+  }
+
+  try {
+    const { action, userId }: StreakRequest = await req.json()
+    console.log(`Processing ${action} for user ${userId}`)
+
+    // First check if user has a streak record
+    let { data: streakData, error: fetchError } = await supabase
+      .from('user_streaks')
+      .select('*')
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (fetchError) {
+      console.error('Error fetching streak:', fetchError)
+      return new Response(
+        JSON.stringify({ success: false, error: 'Failed to fetch streak data' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Create initial streak record if doesn't exist
+    if (!streakData) {
+      console.log('Creating initial streak record for user')
+      const { data: newStreak, error: createError } = await supabase
+        .from('user_streaks')
+        .insert({
+          user_id: userId,
+          current_streak_days: 1000,
+          streak_status: 'full',
+          last_activity_at: new Date().toISOString()
+        })
+        .select()
+        .single()
+
+      if (createError) {
+        console.error('Error creating streak:', createError)
+        return new Response(
+          JSON.stringify({ success: false, error: 'Failed to create streak record' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+      streakData = newStreak
+    }
+
+    let response: StreakResponse = { success: true }
+
+    switch (action) {
+      case 'watch_ad':
+        console.log('Processing ad watch')
+        const now = new Date().toISOString()
+        let newStatus = streakData.streak_status
+
+        // Update status based on current state and ad watching
+        if (streakData.streak_status === 'dead') {
+          // Cannot watch ads if streak is dead - must restore first
+          response = {
+            success: false,
+            error: 'Streak is dead. Must restore before watching ads.'
+          }
+          break
+        } else if (streakData.streak_status === 'half_dead') {
+          newStatus = 'half_full'
+        } else if (streakData.streak_status === 'half_full') {
+          newStatus = 'full'
+        }
+        // If already full, stay full
+
+        const { data: updatedStreak, error: updateError } = await supabase
+          .from('user_streaks')
+          .update({
+            last_ad_watched_at: now,
+            last_activity_at: now,
+            streak_status: newStatus
+          })
+          .eq('user_id', userId)
+          .select()
+          .single()
+
+        if (updateError) {
+          console.error('Error updating streak:', updateError)
+          response = { success: false, error: 'Failed to update streak' }
+        } else {
+          response = {
+            success: true,
+            streak: {
+              currentStreakDays: updatedStreak.current_streak_days,
+              streakStatus: updatedStreak.streak_status,
+              lastAdWatchedAt: updatedStreak.last_ad_watched_at,
+              totalRestorations: updatedStreak.total_restorations
+            },
+            message: `Streak updated to ${newStatus}`
+          }
+        }
+        break
+
+      case 'restore_streak':
+        console.log('Processing streak restoration')
+        if (streakData.streak_status !== 'dead') {
+          response = {
+            success: false,
+            error: 'Streak is not dead. Cannot restore.'
+          }
+          break
+        }
+
+        // Add 7 days penalty and reset to half_full
+        const penaltyDays = Math.max(0, streakData.current_streak_days - 7)
+        
+        const { data: restoredStreak, error: restoreError } = await supabase
+          .from('user_streaks')
+          .update({
+            current_streak_days: penaltyDays,
+            streak_status: 'half_full',
+            last_activity_at: new Date().toISOString(),
+            total_restorations: streakData.total_restorations + 1
+          })
+          .eq('user_id', userId)
+          .select()
+          .single()
+
+        if (restoreError) {
+          console.error('Error restoring streak:', restoreError)
+          response = { success: false, error: 'Failed to restore streak' }
+        } else {
+          response = {
+            success: true,
+            streak: {
+              currentStreakDays: restoredStreak.current_streak_days,
+              streakStatus: restoredStreak.streak_status,
+              lastAdWatchedAt: restoredStreak.last_ad_watched_at,
+              totalRestorations: restoredStreak.total_restorations
+            },
+            message: `Streak restored! 7 days deducted. Days remaining: ${penaltyDays}`
+          }
+        }
+        break
+
+      case 'get_status':
+        console.log('Getting streak status')
+        // Run streak decay check first
+        await supabase.rpc('check_streak_decay')
+        
+        // Fetch updated status
+        const { data: currentStreak, error: statusError } = await supabase
+          .from('user_streaks')
+          .select('*')
+          .eq('user_id', userId)
+          .single()
+
+        if (statusError) {
+          console.error('Error getting status:', statusError)
+          response = { success: false, error: 'Failed to get streak status' }
+        } else {
+          response = {
+            success: true,
+            streak: {
+              currentStreakDays: currentStreak.current_streak_days,
+              streakStatus: currentStreak.streak_status,
+              lastAdWatchedAt: currentStreak.last_ad_watched_at,
+              totalRestorations: currentStreak.total_restorations
+            }
+          }
+        }
+        break
+
+      default:
+        response = { success: false, error: 'Invalid action' }
+    }
+
+    console.log('Returning response:', response)
+    return new Response(
+      JSON.stringify(response),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+
+  } catch (error) {
+    console.error('Function error:', error)
+    return new Response(
+      JSON.stringify({ success: false, error: 'Internal server error' }),
+      { 
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
+    )
+  }
+})
