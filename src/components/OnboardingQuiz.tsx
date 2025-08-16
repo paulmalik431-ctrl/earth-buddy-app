@@ -244,13 +244,15 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
           <div className="text-5xl font-extrabold tracking-tight text-white drop-shadow">{estimate.toFixed(2)}</div>
           <div className="text-white/90 text-sm">Tons CO₂e</div>
         </div>
-        <button
-          onClick={prevStep}
-          className="pointer-events-auto absolute left-4 top-12 rounded-full bg-black/40 p-2 text-white"
-          aria-label="Back"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+        {current > 0 && (
+          <button
+            onClick={prevStep}
+            className="pointer-events-auto absolute left-4 top-12 rounded-full bg-black/40 p-2 text-white hover:bg-black/60 transition-colors"
+            aria-label="Back"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+        )}
         <button
           onClick={() => onFinish(Number(estimate.toFixed(2)))}
           className="pointer-events-auto absolute right-4 top-12 rounded-full bg-black/40 p-2 text-white"
