@@ -6,7 +6,7 @@ import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calen
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-const DEMO_USER_ID = "demo-user-123";
+const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
 
 const ProjectsSection = () => {
   const [expandedProject, setExpandedProject] = useState<number | null>(null);

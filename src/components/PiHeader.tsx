@@ -13,7 +13,7 @@ interface StreakData {
   totalRestorations: number;
 }
 
-const DEMO_USER_ID = "demo-user-123";
+const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
 
 function useDeviceKey() {
   return useMemo(() => {
