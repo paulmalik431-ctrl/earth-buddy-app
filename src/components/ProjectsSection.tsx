@@ -1,12 +1,95 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award } from "lucide-react";
+import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Play, DollarSign } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+
+const DEMO_USER_ID = "demo-user-123";
 
 const ProjectsSection = () => {
   const [expandedProject, setExpandedProject] = useState<number | null>(null);
+  const [showAdModal, setShowAdModal] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<any>(null);
+  const [isWatchingAd, setIsWatchingAd] = useState(false);
+  const [adCountdown, setAdCountdown] = useState(5);
+  const [userBalance, setUserBalance] = useState({ available: 0, totalEarned: 0, totalWithdrawn: 0 });
+
+  // Watch ad for project support
+  const watchAdForProject = async (project: any) => {
+    setIsWatchingAd(true);
+    setAdCountdown(5);
+    
+    const countdown = setInterval(() => {
+      setAdCountdown((prev) => {
+        if (prev <= 1) {
+          clearInterval(countdown);
+          processAdReward(project);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
+
+  // Process ad reward
+  const processAdReward = async (project?: any) => {
+    try {
+      const { data, error } = await supabase.functions.invoke('process-ad-reward', {
+        body: {
+          action: 'watch_ad',
+          userId: DEMO_USER_ID,
+          projectId: project?.id.toString()
+        }
+      });
+
+      if (error) throw error;
+      
+      if (data.success) {
+        toast.success(data.message || "You earned $0.01!");
+        fetchUserBalance();
+        setShowAdModal(false);
+        setIsWatchingAd(false);
+      } else {
+        toast.error(data.error || "Failed to process ad reward");
+      }
+    } catch (error) {
+      console.error('Error processing ad reward:', error);
+      toast.error("Failed to process ad reward");
+    }
+  };
+
+  // Fetch user balance
+  const fetchUserBalance = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('process-ad-reward', {
+        body: {
+          action: 'get_balance',
+          userId: DEMO_USER_ID
+        }
+      });
+
+      if (error) throw error;
+      
+      if (data.success && data.balance) {
+        setUserBalance(data.balance);
+      }
+    } catch (error) {
+      console.error('Error fetching balance:', error);
+    }
+  };
+
+  // Support project with ad
+  const supportProject = (project: any) => {
+    setSelectedProject(project);
+    setShowAdModal(true);
+  };
+
+  // Initialize balance on component mount
+  useEffect(() => {
+    fetchUserBalance();
+  }, []);
 
   const projects = [
     {
@@ -165,13 +248,52 @@ const ProjectsSection = () => {
   return (
     <section id="projects" className="py-20 bg-muted/30">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Earnings Dashboard */}
+        <div className="text-center mb-8">
+          <Card className="inline-block bg-gradient-to-r from-green-50 to-blue-50 border-green-200">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-center gap-6">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-green-600">
+                    ${userBalance.available.toFixed(2)}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Available</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-lg font-semibold text-blue-600">
+                    ${userBalance.totalEarned.toFixed(2)}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Total Earned</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-sm text-muted-foreground">
+                    $0.01 per ad • Min withdrawal: $5.00
+                  </div>
+                </div>
+                {userBalance.available >= 5 && (
+                  <Button 
+                    size="sm" 
+                    className="bg-blue-600 hover:bg-blue-700"
+                    onClick={() => {
+                      toast.info("Withdrawal feature coming soon! PayPal and bank transfer options will be available.");
+                    }}
+                  >
+                    <DollarSign className="w-4 h-4 mr-1" />
+                    Withdraw
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
         {/* Section Header */}
         <div className="text-center mb-16">
           <h2 className="text-3xl md:text-5xl font-bold text-foreground mb-6">
             Verified Climate Projects
           </h2>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-            Support high-quality, certified projects that make a real difference. Every contribution is tracked and verified for maximum impact.
+            Support high-quality, certified projects by watching ads. Earn $0.01 USD per ad that you can withdraw.
           </p>
         </div>
 
@@ -296,14 +418,11 @@ const ProjectsSection = () => {
                     {/* Action Buttons */}
                     <div className="flex space-x-3">
                       <Button
-                        className="flex-1"
-                        onClick={() => {
-                          scrollTo('plans');
-                          toast.success(`Ready to support ${project.title}! Select a plan below.`);
-                        }}
+                        className="flex-1 bg-green-600 hover:bg-green-700"
+                        onClick={() => supportProject(project)}
                       >
-                        Support This Project
-                        <ArrowRight className="w-4 h-4 ml-2" />
+                        <Play className="w-4 h-4 mr-2" />
+                        Watch Ad to Support (+$0.01)
                       </Button>
                       <Button
                         variant="outline"
@@ -318,6 +437,79 @@ const ProjectsSection = () => {
             </Card>
           ))}
         </div>
+
+        {/* Ad Modal */}
+        {showAdModal && selectedProject && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <Card className="w-full max-w-md bg-background/95 backdrop-blur-sm">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Play className="w-5 h-5" />
+                  Support {selectedProject.title}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-muted-foreground">
+                  Watch a short advertisement to support this project and earn $0.01.
+                </p>
+                
+                <div className="bg-muted/50 rounded-lg p-8 text-center">
+                  {isWatchingAd ? (
+                    <div className="space-y-3">
+                      <div className="text-lg font-medium">Advertisement Playing</div>
+                      <div className="text-4xl font-bold text-primary">{adCountdown}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {adCountdown > 0 ? "Please wait..." : "Processing reward..."}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="animate-pulse">
+                      <div className="text-lg font-medium mb-2">Advertisement</div>
+                      <div className="text-sm text-muted-foreground">Ready to watch</div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-green-700">
+                    <DollarSign className="w-4 h-4" />
+                    <span className="text-sm font-medium">
+                      You'll earn $0.01 USD after watching this ad
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  {!isWatchingAd ? (
+                    <>
+                      <Button 
+                        onClick={() => watchAdForProject(selectedProject)} 
+                        className="flex-1 bg-green-600 hover:bg-green-700"
+                      >
+                        <Play className="w-4 h-4 mr-2" />
+                        Watch Ad (5s)
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        onClick={() => setShowAdModal(false)}
+                      >
+                        Cancel
+                      </Button>
+                    </>
+                  ) : (
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      disabled
+                    >
+                      Ad in progress...
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
       </div>
     </section>

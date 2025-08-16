@@ -271,6 +271,42 @@ export type Database = {
         }
         Relationships: []
       }
+      user_earnings: {
+        Row: {
+          amount_usd: number
+          created_at: string
+          id: string
+          project_id: string | null
+          source: string
+          status: string
+          transaction_type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_usd?: number
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          source?: string
+          status?: string
+          transaction_type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_usd?: number
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          source?: string
+          status?: string
+          transaction_type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_streaks: {
         Row: {
           created_at: string
@@ -307,6 +343,39 @@ export type Database = {
           total_restorations?: number
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      user_usd_balances: {
+        Row: {
+          available_balance: number
+          created_at: string
+          total_earned: number
+          total_withdrawn: number
+          updated_at: string
+          user_id: string
+          withdrawal_details: Json | null
+          withdrawal_method: string | null
+        }
+        Insert: {
+          available_balance?: number
+          created_at?: string
+          total_earned?: number
+          total_withdrawn?: number
+          updated_at?: string
+          user_id: string
+          withdrawal_details?: Json | null
+          withdrawal_method?: string | null
+        }
+        Update: {
+          available_balance?: number
+          created_at?: string
+          total_earned?: number
+          total_withdrawn?: number
+          updated_at?: string
+          user_id?: string
+          withdrawal_details?: Json | null
+          withdrawal_method?: string | null
         }
         Relationships: []
       }
