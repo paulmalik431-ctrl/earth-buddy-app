@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import ProjectsSection from "@/components/ProjectsSection";
-import SubscriptionPlans from "@/components/SubscriptionPlans";
+
 import PiHeader from "@/components/PiHeader";
 
 const Index = () => {
@@ -29,14 +29,9 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <PiHeader />
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-          <section aria-label="Verified Climate Projects" className="mb-16 lg:mb-0 lg:col-span-7">
-            <ProjectsSection />
-          </section>
-          <section aria-label="Payment Plans" className="lg:col-span-5">
-            <SubscriptionPlans />
-          </section>
-        </div>
+        <section aria-label="Verified Climate Projects">
+          <ProjectsSection />
+        </section>
       </main>
     </div>
   );
