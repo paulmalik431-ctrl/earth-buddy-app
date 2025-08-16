@@ -274,10 +274,6 @@ const PiHeader = () => {
             <Flame className="w-4 h-4 text-orange-500" />
             <span className="text-sm font-medium text-foreground">{streak} day streak</span>
           </div>
-          <div className="flex items-center gap-2 bg-card/80 backdrop-blur-sm rounded-full px-4 py-2 border border-border/50 shadow-sm">
-            <TrendingUp className="w-4 h-4 text-green-500" />
-            <span className="text-sm font-medium text-foreground">{coins.toLocaleString()} coins</span>
-          </div>
         </div>
 
         {/* Enhanced Mining Button */}
