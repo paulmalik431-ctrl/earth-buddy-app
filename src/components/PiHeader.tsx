@@ -403,9 +403,6 @@ const PiHeader = () => {
           aria-label={sessionActive ? "End mining" : "Start mining"}
           className="group relative block h-44 w-44 md:h-60 md:w-60 rounded-full bg-gradient-to-br from-primary via-primary-bright to-primary text-primary-foreground shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed animate-pulse"
         >
-          {/* Streak Fire Button with Countdown */}
-          <div className={`absolute top-2 right-2 rounded-full p-2 shadow-lg ${streakVisuals.bgColor} ${streakVisuals.borderColor} border ${streakVisuals.pulse}`}>
-          </div>
 
           {/* Outer glow ring */}
           <div className="absolute -inset-2 rounded-full bg-gradient-to-br from-primary/20 to-primary-bright/20 blur-lg opacity-75 group-hover:opacity-100 group-hover:blur-xl transition-all duration-500"></div>
