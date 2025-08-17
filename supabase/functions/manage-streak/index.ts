@@ -112,15 +112,54 @@ Deno.serve(async (req) => {
           console.error('Error updating streak:', updateError)
           response = { success: false, error: 'Failed to update streak' }
         } else {
-          response = {
-            success: true,
-            streak: {
-              currentStreakDays: updatedStreak.current_streak_days,
-              streakStatus: updatedStreak.streak_status,
-              lastAdWatchedAt: updatedStreak.last_ad_watched_at,
-              totalRestorations: updatedStreak.total_restorations
-            },
-            message: `Streak updated to ${newStatus}`
+          // Check if user reached 1000 days and unlock seed capital
+          if (updatedStreak.current_streak_days >= 1000) {
+            // Give $10,000 seed capital reward
+            const { error: rewardError } = await supabase
+              .from('user_earnings')
+              .insert({
+                user_id: userId,
+                amount_usd: 10000.00,
+                source: 'streak_milestone',
+                transaction_type: 'earn',
+                status: 'completed'
+              })
+
+            if (!rewardError) {
+              response = {
+                success: true,
+                streak: {
+                  currentStreakDays: updatedStreak.current_streak_days,
+                  streakStatus: updatedStreak.streak_status,
+                  lastAdWatchedAt: updatedStreak.last_ad_watched_at,
+                  totalRestorations: updatedStreak.total_restorations
+                },
+                message: `🎉 Congratulations! 1000-day streak completed! $10,000 seed capital unlocked!`
+              }
+            } else {
+              console.error('Error awarding seed capital:', rewardError)
+              response = {
+                success: true,
+                streak: {
+                  currentStreakDays: updatedStreak.current_streak_days,
+                  streakStatus: updatedStreak.streak_status,
+                  lastAdWatchedAt: updatedStreak.last_ad_watched_at,
+                  totalRestorations: updatedStreak.total_restorations
+                },
+                message: `Streak updated to ${newStatus}. Contact support for seed capital reward.`
+              }
+            }
+          } else {
+            response = {
+              success: true,
+              streak: {
+                currentStreakDays: updatedStreak.current_streak_days,
+                streakStatus: updatedStreak.streak_status,
+                lastAdWatchedAt: updatedStreak.last_ad_watched_at,
+                totalRestorations: updatedStreak.total_restorations
+              },
+              message: `Streak updated to ${newStatus}`
+            }
           }
         }
         break
@@ -135,13 +174,13 @@ Deno.serve(async (req) => {
           break
         }
 
-        // Add 7 days penalty and reset to half_full
-        const penaltyDays = Math.max(0, streakData.current_streak_days - 7)
+        // Add 7 more days when restoring streak
+        const newStreakDays = streakData.current_streak_days + 7
         
         const { data: restoredStreak, error: restoreError } = await supabase
           .from('user_streaks')
           .update({
-            current_streak_days: penaltyDays,
+            current_streak_days: newStreakDays,
             streak_status: 'half_full',
             last_activity_at: new Date().toISOString(),
             total_restorations: streakData.total_restorations + 1
@@ -162,7 +201,7 @@ Deno.serve(async (req) => {
               lastAdWatchedAt: restoredStreak.last_ad_watched_at,
               totalRestorations: restoredStreak.total_restorations
             },
-            message: `Streak restored! 7 days deducted. Days remaining: ${penaltyDays}`
+            message: `Streak restored! 7 days added. Total days: ${newStreakDays}`
           }
         }
         break
