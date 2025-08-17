@@ -112,8 +112,8 @@ Deno.serve(async (req) => {
           console.error('Error updating streak:', updateError)
           response = { success: false, error: 'Failed to update streak' }
         } else {
-          // Check if user reached 1000 days and unlock seed capital
-          if (updatedStreak.current_streak_days >= 1000) {
+          // Check if user reached 0 days and unlock seed capital
+          if (updatedStreak.current_streak_days <= 0) {
             // Give $10,000 seed capital reward
             const { error: rewardError } = await supabase
               .from('user_earnings')
@@ -129,12 +129,12 @@ Deno.serve(async (req) => {
               response = {
                 success: true,
                 streak: {
-                  currentStreakDays: updatedStreak.current_streak_days,
+                  currentStreakDays: 0,
                   streakStatus: updatedStreak.streak_status,
                   lastAdWatchedAt: updatedStreak.last_ad_watched_at,
                   totalRestorations: updatedStreak.total_restorations
                 },
-                message: `🎉 Congratulations! 1000-day streak completed! $10,000 seed capital unlocked!`
+                message: `🎉 Congratulations! Mining journey completed! $10,000 seed capital unlocked!`
               }
             } else {
               console.error('Error awarding seed capital:', rewardError)
@@ -174,8 +174,8 @@ Deno.serve(async (req) => {
           break
         }
 
-        // Add 7 more days when restoring streak
-        const newStreakDays = streakData.current_streak_days + 7
+        // Subtract 7 days as penalty when restoring streak
+        const newStreakDays = Math.max(0, streakData.current_streak_days - 7)
         
         const { data: restoredStreak, error: restoreError } = await supabase
           .from('user_streaks')
@@ -201,7 +201,7 @@ Deno.serve(async (req) => {
               lastAdWatchedAt: restoredStreak.last_ad_watched_at,
               totalRestorations: restoredStreak.total_restorations
             },
-            message: `Streak restored! 7 days added. Total days: ${newStreakDays}`
+            message: `Streak restored! 7 days deducted. Days remaining: ${newStreakDays}`
           }
         }
         break
