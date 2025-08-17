@@ -407,9 +407,7 @@ const PiHeader = () => {
           <div className={`absolute top-2 right-2 rounded-full p-2 shadow-lg ${streakVisuals.bgColor} ${streakVisuals.borderColor} border ${streakVisuals.pulse}`}>
             <div className="flex items-center gap-1">
               {streakVisuals.icon}
-              <span className={`text-white text-xs font-bold ${streakVisuals.color}`}>
-                {streakData.currentStreakDays}
-              </span>
+               {streakData.currentStreakDays}
             </div>
           </div>
 
