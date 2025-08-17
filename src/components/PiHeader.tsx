@@ -430,7 +430,7 @@ const PiHeader = () => {
             {/* Status text */}
             <div className="space-y-1">
               <div className="text-lg md:text-xl font-bold tracking-wide">
-                {sessionActive ? "MINING" : "START"}
+                START MINING
               </div>
               {sessionActive && (
                 <div className="text-xs md:text-sm opacity-90 font-medium">
