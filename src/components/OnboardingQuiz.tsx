@@ -21,7 +21,7 @@ const QUESTIONS: Q[] = [
     id: "transport_miles",
     question: "How much do you get around by car annually?",
     options: [
-      { label: "I don’t drive or ride", value: 0 },
+      { label: "I don't drive", value: 0 },
       { label: "Up to 5,000 km", value: 1 },
       { label: "5,000 – 10,000 km", value: 2 },
       { label: "10,000 – 15,000 km", value: 3 },
@@ -45,7 +45,7 @@ const QUESTIONS: Q[] = [
       { label: "Electric", value: 0 },
       { label: "Natural gas", value: 1 },
       { label: "Gasoline / Diesel / Hybrid", value: 2 },
-      { label: "I don’t know", value: 1 },
+      { label: "I don't know", value: 1 },
     ],
   },
   {
