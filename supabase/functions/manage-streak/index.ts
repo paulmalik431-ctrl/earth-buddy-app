@@ -174,8 +174,19 @@ Deno.serve(async (req) => {
           break
         }
 
-        // Subtract 7 days as penalty when restoring streak
-        const newStreakDays = Math.max(0, streakData.current_streak_days - 7)
+        // Calculate penalty days based on restoration count
+        let penaltyDays: number
+        const restorationCount = streakData.total_restorations
+        
+        if (restorationCount < 3) {
+          penaltyDays = 2  // First 3 restores: add 2 days
+        } else if (restorationCount < 5) {
+          penaltyDays = 5  // 4th and 5th restore: add 5 days
+        } else {
+          penaltyDays = 10 // Beyond 5 restores: add 10 days
+        }
+        
+        const newStreakDays = streakData.current_streak_days + penaltyDays
         
         const { data: restoredStreak, error: restoreError } = await supabase
           .from('user_streaks')
@@ -201,7 +212,7 @@ Deno.serve(async (req) => {
               lastAdWatchedAt: restoredStreak.last_ad_watched_at,
               totalRestorations: restoredStreak.total_restorations
             },
-            message: `Streak restored! 7 days deducted. Days remaining: ${newStreakDays}`
+            message: `Streak restored! ${penaltyDays} days added as penalty. Days remaining: ${newStreakDays}`
           }
         }
         break
