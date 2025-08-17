@@ -427,7 +427,7 @@ const PiHeader = () => {
               
               {/* Primary icon */}
               <div className="relative p-3 rounded-full bg-white/10 group-hover:bg-white/20 transition-all duration-300">
-                <Zap className="w-6 h-6 md:w-8 md:h-8 group-hover:scale-110 transition-transform duration-300 drop-shadow-lg" />
+                <Flame className="w-6 h-6 md:w-8 md:h-8 group-hover:scale-110 transition-transform duration-300 drop-shadow-lg animate-pulse group-hover:animate-bounce text-orange-400" />
               </div>
             </div>
             
