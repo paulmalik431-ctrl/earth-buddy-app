@@ -280,7 +280,7 @@ const ProjectsSection = () => {
           <Button 
             size="sm" 
             className="bg-primary hover:bg-primary/90"
-            onClick={() => toast.info("Projects view coming soon!")}
+            onClick={() => navigate('/projects')}
           >
             View All Climate Projects
             <ArrowRight className="w-4 h-4 ml-2" />
