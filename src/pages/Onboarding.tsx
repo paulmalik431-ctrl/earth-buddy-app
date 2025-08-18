@@ -129,7 +129,7 @@ const Onboarding = () => {
                 </div>
               ) : (
                 <div className="mb-4">
-                  <div className="text-2xl mb-2">🌱 Good Progress! 🌱</div>
+                  <div className="text-2xl mb-2">Good Progress!</div>
                   <h2 className="text-blue-600 dark:text-blue-400 text-lg font-semibold mb-2">
                     You're on the right track
                   </h2>
