@@ -28,24 +28,24 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* How It Works Section */}
-      <section className="py-6 bg-background">
+      <section className="py-3 bg-background">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-6">
-            <h2 className="text-3xl font-bold text-foreground mb-2">
+          <div className="text-center mb-3">
+            <h2 className="text-2xl font-bold text-foreground mb-1">
               How It Works
             </h2>
-            <p className="text-base text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
               Earn while making a positive climate impact
             </p>
           </div>
           
-          <div className="max-w-md mx-auto">
-            <div className="text-center space-y-2">
-              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-lg">⛏️</span>
+          <div className="max-w-sm mx-auto">
+            <div className="text-center space-y-1">
+              <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-base">⛏️</span>
               </div>
-              <h3 className="text-lg font-semibold">Mine Coins</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="text-base font-semibold">Mine Coins</h3>
+              <p className="text-xs text-muted-foreground">
                 Mine coins to unlock $10,000 seed capital
               </p>
             </div>
