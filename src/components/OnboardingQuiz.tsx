@@ -267,6 +267,7 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
           <div className="space-y-3">
             {q.options.map((opt, idx) => {
               const active = answers[current] === opt.value;
+              console.log(`Option ${opt.label}: value=${opt.value}, current answer=${answers[current]}, active=${active}`);
               return (
                 <button
                   key={idx}
