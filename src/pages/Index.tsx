@@ -95,6 +95,52 @@ const Index = () => {
         </div>
       </section>
 
+      {/* Environmental Impact Section */}
+      <section className="py-20 bg-muted/30">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+              Your Environmental Impact
+            </h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Every action you take creates real, measurable change for our planet
+            </p>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="text-center space-y-4">
+              <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-2xl">🌱</span>
+              </div>
+              <h3 className="text-xl font-semibold">Carbon Offset</h3>
+              <p className="text-muted-foreground">
+                Your activities directly fund verified carbon reduction projects worldwide
+              </p>
+            </div>
+            
+            <div className="text-center space-y-4">
+              <div className="w-16 h-16 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-2xl">🏭</span>
+              </div>
+              <h3 className="text-xl font-semibold">Clean Energy</h3>
+              <p className="text-muted-foreground">
+                Support renewable energy infrastructure in developing communities
+              </p>
+            </div>
+            
+            <div className="text-center space-y-4">
+              <div className="w-16 h-16 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-2xl">🌍</span>
+              </div>
+              <h3 className="text-xl font-semibold">Ecosystem Protection</h3>
+              <p className="text-muted-foreground">
+                Help preserve forests, wetlands, and marine habitats for future generations
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <section aria-label="Verified Climate Projects">
           <ProjectsSection />
