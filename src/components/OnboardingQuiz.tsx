@@ -83,7 +83,6 @@ const QUESTIONS: Q[] = [
     options: [
       { label: "Yes", value: 0 },
       { label: "Not yet", value: 2 },
-      { label: "Not sure", value: 1 },
     ],
   },
 ];
