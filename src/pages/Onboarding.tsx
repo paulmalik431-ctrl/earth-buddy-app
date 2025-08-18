@@ -65,20 +65,22 @@ const Onboarding = () => {
           {result <= 5 && (
             <div className="fixed inset-0 pointer-events-none z-0">
               <div className="confetti-container">
-                {[...Array(30)].map((_, i) => {
-                  const flowers = ['🌸', '🌺', '🌻', '🌷', '🌹', '🌼', '🌿', '🍃'];
-                  const flower = flowers[Math.floor(Math.random() * flowers.length)];
+                {[...Array(50)].map((_, i) => {
+                  const confetti = ['🎉', '🎊', '✨', '⭐', '🌟', '💫', '🎈', '🎁'];
+                  const colors = ['text-yellow-400', 'text-blue-400', 'text-green-400', 'text-red-400', 'text-purple-400', 'text-pink-400'];
+                  const confettiPiece = confetti[Math.floor(Math.random() * confetti.length)];
+                  const color = colors[Math.floor(Math.random() * colors.length)];
                   return (
                     <div
                       key={i}
-                      className="flower-confetti"
+                      className={`flower-confetti ${color}`}
                       style={{
                         left: `${Math.random() * 100}%`,
-                        animationDelay: `${Math.random() * 8}s`,
-                        fontSize: `${Math.random() * 8 + 16}px`
+                        animationDelay: `${Math.random() * 6}s`,
+                        fontSize: `${Math.random() * 12 + 20}px`
                       }}
                     >
-                      {flower}
+                      {confettiPiece}
                     </div>
                   );
                 })}
