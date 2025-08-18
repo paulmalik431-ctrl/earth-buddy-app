@@ -477,14 +477,14 @@ const PiHeader = () => {
 
         {/* Description */}
         <div className="mt-8 max-w-md text-center">
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            {sessionActive 
-              ? `Mining in progress. Earning ${effectiveRate.toFixed(1)} coins per hour.`
-              : streakData.streakStatus === 'dead'
-              ? "Your streak is dead. Restore it to continue mining."
-              : "Watch an ad to start your mining session and maintain your streak."
-            }
-          </p>
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {sessionActive 
+                ? `Mining in progress. Earning ${effectiveRate.toFixed(1)} coins per hour.`
+                : streakData.streakStatus === 'dead'
+                ? "Your streak is dead. Restore it to continue mining."
+                : "Start your mining session and maintain your streak."
+              }
+            </p>
         </div>
 
         {/* Streak Recovery for Dead Status */}
