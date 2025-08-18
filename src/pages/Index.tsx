@@ -28,6 +28,73 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <PiHeader />
+      
+      {/* Stats Section */}
+      <section className="py-16 bg-gradient-to-r from-primary/5 to-secondary/5">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+            <div className="space-y-2">
+              <div className="text-4xl font-bold text-primary">125K+</div>
+              <div className="text-muted-foreground">Active Users</div>
+            </div>
+            <div className="space-y-2">
+              <div className="text-4xl font-bold text-primary">2.3M</div>
+              <div className="text-muted-foreground">Tons CO₂ Offset</div>
+            </div>
+            <div className="space-y-2">
+              <div className="text-4xl font-bold text-primary">450+</div>
+              <div className="text-muted-foreground">Climate Projects</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works Section */}
+      <section className="py-20 bg-background">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+              How It Works
+            </h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Earn while making a positive climate impact
+            </p>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="text-center space-y-4">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-2xl">⛏️</span>
+              </div>
+              <h3 className="text-xl font-semibold">Mine Coins</h3>
+              <p className="text-muted-foreground">
+                Start mining sessions to earn digital coins every hour
+              </p>
+            </div>
+            
+            <div className="text-center space-y-4">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-2xl">📺</span>
+              </div>
+              <h3 className="text-xl font-semibold">Watch Ads</h3>
+              <p className="text-muted-foreground">
+                View ads to support climate projects and earn real money
+              </p>
+            </div>
+            
+            <div className="text-center space-y-4">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-2xl">💰</span>
+              </div>
+              <h3 className="text-xl font-semibold">Get Paid</h3>
+              <p className="text-muted-foreground">
+                Withdraw real money while funding environmental projects
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <section aria-label="Verified Climate Projects">
           <ProjectsSection />
