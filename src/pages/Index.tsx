@@ -28,34 +28,34 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* How It Works Section */}
-      <section className="py-20 bg-background">
+      <section className="py-12 bg-background">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
+          <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
               How It Works
             </h2>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
               Earn while making a positive climate impact
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-2xl">⛏️</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            <div className="text-center space-y-3">
+              <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-xl">⛏️</span>
               </div>
-              <h3 className="text-xl font-semibold">Mine Coins</h3>
-              <p className="text-muted-foreground">
+              <h3 className="text-lg font-semibold">Mine Coins</h3>
+              <p className="text-sm text-muted-foreground">
                 Start mining sessions to earn USD every hour
               </p>
             </div>
             
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-2xl">💰</span>
+            <div className="text-center space-y-3">
+              <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-xl">💰</span>
               </div>
-              <h3 className="text-xl font-semibold">Get Paid</h3>
-              <p className="text-muted-foreground">
+              <h3 className="text-lg font-semibold">Get Paid</h3>
+              <p className="text-sm text-muted-foreground">
                 Withdraw real money while funding environmental projects
               </p>
             </div>
@@ -66,64 +66,64 @@ const Index = () => {
       <PiHeader />
       
       {/* Stats Section */}
-      <section className="py-16 bg-gradient-to-r from-primary/5 to-secondary/5">
+      <section className="py-12 bg-gradient-to-r from-primary/5 to-secondary/5">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-            <div className="space-y-2">
-              <div className="text-4xl font-bold text-primary">125K+</div>
-              <div className="text-muted-foreground">Active Users</div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+            <div className="space-y-1">
+              <div className="text-3xl font-bold text-primary">125K+</div>
+              <div className="text-sm text-muted-foreground">Active Users</div>
             </div>
-            <div className="space-y-2">
-              <div className="text-4xl font-bold text-primary">2.3M</div>
-              <div className="text-muted-foreground">Tons CO₂ Offset</div>
+            <div className="space-y-1">
+              <div className="text-3xl font-bold text-primary">2.3M</div>
+              <div className="text-sm text-muted-foreground">Tons CO₂ Offset</div>
             </div>
-            <div className="space-y-2">
-              <div className="text-4xl font-bold text-primary">450+</div>
-              <div className="text-muted-foreground">Climate Projects</div>
+            <div className="space-y-1">
+              <div className="text-3xl font-bold text-primary">450+</div>
+              <div className="text-sm text-muted-foreground">Climate Projects</div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Environmental Impact Section */}
-      <section className="py-20 bg-muted/30">
+      <section className="py-12 bg-muted/30">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
+          <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
               Your Environmental Impact
             </h2>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
               Every action you take creates real, measurable change for our planet
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-2xl">🌱</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+            <div className="text-center space-y-3">
+              <div className="w-14 h-14 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-xl">🌱</span>
               </div>
-              <h3 className="text-xl font-semibold">Carbon Offset</h3>
-              <p className="text-muted-foreground">
+              <h3 className="text-lg font-semibold">Carbon Offset</h3>
+              <p className="text-sm text-muted-foreground">
                 Your activities directly fund verified carbon reduction projects worldwide
               </p>
             </div>
             
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-2xl">🏭</span>
+            <div className="text-center space-y-3">
+              <div className="w-14 h-14 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-xl">🏭</span>
               </div>
-              <h3 className="text-xl font-semibold">Clean Energy</h3>
-              <p className="text-muted-foreground">
+              <h3 className="text-lg font-semibold">Clean Energy</h3>
+              <p className="text-sm text-muted-foreground">
                 Support renewable energy infrastructure in developing communities
               </p>
             </div>
             
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-2xl">🌍</span>
+            <div className="text-center space-y-3">
+              <div className="w-14 h-14 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-xl">🌍</span>
               </div>
-              <h3 className="text-xl font-semibold">Ecosystem Protection</h3>
-              <p className="text-muted-foreground">
+              <h3 className="text-lg font-semibold">Ecosystem Protection</h3>
+              <p className="text-sm text-muted-foreground">
                 Help preserve forests, wetlands, and marine habitats for future generations
               </p>
             </div>
@@ -131,10 +131,12 @@ const Index = () => {
         </div>
       </section>
 
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <section aria-label="Verified Climate Projects">
-          <ProjectsSection />
-        </section>
+      <main className="py-8">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <section aria-label="Verified Climate Projects">
+            <ProjectsSection />
+          </section>
+        </div>
       </main>
     </div>
   );
