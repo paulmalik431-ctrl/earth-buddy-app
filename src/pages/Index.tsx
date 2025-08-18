@@ -68,7 +68,7 @@ const Index = () => {
               </div>
               <h3 className="text-xl font-semibold">Mine Coins</h3>
               <p className="text-muted-foreground">
-                Start mining sessions to earn digital coins every hour
+                Start mining sessions to earn USD every hour
               </p>
             </div>
             
