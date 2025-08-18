@@ -301,67 +301,16 @@ const ProjectsSection = () => {
         </div>
 
         {/* Submit Your Project Section */}
-        <div className="mb-4 max-w-4xl mx-auto">
-          <Card className="bg-gradient-to-r from-primary/5 to-secondary/5 border-primary/20">
-            <CardContent className="p-4 text-center">
-              <div className="mb-4">
-                <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-2">
-                  <span className="text-sm">🚀</span>
-                </div>
-                <h3 className="text-lg font-bold text-foreground mb-1">
-                  Have a Climate Project?
-                </h3>
-                <p className="text-muted-foreground text-sm">
-                  Submit your verified climate project for community funding
-                </p>
-                <Button 
-                  size="sm" 
-                  variant="outline" 
-                  onClick={() => window.location.href = '/submit-project'}
-                  className="mt-2"
-                >
-                  Submit Project
-                </Button>
-              </div>
-              
-              <div className="grid grid-cols-3 gap-4 mb-4">
-                <div className="text-center">
-                  <div className="w-6 h-6 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-1">
-                    <span className="text-xs">📋</span>
-                  </div>
-                  <h4 className="font-semibold text-xs">Submit Details</h4>
-                  <p className="text-xs text-muted-foreground">Project info & impact metrics</p>
-                </div>
-                <div className="text-center">
-                  <div className="w-6 h-6 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-1">
-                    <span className="text-xs">✅</span>
-                  </div>
-                  <h4 className="font-semibold text-xs">Get Verified</h4>
-                  <p className="text-xs text-muted-foreground">Third-party certification review</p>
-                </div>
-                <div className="text-center">
-                  <div className="w-6 h-6 bg-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-1">
-                    <span className="text-xs">💰</span>
-                  </div>
-                  <h4 className="font-semibold text-xs">Receive Funding</h4>
-                  <p className="text-xs text-muted-foreground">Get community support</p>
-                </div>
-              </div>
-
-              <Button 
-                size="sm" 
-                className="bg-primary hover:bg-primary/90"
-                onClick={() => navigate('/submit-project')}
-              >
-                Submit Your Project
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-              
-              <p className="text-xs text-muted-foreground mt-2">
-                Requirements: Third-party verification, measurable impact, community benefit
-              </p>
-            </CardContent>
-          </Card>
+        <div className="mb-4 max-w-4xl mx-auto text-center">
+          <Button 
+            size="sm" 
+            variant="outline" 
+            onClick={() => navigate('/submit-project')}
+            className="bg-primary/5 hover:bg-primary/10 border-primary/20"
+          >
+            Submit Your Climate Project
+            <ArrowRight className="w-4 h-4 ml-2" />
+          </Button>
         </div>
 
         {/* Expandable Project Buttons */}
