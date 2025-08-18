@@ -250,7 +250,7 @@ const ProjectsSection = () => {
 
   return (
     <section id="projects" className="py-1 bg-muted/30">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto px-4">
         {/* Earnings Dashboard */}
         <div className="text-center mb-2">
           <Card className="inline-block bg-gradient-to-r from-green-50 to-blue-50 border-green-200">
