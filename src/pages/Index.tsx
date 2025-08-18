@@ -50,15 +50,6 @@ const Index = () => {
               </p>
             </div>
             
-            <div className="text-center space-y-3">
-              <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-xl">💰</span>
-              </div>
-              <h3 className="text-lg font-semibold">Get Paid</h3>
-              <p className="text-sm text-muted-foreground">
-                Withdraw real money while funding environmental projects
-              </p>
-            </div>
           </div>
         </div>
       </section>
