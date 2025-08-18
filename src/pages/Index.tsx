@@ -27,8 +27,6 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <PiHeader />
-      
       {/* How It Works Section */}
       <section className="py-20 bg-background">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -65,6 +63,8 @@ const Index = () => {
         </div>
       </section>
 
+      <PiHeader />
+      
       {/* Stats Section */}
       <section className="py-16 bg-gradient-to-r from-primary/5 to-secondary/5">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
