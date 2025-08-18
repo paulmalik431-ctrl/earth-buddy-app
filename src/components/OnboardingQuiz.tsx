@@ -34,7 +34,6 @@ const QUESTIONS: Q[] = [
       { label: "Rarely or never", value: 0 },
       { label: "Occasionally", value: 1 },
       { label: "Regularly", value: 2 },
-      { label: "Enter custom amount", value: 2 },
     ],
   },
   {
