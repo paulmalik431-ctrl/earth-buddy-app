@@ -28,10 +28,10 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* How It Works Section */}
-      <section className="py-6 md:py-8 bg-background">
+      <section className="py-3 md:py-4 bg-background">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-6 md:mb-8">
-            <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-2 md:mb-4">
+          <div className="text-center mb-3 md:mb-4">
+            <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-1 md:mb-2">
               How It Works
             </h2>
             <p className="text-sm md:text-base text-muted-foreground max-w-2xl mx-auto">
@@ -40,9 +40,9 @@ const Index = () => {
           </div>
           
           <div className="max-w-sm md:max-w-md mx-auto">
-            <div className="text-center space-y-2 md:space-y-3">
-              <div className="w-12 h-12 md:w-14 md:h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-lg md:text-xl">⛏️</span>
+            <div className="text-center space-y-1 md:space-y-2">
+              <div className="w-10 h-10 md:w-12 md:h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-base md:text-lg">⛏️</span>
               </div>
               <h3 className="text-base md:text-lg font-semibold">Mine Coins</h3>
               <p className="text-xs md:text-sm text-muted-foreground">
@@ -56,19 +56,19 @@ const Index = () => {
       <PiHeader />
       
       {/* Stats Section */}
-      <section className="py-8 md:py-12 bg-gradient-to-r from-primary/5 to-secondary/5">
+      <section className="py-4 md:py-6 bg-gradient-to-r from-primary/5 to-secondary/5">
         <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 text-center">
-            <div className="space-y-1 md:space-y-2">
-              <div className="text-2xl md:text-3xl font-bold text-primary">125K+</div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-6 text-center">
+            <div className="space-y-1">
+              <div className="text-xl md:text-3xl font-bold text-primary">125K+</div>
               <div className="text-xs md:text-sm text-muted-foreground">Active Users</div>
             </div>
-            <div className="space-y-1 md:space-y-2">
-              <div className="text-2xl md:text-3xl font-bold text-primary">2.3M</div>
+            <div className="space-y-1">
+              <div className="text-xl md:text-3xl font-bold text-primary">2.3M</div>
               <div className="text-xs md:text-sm text-muted-foreground">Tons CO₂ Offset</div>
             </div>
-            <div className="space-y-1 md:space-y-2">
-              <div className="text-2xl md:text-3xl font-bold text-primary">450+</div>
+            <div className="space-y-1">
+              <div className="text-xl md:text-3xl font-bold text-primary">450+</div>
               <div className="text-xs md:text-sm text-muted-foreground">Climate Projects</div>
             </div>
           </div>
@@ -76,13 +76,13 @@ const Index = () => {
       </section>
 
       {/* Environmental Impact Section */}
-      <section className="py-8 md:py-12 bg-muted/30">
+      <section className="py-4 md:py-6 bg-muted/30">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-8 md:mb-12">
-            <h2 className="text-2xl md:text-4xl font-bold text-foreground mb-2 md:mb-4">
+          <div className="text-center mb-4 md:mb-6">
+            <h2 className="text-xl md:text-3xl font-bold text-foreground mb-1 md:mb-2">
               Your Environmental Impact
             </h2>
-            <p className="text-sm md:text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-xs md:text-base text-muted-foreground max-w-2xl mx-auto">
               Every action you take creates real, measurable change for our planet
             </p>
           </div>
@@ -121,7 +121,7 @@ const Index = () => {
         </div>
       </section>
 
-      <main className="py-6 md:py-8">
+      <main className="py-3 md:py-4">
         <div className="container mx-auto px-4">
           <section aria-label="Verified Climate Projects">
             <ProjectsSection />
