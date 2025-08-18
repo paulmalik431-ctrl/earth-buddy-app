@@ -28,24 +28,24 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* How It Works Section */}
-      <section className="py-8 bg-background">
+      <section className="py-4 bg-background">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-8">
-            <h2 className="text-3xl font-bold text-foreground mb-4">
+          <div className="text-center mb-4">
+            <h2 className="text-2xl font-bold text-foreground mb-2">
               How It Works
             </h2>
-            <p className="text-base text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
               Earn while making a positive climate impact
             </p>
           </div>
           
           <div className="max-w-md mx-auto">
-            <div className="text-center space-y-3">
-              <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-xl">⛏️</span>
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-lg">⛏️</span>
               </div>
-              <h3 className="text-lg font-semibold">Mine Coins</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="text-base font-semibold">Mine Coins</h3>
+              <p className="text-xs text-muted-foreground">
                 Mine coins to unlock $10,000 seed capital
               </p>
             </div>
@@ -56,64 +56,64 @@ const Index = () => {
       <PiHeader />
       
       {/* Stats Section */}
-      <section className="py-12 bg-gradient-to-r from-primary/5 to-secondary/5">
+      <section className="py-4 bg-gradient-to-r from-primary/5 to-secondary/5">
         <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
-            <div className="space-y-2">
-              <div className="text-3xl font-bold text-primary">125K+</div>
-              <div className="text-sm text-muted-foreground">Active Users</div>
+          <div className="grid grid-cols-3 gap-4 text-center">
+            <div className="space-y-1">
+              <div className="text-xl font-bold text-primary">125K+</div>
+              <div className="text-xs text-muted-foreground">Active Users</div>
             </div>
-            <div className="space-y-2">
-              <div className="text-3xl font-bold text-primary">2.3M</div>
-              <div className="text-sm text-muted-foreground">Tons CO₂ Offset</div>
+            <div className="space-y-1">
+              <div className="text-xl font-bold text-primary">2.3M</div>
+              <div className="text-xs text-muted-foreground">Tons CO₂ Offset</div>
             </div>
-            <div className="space-y-2">
-              <div className="text-3xl font-bold text-primary">450+</div>
-              <div className="text-sm text-muted-foreground">Climate Projects</div>
+            <div className="space-y-1">
+              <div className="text-xl font-bold text-primary">450+</div>
+              <div className="text-xs text-muted-foreground">Climate Projects</div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Environmental Impact Section */}
-      <section className="py-12 bg-muted/30">
+      <section className="py-4 bg-muted/30">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-foreground mb-4">
+          <div className="text-center mb-4">
+            <h2 className="text-2xl font-bold text-foreground mb-2">
               Your Environmental Impact
             </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
               Every action you take creates real, measurable change for our planet
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-            <div className="text-center space-y-3">
-              <div className="w-14 h-14 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-xl">🌱</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
+            <div className="text-center space-y-2">
+              <div className="w-10 h-10 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-sm">🌱</span>
               </div>
-              <h3 className="text-lg font-semibold">Carbon Offset</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="text-sm font-semibold">Carbon Offset</h3>
+              <p className="text-xs text-muted-foreground">
                 Your activities directly fund verified carbon reduction projects worldwide
               </p>
             </div>
             
-            <div className="text-center space-y-3">
-              <div className="w-14 h-14 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-xl">🏭</span>
+            <div className="text-center space-y-2">
+              <div className="w-10 h-10 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-sm">🏭</span>
               </div>
-              <h3 className="text-lg font-semibold">Clean Energy</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="text-sm font-semibold">Clean Energy</h3>
+              <p className="text-xs text-muted-foreground">
                 Support renewable energy infrastructure in developing communities
               </p>
             </div>
             
-            <div className="text-center space-y-3">
-              <div className="w-14 h-14 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-xl">🌍</span>
+            <div className="text-center space-y-2">
+              <div className="w-10 h-10 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-sm">🌍</span>
               </div>
-              <h3 className="text-lg font-semibold">Ecosystem Protection</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="text-sm font-semibold">Ecosystem Protection</h3>
+              <p className="text-xs text-muted-foreground">
                 Help preserve forests, wetlands, and marine habitats for future generations
               </p>
             </div>
@@ -121,7 +121,7 @@ const Index = () => {
         </div>
       </section>
 
-      <main className="py-8">
+      <main className="py-4">
         <div className="container mx-auto px-4">
           <section aria-label="Verified Climate Projects">
             <ProjectsSection />
