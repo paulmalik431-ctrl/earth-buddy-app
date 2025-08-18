@@ -46,7 +46,7 @@ const Index = () => {
               </div>
               <h3 className="text-lg font-semibold">Mine Coins</h3>
               <p className="text-sm text-muted-foreground">
-                Start mining sessions to earn USD every hour
+                Mine coins to unlock $10,000 seed capital
               </p>
             </div>
             
