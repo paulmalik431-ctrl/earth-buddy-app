@@ -267,7 +267,7 @@ const ProjectsSection = () => {
                 </div>
                 <div className="text-center">
                   <div className="text-sm text-muted-foreground">
-                    $0.01 per ad • Min withdrawal: $5.00
+                    Min withdrawal: $5.00
                   </div>
                 </div>
                 {userBalance.available >= 5 && (
