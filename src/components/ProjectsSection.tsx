@@ -6,10 +6,12 @@ import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calen
 import { toast } from "sonner";
 import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
 
 const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
 
 const ProjectsSection = () => {
+  const navigate = useNavigate();
   const [expandedProject, setExpandedProject] = useState<number | null>(null);
   const [showAdModal, setShowAdModal] = useState(false);
   const [selectedProject, setSelectedProject] = useState<any>(null);
@@ -341,9 +343,7 @@ const ProjectsSection = () => {
               <Button 
                 size="lg" 
                 className="bg-primary hover:bg-primary/90"
-                onClick={() => {
-                  toast.info("Project submission form coming soon! Email us at projects@ecoapp.com to get started.");
-                }}
+                onClick={() => navigate('/submit-project')}
               >
                 Submit Your Project
                 <ArrowRight className="w-4 h-4 ml-2" />
