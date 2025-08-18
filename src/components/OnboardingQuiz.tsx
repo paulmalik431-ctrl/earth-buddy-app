@@ -70,11 +70,11 @@ const QUESTIONS: Q[] = [
     id: "household",
     question: "How many people live in your home?",
     options: [
-      { label: "Just me", value: 3 },
-      { label: "Two people", value: 2 },
+      { label: "Just me", value: 4 },
+      { label: "Two people", value: 3 },
       { label: "Three people", value: 2 },
       { label: "Four to six people", value: 1 },
-      { label: "Seven or more people", value: 1 },
+      { label: "Seven or more people", value: 0 },
     ],
   },
   {
@@ -267,7 +267,6 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
           <div className="space-y-3">
             {q.options.map((opt, idx) => {
               const active = answers[current] === opt.value;
-              console.log(`Option ${opt.label}: value=${opt.value}, current answer=${answers[current]}, active=${active}`);
               return (
                 <button
                   key={idx}
