@@ -314,6 +314,14 @@ const ProjectsSection = () => {
                 <p className="text-muted-foreground text-lg">
                   Submit your verified climate project for community funding
                 </p>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => window.location.href = '/submit-project'}
+                  className="mt-4"
+                >
+                  Submit Project
+                </Button>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
