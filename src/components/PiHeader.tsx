@@ -397,14 +397,14 @@ const PiHeader = () => {
   const streakVisuals = getStreakVisuals();
 
   return (
-    <header className="relative min-h-screen bg-gradient-to-br from-background via-background/95 to-primary/5 flex items-center justify-center overflow-hidden">
+    <header className="relative min-h-[70vh] bg-gradient-to-br from-background via-background/95 to-primary/5 flex items-center justify-center overflow-hidden">
       {/* Background Elements */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(120,119,198,0.1),transparent_50%)]" />
       
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col items-center text-center relative">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col items-center text-center relative">
         {/* Streak and Stats */}
-        <div className="flex items-center gap-6 mb-8">
-          <div className={`flex items-center gap-2 backdrop-blur-sm rounded-full px-4 py-2 border shadow-sm ${streakVisuals.bgColor} ${streakVisuals.borderColor} ${streakVisuals.pulse}`}>
+        <div className="flex items-center gap-4 mb-6">
+          <div className={`flex items-center gap-2 backdrop-blur-sm rounded-full px-3 py-1.5 border shadow-sm ${streakVisuals.bgColor} ${streakVisuals.borderColor} ${streakVisuals.pulse}`}>
             {streakVisuals.icon}
             <span className={`text-sm font-medium ${streakVisuals.color}`}>
               {streakData.currentStreakDays} days
@@ -417,7 +417,7 @@ const PiHeader = () => {
           onClick={handleMiningButtonClick}
           disabled={loading}
           aria-label={sessionActive ? "End mining" : "Start mining"}
-          className="group relative block h-44 w-44 md:h-60 md:w-60 rounded-full bg-gradient-to-br from-primary via-primary-bright to-primary text-primary-foreground shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed animate-pulse"
+          className="group relative block h-36 w-36 md:h-48 md:w-48 rounded-full bg-gradient-to-br from-primary via-primary-bright to-primary text-primary-foreground shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed animate-pulse"
         >
 
           {/* Outer glow ring */}
@@ -430,19 +430,19 @@ const PiHeader = () => {
           <div className="h-full w-full rounded-full flex flex-col items-center justify-center relative z-10 overflow-hidden">
             
             {/* Main icon container */}
-            <div className="relative mb-2">
+            <div className="relative mb-1">
               {/* Icon glow backdrop */}
               <div className="absolute inset-0 bg-white/20 rounded-full blur-xl scale-150 opacity-0 group-hover:opacity-60 transition-all duration-500"></div>
               
               {/* Primary icon */}
-              <div className="relative p-3 rounded-full bg-white/10 group-hover:bg-white/20 transition-all duration-300">
-                <Flame className="w-6 h-6 md:w-8 md:h-8 group-hover:scale-110 transition-transform duration-300 drop-shadow-lg animate-pulse group-hover:animate-bounce text-orange-400" />
+              <div className="relative p-2 rounded-full bg-white/10 group-hover:bg-white/20 transition-all duration-300">
+                <Flame className="w-5 h-5 md:w-6 md:h-6 group-hover:scale-110 transition-transform duration-300 drop-shadow-lg animate-pulse group-hover:animate-bounce text-orange-400" />
               </div>
             </div>
             
             {/* Status text */}
-            <div className="space-y-1">
-              <div className="text-lg md:text-xl font-bold tracking-wide">
+            <div className="space-y-0.5">
+              <div className="text-base md:text-lg font-bold tracking-wide">
                 START MINING
               </div>
               {sessionActive && (
@@ -492,7 +492,7 @@ const PiHeader = () => {
         </button>
 
         {/* Description */}
-        <div className="mt-8 max-w-md text-center">
+        <div className="mt-6 max-w-md text-center">
             <p className="text-muted-foreground text-sm leading-relaxed">
               {sessionActive 
                 ? `Mining in progress. Earning ${effectiveRate.toFixed(1)} coins per hour.`
