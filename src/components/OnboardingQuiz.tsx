@@ -40,6 +40,8 @@ const QUESTIONS: Q[] = [
     id: "fuel",
     question: "What kind of fuel does your car use?",
     options: [
+      { label: "Electric (green energy)", value: 0 },
+      { label: "Electric", value: 0 },
       { label: "Natural gas", value: 1 },
       { label: "Gasoline / Diesel / Hybrid", value: 2 },
     ],
