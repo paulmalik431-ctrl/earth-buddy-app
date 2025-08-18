@@ -29,9 +29,9 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       {/* How It Works Section */}
       <section className="py-12 bg-background">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            <h2 className="text-4xl font-bold text-foreground mb-4">
               How It Works
             </h2>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
@@ -39,7 +39,7 @@ const Index = () => {
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+          <div className="grid grid-cols-2 gap-8 max-w-4xl mx-auto">
             <div className="text-center space-y-3">
               <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
                 <span className="text-xl">⛏️</span>
@@ -67,8 +67,8 @@ const Index = () => {
       
       {/* Stats Section */}
       <section className="py-12 bg-gradient-to-r from-primary/5 to-secondary/5">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-3 gap-6 text-center">
             <div className="space-y-1">
               <div className="text-3xl font-bold text-primary">125K+</div>
               <div className="text-sm text-muted-foreground">Active Users</div>
@@ -87,9 +87,9 @@ const Index = () => {
 
       {/* Environmental Impact Section */}
       <section className="py-12 bg-muted/30">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            <h2 className="text-4xl font-bold text-foreground mb-4">
               Your Environmental Impact
             </h2>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
@@ -97,7 +97,7 @@ const Index = () => {
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+          <div className="grid grid-cols-3 gap-6 max-w-5xl mx-auto">
             <div className="text-center space-y-3">
               <div className="w-14 h-14 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
                 <span className="text-xl">🌱</span>
@@ -132,7 +132,7 @@ const Index = () => {
       </section>
 
       <main className="py-8">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto px-4">
           <section aria-label="Verified Climate Projects">
             <ProjectsSection />
           </section>

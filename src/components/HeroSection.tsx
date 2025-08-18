@@ -14,7 +14,7 @@ const HeroSection = () => {
       </div>
 
       {/* Content */}
-      <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <div className="relative z-10 container mx-auto px-4 text-center">
         <div className="max-w-4xl mx-auto">
           {/* Badge */}
           <div className="inline-flex items-center px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-white text-sm font-medium mb-8">
@@ -22,7 +22,7 @@ const HeroSection = () => {
           </div>
 
           {/* Main Heading */}
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-white mb-6 leading-tight">
+          <h1 className="text-7xl font-bold text-white mb-6 leading-tight">
             Fight climate change with{" "}
             <span className="bg-gradient-to-r from-primary-bright to-primary bg-clip-text text-transparent">
               one powerful app
@@ -30,12 +30,12 @@ const HeroSection = () => {
           </h1>
 
           {/* Subheading */}
-          <p className="text-xl md:text-2xl text-white/90 mb-8 max-w-3xl mx-auto leading-relaxed">
+          <p className="text-2xl text-white/90 mb-8 max-w-3xl mx-auto leading-relaxed">
             Eco App combines the most effective actions you can take to offset your carbon footprint and build a sustainable future.
           </p>
 
           {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
+          <div className="flex flex-row items-center justify-center gap-4 mb-12">
             <Button
               variant="hero"
               size="lg"
@@ -61,17 +61,17 @@ const HeroSection = () => {
           </div>
 
           {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-2xl mx-auto">
+          <div className="grid grid-cols-3 gap-8 max-w-2xl mx-auto">
             <div className="text-center">
-              <div className="text-3xl md:text-4xl font-bold text-white mb-2">50K+</div>
+              <div className="text-4xl font-bold text-white mb-2">50K+</div>
               <div className="text-white/80">Active Users</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl md:text-4xl font-bold text-white mb-2">2M</div>
+              <div className="text-4xl font-bold text-white mb-2">2M</div>
               <div className="text-white/80">Tons CO2 Offset</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl md:text-4xl font-bold text-white mb-2">150+</div>
+              <div className="text-4xl font-bold text-white mb-2">150+</div>
               <div className="text-white/80">Climate Projects</div>
             </div>
           </div>

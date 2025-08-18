@@ -43,10 +43,10 @@ const FeaturesSection = () => {
 
   return (
     <section id="features" className="py-20 bg-gradient-to-br from-muted to-accent/20">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto px-4">
         {/* Section Header */}
         <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-5xl font-bold text-foreground mb-6">
+          <h2 className="text-5xl font-bold text-foreground mb-6">
             Your holistic climate action strategy
           </h2>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
@@ -55,7 +55,7 @@ const FeaturesSection = () => {
         </div>
 
         {/* Core Actions - Similar to Klima's Offset, Reduce, Multiply */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
+        <div className="grid grid-cols-3 gap-8 mb-20">
           <Card className="group hover:shadow-lg transition-all duration-300 border-primary/20 hover:border-primary/40">
             <CardContent className="p-8 text-center">
               <div className="w-16 h-16 bg-gradient-to-br from-primary to-primary-bright rounded-full flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
@@ -94,7 +94,7 @@ const FeaturesSection = () => {
         </div>
 
         {/* Feature Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-3 gap-8">
           {features.map((feature, index) => (
             <Card key={index} className="group hover:shadow-lg transition-all duration-300 border-border hover:border-primary/30">
               <CardContent className="p-6">
