@@ -39,7 +39,7 @@ const Index = () => {
             </p>
           </div>
           
-          <div className="grid grid-cols-2 gap-8 max-w-4xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
             <div className="text-center space-y-3">
               <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
                 <span className="text-xl">⛏️</span>
@@ -68,7 +68,7 @@ const Index = () => {
       {/* Stats Section */}
       <section className="py-12 bg-gradient-to-r from-primary/5 to-secondary/5">
         <div className="container mx-auto px-4">
-          <div className="grid grid-cols-3 gap-6 text-center">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
             <div className="space-y-1">
               <div className="text-3xl font-bold text-primary">125K+</div>
               <div className="text-sm text-muted-foreground">Active Users</div>
@@ -97,7 +97,7 @@ const Index = () => {
             </p>
           </div>
           
-          <div className="grid grid-cols-3 gap-6 max-w-5xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
             <div className="text-center space-y-3">
               <div className="w-14 h-14 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
                 <span className="text-xl">🌱</span>
