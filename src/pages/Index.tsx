@@ -61,7 +61,7 @@ const Index = () => {
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="text-center space-y-4">
               <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
                 <span className="text-2xl">⛏️</span>
@@ -69,16 +69,6 @@ const Index = () => {
               <h3 className="text-xl font-semibold">Mine Coins</h3>
               <p className="text-muted-foreground">
                 Start mining sessions to earn USD every hour
-              </p>
-            </div>
-            
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-2xl">📺</span>
-              </div>
-              <h3 className="text-xl font-semibold">Watch Ads</h3>
-              <p className="text-muted-foreground">
-                View ads to support climate projects and earn real money
               </p>
             </div>
             
