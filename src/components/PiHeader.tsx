@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { admobService } from "@/services/admobService";
 
 interface StreakData {
   currentStreakDays: number;
@@ -127,29 +128,41 @@ const PiHeader = () => {
   const watchAd = async () => {
     setStreakLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke('manage-streak', {
-        body: {
-          action: 'watch_ad',
-          userId: DEMO_USER_ID
-        }
-      });
-
-      if (error) throw error;
+      // Show AdMob rewarded ad
+      const reward = await admobService.showRewardedAd();
       
-      if (data.success && data.streak) {
-        setStreakData(data.streak);
-        setAdWatched(true);
-        setShowAdModal(false);
-        toast({
-          title: "Ad Watched!",
-          description: data.message || "Streak updated successfully"
+      if (reward) {
+        // Process the ad reward through Supabase
+        const { data, error } = await supabase.functions.invoke('manage-streak', {
+          body: {
+            action: 'watch_ad',
+            userId: DEMO_USER_ID
+          }
         });
-        // Continue with mining after ad
-        handleMiningButtonClick();
+
+        if (error) throw error;
+        
+        if (data.success && data.streak) {
+          setStreakData(data.streak);
+          setAdWatched(true);
+          setShowAdModal(false);
+          toast({
+            title: "Ad Watched!",
+            description: data.message || "Streak updated successfully"
+          });
+          // Continue with mining after ad
+          handleMiningButtonClick();
+        } else {
+          toast({
+            title: "Error",
+            description: data.error || "Failed to update streak",
+            variant: "destructive"
+          });
+        }
       } else {
         toast({
-          title: "Error",
-          description: data.error || "Failed to update streak",
+          title: "Ad Cancelled",
+          description: "Ad was not completed",
           variant: "destructive"
         });
       }
@@ -157,7 +170,7 @@ const PiHeader = () => {
       console.error('Error watching ad:', error);
       toast({
         title: "Error",
-        description: "Failed to process ad watch",
+        description: "Failed to show ad or process reward",
         variant: "destructive"
       });
     } finally {
@@ -344,6 +357,9 @@ const PiHeader = () => {
   };
 
   useEffect(() => {
+    // Initialize AdMob
+    admobService.initialize().catch(console.error);
+    
     fetchStreakStatus();
     
     // Check for existing session
@@ -531,11 +547,11 @@ const PiHeader = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-muted-foreground">
-                  Watch a short advertisement to start mining and maintain your streak.
+                  Start your mining session and maintain your streak by watching an advertisement.
                 </p>
                 <div className="bg-muted/50 rounded-lg p-8 text-center">
                   <div className="animate-pulse">
-                    <div className="text-lg font-medium mb-2">Advertisement</div>
+                    <div className="text-lg font-medium mb-2">Loading Advertisement</div>
                     <div className="text-sm text-muted-foreground">Loading...</div>
                   </div>
                 </div>
@@ -546,7 +562,7 @@ const PiHeader = () => {
                     className="flex-1"
                   >
                     <Play className="w-4 h-4 mr-2" />
-                    {streakLoading ? "Processing..." : "Watch Ad (3s)"}
+                    {streakLoading ? "Loading Ad..." : "Watch Ad"}
                   </Button>
                   <Button 
                     variant="outline" 

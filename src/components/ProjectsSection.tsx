@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Play, DollarSign } from "lucide-react";
 import { toast } from "sonner";
+import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
 
 const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
