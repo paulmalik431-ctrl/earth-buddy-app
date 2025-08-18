@@ -1,10 +1,40 @@
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
 import ProjectsSection from "@/components/ProjectsSection";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { DollarSign } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 import PiHeader from "@/components/PiHeader";
 
+const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
+
 const Index = () => {
+  const [userBalance, setUserBalance] = useState({ available: 0, totalEarned: 0, totalWithdrawn: 0 });
+
+  // Fetch user balance
+  const fetchUserBalance = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('process-ad-reward', {
+        body: {
+          action: 'get_balance',
+          userId: DEMO_USER_ID
+        }
+      });
+
+      if (error) throw error;
+      
+      if (data.success && data.balance) {
+        setUserBalance(data.balance);
+      }
+    } catch (error) {
+      console.error('Error fetching balance:', error);
+    }
+  };
+
   useEffect(() => {
+    fetchUserBalance();
     // SEO
     document.title = "Verified Climate Projects & Plans | Eco App";
     const desc = "Browse verified climate projects and choose transparent payment plans to maximize your impact.";
@@ -117,6 +147,49 @@ const Index = () => {
                 Help preserve forests and habitats
               </p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Earnings Dashboard */}
+      <section className="py-2 bg-background">
+        <div className="container mx-auto px-4">
+          <div className="text-center">
+            <Card className="inline-block bg-gradient-to-r from-green-50 to-blue-50 border-green-200">
+              <CardContent className="p-2">
+                <div className="flex items-center justify-center gap-4">
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-green-600">
+                      ${userBalance.available.toFixed(2)}
+                    </div>
+                    <div className="text-xs text-muted-foreground">Available</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-sm font-semibold text-blue-600">
+                      ${userBalance.totalEarned.toFixed(2)}
+                    </div>
+                    <div className="text-xs text-muted-foreground">Total Earned</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-xs text-muted-foreground">
+                      Min withdrawal: $5.00
+                    </div>
+                  </div>
+                  {userBalance.available >= 5 && (
+                    <Button 
+                      size="sm" 
+                      className="bg-blue-600 hover:bg-blue-700"
+                      onClick={() => {
+                        toast.info("Withdrawal feature coming soon! PayPal and bank transfer options will be available.");
+                      }}
+                    >
+                      <DollarSign className="w-4 h-4 mr-1" />
+                      Withdraw
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </section>
