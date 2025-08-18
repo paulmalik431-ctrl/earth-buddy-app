@@ -397,13 +397,13 @@ const PiHeader = () => {
   const streakVisuals = getStreakVisuals();
 
   return (
-    <header className="relative min-h-[70vh] bg-gradient-to-br from-background via-background/95 to-primary/5 flex items-center justify-center overflow-hidden">
+    <header className="relative min-h-[50vh] bg-gradient-to-br from-background via-background/95 to-primary/5 flex items-center justify-center overflow-hidden">
       {/* Background Elements */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(120,119,198,0.1),transparent_50%)]" />
       
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col items-center text-center relative">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col items-center text-center relative">
         {/* Streak and Stats */}
-        <div className="flex items-center gap-4 mb-6">
+        <div className="flex items-center gap-3 mb-3">
           <div className={`flex items-center gap-2 backdrop-blur-sm rounded-full px-3 py-1.5 border shadow-sm ${streakVisuals.bgColor} ${streakVisuals.borderColor} ${streakVisuals.pulse}`}>
             {streakVisuals.icon}
             <span className={`text-sm font-medium ${streakVisuals.color}`}>
@@ -417,7 +417,7 @@ const PiHeader = () => {
           onClick={handleMiningButtonClick}
           disabled={loading}
           aria-label={sessionActive ? "End mining" : "Start mining"}
-          className="group relative block h-36 w-36 md:h-48 md:w-48 rounded-full bg-gradient-to-br from-primary via-primary-bright to-primary text-primary-foreground shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed animate-pulse"
+          className="group relative block h-32 w-32 md:h-40 md:w-40 rounded-full bg-gradient-to-br from-primary via-primary-bright to-primary text-primary-foreground shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed animate-pulse"
         >
 
           {/* Outer glow ring */}
@@ -492,7 +492,7 @@ const PiHeader = () => {
         </button>
 
         {/* Description */}
-        <div className="mt-6 max-w-md text-center">
+        <div className="mt-3 max-w-md text-center">
             <p className="text-muted-foreground text-sm leading-relaxed">
               {sessionActive 
                 ? `Mining in progress. Earning ${effectiveRate.toFixed(1)} coins per hour.`
