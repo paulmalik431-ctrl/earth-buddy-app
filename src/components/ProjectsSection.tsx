@@ -298,6 +298,64 @@ const ProjectsSection = () => {
           </p>
         </div>
 
+        {/* Submit Your Project Section */}
+        <div className="mb-16 max-w-4xl mx-auto">
+          <Card className="bg-gradient-to-r from-primary/5 to-secondary/5 border-primary/20">
+            <CardContent className="p-8 text-center">
+              <div className="mb-6">
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-2xl">🚀</span>
+                </div>
+                <h3 className="text-2xl font-bold text-foreground mb-2">
+                  Have a Climate Project?
+                </h3>
+                <p className="text-muted-foreground text-lg">
+                  Submit your verified climate project for community funding
+                </p>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div className="text-center">
+                  <div className="w-12 h-12 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <span className="text-lg">📋</span>
+                  </div>
+                  <h4 className="font-semibold text-sm">Submit Details</h4>
+                  <p className="text-xs text-muted-foreground">Project info & impact metrics</p>
+                </div>
+                <div className="text-center">
+                  <div className="w-12 h-12 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <span className="text-lg">✅</span>
+                  </div>
+                  <h4 className="font-semibold text-sm">Get Verified</h4>
+                  <p className="text-xs text-muted-foreground">Third-party certification review</p>
+                </div>
+                <div className="text-center">
+                  <div className="w-12 h-12 bg-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <span className="text-lg">💰</span>
+                  </div>
+                  <h4 className="font-semibold text-sm">Receive Funding</h4>
+                  <p className="text-xs text-muted-foreground">Get community support</p>
+                </div>
+              </div>
+
+              <Button 
+                size="lg" 
+                className="bg-primary hover:bg-primary/90"
+                onClick={() => {
+                  toast.info("Project submission form coming soon! Email us at projects@ecoapp.com to get started.");
+                }}
+              >
+                Submit Your Project
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+              
+              <p className="text-sm text-muted-foreground mt-4">
+                Requirements: Third-party verification, measurable impact, community benefit
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
         {/* Expandable Project Buttons */}
         <div className="space-y-4 max-w-4xl mx-auto">
           {projects.map((project) => (
