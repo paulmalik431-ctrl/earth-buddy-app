@@ -275,17 +275,203 @@ const ProjectsSection = () => {
           </Button>
         </div>
 
-        {/* View Projects Button */}
-        <div className="text-center">
-          <Button 
-            size="sm" 
-            className="bg-primary hover:bg-primary/90"
-            onClick={() => navigate('/projects')}
-          >
-            View All Climate Projects
-            <ArrowRight className="w-4 h-4 ml-2" />
-          </Button>
+        {/* Projects Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
+          {projects.map((project) => {
+            const IconComponent = project.icon;
+            return (
+              <Card key={project.id} className="group hover:shadow-lg transition-all duration-300 border-border/50">
+                <div className="relative">
+                  <img 
+                    src={project.image} 
+                    alt={project.title}
+                    className="w-full h-48 object-cover rounded-t-lg"
+                  />
+                  {project.verified && (
+                    <Badge className="absolute top-3 right-3 bg-green-600 text-white">
+                      Verified
+                    </Badge>
+                  )}
+                </div>
+                
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-2">
+                      <IconComponent className="w-5 h-5 text-primary" />
+                      <Badge variant="outline" className={getTypeColor(project.type)}>
+                        {project.type}
+                      </Badge>
+                    </div>
+                  </div>
+                  <CardTitle className="text-lg group-hover:text-primary transition-colors">
+                    {project.title}
+                  </CardTitle>
+                  <div className="flex items-center text-sm text-muted-foreground">
+                    <MapPin className="w-4 h-4 mr-1" />
+                    {project.location}
+                  </div>
+                </CardHeader>
+
+                <CardContent className="space-y-4">
+                  <p className="text-sm text-muted-foreground line-clamp-3">
+                    {project.description}
+                  </p>
+                  
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Progress</span>
+                      <span className="font-medium">{project.progress}%</span>
+                    </div>
+                    <div className="w-full bg-secondary rounded-full h-2">
+                      <div 
+                        className="bg-primary h-2 rounded-full transition-all duration-300" 
+                        style={{ width: `${project.progress}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Impact</p>
+                      <p className="font-semibold text-sm text-primary">{project.impact}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => supportProject(project)}
+                      className="bg-primary hover:bg-primary/90"
+                    >
+                      <Play className="w-4 h-4 mr-1" />
+                      Support
+                    </Button>
+                  </div>
+
+                  {expandedProject === project.id && (
+                    <div className="mt-4 pt-4 border-t border-border space-y-3">
+                      <p className="text-sm text-muted-foreground">
+                        {project.fullDescription}
+                      </p>
+                      
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="w-4 h-4 text-muted-foreground" />
+                          <span>{project.timeline}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Users className="w-4 h-4 text-muted-foreground" />
+                          <span>{project.beneficiaries}</span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium">Certifications:</p>
+                        <div className="flex flex-wrap gap-1">
+                          {project.certifications.map((cert, index) => (
+                            <Badge key={index} variant="outline" className="text-xs">
+                              <Award className="w-3 h-3 mr-1" />
+                              {cert}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium">Project Details:</p>
+                        <div className="grid grid-cols-1 gap-1 text-xs text-muted-foreground">
+                          {Object.entries(project.details).map(([key, value], index) => (
+                            <div key={index} className="flex justify-between">
+                              <span className="capitalize">{key.replace(/([A-Z])/g, ' $1')}:</span>
+                              <span>{value}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setExpandedProject(expandedProject === project.id ? null : project.id)}
+                    className="w-full mt-2"
+                  >
+                    {expandedProject === project.id ? (
+                      <>
+                        <ChevronUp className="w-4 h-4 mr-1" />
+                        Show Less
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="w-4 h-4 mr-1" />
+                        Learn More
+                      </>
+                    )}
+                  </Button>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
+
+        {/* Ad Modal */}
+        {showAdModal && selectedProject && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <Card className="w-full max-w-md">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Play className="w-5 h-5" />
+                  Support {selectedProject.title}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Watch a short ad to support this climate project and earn $0.01.
+                </p>
+                
+                <div className="text-center">
+                  <p className="text-lg font-semibold mb-2">Your Current Balance</p>
+                  <p className="text-2xl font-bold text-primary">
+                    ${userBalance.available.toFixed(2)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Total earned: ${userBalance.totalEarned.toFixed(2)}
+                  </p>
+                </div>
+
+                {isWatchingAd ? (
+                  <div className="text-center space-y-4">
+                    <div className="text-6xl font-bold text-primary">
+                      {adCountdown}
+                    </div>
+                    <p className="text-sm">Watching ad... Please wait</p>
+                    <div className="w-full bg-secondary rounded-full h-2">
+                      <div 
+                        className="bg-primary h-2 rounded-full transition-all duration-1000" 
+                        style={{ width: `${((5 - adCountdown) / 5) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowAdModal(false)}
+                      className="flex-1"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      onClick={() => watchAdForProject(selectedProject)}
+                      className="flex-1 bg-primary hover:bg-primary/90"
+                    >
+                      <Play className="w-4 h-4 mr-1" />
+                      Watch Ad
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
       </div>
     </section>
   );
