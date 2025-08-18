@@ -249,27 +249,27 @@ const ProjectsSection = () => {
   };
 
   return (
-    <section id="projects" className="py-20 bg-muted/30">
+    <section id="projects" className="py-1 bg-muted/30">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {/* Earnings Dashboard */}
-        <div className="text-center mb-8">
+        <div className="text-center mb-2">
           <Card className="inline-block bg-gradient-to-r from-green-50 to-blue-50 border-green-200">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-center gap-6">
+            <CardContent className="p-2">
+              <div className="flex items-center justify-center gap-4">
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">
+                  <div className="text-lg font-bold text-green-600">
                     ${userBalance.available.toFixed(2)}
                   </div>
-                  <div className="text-sm text-muted-foreground">Available</div>
+                  <div className="text-xs text-muted-foreground">Available</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-lg font-semibold text-blue-600">
+                  <div className="text-sm font-semibold text-blue-600">
                     ${userBalance.totalEarned.toFixed(2)}
                   </div>
-                  <div className="text-sm text-muted-foreground">Total Earned</div>
+                  <div className="text-xs text-muted-foreground">Total Earned</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-sm text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     Min withdrawal: $5.00
                   </div>
                 </div>
@@ -291,65 +291,65 @@ const ProjectsSection = () => {
         </div>
 
         {/* Section Header */}
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-5xl font-bold text-foreground mb-6">
+        <div className="text-center mb-4">
+          <h2 className="text-lg font-bold text-foreground mb-2">
             Verified Climate Projects
           </h2>
-          <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+          <p className="text-sm text-muted-foreground max-w-3xl mx-auto">
             Support high-quality, certified projects by watching ads. Earn $0.01 USD per ad that you can withdraw.
           </p>
         </div>
 
         {/* Submit Your Project Section */}
-        <div className="mb-16 max-w-4xl mx-auto">
+        <div className="mb-4 max-w-4xl mx-auto">
           <Card className="bg-gradient-to-r from-primary/5 to-secondary/5 border-primary/20">
-            <CardContent className="p-8 text-center">
-              <div className="mb-6">
-                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <span className="text-2xl">🚀</span>
+            <CardContent className="p-4 text-center">
+              <div className="mb-4">
+                <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-2">
+                  <span className="text-sm">🚀</span>
                 </div>
-                <h3 className="text-2xl font-bold text-foreground mb-2">
+                <h3 className="text-lg font-bold text-foreground mb-1">
                   Have a Climate Project?
                 </h3>
-                <p className="text-muted-foreground text-lg">
+                <p className="text-muted-foreground text-sm">
                   Submit your verified climate project for community funding
                 </p>
                 <Button 
                   size="sm" 
                   variant="outline" 
                   onClick={() => window.location.href = '/submit-project'}
-                  className="mt-4"
+                  className="mt-2"
                 >
                   Submit Project
                 </Button>
               </div>
               
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+              <div className="grid grid-cols-3 gap-4 mb-4">
                 <div className="text-center">
-                  <div className="w-12 h-12 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <span className="text-lg">📋</span>
+                  <div className="w-6 h-6 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-1">
+                    <span className="text-xs">📋</span>
                   </div>
-                  <h4 className="font-semibold text-sm">Submit Details</h4>
+                  <h4 className="font-semibold text-xs">Submit Details</h4>
                   <p className="text-xs text-muted-foreground">Project info & impact metrics</p>
                 </div>
                 <div className="text-center">
-                  <div className="w-12 h-12 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <span className="text-lg">✅</span>
+                  <div className="w-6 h-6 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-1">
+                    <span className="text-xs">✅</span>
                   </div>
-                  <h4 className="font-semibold text-sm">Get Verified</h4>
+                  <h4 className="font-semibold text-xs">Get Verified</h4>
                   <p className="text-xs text-muted-foreground">Third-party certification review</p>
                 </div>
                 <div className="text-center">
-                  <div className="w-12 h-12 bg-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <span className="text-lg">💰</span>
+                  <div className="w-6 h-6 bg-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-1">
+                    <span className="text-xs">💰</span>
                   </div>
-                  <h4 className="font-semibold text-sm">Receive Funding</h4>
+                  <h4 className="font-semibold text-xs">Receive Funding</h4>
                   <p className="text-xs text-muted-foreground">Get community support</p>
                 </div>
               </div>
 
               <Button 
-                size="lg" 
+                size="sm" 
                 className="bg-primary hover:bg-primary/90"
                 onClick={() => navigate('/submit-project')}
               >
@@ -357,7 +357,7 @@ const ProjectsSection = () => {
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
               
-              <p className="text-sm text-muted-foreground mt-4">
+              <p className="text-xs text-muted-foreground mt-2">
                 Requirements: Third-party verification, measurable impact, community benefit
               </p>
             </CardContent>
