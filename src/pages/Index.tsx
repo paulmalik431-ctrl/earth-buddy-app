@@ -153,47 +153,6 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Earnings Dashboard */}
-      <section className="py-2 bg-background">
-        <div className="container mx-auto px-4">
-          <div className="text-center">
-            <Card className="inline-block bg-gradient-to-r from-green-50 to-blue-50 border-green-200">
-                <div className="flex items-center justify-center gap-4 p-2">
-                  <div className="text-center">
-                    <div className="text-lg font-bold text-green-600">
-                      ${userBalance.available.toFixed(2)}
-                    </div>
-                    <div className="text-xs text-muted-foreground">Available</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-sm font-semibold text-blue-600">
-                      ${userBalance.totalEarned.toFixed(2)}
-                    </div>
-                    <div className="text-xs text-muted-foreground">Total Earned</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-xs text-muted-foreground">
-                      Min withdrawal: $5.00
-                    </div>
-                  </div>
-                  {userBalance.available >= 5 && (
-                    <Button 
-                      size="sm" 
-                      className="bg-blue-600 hover:bg-blue-700"
-                      onClick={() => {
-                        toast.info("Withdrawal feature coming soon! PayPal and bank transfer options will be available.");
-                      }}
-                    >
-                      <DollarSign className="w-4 h-4 mr-1" />
-                      Withdraw
-                    </Button>
-                  )}
-                </div>
-            </Card>
-          </div>
-        </div>
-      </section>
-
       <main className="py-1">
         <div className="container mx-auto px-4">
           <section aria-label="Verified Climate Projects">
