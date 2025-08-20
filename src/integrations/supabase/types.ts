@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      assets: {
+        Row: {
+          created_at: string | null
+          exif_json: Json | null
+          height: number | null
+          id: string
+          submission_id: string
+          type: string
+          uri: string
+          width: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          exif_json?: Json | null
+          height?: number | null
+          id?: string
+          submission_id: string
+          type: string
+          uri: string
+          width?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          exif_json?: Json | null
+          height?: number | null
+          id?: string
+          submission_id?: string
+          type?: string
+          uri?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assets_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       devices: {
         Row: {
           created_at: string
@@ -98,6 +139,39 @@ export type Database = {
           session_id?: string | null
           type?: Database["public"]["Enums"]["ledger_type"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      gigs: {
+        Row: {
+          active: boolean | null
+          created_at: string | null
+          description: string
+          id: string
+          reward_max: number
+          reward_min: number
+          slug: string
+          title: string
+        }
+        Insert: {
+          active?: boolean | null
+          created_at?: string | null
+          description: string
+          id?: string
+          reward_max: number
+          reward_min: number
+          slug: string
+          title: string
+        }
+        Update: {
+          active?: boolean | null
+          created_at?: string | null
+          description?: string
+          id?: string
+          reward_max?: number
+          reward_min?: number
+          slug?: string
+          title?: string
         }
         Relationships: []
       }
@@ -223,6 +297,44 @@ export type Database = {
           },
         ]
       }
+      payouts: {
+        Row: {
+          amount: number
+          created_at: string | null
+          id: string
+          status: string
+          submission_id: string
+          tx_hash: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          id?: string
+          status?: string
+          submission_id: string
+          tx_hash?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          id?: string
+          status?: string
+          submission_id?: string
+          tx_hash?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payouts_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       purchase_orders: {
         Row: {
           amount_usd: number
@@ -270,6 +382,141 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      reviews: {
+        Row: {
+          comments: string | null
+          created_at: string | null
+          decision: string
+          editor_id: string
+          id: string
+          submission_id: string
+        }
+        Insert: {
+          comments?: string | null
+          created_at?: string | null
+          decision: string
+          editor_id: string
+          id?: string
+          submission_id: string
+        }
+        Update: {
+          comments?: string | null
+          created_at?: string | null
+          decision?: string
+          editor_id?: string
+          id?: string
+          submission_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sensors: {
+        Row: {
+          id: string
+          reading_type: string
+          recorded_at: string | null
+          source: string
+          submission_id: string
+          unit: string
+          value: number
+        }
+        Insert: {
+          id?: string
+          reading_type: string
+          recorded_at?: string | null
+          source: string
+          submission_id: string
+          unit: string
+          value: number
+        }
+        Update: {
+          id?: string
+          reading_type?: string
+          recorded_at?: string | null
+          source?: string
+          submission_id?: string
+          unit?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sensors_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      submissions: {
+        Row: {
+          created_at: string | null
+          gig_id: string
+          id: string
+          impact_value: number | null
+          location_geojson: Json | null
+          metadata: Json | null
+          notes_editor: string | null
+          notes_user: string | null
+          quality_score: number | null
+          reward_assigned: number | null
+          started_at: string | null
+          status: string
+          submitted_at: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          gig_id: string
+          id?: string
+          impact_value?: number | null
+          location_geojson?: Json | null
+          metadata?: Json | null
+          notes_editor?: string | null
+          notes_user?: string | null
+          quality_score?: number | null
+          reward_assigned?: number | null
+          started_at?: string | null
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          gig_id?: string
+          id?: string
+          impact_value?: number | null
+          location_geojson?: Json | null
+          metadata?: Json | null
+          notes_editor?: string | null
+          notes_user?: string | null
+          quality_score?: number | null
+          reward_assigned?: number | null
+          started_at?: string | null
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submissions_gig_id_fkey"
+            columns: ["gig_id"]
+            isOneToOne: false
+            referencedRelation: "gigs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_earnings: {
         Row: {
@@ -376,6 +623,39 @@ export type Database = {
           user_id?: string
           withdrawal_details?: Json | null
           withdrawal_method?: string | null
+        }
+        Relationships: []
+      }
+      users: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          id: string
+          level: number | null
+          name: string | null
+          phone: string | null
+          reputation_score: number | null
+          wallet_address: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          level?: number | null
+          name?: string | null
+          phone?: string | null
+          reputation_score?: number | null
+          wallet_address?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          level?: number | null
+          name?: string | null
+          phone?: string | null
+          reputation_score?: number | null
+          wallet_address?: string | null
         }
         Relationships: []
       }
