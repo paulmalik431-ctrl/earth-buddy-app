@@ -337,4 +337,5 @@ export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) 
     <LanguageContext.Provider value={{ currentLanguage, changeLanguage, t }}>
       {children}
     </LanguageContext.Provider>
+  );
 };
