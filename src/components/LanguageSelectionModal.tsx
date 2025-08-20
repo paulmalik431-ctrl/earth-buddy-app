@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Globe, Check } from "lucide-react";
+import { Globe, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +19,13 @@ interface LanguageSelectionModalProps {
 const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps) => {
   const { currentLanguage, changeLanguage } = useLanguage();
   const [selectedLanguage, setSelectedLanguage] = useState<Language>(currentLanguage);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const filteredLanguages = languages.filter(language =>
+    language.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    language.nativeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    language.code.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   const handleConfirm = () => {
     changeLanguage(selectedLanguage);
@@ -39,19 +47,38 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
           </DialogDescription>
         </DialogHeader>
 
+        {/* Search Input */}
+        <div className="relative mb-4">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            type="text"
+            placeholder="Search languages..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10 bg-background/50 border-border"
+          />
+        </div>
+
         <div className="max-h-80 overflow-y-auto">
-          {languages.map((language) => (
-            <button
-              key={language.code}
-              onClick={() => setSelectedLanguage(language)}
-              className={`w-full flex items-center justify-between px-3 py-2 cursor-pointer hover:bg-accent transition-colors ${
-                selectedLanguage.code === language.code ? 'bg-accent' : ''
-              }`}
-            >
-              <span className="text-sm font-medium">{language.name}</span>
-              <span className="text-xs text-muted-foreground">{language.nativeName}</span>
-            </button>
-          ))}
+          {filteredLanguages.length > 0 ? (
+            filteredLanguages.map((language) => (
+              <button
+                key={language.code}
+                onClick={() => setSelectedLanguage(language)}
+                className={`w-full flex items-center justify-between px-3 py-2 cursor-pointer hover:bg-accent transition-colors ${
+                  selectedLanguage.code === language.code ? 'bg-accent' : ''
+                }`}
+              >
+                <span className="text-sm font-medium">{language.name}</span>
+                <span className="text-xs text-muted-foreground">{language.nativeName}</span>
+              </button>
+            ))
+          ) : (
+            <div className="text-center py-8 text-muted-foreground">
+              <Search className="w-8 h-8 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">No languages found</p>
+            </div>
+          )}
         </div>
 
         <div className="flex gap-3 pt-4">
