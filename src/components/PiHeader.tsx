@@ -436,7 +436,7 @@ const PiHeader = () => {
               
               {/* Primary icon */}
               <div className="relative p-2 rounded-full bg-white/10 group-hover:bg-white/20 transition-all duration-300">
-                <Flame className="w-5 h-5 group-hover:scale-110 transition-transform duration-300 drop-shadow-lg animate-pulse group-hover:animate-bounce text-orange-400" />
+                <span className="text-xl group-hover:scale-110 transition-transform duration-300 drop-shadow-lg animate-pulse group-hover:animate-bounce">🔥</span>
               </div>
             </div>
             
