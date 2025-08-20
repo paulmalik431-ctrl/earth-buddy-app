@@ -4,11 +4,13 @@ import FullscreenVideo from "@/components/FullscreenVideo";
 import OnboardingQuiz from "@/components/OnboardingQuiz";
 import LanguageSelector from "@/components/LanguageSelector";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const Onboarding = () => {
   const [started, setStarted] = useState(false);
   const [result, setResult] = useState<number | null>(null);
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   useEffect(() => {
     document.title = "Eco App – Calculate your footprint";
@@ -33,24 +35,24 @@ const Onboarding = () => {
               width={64}
               height={64}
             />
-            <h1 className="mt-4 text-4xl font-bold text-white">Eco App</h1>
+            <h1 className="mt-4 text-4xl font-bold text-white">{t('app.title')}</h1>
           </div>
           <div className="absolute bottom-16 w-full px-6">
             <Button
               onClick={() => setStarted(true)}
               className="mx-auto block w-full max-w-md rounded-full h-12 text-base bg-primary-bright text-primary-bright-foreground hover:bg-primary-bright/90"
             >
-              Calculate your footprint
+              {t('onboarding.calculate')}
             </Button>
             <p className="mt-4 text-white/80">
-              Already a member? 
+              {t('onboarding.member')}
               <Button
                 onClick={() => navigate("/auth")}
                 variant="ghost"
                 size="sm"
                 className="ml-2 h-auto p-2 text-white font-semibold underline hover:bg-white/10 hover:no-underline"
               >
-                Log in
+                {t('onboarding.login')}
               </Button>
             </p>
           </div>

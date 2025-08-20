@@ -2,16 +2,18 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Menu, X, Home, Briefcase, Zap } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLanguage();
 
   const navItems = [
-    { href: "/home", label: "Home", icon: Home },
-    { href: "/climate-gigs", label: "Climate Gigs", icon: Briefcase },
-    { href: "/projects", label: "Projects", icon: Zap },
+    { href: "/home", label: t('navigation.home'), icon: Home },
+    { href: "/climate-gigs", label: t('navigation.climate_gigs'), icon: Briefcase },
+    { href: "/projects", label: t('navigation.projects'), icon: Zap },
   ];
 
   const handleNavigation = (href: string) => {
@@ -32,7 +34,7 @@ const Navigation = () => {
               width={32}
               height={32}
             />
-            <span className="text-xl font-bold text-foreground">Eco App</span>
+            <span className="text-xl font-bold text-foreground">{t('app.title')}</span>
           </div>
 
           {/* Desktop Navigation - Only Home */}
@@ -77,7 +79,7 @@ const Navigation = () => {
               size="sm"
               onClick={() => handleNavigation('/climate-gigs')}
             >
-              Earn Ecoin
+              {t('navigation.earn_ecoin')}
             </Button>
           </div>
         </div>
@@ -112,7 +114,7 @@ const Navigation = () => {
                   className="w-full"
                   onClick={() => handleNavigation('/climate-gigs')}
                 >
-                  Earn Ecoin
+                  {t('navigation.earn_ecoin')}
                 </Button>
               </div>
             </div>
@@ -127,10 +129,11 @@ const Navigation = () => {
 export const FloatingButtons = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLanguage();
   
   const navItems = [
-    { href: "/climate-gigs", label: "Climate Gigs", icon: Briefcase },
-    { href: "/projects", label: "Projects", icon: Zap },
+    { href: "/climate-gigs", label: t('navigation.climate_gigs'), icon: Briefcase },
+    { href: "/projects", label: t('navigation.projects'), icon: Zap },
   ];
 
   const handleNavigation = (href: string) => {

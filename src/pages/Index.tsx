@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import PiHeader from "@/components/PiHeader";
 import Navigation, { FloatingButtons } from "@/components/Navigation";
+import { useLanguage } from "@/contexts/LanguageContext";
 const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
 const Index = () => {
   const [userBalance, setUserBalance] = useState({
@@ -14,6 +15,7 @@ const Index = () => {
     totalEarned: 0,
     totalWithdrawn: 0
   });
+  const { t } = useLanguage();
 
   // Fetch user balance
   const fetchUserBalance = async () => {
@@ -63,10 +65,10 @@ const Index = () => {
         <div className="container mx-auto px-4">
           <div className="text-center mb-1">
             <h2 className="text-lg font-bold text-foreground mb-1">
-              How It Works
+              {t('home.how_it_works')}
             </h2>
             <p className="text-xs text-muted-foreground max-w-2xl mx-auto">
-              Earn while making a positive climate impact
+              {t('home.earn_impact')}
             </p>
           </div>
           
@@ -75,9 +77,9 @@ const Index = () => {
               <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
                 <span className="text-sm">⛏️</span>
               </div>
-              <h3 className="text-sm font-semibold">Mine Coins</h3>
+              <h3 className="text-sm font-semibold">{t('home.mine_coins')}</h3>
               <p className="text-xs text-muted-foreground">
-                Mine coins to unlock $10,000 seed capital
+                {t('home.mine_description')}
               </p>
             </div>
           </div>
@@ -92,15 +94,15 @@ const Index = () => {
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="space-y-0">
               <div className="text-lg font-bold text-primary">125K+</div>
-              <div className="text-xs text-muted-foreground">Active Users</div>
+              <div className="text-xs text-muted-foreground">{t('home.active_users')}</div>
             </div>
             <div className="space-y-0">
               <div className="text-lg font-bold text-primary">2.3M</div>
-              <div className="text-xs text-muted-foreground">Tons CO₂ Offset</div>
+              <div className="text-xs text-muted-foreground">{t('home.co2_offset')}</div>
             </div>
             <div className="space-y-0">
               <div className="text-lg font-bold text-primary">450+</div>
-              <div className="text-xs text-muted-foreground">Climate Projects</div>
+              <div className="text-xs text-muted-foreground">{t('home.climate_projects')}</div>
             </div>
           </div>
         </div>
@@ -111,10 +113,10 @@ const Index = () => {
         <div className="container mx-auto px-6 my-[3px] py-[50px]">
           <div className="text-center mb-6">
             <h2 className="text-lg font-bold text-foreground mb-3">
-              Your Environmental Impact
+              {t('home.environmental_impact')}
             </h2>
             <p className="text-xs text-muted-foreground max-w-2xl mx-auto">
-              Every action you take creates real, measurable change for our planet
+              {t('home.impact_description')}
             </p>
           </div>
           
@@ -123,9 +125,9 @@ const Index = () => {
               <div className="w-8 h-8 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
                 <span className="text-sm">🌱</span>
               </div>
-              <h3 className="text-xs font-semibold">Carbon Offset</h3>
+              <h3 className="text-xs font-semibold">{t('home.carbon_offset')}</h3>
               <p className="text-xs text-muted-foreground">
-                Fund verified carbon reduction projects
+                {t('home.carbon_description')}
               </p>
             </div>
             
@@ -133,9 +135,9 @@ const Index = () => {
               <div className="w-8 h-8 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto">
                 <span className="text-sm">🏭</span>
               </div>
-              <h3 className="text-xs font-semibold">Clean Energy</h3>
+              <h3 className="text-xs font-semibold">{t('home.clean_energy')}</h3>
               <p className="text-xs text-muted-foreground">
-                Support renewable energy infrastructure
+                {t('home.energy_description')}
               </p>
             </div>
             
@@ -143,9 +145,9 @@ const Index = () => {
               <div className="w-8 h-8 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto">
                 <span className="text-sm">🌍</span>
               </div>
-              <h3 className="text-xs font-semibold">Ecosystem Protection</h3>
+              <h3 className="text-xs font-semibold">{t('home.ecosystem_protection')}</h3>
               <p className="text-xs text-muted-foreground">
-                Help preserve forests and habitats
+                {t('home.ecosystem_description')}
               </p>
             </div>
           </div>
