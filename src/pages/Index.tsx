@@ -107,7 +107,7 @@ const Index = () => {
 
       {/* Environmental Impact Section */}
       <section className="py-1 bg-muted/30">
-        <div className="container mx-auto px-6 my-[3px]">
+        <div className="container mx-auto px-6 my-[3px] py-[50px]">
           <div className="text-center mb-6">
             <h2 className="text-lg font-bold text-foreground mb-3">
               Your Environmental Impact
