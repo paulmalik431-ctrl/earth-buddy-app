@@ -17,7 +17,7 @@ interface LanguageSelectionModalProps {
 }
 
 const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps) => {
-  const { currentLanguage, changeLanguage } = useLanguage();
+  const { currentLanguage, changeLanguage, t } = useLanguage();
   const [selectedLanguage, setSelectedLanguage] = useState<Language>(currentLanguage);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -41,7 +41,7 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
           <div className="mx-auto mb-4 w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
             <Globe className="w-8 h-8 text-primary" />
           </div>
-          <DialogTitle className="text-xl font-bold">Choose Your Language</DialogTitle>
+          <DialogTitle className="text-xl font-bold">{t('modal.language_title')}</DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
             Select your preferred language to get started with Eco App
           </DialogDescription>
@@ -52,7 +52,7 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             type="text"
-            placeholder="Search languages..."
+            placeholder={t('modal.search_placeholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10 bg-background/50 border-border"
@@ -76,7 +76,7 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
           ) : (
             <div className="text-center py-8 text-muted-foreground">
               <Search className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p className="text-sm">No languages found</p>
+              <p className="text-sm">{t('modal.no_languages')}</p>
             </div>
           )}
         </div>
@@ -93,13 +93,13 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
                 }}
                 className="flex-1"
               >
-                Skip
+                {t('modal.skip')}
               </Button>
               <Button
                 onClick={handleConfirm}
                 className="flex-1 bg-primary hover:bg-primary/90 animate-fade-in"
               >
-                Continue with {selectedLanguage.name}
+                {t('modal.continue')} with {selectedLanguage.name}
               </Button>
             </div>
           </div>

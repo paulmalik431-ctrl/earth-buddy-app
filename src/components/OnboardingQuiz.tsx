@@ -4,6 +4,7 @@ import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, X, ChevronRight } from "lucide-react";
 import FullscreenVideo from "@/components/FullscreenVideo";
 import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 // Minimal Klima-style quiz for onboarding
 // NOTE: This is self-contained to avoid altering existing calculator component
@@ -15,77 +16,6 @@ type Q = {
   question: string;
   options: Option[];
 };
-
-const QUESTIONS: Q[] = [
-  {
-    id: "transport_miles",
-    question: "How much do you get around by car annually?",
-    options: [
-      { label: "I don't drive", value: 0 },
-      { label: "Up to 10,000 km", value: 1 },
-      { label: "10,000 - 50,000 km", value: 2 },
-      { label: "50,000 km and beyond", value: 3 },
-    ],
-  },
-  {
-    id: "flights",
-    question: "How would you describe your flying habits in a typical year?",
-    options: [
-      { label: "Rarely or never", value: 0 },
-      { label: "Occasionally", value: 1 },
-      { label: "Regularly", value: 2 },
-    ],
-  },
-  {
-    id: "fuel",
-    question: "What kind of fuel does your car use?",
-    options: [
-      { label: "Electric (green energy)", value: 0 },
-      { label: "Electric", value: 0.5 },
-      { label: "Natural gas", value: 1 },
-      { label: "Gasoline / Diesel / Hybrid", value: 2 },
-    ],
-  },
-  {
-    id: "diet",
-    question: "Which best describes your diet?",
-    options: [
-      { label: "Vegan", value: 0 },
-      { label: "Vegetarian", value: 1 },
-      { label: "Occasionally meat", value: 2 },
-      { label: "Regularly meat", value: 3 },
-    ],
-  },
-  {
-    id: "shopping",
-    question: "How much do you shop?",
-    options: [
-      { label: "Rarely", value: 0 },
-      { label: "Average", value: 1 },
-      { label: "Shopper", value: 2 },
-      { label: "Luxury shopper", value: 3 },
-    ],
-  },
-  {
-    id: "household",
-    question: "How many people live in your home?",
-    options: [
-      { label: "Just me", value: 4 },
-      { label: "Two people", value: 3 },
-      { label: "Three people", value: 2 },
-      { label: "Four to six people", value: 1 },
-      { label: "Seven or more people", value: 0 },
-    ],
-  },
-  {
-    id: "renewables",
-    question: "Do you have renewable electricity at home?",
-    options: [
-      { label: "Yes", value: 0 },
-      { label: "Not yet", value: 2 },
-    ],
-  },
-];
 
 const BG_BY_ID: Record<string, { src: string; alt: string }> = {
   transport_miles: {
@@ -133,9 +63,66 @@ interface OnboardingQuizProps {
 
 const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
   const [current, setCurrent] = useState(0);
-  const [answers, setAnswers] = useState<number[]>(Array(QUESTIONS.length).fill(undefined as any));
+  const [answers, setAnswers] = useState<number[]>(Array(5).fill(undefined as any));
   const [estimate, setEstimate] = useState(12.5); // Default estimate
   const [isCalculating, setIsCalculating] = useState(false);
+  const { t } = useLanguage();
+
+  const getQuestions = () => [
+    {
+      id: "transport_miles",
+      question: t('quiz.question1'),
+      options: [
+        { label: t('quiz.question1.walk'), value: 0 },
+        { label: t('quiz.question1.public'), value: 1 },
+        { label: t('quiz.question1.car'), value: 2 },
+        { label: t('quiz.question1.carpool'), value: 3 },
+        { label: t('quiz.question1.remote'), value: 0 },
+      ],
+    },
+    {
+      id: "flights",
+      question: t('quiz.question2'),
+      options: [
+        { label: t('quiz.question2.never'), value: 0 },
+        { label: t('quiz.question2.rarely'), value: 1 },
+        { label: t('quiz.question2.sometimes'), value: 2 },
+        { label: t('quiz.question2.often'), value: 3 },
+      ],
+    },
+    {
+      id: "fuel",
+      question: t('quiz.question3'),
+      options: [
+        { label: t('quiz.question3.renewable'), value: 0 },
+        { label: t('quiz.question3.efficient'), value: 0.5 },
+        { label: t('quiz.question3.standard'), value: 1 },
+        { label: t('quiz.question3.high'), value: 2 },
+      ],
+    },
+    {
+      id: "diet",
+      question: t('quiz.question4'),
+      options: [
+        { label: t('quiz.question4.never'), value: 0 },
+        { label: t('quiz.question4.rarely'), value: 1 },
+        { label: t('quiz.question4.sometimes'), value: 2 },
+        { label: t('quiz.question4.often'), value: 3 },
+      ],
+    },
+    {
+      id: "shopping",
+      question: t('quiz.question5'),
+      options: [
+        { label: t('quiz.question5.local'), value: 0 },
+        { label: t('quiz.question5.conscious'), value: 1 },
+        { label: t('quiz.question5.standard'), value: 2 },
+        { label: t('quiz.question5.frequent'), value: 3 },
+      ],
+    },
+  ];
+
+  const QUESTIONS = getQuestions();
 
   const setAnswer = (value: number) => {
     const next = [...answers];
