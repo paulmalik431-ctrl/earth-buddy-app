@@ -88,7 +88,7 @@ const Index = () => {
       <PiHeader />
       
       {/* Stats Section */}
-      <section className="py-1 bg-gradient-to-r from-primary/5 to-secondary/5">
+      <section className="py-1 bg-gradient-to-r from-primary/5 to-secondary/5 mt-8">
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="space-y-0">
