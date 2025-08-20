@@ -3,23 +3,36 @@ import { useNavigate } from "react-router-dom";
 import FullscreenVideo from "@/components/FullscreenVideo";
 import OnboardingQuiz from "@/components/OnboardingQuiz";
 import LanguageSelector from "@/components/LanguageSelector";
+import LanguageSelectionModal from "@/components/LanguageSelectionModal";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 const Onboarding = () => {
   const [started, setStarted] = useState(false);
   const [result, setResult] = useState<number | null>(null);
+  const [showLanguageModal, setShowLanguageModal] = useState(false);
   const navigate = useNavigate();
   const { t } = useLanguage();
 
   useEffect(() => {
     document.title = "Eco App – Calculate your footprint";
+    
+    // Check if user has already selected a language
+    const hasSelectedLanguage = localStorage.getItem('hasSelectedLanguage');
+    if (!hasSelectedLanguage) {
+      setShowLanguageModal(true);
+    }
   }, []);
 
   const handleFinish = (r: number) => setResult(r);
 
   return (
     <div className="relative min-h-screen">
+      <LanguageSelectionModal 
+        isOpen={showLanguageModal} 
+        onClose={() => setShowLanguageModal(false)} 
+      />
+      
       {(!started || result !== null) && (
         <FullscreenVideo src="/videos/forest-loop.mp4" />
       )}
@@ -113,37 +126,37 @@ const Onboarding = () => {
             <div className="rounded-3xl bg-background/90 backdrop-blur-md border border-white/10 p-6 text-center shadow-2xl animate-fade-in">
               {result <= 5 ? (
                 <div className="mb-4">
-                  <div className="text-2xl mb-2">🎉 Congratulations! 🎉</div>
+                  <div className="text-2xl mb-2">{t('onboarding.congratulations')}</div>
                   <h2 className="text-green-600 dark:text-green-400 text-lg font-semibold mb-2">
-                    You have a low carbon footprint!
+                    {t('onboarding.low_footprint')}
                   </h2>
                   <p className="text-sm text-muted-foreground mb-4">
-                    You're doing great for the environment. Keep up the excellent work!
+                    {t('onboarding.low_description')}
                   </p>
                 </div>
               ) : result > 10 ? (
                 <div className="mb-4">
-                  <div className="text-2xl mb-2">⚡ Time for Action! ⚡</div>
+                  <div className="text-2xl mb-2">{t('onboarding.action_time')}</div>
                   <h2 className="text-red-600 dark:text-red-400 text-lg font-semibold mb-2">
-                    Your footprint is above average
+                    {t('onboarding.high_footprint')}
                   </h2>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Don't worry - we'll help you find ways to reduce your impact!
+                    {t('onboarding.high_description')}
                   </p>
                 </div>
               ) : (
                 <div className="mb-4">
-                  <div className="text-2xl mb-2">Good Progress!</div>
+                  <div className="text-2xl mb-2">{t('onboarding.good_progress')}</div>
                   <h2 className="text-blue-600 dark:text-blue-400 text-lg font-semibold mb-2">
-                    You're on the right track
+                    {t('onboarding.average_footprint')}
                   </h2>
                   <p className="text-sm text-muted-foreground mb-4">
-                    There's room for improvement - let's work together!
+                    {t('onboarding.average_description')}
                   </p>
                 </div>
               )}
               
-              <div className="text-foreground text-lg mb-2">Your personal carbon footprint:</div>
+              <div className="text-foreground text-lg mb-2">{t('onboarding.personal_footprint')}</div>
               <div className="mx-auto mt-2 rounded-2xl bg-background p-6 shadow">
                 <div className={`text-5xl font-extrabold ${
                   result <= 5 ? 'text-green-600 dark:text-green-400' :
@@ -156,7 +169,7 @@ const Onboarding = () => {
               </div>
               <div className="mt-6">
                 <Button onClick={() => navigate("/auth", { state: { result } })} className="w-full rounded-full h-12 text-base">
-                  Create your account
+                  {t('onboarding.create_account')}
                 </Button>
               </div>
             </div>
