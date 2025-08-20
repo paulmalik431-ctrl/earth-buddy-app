@@ -109,9 +109,9 @@ const Index = () => {
 
       {/* Environmental Impact Section */}
       <section className="py-1 bg-muted/30">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-2">
-            <h2 className="text-lg font-bold text-foreground mb-1">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-6">
+            <h2 className="text-lg font-bold text-foreground mb-3">
               Your Environmental Impact
             </h2>
             <p className="text-xs text-muted-foreground max-w-2xl mx-auto">
@@ -119,10 +119,10 @@ const Index = () => {
             </p>
           </div>
           
-          <div className="grid grid-cols-3 gap-2 max-w-4xl mx-auto">
-            <div className="text-center space-y-1">
-              <div className="w-6 h-6 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-xs">🌱</span>
+          <div className="grid grid-cols-3 gap-6 max-w-4xl mx-auto">
+            <div className="text-center space-y-2">
+              <div className="w-8 h-8 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-sm">🌱</span>
               </div>
               <h3 className="text-xs font-semibold">Carbon Offset</h3>
               <p className="text-xs text-muted-foreground">
@@ -130,9 +130,9 @@ const Index = () => {
               </p>
             </div>
             
-            <div className="text-center space-y-1">
-              <div className="w-6 h-6 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-xs">🏭</span>
+            <div className="text-center space-y-2">
+              <div className="w-8 h-8 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-sm">🏭</span>
               </div>
               <h3 className="text-xs font-semibold">Clean Energy</h3>
               <p className="text-xs text-muted-foreground">
@@ -140,9 +140,9 @@ const Index = () => {
               </p>
             </div>
             
-            <div className="text-center space-y-1">
-              <div className="w-6 h-6 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-xs">🌍</span>
+            <div className="text-center space-y-2">
+              <div className="w-8 h-8 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto">
+                <span className="text-sm">🌍</span>
               </div>
               <h3 className="text-xs font-semibold">Ecosystem Protection</h3>
               <p className="text-xs text-muted-foreground">
