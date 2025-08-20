@@ -103,7 +103,7 @@ const PiHeader = () => {
           color: 'text-green-500',
           bgColor: 'bg-green-500/20',
           borderColor: 'border-green-500/30',
-          icon: <Flame className="w-4 h-4 text-green-500" />,
+          icon: <span className="text-base animate-pulse hover:animate-bounce">🔥</span>,
           pulse: 'animate-pulse'
         };
       case 'half_full':
