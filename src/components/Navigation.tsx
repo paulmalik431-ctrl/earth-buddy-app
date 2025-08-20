@@ -58,17 +58,15 @@ const Navigation = () => {
             })}
           </div>
 
-          {/* Mobile Navigation Toggle */}
-          <div className="md:hidden">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsOpen(!isOpen)}
-              className="p-2"
-            >
-              {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </Button>
-          </div>
+          {/* Mobile Navigation Toggle - Floating */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsOpen(!isOpen)}
+            className="md:hidden fixed top-4 right-4 z-50 p-3 bg-white/90 backdrop-blur-sm border border-border shadow-lg rounded-full hover:bg-white/95"
+          >
+            {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </Button>
 
           {/* CTA Button - Desktop */}
           <div className="hidden md:block">
