@@ -74,7 +74,7 @@ const PiHeader = () => {
           color: 'text-yellow-500',
           bgColor: 'bg-yellow-500/20',
           borderColor: 'border-yellow-500/30',
-          icon: <Flame className="w-4 h-4 text-yellow-500" />,
+          icon: <span className="text-base">🔥</span>,
           pulse: ''
         };
       case 'half_dead':
