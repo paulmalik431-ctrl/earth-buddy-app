@@ -1,18 +1,23 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, X } from "lucide-react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { Menu, X, Home, Briefcase, Zap } from "lucide-react";
 
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const navItems = [
-    { href: "#mining", label: "Mine" },
-    { href: "#calculator", label: "Calculator" },
-    { href: "#dashboard", label: "Dashboard" },
-    { href: "#projects", label: "Projects" },
-    { href: "#plans", label: "Plans" },
-    { href: "#learn", label: "Learn" },
+    { href: "/home", label: "Home", icon: Home },
+    { href: "/climate-gigs", label: "Climate Gigs", icon: Briefcase },
+    { href: "/projects", label: "Projects", icon: Zap },
   ];
+
+  const handleNavigation = (href: string) => {
+    navigate(href);
+    setIsOpen(false);
+  };
 
   return (
     <nav className="bg-white/95 backdrop-blur-sm border-b border-border sticky top-0 z-50">
@@ -31,31 +36,88 @@ const Navigation = () => {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="flex items-center space-x-8">
-            {navItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-muted-foreground hover:text-primary transition-colors duration-200"
-              >
-                {item.label}
-              </a>
-            ))}
+          <div className="hidden md:flex items-center space-x-8">
+            {navItems.map((item) => {
+              const IconComponent = item.icon;
+              const isActive = location.pathname === item.href;
+              
+              return (
+                <button
+                  key={item.href}
+                  onClick={() => handleNavigation(item.href)}
+                  className={`flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors duration-200 ${
+                    isActive 
+                      ? 'bg-primary/10 text-primary' 
+                      : 'text-muted-foreground hover:text-primary hover:bg-primary/5'
+                  }`}
+                >
+                  <IconComponent className="w-4 h-4" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* CTA Button */}
-          <div>
+          {/* Mobile Navigation Toggle */}
+          <div className="md:hidden">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsOpen(!isOpen)}
+              className="p-2"
+            >
+              {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </Button>
+          </div>
+
+          {/* CTA Button - Desktop */}
+          <div className="hidden md:block">
             <Button
               variant="eco"
               size="sm"
-              onClick={() =>
-                document.getElementById('calculator')?.scrollIntoView({ behavior: 'smooth' })
-              }
+              onClick={() => handleNavigation('/climate-gigs')}
             >
-              Get Started
+              Earn Ecoin
             </Button>
           </div>
         </div>
+
+        {/* Mobile Navigation Menu */}
+        {isOpen && (
+          <div className="md:hidden border-t border-border py-4">
+            <div className="flex flex-col space-y-2">
+              {navItems.map((item) => {
+                const IconComponent = item.icon;
+                const isActive = location.pathname === item.href;
+                
+                return (
+                  <button
+                    key={item.href}
+                    onClick={() => handleNavigation(item.href)}
+                    className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors duration-200 ${
+                      isActive 
+                        ? 'bg-primary/10 text-primary' 
+                        : 'text-muted-foreground hover:text-primary hover:bg-primary/5'
+                    }`}
+                  >
+                    <IconComponent className="w-5 h-5" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+              
+              <div className="pt-4 border-t border-border">
+                <Button
+                  variant="eco"
+                  className="w-full"
+                  onClick={() => handleNavigation('/climate-gigs')}
+                >
+                  Earn Ecoin
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </nav>
   );

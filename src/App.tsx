@@ -9,6 +9,7 @@ import Onboarding from "./pages/Onboarding";
 import AuthPage from "./pages/Auth";
 import SubmitProject from "./pages/SubmitProject";
 import Projects from "./pages/Projects";
+import ClimateGigs from "./pages/ClimateGigs";
 
 const queryClient = new QueryClient();
 
@@ -23,6 +24,7 @@ const App = () => (
           <Route path="/home" element={<Index />} />
           <Route path="/projects" element={<Projects />} />
           <Route path="/submit-project" element={<SubmitProject />} />
+          <Route path="/climate-gigs" element={<ClimateGigs />} />
           <Route path="/auth" element={<AuthPage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
