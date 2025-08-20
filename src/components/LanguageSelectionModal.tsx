@@ -59,7 +59,7 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
           />
         </div>
 
-        <div className="max-h-80 overflow-y-auto">
+        <div className="max-h-80 overflow-y-auto mb-4">
           {filteredLanguages.length > 0 ? (
             filteredLanguages.map((language) => (
               <button
@@ -81,24 +81,29 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
           )}
         </div>
 
-        <div className="flex gap-3 pt-4">
-          <Button
-            variant="outline"
-            onClick={() => {
-              localStorage.setItem('hasSelectedLanguage', 'true');
-              onClose();
-            }}
-            className="flex-1"
-          >
-            Skip
-          </Button>
-          <Button
-            onClick={handleConfirm}
-            className="flex-1 bg-primary hover:bg-primary/90"
-          >
-            Continue
-          </Button>
-        </div>
+        {/* Floating Continue Button */}
+        {selectedLanguage && (
+          <div className="sticky bottom-0 bg-background/95 backdrop-blur-sm border-t border-border pt-4 mt-4">
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  localStorage.setItem('hasSelectedLanguage', 'true');
+                  onClose();
+                }}
+                className="flex-1"
+              >
+                Skip
+              </Button>
+              <Button
+                onClick={handleConfirm}
+                className="flex-1 bg-primary hover:bg-primary/90 animate-fade-in"
+              >
+                Continue with {selectedLanguage.name}
+              </Button>
+            </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
