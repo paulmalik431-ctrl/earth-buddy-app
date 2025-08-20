@@ -119,28 +119,44 @@ const Navigation = () => {
           </div>
         )}
       </div>
-
-      {/* Floating Action Buttons - Climate Gigs and Projects */}
-      <div className="fixed bottom-6 right-6 flex flex-col gap-3 z-50">
-        {navItems.filter(item => item.href !== '/home').map((item) => {
-          const IconComponent = item.icon;
-          const isActive = location.pathname === item.href;
-          
-          return (
-            <Button
-              key={item.href}
-              variant={isActive ? "eco" : "glass"}
-              size="icon"
-              onClick={() => handleNavigation(item.href)}
-              className="w-12 h-12 rounded-full shadow-lg hover:scale-110 transition-all duration-300"
-              title={item.label}
-            >
-              <IconComponent className="w-5 h-5" />
-            </Button>
-          );
-        })}
-      </div>
     </nav>
+  );
+};
+
+// Floating Action Buttons - Climate Gigs and Projects
+export const FloatingButtons = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  
+  const navItems = [
+    { href: "/climate-gigs", label: "Climate Gigs", icon: Briefcase },
+    { href: "/projects", label: "Projects", icon: Zap },
+  ];
+
+  const handleNavigation = (href: string) => {
+    navigate(href);
+  };
+
+  return (
+    <div className="fixed bottom-6 right-6 flex flex-col gap-3 z-[9999]">
+      {navItems.map((item) => {
+        const IconComponent = item.icon;
+        const isActive = location.pathname === item.href;
+        
+        return (
+          <Button
+            key={item.href}
+            variant={isActive ? "eco" : "secondary"}
+            size="icon"
+            onClick={() => handleNavigation(item.href)}
+            className="w-14 h-14 rounded-full shadow-xl hover:scale-110 transition-all duration-300 bg-white border border-border animate-fade-in"
+            title={item.label}
+          >
+            <IconComponent className="w-6 h-6" />
+          </Button>
+        );
+      })}
+    </div>
   );
 };
 

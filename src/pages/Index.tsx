@@ -6,7 +6,7 @@ import { DollarSign } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import PiHeader from "@/components/PiHeader";
-import Navigation from "@/components/Navigation";
+import Navigation, { FloatingButtons } from "@/components/Navigation";
 const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
 const Index = () => {
   const [userBalance, setUserBalance] = useState({
@@ -57,6 +57,7 @@ const Index = () => {
   }, []);
   return <div className="min-h-screen bg-background">
       <Navigation />
+      <FloatingButtons />
       {/* How It Works Section */}
       <section className="py-1 bg-background">
         <div className="container mx-auto px-4">
