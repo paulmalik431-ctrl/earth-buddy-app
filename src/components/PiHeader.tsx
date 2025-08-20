@@ -496,7 +496,7 @@ const PiHeader = () => {
           <div className={`flex items-center gap-2 backdrop-blur-sm rounded-full px-3 py-1.5 border shadow-sm ${streakVisuals.bgColor} ${streakVisuals.borderColor} ${streakVisuals.pulse}`}>
             {streakVisuals.icon}
             <span className={`text-sm font-medium ${streakVisuals.color}`}>
-              {streakData.currentStreakDays} days to seed capital
+              {streakData.currentStreakDays} days to unlock seed capital
             </span>
           </div>
         </div>
