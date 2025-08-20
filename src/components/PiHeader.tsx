@@ -45,6 +45,7 @@ const PiHeader = () => {
   const [earnedSession, setEarnedSession] = useState<number>(0);
   const [showAdModal, setShowAdModal] = useState(false);
   const [adWatched, setAdWatched] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const hbTimerRef = useRef<number | null>(null);
   const uiTimerRef = useRef<number | null>(null);
 
@@ -380,7 +381,17 @@ const PiHeader = () => {
     uiTimerRef.current = window.setInterval(() => {
       const now = Date.now();
       const started = sessionStartedAt?.getTime() || now;
+      const endsAt = sessionEndsAt?.getTime() || now;
       const elapsed = (now - started) / (1000 * 60 * 60);
+      
+      // Check if 12 hours have passed
+      if (now >= endsAt) {
+        // Auto-end session after 12 hours
+        setSessionExpired(true);
+        handleSessionAutoEnd();
+        return;
+      }
+      
       setEarnedSession(elapsed * effectiveRate);
     }, 1000);
   };
@@ -389,6 +400,47 @@ const PiHeader = () => {
     if (uiTimerRef.current) {
       clearInterval(uiTimerRef.current);
       uiTimerRef.current = null;
+    }
+  };
+
+  // Handle automatic session end after 12 hours
+  const handleSessionAutoEnd = async () => {
+    if (!sessionToken) return;
+    
+    try {
+      const { data, error } = await supabase.functions.invoke("end_session", {
+        body: { session_token: sessionToken }
+      });
+
+      if (error) throw error;
+
+      // Complete the session for streak progression
+      if (sessionStartedAt) {
+        await handleSessionComplete(data.session_id || '');
+      }
+
+      setSessionToken(null);
+      setSessionEndsAt(null);
+      setSessionStartedAt(null);
+      setEffectiveRate(0);
+      setEarnedSession(0);
+      setSessionExpired(false);
+
+      localStorage.removeItem("session_token");
+      localStorage.removeItem("session_ends_at");  
+      localStorage.removeItem("session_started_at");
+
+      stopHeartbeat();
+      stopUITimer();
+
+      toast({
+        title: "🎯 12-Hour Session Complete!",
+        description: `You earned ${data.points_earned || 0} coins. Click to start next session.`,
+        duration: 6000,
+      });
+    } catch (error) {
+      console.error("Failed to auto-end session:", error);
+      setSessionExpired(false);
     }
   };
 
@@ -429,6 +481,7 @@ const PiHeader = () => {
   const timeRemaining = sessionEndsAt ? Math.max(0, sessionEndsAt.getTime() - Date.now()) : 0;
   const hoursRemaining = Math.floor(timeRemaining / (1000 * 60 * 60));
   const minutesRemaining = Math.floor((timeRemaining % (1000 * 60 * 60)) / (1000 * 60));
+  const secondsRemaining = Math.floor((timeRemaining % (1000 * 60)) / 1000);
 
   const streakVisuals = getStreakVisuals();
 
@@ -451,16 +504,20 @@ const PiHeader = () => {
         {/* Enhanced Mining Button */}
         <button
           onClick={handleMiningButtonClick}
-          disabled={loading}
-          aria-label={sessionActive ? "End mining" : "Start mining"}
-          className="group relative block h-32 w-32 rounded-full bg-gradient-to-br from-primary via-primary-bright to-primary text-primary-foreground shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed animate-pulse"
+          disabled={loading || sessionExpired}
+          aria-label={sessionActive ? "Mining in progress" : "Start mining"}
+          className={`group relative block h-32 w-32 rounded-full bg-gradient-to-br from-primary via-primary-bright to-primary text-primary-foreground shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed ${sessionActive ? 'animate-pulse' : ''}`}
         >
 
           {/* Outer glow ring */}
           <div className="absolute -inset-2 rounded-full bg-gradient-to-br from-primary/20 to-primary-bright/20 blur-lg opacity-75 group-hover:opacity-100 group-hover:blur-xl transition-all duration-500"></div>
           
           {/* Rotating border */}
-          <div className="absolute inset-0 rounded-full border-2 border-white/20 group-hover:border-white/40 transition-colors duration-300"></div>
+          <div className={`absolute inset-0 rounded-full border-2 border-white/20 group-hover:border-white/40 transition-all duration-300 ${loading ? 'animate-spin' : ''}`}>
+            {loading && (
+              <div className="absolute inset-1 rounded-full border-2 border-t-white/60 border-r-transparent border-b-transparent border-l-transparent animate-spin"></div>
+            )}
+          </div>
           
           {/* Main content */}
           <div className="h-full w-full rounded-full flex flex-col items-center justify-center relative z-10 overflow-hidden">
@@ -472,18 +529,27 @@ const PiHeader = () => {
               
               {/* Primary icon */}
               <div className="relative p-2 rounded-full bg-white/10 group-hover:bg-white/20 transition-all duration-300">
-                <span className="text-xl group-hover:scale-110 transition-transform duration-300 drop-shadow-lg animate-pulse group-hover:animate-bounce">🔥</span>
+                {loading ? (
+                  <div className="w-6 h-6 border-2 border-white/20 border-t-white animate-spin rounded-full"></div>
+                ) : (
+                  <span className="text-xl group-hover:scale-110 transition-transform duration-300 drop-shadow-lg animate-pulse group-hover:animate-bounce">🔥</span>
+                )}
               </div>
             </div>
             
             {/* Status text */}
             <div className="space-y-0.5">
               <div className="text-base font-bold tracking-wide">
-                START MINING
+                {loading ? 'STARTING...' : sessionActive ? 'MINING' : 'START MINING'}
               </div>
-              {sessionActive && (
+              {sessionActive && !loading && (
                 <div className="text-xs opacity-90 font-medium">
-                  {hoursRemaining}h {minutesRemaining}m left
+                  {hoursRemaining}h {minutesRemaining}m {secondsRemaining}s
+                </div>
+              )}
+              {loading && (
+                <div className="text-xs opacity-90 font-medium animate-pulse">
+                  Please wait...
                 </div>
               )}
             </div>
@@ -531,10 +597,12 @@ const PiHeader = () => {
         <div className="mt-3 max-w-md text-center">
             <p className="text-muted-foreground text-sm leading-relaxed">
               {sessionActive 
-                ? `Mining in progress. Earning ${effectiveRate.toFixed(1)} coins per hour. Complete 24+ hours to reduce countdown by 1 day.`
+                ? `Mining active: ${effectiveRate.toFixed(1)} coins/hour. Session auto-ends after 12 hours.`
+                : sessionExpired
+                ? "12-hour session completed! Click to start your next mining session."
                 : streakData.streakStatus === 'dead'
                 ? "Your countdown is paused. Restore to continue the journey to $10,000 seed capital."
-                : `${streakData.currentStreakDays} days remaining until entrepreneurship seed capital unlock. Complete 24-hour mining sessions to progress.`
+                : `${streakData.currentStreakDays} days remaining until entrepreneurship seed capital unlock. Each 24-hour mining cycle reduces countdown by 1 day.`
               }
             </p>
         </div>
