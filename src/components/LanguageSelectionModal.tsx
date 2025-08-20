@@ -25,13 +25,6 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
     onClose();
   };
 
-  const popularLanguages = languages.filter(lang => 
-    ['en', 'es', 'fr', 'de', 'it', 'pt', 'ru', 'zh', 'ja', 'ko', 'ar', 'hi'].includes(lang.code)
-  );
-
-  const otherLanguages = languages.filter(lang => 
-    !['en', 'es', 'fr', 'de', 'it', 'pt', 'ru', 'zh', 'ja', 'ko', 'ar', 'hi'].includes(lang.code)
-  );
 
   return (
     <Dialog open={isOpen} onOpenChange={() => {}}>
@@ -46,58 +39,19 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          {/* Popular Languages */}
-          <div>
-            <h4 className="text-sm font-medium text-muted-foreground mb-2">Popular Languages</h4>
-            <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
-              {popularLanguages.map((language) => (
-                <button
-                  key={language.code}
-                  onClick={() => setSelectedLanguage(language)}
-                  className={`flex items-center justify-between p-3 rounded-lg border transition-all duration-200 text-left hover:bg-accent ${
-                    selectedLanguage.code === language.code
-                      ? 'bg-primary/10 border-primary text-primary'
-                      : 'border-border hover:border-primary/50'
-                  }`}
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium truncate">{language.name}</div>
-                    <div className="text-xs text-muted-foreground truncate">{language.nativeName}</div>
-                  </div>
-                  {selectedLanguage.code === language.code && (
-                    <Check className="w-4 h-4 text-primary flex-shrink-0 ml-2" />
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Other Languages */}
-          <div>
-            <h4 className="text-sm font-medium text-muted-foreground mb-2">Other Languages</h4>
-            <div className="max-h-32 overflow-y-auto space-y-1">
-              {otherLanguages.map((language) => (
-                <button
-                  key={language.code}
-                  onClick={() => setSelectedLanguage(language)}
-                  className={`w-full flex items-center justify-between p-2 rounded-lg border transition-all duration-200 text-left hover:bg-accent ${
-                    selectedLanguage.code === language.code
-                      ? 'bg-primary/10 border-primary text-primary'
-                      : 'border-border hover:border-primary/50'
-                  }`}
-                >
-                  <div className="flex-1 min-w-0">
-                    <span className="text-sm font-medium">{language.name}</span>
-                    <span className="text-xs text-muted-foreground ml-2">({language.nativeName})</span>
-                  </div>
-                  {selectedLanguage.code === language.code && (
-                    <Check className="w-4 h-4 text-primary flex-shrink-0" />
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="max-h-80 overflow-y-auto">
+          {languages.map((language) => (
+            <button
+              key={language.code}
+              onClick={() => setSelectedLanguage(language)}
+              className={`w-full flex items-center justify-between px-3 py-2 cursor-pointer hover:bg-accent transition-colors ${
+                selectedLanguage.code === language.code ? 'bg-accent' : ''
+              }`}
+            >
+              <span className="text-sm font-medium">{language.name}</span>
+              <span className="text-xs text-muted-foreground">{language.nativeName}</span>
+            </button>
+          ))}
         </div>
 
         <div className="flex gap-3 pt-4">
