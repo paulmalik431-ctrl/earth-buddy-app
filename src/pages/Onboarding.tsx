@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import FullscreenVideo from "@/components/FullscreenVideo";
 import OnboardingQuiz from "@/components/OnboardingQuiz";
+import LanguageSelector from "@/components/LanguageSelector";
 import { Button } from "@/components/ui/button";
 
 const Onboarding = () => {
@@ -23,6 +24,7 @@ const Onboarding = () => {
 
       {!started && result === null && (
         <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center">
+          <LanguageSelector />
           <div className="animate-fade-in">
             <img
               src="/lovable-uploads/10a9573e-1a4e-4367-864a-2241f11e7dc1.png"
