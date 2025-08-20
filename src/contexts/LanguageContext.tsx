@@ -99,36 +99,6 @@ interface LanguageProviderProps {
   children: React.ReactNode;
 }
 
-export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) => {
-  const [currentLanguage, setCurrentLanguage] = useState<Language>(languages[0]);
-
-  useEffect(() => {
-    // Load saved language from localStorage
-    const savedLanguage = localStorage.getItem('selectedLanguage');
-    if (savedLanguage) {
-      const language = languages.find(lang => lang.code === savedLanguage);
-      if (language) {
-        setCurrentLanguage(language);
-      }
-    }
-  }, []);
-
-  const changeLanguage = (language: Language) => {
-    setCurrentLanguage(language);
-    localStorage.setItem('selectedLanguage', language.code);
-  };
-
-  const t = (key: string): string => {
-    return translations[currentLanguage.code]?.[key] || translations.en[key] || key;
-  };
-
-  return (
-    <LanguageContext.Provider value={{ currentLanguage, changeLanguage, t }}>
-      {children}
-    </LanguageContext.Provider>
-  );
-};
-
 // Basic translations - can be expanded
 const translations: Record<string, Record<string, string>> = {
   en: {
@@ -166,6 +136,39 @@ const translations: Record<string, Record<string, string>> = {
     'home.energy_description': 'Support renewable energy infrastructure',
     'home.ecosystem_protection': 'Ecosystem Protection',
     'home.ecosystem_description': 'Help preserve forests and habitats',
+    // Language Modal
+    'modal.language_title': 'Choose Your Language',
+    'modal.search_placeholder': 'Search languages...',
+    'modal.no_languages': 'No languages found',
+    'modal.skip': 'Skip',
+    'modal.continue': 'Continue',
+    // Quiz translations
+    'quiz.question1': 'How do you primarily travel to work?',
+    'quiz.question1.walk': 'I walk or bike',
+    'quiz.question1.public': 'Public transportation',
+    'quiz.question1.car': 'Personal car (alone)',
+    'quiz.question1.carpool': 'Carpool/rideshare',
+    'quiz.question1.remote': 'I work from home',
+    'quiz.question2': 'How often do you eat meat?',
+    'quiz.question2.never': 'Never (vegetarian/vegan)',
+    'quiz.question2.rarely': 'Rarely (1-2 times per week)',
+    'quiz.question2.sometimes': 'Sometimes (3-4 times per week)',
+    'quiz.question2.often': 'Often (5+ times per week)',
+    'quiz.question3': 'What best describes your home energy usage?',
+    'quiz.question3.renewable': 'Mostly renewable energy',
+    'quiz.question3.efficient': 'Energy-efficient appliances',
+    'quiz.question3.standard': 'Standard energy usage',
+    'quiz.question3.high': 'High energy consumption',
+    'quiz.question4': 'How often do you fly for personal travel?',
+    'quiz.question4.never': 'Never',
+    'quiz.question4.rarely': 'Once every few years',
+    'quiz.question4.sometimes': '1-2 times per year',
+    'quiz.question4.often': '3+ times per year',
+    'quiz.question5': 'How do you typically shop for goods?',
+    'quiz.question5.local': 'Buy local and second-hand',
+    'quiz.question5.conscious': 'Conscious about packaging',
+    'quiz.question5.standard': 'Standard retail shopping',
+    'quiz.question5.frequent': 'Frequent online orders',
   },
   es: {
     'app.title': 'Eco App',
@@ -202,6 +205,39 @@ const translations: Record<string, Record<string, string>> = {
     'home.energy_description': 'Apoya la infraestructura de energía renovable',
     'home.ecosystem_protection': 'Protección del Ecosistema',
     'home.ecosystem_description': 'Ayuda a preservar bosques y hábitats',
+    // Language Modal
+    'modal.language_title': 'Elige Tu Idioma',
+    'modal.search_placeholder': 'Buscar idiomas...',
+    'modal.no_languages': 'No se encontraron idiomas',
+    'modal.skip': 'Saltar',
+    'modal.continue': 'Continuar',
+    // Quiz translations
+    'quiz.question1': '¿Cómo te desplazas principalmente al trabajo?',
+    'quiz.question1.walk': 'Camino o voy en bicicleta',
+    'quiz.question1.public': 'Transporte público',
+    'quiz.question1.car': 'Auto personal (solo)',
+    'quiz.question1.carpool': 'Auto compartido',
+    'quiz.question1.remote': 'Trabajo desde casa',
+    'quiz.question2': '¿Con qué frecuencia comes carne?',
+    'quiz.question2.never': 'Nunca (vegetariano/vegano)',
+    'quiz.question2.rarely': 'Raramente (1-2 veces por semana)',
+    'quiz.question2.sometimes': 'A veces (3-4 veces por semana)',
+    'quiz.question2.often': 'Frecuentemente (5+ veces por semana)',
+    'quiz.question3': '¿Qué describe mejor el uso de energía en tu hogar?',
+    'quiz.question3.renewable': 'Mayormente energía renovable',
+    'quiz.question3.efficient': 'Electrodomésticos eficientes',
+    'quiz.question3.standard': 'Uso estándar de energía',
+    'quiz.question3.high': 'Alto consumo de energía',
+    'quiz.question4': '¿Con qué frecuencia viajas en avión por placer?',
+    'quiz.question4.never': 'Nunca',
+    'quiz.question4.rarely': 'Una vez cada pocos años',
+    'quiz.question4.sometimes': '1-2 veces por año',
+    'quiz.question4.often': '3+ veces por año',
+    'quiz.question5': '¿Cómo sueles comprar productos?',
+    'quiz.question5.local': 'Compro local y de segunda mano',
+    'quiz.question5.conscious': 'Consciente del empaque',
+    'quiz.question5.standard': 'Compras minoristas estándar',
+    'quiz.question5.frequent': 'Pedidos online frecuentes',
   },
   fr: {
     'app.title': 'Eco App',
@@ -238,5 +274,67 @@ const translations: Record<string, Record<string, string>> = {
     'home.energy_description': 'Soutenez l\'infrastructure d\'énergie renouvelable',
     'home.ecosystem_protection': 'Protection de l\'Écosystème',
     'home.ecosystem_description': 'Aidez à préserver les forêts et les habitats',
+    // Language Modal
+    'modal.language_title': 'Choisissez Votre Langue',
+    'modal.search_placeholder': 'Rechercher des langues...',
+    'modal.no_languages': 'Aucune langue trouvée',
+    'modal.skip': 'Passer',
+    'modal.continue': 'Continuer',
+    // Quiz translations
+    'quiz.question1': 'Comment vous rendez-vous principalement au travail ?',
+    'quiz.question1.walk': 'Je marche ou fais du vélo',
+    'quiz.question1.public': 'Transport en commun',
+    'quiz.question1.car': 'Voiture personnelle (seul)',
+    'quiz.question1.carpool': 'Covoiturage',
+    'quiz.question1.remote': 'Je travaille de chez moi',
+    'quiz.question2': 'À quelle fréquence mangez-vous de la viande ?',
+    'quiz.question2.never': 'Jamais (végétarien/végétalien)',
+    'quiz.question2.rarely': 'Rarement (1-2 fois par semaine)',
+    'quiz.question2.sometimes': 'Parfois (3-4 fois par semaine)',
+    'quiz.question2.often': 'Souvent (5+ fois par semaine)',
+    'quiz.question3': 'Qu\'est-ce qui décrit le mieux votre consommation d\'énergie domestique ?',
+    'quiz.question3.renewable': 'Principalement énergie renouvelable',
+    'quiz.question3.efficient': 'Électroménagers efficaces',
+    'quiz.question3.standard': 'Consommation d\'énergie standard',
+    'quiz.question3.high': 'Forte consommation d\'énergie',
+    'quiz.question4': 'À quelle fréquence prenez-vous l\'avion pour voyager ?',
+    'quiz.question4.never': 'Jamais',
+    'quiz.question4.rarely': 'Une fois tous les quelques années',
+    'quiz.question4.sometimes': '1-2 fois par an',
+    'quiz.question4.often': '3+ fois par an',
+    'quiz.question5': 'Comment faites-vous généralement vos achats ?',
+    'quiz.question5.local': 'J\'achète local et d\'occasion',
+    'quiz.question5.conscious': 'Conscient de l\'emballage',
+    'quiz.question5.standard': 'Achats au détail standard',
+    'quiz.question5.frequent': 'Commandes en ligne fréquentes',
   }
+};
+
+export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) => {
+  const [currentLanguage, setCurrentLanguage] = useState<Language>(languages[0]);
+
+  useEffect(() => {
+    // Load saved language from localStorage
+    const savedLanguage = localStorage.getItem('selectedLanguage');
+    if (savedLanguage) {
+      const language = languages.find(lang => lang.code === savedLanguage);
+      if (language) {
+        setCurrentLanguage(language);
+      }
+    }
+  }, []);
+
+  const changeLanguage = (language: Language) => {
+    setCurrentLanguage(language);
+    localStorage.setItem('selectedLanguage', language.code);
+  };
+
+  const t = (key: string): string => {
+    return translations[currentLanguage.code]?.[key] || translations.en[key] || key;
+  };
+
+  return (
+    <LanguageContext.Provider value={{ currentLanguage, changeLanguage, t }}>
+      {children}
+    </LanguageContext.Provider>
 };
