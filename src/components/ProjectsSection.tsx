@@ -7,9 +7,7 @@ import { toast } from "sonner";
 import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-
 const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
-
 const ProjectsSection = () => {
   const navigate = useNavigate();
   const [expandedProject, setExpandedProject] = useState<number | null>(null);
@@ -17,15 +15,18 @@ const ProjectsSection = () => {
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [isWatchingAd, setIsWatchingAd] = useState(false);
   const [adCountdown, setAdCountdown] = useState(5);
-  const [userBalance, setUserBalance] = useState({ available: 0, totalEarned: 0, totalWithdrawn: 0 });
+  const [userBalance, setUserBalance] = useState({
+    available: 0,
+    totalEarned: 0,
+    totalWithdrawn: 0
+  });
 
   // Watch ad for project support
   const watchAdForProject = async (project: any) => {
     setIsWatchingAd(true);
     setAdCountdown(5);
-    
     const countdown = setInterval(() => {
-      setAdCountdown((prev) => {
+      setAdCountdown(prev => {
         if (prev <= 1) {
           clearInterval(countdown);
           processAdReward(project);
@@ -39,16 +40,17 @@ const ProjectsSection = () => {
   // Process ad reward
   const processAdReward = async (project?: any) => {
     try {
-      const { data, error } = await supabase.functions.invoke('process-ad-reward', {
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke('process-ad-reward', {
         body: {
           action: 'watch_ad',
           userId: DEMO_USER_ID,
           projectId: project?.id.toString()
         }
       });
-
       if (error) throw error;
-      
       if (data.success) {
         toast.success(data.message || "You earned $0.01!");
         fetchUserBalance();
@@ -66,15 +68,16 @@ const ProjectsSection = () => {
   // Fetch user balance
   const fetchUserBalance = async () => {
     try {
-      const { data, error } = await supabase.functions.invoke('process-ad-reward', {
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke('process-ad-reward', {
         body: {
           action: 'get_balance',
           userId: DEMO_USER_ID
         }
       });
-
       if (error) throw error;
-      
       if (data.success && data.balance) {
         setUserBalance(data.balance);
       }
@@ -93,142 +96,133 @@ const ProjectsSection = () => {
   useEffect(() => {
     fetchUserBalance();
   }, []);
-
-  const projects = [
-    {
-      id: 1,
-      title: "Amazon Rainforest Conservation",
-      location: "Brazil",
-      type: "Reforestation",
-      icon: TreePine,
-      impact: "2,500 tons CO2/year",
-      description: "Protecting 10,000 hectares of Amazon rainforest while supporting local communities through sustainable forest management.",
-      image: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=500&q=80",
-      verified: true,
-      progress: 78,
-      fullDescription: "This comprehensive conservation project focuses on protecting vital Amazon rainforest ecosystems through community-based forest management. Working directly with indigenous communities, we implement sustainable practices that preserve biodiversity while providing economic opportunities for local families.",
-      timeline: "2023-2026",
-      beneficiaries: "15,000 people",
-      certifications: ["VCS", "Gold Standard", "CCBS"],
-      details: {
-        area: "10,000 hectares",
-        species: "200+ protected species",
-        communities: "12 indigenous communities involved",
-        jobs: "300 sustainable jobs created"
-      }
-    },
-    {
-      id: 2,
-      title: "Solar Energy Development",
-      location: "India",
-      type: "Renewable Energy",
-      icon: Zap,
-      impact: "5,200 tons CO2/year",
-      description: "Building solar power infrastructure in rural communities, providing clean energy access to 50,000 people.",
-      image: "https://images.unsplash.com/photo-1509391366360-2e959784a276?w=500&q=80",
-      verified: true,
-      progress: 92,
-      fullDescription: "A large-scale solar energy initiative bringing clean, affordable electricity to rural communities across India. This project replaces diesel generators and grid electricity from coal-fired power plants, significantly reducing carbon emissions while improving quality of life.",
-      timeline: "2022-2025",
-      beneficiaries: "50,000 people",
-      certifications: ["VCS", "CDM"],
-      details: {
-        capacity: "25 MW solar capacity",
-        panels: "80,000 solar panels installed",
-        villages: "35 villages connected",
-        savings: "$2M annual energy cost savings"
-      }
-    },
-    {
-      id: 3,
-      title: "Mangrove Restoration",
-      location: "Philippines",
-      type: "Marine Conservation",
-      icon: Waves,
-      impact: "1,800 tons CO2/year",
-      description: "Restoring coastal mangrove ecosystems that protect shorelines and serve as crucial carbon sinks.",
-      image: "https://images.unsplash.com/photo-1583212292454-1fe6229603b7?w=500&q=80",
-      verified: true,
-      progress: 65,
-      fullDescription: "Comprehensive mangrove restoration project protecting coastal communities from storms and tsunamis while sequestering significant amounts of carbon. These vital ecosystems also support fisheries and provide sustainable livelihoods for coastal families.",
-      timeline: "2023-2027",
-      beneficiaries: "8,500 people",
-      certifications: ["VCS", "Plan Vivo"],
-      details: {
-        area: "500 hectares restored",
-        seedlings: "2M mangrove seedlings planted",
-        protection: "15km of coastline protected",
-        fisheries: "30% increase in fish populations"
-      }
-    },
-    {
-      id: 4,
-      title: "Wind Farm Initiative",
-      location: "Kenya",
-      type: "Renewable Energy", 
-      icon: Zap,
-      impact: "8,100 tons CO2/year",
-      description: "Developing wind energy infrastructure to replace fossil fuel dependency in East Africa.",
-      image: "https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=500&q=80",
-      verified: true,
-      progress: 45,
-      fullDescription: "Major wind energy development project establishing Kenya as a regional leader in renewable energy. This initiative reduces reliance on imported fossil fuels while creating green jobs and technical expertise in the wind energy sector.",
-      timeline: "2024-2028",
-      beneficiaries: "200,000 people", 
-      certifications: ["VCS", "Gold Standard"],
-      details: {
-        capacity: "50 MW wind capacity",
-        turbines: "25 wind turbines",
-        grid: "Connected to national grid",
-        training: "500 locals trained in wind tech"
-      }
-    },
-    {
-      id: 5,
-      title: "Forest Protection Program",
-      location: "Indonesia",
-      type: "Conservation",
-      icon: TreePine,
-      impact: "3,700 tons CO2/year",
-      description: "Preventing deforestation and supporting biodiversity conservation in critical forest ecosystems.",
-      image: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=500&q=80",
-      verified: true,
-      progress: 88,
-      fullDescription: "Critical forest protection initiative safeguarding Indonesia's remaining old-growth forests from palm oil expansion and illegal logging. Working with local communities to develop alternative income sources while preserving irreplaceable biodiversity.",
-      timeline: "2021-2025",
-      beneficiaries: "12,000 people",
-      certifications: ["VCS", "CCBS", "FSC"],
-      details: {
-        area: "25,000 hectares protected",
-        species: "150+ endangered species",
-        patrols: "24/7 community patrol system", 
-        alternatives: "Sustainable agriculture programs"
-      }
-    },
-    {
-      id: 6,
-      title: "Coastal Wetland Recovery",
-      location: "USA",
-      type: "Restoration",
-      icon: Waves,
-      impact: "2,200 tons CO2/year",
-      description: "Restoring coastal wetlands that provide natural flood protection and carbon sequestration.",
-      image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=500&q=80",
-      verified: true,
-      progress: 71,
-      fullDescription: "Large-scale wetland restoration project along the Gulf Coast, rebuilding natural barriers against hurricanes and storm surge while creating vital habitat for migratory birds and marine life. These restored wetlands also serve as powerful carbon sinks.",
-      timeline: "2022-2026",
-      beneficiaries: "75,000 people",
-      certifications: ["VCS", "ACR"],
-      details: {
-        area: "1,200 hectares restored",
-        protection: "Hurricane surge protection",
-        wildlife: "50+ bird species habitat",
-        research: "Marine research station"
-      }
+  const projects = [{
+    id: 1,
+    title: "Amazon Rainforest Conservation",
+    location: "Brazil",
+    type: "Reforestation",
+    icon: TreePine,
+    impact: "2,500 tons CO2/year",
+    description: "Protecting 10,000 hectares of Amazon rainforest while supporting local communities through sustainable forest management.",
+    image: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=500&q=80",
+    verified: true,
+    progress: 78,
+    fullDescription: "This comprehensive conservation project focuses on protecting vital Amazon rainforest ecosystems through community-based forest management. Working directly with indigenous communities, we implement sustainable practices that preserve biodiversity while providing economic opportunities for local families.",
+    timeline: "2023-2026",
+    beneficiaries: "15,000 people",
+    certifications: ["VCS", "Gold Standard", "CCBS"],
+    details: {
+      area: "10,000 hectares",
+      species: "200+ protected species",
+      communities: "12 indigenous communities involved",
+      jobs: "300 sustainable jobs created"
     }
-  ];
-
+  }, {
+    id: 2,
+    title: "Solar Energy Development",
+    location: "India",
+    type: "Renewable Energy",
+    icon: Zap,
+    impact: "5,200 tons CO2/year",
+    description: "Building solar power infrastructure in rural communities, providing clean energy access to 50,000 people.",
+    image: "https://images.unsplash.com/photo-1509391366360-2e959784a276?w=500&q=80",
+    verified: true,
+    progress: 92,
+    fullDescription: "A large-scale solar energy initiative bringing clean, affordable electricity to rural communities across India. This project replaces diesel generators and grid electricity from coal-fired power plants, significantly reducing carbon emissions while improving quality of life.",
+    timeline: "2022-2025",
+    beneficiaries: "50,000 people",
+    certifications: ["VCS", "CDM"],
+    details: {
+      capacity: "25 MW solar capacity",
+      panels: "80,000 solar panels installed",
+      villages: "35 villages connected",
+      savings: "$2M annual energy cost savings"
+    }
+  }, {
+    id: 3,
+    title: "Mangrove Restoration",
+    location: "Philippines",
+    type: "Marine Conservation",
+    icon: Waves,
+    impact: "1,800 tons CO2/year",
+    description: "Restoring coastal mangrove ecosystems that protect shorelines and serve as crucial carbon sinks.",
+    image: "https://images.unsplash.com/photo-1583212292454-1fe6229603b7?w=500&q=80",
+    verified: true,
+    progress: 65,
+    fullDescription: "Comprehensive mangrove restoration project protecting coastal communities from storms and tsunamis while sequestering significant amounts of carbon. These vital ecosystems also support fisheries and provide sustainable livelihoods for coastal families.",
+    timeline: "2023-2027",
+    beneficiaries: "8,500 people",
+    certifications: ["VCS", "Plan Vivo"],
+    details: {
+      area: "500 hectares restored",
+      seedlings: "2M mangrove seedlings planted",
+      protection: "15km of coastline protected",
+      fisheries: "30% increase in fish populations"
+    }
+  }, {
+    id: 4,
+    title: "Wind Farm Initiative",
+    location: "Kenya",
+    type: "Renewable Energy",
+    icon: Zap,
+    impact: "8,100 tons CO2/year",
+    description: "Developing wind energy infrastructure to replace fossil fuel dependency in East Africa.",
+    image: "https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=500&q=80",
+    verified: true,
+    progress: 45,
+    fullDescription: "Major wind energy development project establishing Kenya as a regional leader in renewable energy. This initiative reduces reliance on imported fossil fuels while creating green jobs and technical expertise in the wind energy sector.",
+    timeline: "2024-2028",
+    beneficiaries: "200,000 people",
+    certifications: ["VCS", "Gold Standard"],
+    details: {
+      capacity: "50 MW wind capacity",
+      turbines: "25 wind turbines",
+      grid: "Connected to national grid",
+      training: "500 locals trained in wind tech"
+    }
+  }, {
+    id: 5,
+    title: "Forest Protection Program",
+    location: "Indonesia",
+    type: "Conservation",
+    icon: TreePine,
+    impact: "3,700 tons CO2/year",
+    description: "Preventing deforestation and supporting biodiversity conservation in critical forest ecosystems.",
+    image: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=500&q=80",
+    verified: true,
+    progress: 88,
+    fullDescription: "Critical forest protection initiative safeguarding Indonesia's remaining old-growth forests from palm oil expansion and illegal logging. Working with local communities to develop alternative income sources while preserving irreplaceable biodiversity.",
+    timeline: "2021-2025",
+    beneficiaries: "12,000 people",
+    certifications: ["VCS", "CCBS", "FSC"],
+    details: {
+      area: "25,000 hectares protected",
+      species: "150+ endangered species",
+      patrols: "24/7 community patrol system",
+      alternatives: "Sustainable agriculture programs"
+    }
+  }, {
+    id: 6,
+    title: "Coastal Wetland Recovery",
+    location: "USA",
+    type: "Restoration",
+    icon: Waves,
+    impact: "2,200 tons CO2/year",
+    description: "Restoring coastal wetlands that provide natural flood protection and carbon sequestration.",
+    image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=500&q=80",
+    verified: true,
+    progress: 71,
+    fullDescription: "Large-scale wetland restoration project along the Gulf Coast, rebuilding natural barriers against hurricanes and storm surge while creating vital habitat for migratory birds and marine life. These restored wetlands also serve as powerful carbon sinks.",
+    timeline: "2022-2026",
+    beneficiaries: "75,000 people",
+    certifications: ["VCS", "ACR"],
+    details: {
+      area: "1,200 hectares restored",
+      protection: "Hurricane surge protection",
+      wildlife: "50+ bird species habitat",
+      research: "Marine research station"
+    }
+  }];
   const getTypeColor = (type: string) => {
     switch (type) {
       case "Reforestation":
@@ -243,13 +237,12 @@ const ProjectsSection = () => {
         return "bg-gray-100 text-gray-800 border-gray-200";
     }
   };
-
   const scrollTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById(id)?.scrollIntoView({
+      behavior: "smooth"
+    });
   };
-
-  return (
-    <section id="projects" className="py-1 bg-muted/30">
+  return <section id="projects" className="py-1 bg-muted/30">
       <div className="container mx-auto px-4">
 
         {/* Section Header */}
@@ -257,19 +250,13 @@ const ProjectsSection = () => {
           <h2 className="text-lg font-bold text-foreground mb-2">
             Verified Climate Projects
           </h2>
-          <p className="text-sm text-muted-foreground max-w-3xl mx-auto">
-            Support high-quality, certified projects by watching ads. Earn $0.01 USD per ad that you can withdraw.
-          </p>
+          <p className="text-sm text-muted-foreground max-w-3xl mx-auto">Support high-quality, certified projects by tapping support. Earn $0.01 USD per session
+ that you can withdraw.</p>
         </div>
 
         {/* Submit Your Project Section */}
         <div className="mb-4 max-w-4xl mx-auto text-center">
-          <Button 
-            size="sm" 
-            variant="outline" 
-            onClick={() => navigate('/submit-project')}
-            className="bg-primary/5 hover:bg-primary/10 border-primary/20"
-          >
+          <Button size="sm" variant="outline" onClick={() => navigate('/submit-project')} className="bg-primary/5 hover:bg-primary/10 border-primary/20">
             Submit Your Climate Project
             <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
@@ -277,21 +264,14 @@ const ProjectsSection = () => {
 
         {/* Projects Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-          {projects.map((project) => {
-            const IconComponent = project.icon;
-            return (
-              <Card key={project.id} className="group hover:shadow-lg transition-all duration-300 border-border/50">
+          {projects.map(project => {
+          const IconComponent = project.icon;
+          return <Card key={project.id} className="group hover:shadow-lg transition-all duration-300 border-border/50">
                 <div className="relative">
-                  <img 
-                    src={project.image} 
-                    alt={project.title}
-                    className="w-full h-48 object-cover rounded-t-lg"
-                  />
-                  {project.verified && (
-                    <Badge className="absolute top-3 right-3 bg-green-600 text-white">
+                  <img src={project.image} alt={project.title} className="w-full h-48 object-cover rounded-t-lg" />
+                  {project.verified && <Badge className="absolute top-3 right-3 bg-green-600 text-white">
                       Verified
-                    </Badge>
-                  )}
+                    </Badge>}
                 </div>
                 
                 <CardHeader className="pb-3">
@@ -323,10 +303,9 @@ const ProjectsSection = () => {
                       <span className="font-medium">{project.progress}%</span>
                     </div>
                     <div className="w-full bg-secondary rounded-full h-2">
-                      <div 
-                        className="bg-primary h-2 rounded-full transition-all duration-300" 
-                        style={{ width: `${project.progress}%` }}
-                      />
+                      <div className="bg-primary h-2 rounded-full transition-all duration-300" style={{
+                    width: `${project.progress}%`
+                  }} />
                     </div>
                   </div>
 
@@ -335,18 +314,13 @@ const ProjectsSection = () => {
                       <p className="text-xs text-muted-foreground">Impact</p>
                       <p className="font-semibold text-sm text-primary">{project.impact}</p>
                     </div>
-                    <Button
-                      size="sm"
-                      onClick={() => supportProject(project)}
-                      className="bg-primary hover:bg-primary/90"
-                    >
+                    <Button size="sm" onClick={() => supportProject(project)} className="bg-primary hover:bg-primary/90">
                       <Play className="w-4 h-4 mr-1" />
                       Support
                     </Button>
                   </div>
 
-                  {expandedProject === project.id && (
-                    <div className="mt-4 pt-4 border-t border-border space-y-3">
+                  {expandedProject === project.id && <div className="mt-4 pt-4 border-t border-border space-y-3">
                       <p className="text-sm text-muted-foreground">
                         {project.fullDescription}
                       </p>
@@ -365,56 +339,40 @@ const ProjectsSection = () => {
                       <div className="space-y-2">
                         <p className="text-sm font-medium">Certifications:</p>
                         <div className="flex flex-wrap gap-1">
-                          {project.certifications.map((cert, index) => (
-                            <Badge key={index} variant="outline" className="text-xs">
+                          {project.certifications.map((cert, index) => <Badge key={index} variant="outline" className="text-xs">
                               <Award className="w-3 h-3 mr-1" />
                               {cert}
-                            </Badge>
-                          ))}
+                            </Badge>)}
                         </div>
                       </div>
 
                       <div className="space-y-2">
                         <p className="text-sm font-medium">Project Details:</p>
                         <div className="grid grid-cols-1 gap-1 text-xs text-muted-foreground">
-                          {Object.entries(project.details).map(([key, value], index) => (
-                            <div key={index} className="flex justify-between">
+                          {Object.entries(project.details).map(([key, value], index) => <div key={index} className="flex justify-between">
                               <span className="capitalize">{key.replace(/([A-Z])/g, ' $1')}:</span>
                               <span>{value}</span>
-                            </div>
-                          ))}
+                            </div>)}
                         </div>
                       </div>
-                    </div>
-                  )}
+                    </div>}
 
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setExpandedProject(expandedProject === project.id ? null : project.id)}
-                    className="w-full mt-2"
-                  >
-                    {expandedProject === project.id ? (
-                      <>
+                  <Button variant="ghost" size="sm" onClick={() => setExpandedProject(expandedProject === project.id ? null : project.id)} className="w-full mt-2">
+                    {expandedProject === project.id ? <>
                         <ChevronUp className="w-4 h-4 mr-1" />
                         Show Less
-                      </>
-                    ) : (
-                      <>
+                      </> : <>
                         <ChevronDown className="w-4 h-4 mr-1" />
                         Learn More
-                      </>
-                    )}
+                      </>}
                   </Button>
                 </CardContent>
-              </Card>
-            );
-          })}
+              </Card>;
+        })}
         </div>
 
         {/* Ad Modal */}
-        {showAdModal && selectedProject && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        {showAdModal && selectedProject && <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <Card className="w-full max-w-md">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -437,44 +395,29 @@ const ProjectsSection = () => {
                   </p>
                 </div>
 
-                {isWatchingAd ? (
-                  <div className="text-center space-y-4">
+                {isWatchingAd ? <div className="text-center space-y-4">
                     <div className="text-6xl font-bold text-primary">
                       {adCountdown}
                     </div>
                     <p className="text-sm">Watching ad... Please wait</p>
                     <div className="w-full bg-secondary rounded-full h-2">
-                      <div 
-                        className="bg-primary h-2 rounded-full transition-all duration-1000" 
-                        style={{ width: `${((5 - adCountdown) / 5) * 100}%` }}
-                      />
+                      <div className="bg-primary h-2 rounded-full transition-all duration-1000" style={{
+                  width: `${(5 - adCountdown) / 5 * 100}%`
+                }} />
                     </div>
-                  </div>
-                ) : (
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      onClick={() => setShowAdModal(false)}
-                      className="flex-1"
-                    >
+                  </div> : <div className="flex gap-2">
+                    <Button variant="outline" onClick={() => setShowAdModal(false)} className="flex-1">
                       Cancel
                     </Button>
-                    <Button
-                      onClick={() => watchAdForProject(selectedProject)}
-                      className="flex-1 bg-primary hover:bg-primary/90"
-                    >
+                    <Button onClick={() => watchAdForProject(selectedProject)} className="flex-1 bg-primary hover:bg-primary/90">
                       <Play className="w-4 h-4 mr-1" />
                       Watch Ad
                     </Button>
-                  </div>
-                )}
+                  </div>}
               </CardContent>
             </Card>
-          </div>
-        )}
+          </div>}
       </div>
-    </section>
-  );
+    </section>;
 };
-
 export default ProjectsSection;
