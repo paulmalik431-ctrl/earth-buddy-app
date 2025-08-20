@@ -9,8 +9,9 @@ const supabase = createClient(
 )
 
 interface StreakRequest {
-  action: 'watch_ad' | 'restore_streak' | 'get_status'
+  action: 'watch_ad' | 'restore_streak' | 'get_status' | 'complete_session'
   userId: string
+  sessionId?: string
 }
 
 interface StreakResponse {
@@ -32,7 +33,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { action, userId }: StreakRequest = await req.json()
+    const { action, userId, sessionId }: StreakRequest = await req.json()
     console.log(`Processing ${action} for user ${userId}`)
 
     // First check if user has a streak record
@@ -186,7 +187,8 @@ Deno.serve(async (req) => {
           penaltyDays = 10 // Beyond 5 restores: add 10 days
         }
         
-        const newStreakDays = streakData.current_streak_days + penaltyDays
+        // Add penalty days but cap at 1000 maximum
+        const newStreakDays = Math.min(1000, streakData.current_streak_days + penaltyDays)
         
         const { data: restoredStreak, error: restoreError } = await supabase
           .from('user_streaks')
@@ -213,6 +215,108 @@ Deno.serve(async (req) => {
               totalRestorations: restoredStreak.total_restorations
             },
             message: `Streak restored! ${penaltyDays} days added as penalty. Days remaining: ${newStreakDays}`
+          }
+        }
+        break
+
+      case 'complete_session':
+        console.log('Processing session completion')
+        if (!sessionId) {
+          response = { success: false, error: 'Session ID required for completion action' }
+          break
+        }
+
+        // Verify the session belongs to the user and check if it was successful (24+ hours)
+        const { data: sessionData, error: sessionError } = await supabase
+          .from('mining_sessions')
+          .select('*')
+          .eq('id', sessionId)
+          .eq('user_id', userId)
+          .single()
+
+        if (sessionError || !sessionData) {
+          response = { success: false, error: 'Session not found or unauthorized' }
+          break
+        }
+
+        // Check if session ran for at least 24 hours
+        const sessionStart = new Date(sessionData.started_at)
+        const sessionEnd = sessionData.finished_at ? new Date(sessionData.finished_at) : new Date()
+        const sessionDuration = sessionEnd.getTime() - sessionStart.getTime()
+        const hours24InMs = 24 * 60 * 60 * 1000
+
+        if (sessionDuration >= hours24InMs) {
+          // Successful 24-hour session - deduct 1 day from countdown
+          const newDays = Math.max(0, streakData.current_streak_days - 1)
+          
+          const { data: updatedStreak, error: updateError } = await supabase
+            .from('user_streaks')
+            .update({
+              current_streak_days: newDays,
+              last_activity_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            })
+            .eq('user_id', userId)
+            .select()
+            .single()
+
+          if (updateError) {
+            console.error('Error updating streak for session completion:', updateError)
+            response = { success: false, error: 'Failed to update streak' }
+          } else {
+            // Check if user reached 0 days and unlock seed capital
+            if (newDays <= 0) {
+              const { error: rewardError } = await supabase
+                .from('user_earnings')
+                .insert({
+                  user_id: userId,
+                  amount_usd: 10000.00,
+                  source: 'streak_milestone',
+                  transaction_type: 'earn',
+                  status: 'completed'
+                })
+
+              if (!rewardError) {
+                response = {
+                  success: true,
+                  streak: {
+                    currentStreakDays: 0,
+                    streakStatus: updatedStreak.streak_status,
+                    lastAdWatchedAt: updatedStreak.last_ad_watched_at,
+                    totalRestorations: updatedStreak.total_restorations
+                  },
+                  message: `🎉 CONGRATULATIONS! Mining journey completed! $10,000 seed capital unlocked for entrepreneurship!`
+                }
+              } else {
+                console.error('Error awarding seed capital:', rewardError)
+                response = {
+                  success: true,
+                  streak: {
+                    currentStreakDays: newDays,
+                    streakStatus: updatedStreak.streak_status,
+                    lastAdWatchedAt: updatedStreak.last_ad_watched_at,
+                    totalRestorations: updatedStreak.total_restorations
+                  },
+                  message: `Session completed! ${newDays} days remaining. Contact support for seed capital reward.`
+                }
+              }
+            } else {
+              response = {
+                success: true,
+                streak: {
+                  currentStreakDays: newDays,
+                  streakStatus: updatedStreak.streak_status,
+                  lastAdWatchedAt: updatedStreak.last_ad_watched_at,
+                  totalRestorations: updatedStreak.total_restorations
+                },
+                message: `🎯 Successful 24-hour session! ${newDays} days remaining until seed capital unlock.`
+              }
+            }
+          }
+        } else {
+          response = {
+            success: false,
+            error: 'Session must run for at least 24 hours to count toward streak progress'
           }
         }
         break

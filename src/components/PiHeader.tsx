@@ -58,6 +58,42 @@ const PiHeader = () => {
 
   const sessionActive = !!sessionToken;
 
+  // Session completion handler
+  const handleSessionComplete = async (sessionId: string) => {
+    if (!sessionId) return;
+    
+    try {
+      const { data, error } = await supabase.functions.invoke('manage-streak', {
+        body: {
+          action: 'complete_session',
+          userId: DEMO_USER_ID,
+          sessionId: sessionId
+        }
+      });
+
+      if (error) throw error;
+      
+      if (data?.success) {
+        setStreakData(prev => ({
+          ...prev,
+          currentStreakDays: data.streak.currentStreakDays,
+          streakStatus: data.streak.streakStatus,
+          totalRestorations: data.streak.totalRestorations
+        }));
+        
+        if (data.message) {
+          toast({
+            title: "Mining Session Complete!",
+            description: data.message,
+            duration: 5000,
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error completing session:', error);
+    }
+  };
+
   // Get streak visual properties
   const getStreakVisuals = () => {
     switch (streakData.streakStatus) {
@@ -407,7 +443,7 @@ const PiHeader = () => {
           <div className={`flex items-center gap-2 backdrop-blur-sm rounded-full px-3 py-1.5 border shadow-sm ${streakVisuals.bgColor} ${streakVisuals.borderColor} ${streakVisuals.pulse}`}>
             {streakVisuals.icon}
             <span className={`text-sm font-medium ${streakVisuals.color}`}>
-              {streakData.currentStreakDays} days
+              {streakData.currentStreakDays} days to seed capital
             </span>
           </div>
         </div>
@@ -495,10 +531,10 @@ const PiHeader = () => {
         <div className="mt-3 max-w-md text-center">
             <p className="text-muted-foreground text-sm leading-relaxed">
               {sessionActive 
-                ? `Mining in progress. Earning ${effectiveRate.toFixed(1)} coins per hour.`
+                ? `Mining in progress. Earning ${effectiveRate.toFixed(1)} coins per hour. Complete 24+ hours to reduce countdown by 1 day.`
                 : streakData.streakStatus === 'dead'
-                ? "Your streak is dead. Restore it to continue mining."
-                : "Start your mining session and maintain your streak."
+                ? "Your countdown is paused. Restore to continue the journey to $10,000 seed capital."
+                : `${streakData.currentStreakDays} days remaining until entrepreneurship seed capital unlock. Complete 24-hour mining sessions to progress.`
               }
             </p>
         </div>
@@ -515,10 +551,10 @@ const PiHeader = () => {
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  Your streak has expired. Restore it to continue mining.
+                  Your streak has expired. You must complete successful 24-hour mining sessions to countdown from 1000 to 0 days and unlock $10,000 seed capital.
                 </p>
                 <div className="text-xs text-muted-foreground">
-                  • Restoration penalty: 7 days deducted
+                  • Restoration adds penalty days (caps at 1000)
                   • Total restorations: {streakData.totalRestorations}
                 </div>
                 <Button 
@@ -528,7 +564,7 @@ const PiHeader = () => {
                   className="w-full bg-red-500 hover:bg-red-600"
                 >
                   <RotateCcw className="w-3 h-3 mr-1" />
-                  Restore Streak (-7 days)
+                  Restore Streak (adds penalty days)
                 </Button>
               </CardContent>
             </Card>
