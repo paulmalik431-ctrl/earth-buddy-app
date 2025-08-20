@@ -243,7 +243,7 @@ const ProjectsSection = () => {
     });
   };
   return <section id="projects" className="py-1 bg-muted/30">
-      <div className="container mx-auto px-4 py-[10px]">
+      <div className="container mx-auto px-4 py-[20px]">
 
         {/* Section Header */}
         <div className="text-center mb-4">
