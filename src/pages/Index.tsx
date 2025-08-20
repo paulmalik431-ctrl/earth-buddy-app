@@ -5,27 +5,29 @@ import { Button } from "@/components/ui/button";
 import { DollarSign } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-
 import PiHeader from "@/components/PiHeader";
 import Navigation from "@/components/Navigation";
-
 const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
-
 const Index = () => {
-  const [userBalance, setUserBalance] = useState({ available: 0, totalEarned: 0, totalWithdrawn: 0 });
+  const [userBalance, setUserBalance] = useState({
+    available: 0,
+    totalEarned: 0,
+    totalWithdrawn: 0
+  });
 
   // Fetch user balance
   const fetchUserBalance = async () => {
     try {
-      const { data, error } = await supabase.functions.invoke('process-ad-reward', {
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke('process-ad-reward', {
         body: {
           action: 'get_balance',
           userId: DEMO_USER_ID
         }
       });
-
       if (error) throw error;
-      
       if (data.success && data.balance) {
         setUserBalance(data.balance);
       }
@@ -33,7 +35,6 @@ const Index = () => {
       console.error('Error fetching balance:', error);
     }
   };
-
   useEffect(() => {
     fetchUserBalance();
     // SEO
@@ -46,7 +47,6 @@ const Index = () => {
       document.head.appendChild(meta);
     }
     meta.setAttribute('content', desc);
-
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement('link');
@@ -55,9 +55,7 @@ const Index = () => {
     }
     canonical.setAttribute('href', `${window.location.origin}/home`);
   }, []);
-
-  return (
-    <div className="min-h-screen bg-background">
+  return <div className="min-h-screen bg-background">
       <Navigation />
       {/* How It Works Section */}
       <section className="py-1 bg-background">
@@ -109,7 +107,7 @@ const Index = () => {
 
       {/* Environmental Impact Section */}
       <section className="py-1 bg-muted/30">
-        <div className="container mx-auto px-6">
+        <div className="container mx-auto px-6 my-[3px]">
           <div className="text-center mb-6">
             <h2 className="text-lg font-bold text-foreground mb-3">
               Your Environmental Impact
@@ -160,8 +158,6 @@ const Index = () => {
           </section>
         </div>
       </main>
-    </div>
-  );
+    </div>;
 };
-
 export default Index;
