@@ -508,27 +508,43 @@ const PiHeader = () => {
             </div>
             
             {/* Status text */}
-            <div className="space-y-0.5">
-              <div className="text-base font-bold tracking-wide">
+            <div className="space-y-1">
+              <div className="text-sm font-bold tracking-wide">
                 {loading ? 'STARTING...' : sessionActive ? 'MINING' : 'START MINING'}
               </div>
               
-              {/* 24-hour countdown with session indicators */}
-              {sessionActive && !loading && (
-                <div className="space-y-1">
-                  <div className="text-xs opacity-90 font-medium">
-                    Session: {hoursRemaining}h {minutesRemaining}m {secondsRemaining}s
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <div className={`w-2 h-1 rounded-full ${hoursRemaining >= 6 ? 'bg-white/80' : 'bg-white/30'}`}></div>
-                    <div className={`w-2 h-1 rounded-full ${hoursRemaining < 6 ? 'bg-white/80' : 'bg-white/30'}`}></div>
-                    <span className="text-[10px] opacity-70 mx-1">12h</span>
-                  </div>
-                  <div className="text-[10px] opacity-70">
-                    Daily Goal: {Math.floor((12 - hoursRemaining + (60 - minutesRemaining)/60) / 12 * 100)}% complete
-                  </div>
-                </div>
-              )}
+              {/* 24-hour countdown - always visible */}
+              <div className="space-y-1 bg-white/10 rounded-lg p-2 backdrop-blur-sm">
+                {sessionActive && !loading ? (
+                  <>
+                    <div className="text-sm font-medium text-white">
+                      {hoursRemaining}h {minutesRemaining}m {secondsRemaining}s
+                    </div>
+                    <div className="flex items-center justify-center gap-1">
+                      <div className={`w-3 h-2 rounded-full transition-colors ${hoursRemaining >= 6 ? 'bg-green-400' : 'bg-white/40'}`}></div>
+                      <div className={`w-3 h-2 rounded-full transition-colors ${hoursRemaining < 6 ? 'bg-green-400' : 'bg-white/40'}`}></div>
+                      <span className="text-xs text-white/80 ml-1">Sessions</span>
+                    </div>
+                    <div className="text-xs text-white/90">
+                      Progress: {Math.floor((12 - hoursRemaining + (60 - minutesRemaining)/60) / 12 * 100)}%
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-sm font-medium text-white/80">
+                      12:00:00
+                    </div>
+                    <div className="flex items-center justify-center gap-1">
+                      <div className="w-3 h-2 rounded-full bg-white/40"></div>
+                      <div className="w-3 h-2 rounded-full bg-white/40"></div>
+                      <span className="text-xs text-white/80 ml-1">Ready</span>
+                    </div>
+                    <div className="text-xs text-white/70">
+                      Start mining for countdown
+                    </div>
+                  </>
+                )}
+              </div>
               
               {loading && <div className="text-xs opacity-90 font-medium animate-pulse">
                   Please wait...
