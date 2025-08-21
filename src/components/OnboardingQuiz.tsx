@@ -38,14 +38,6 @@ const BG_BY_ID: Record<string, { src: string; alt: string }> = {
     src: "https://images.unsplash.com/photo-1508921912186-1d1a45ebb3c1?auto=format&fit=crop&w=1920&q=80",
     alt: "Modern shopping mall interior with people",
   },
-  household: {
-    src: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1920&q=80",
-    alt: "Cozy home interior living room",
-  },
-  renewables: {
-    src: "https://images.unsplash.com/photo-1509395176047-4a66953fd231?auto=format&fit=crop&w=1920&q=80",
-    alt: "Solar panels installed on a rooftop",
-  },
 };
 
 const VIDEO_BY_ID: Record<string, string> = {
@@ -53,8 +45,7 @@ const VIDEO_BY_ID: Record<string, string> = {
   flights: "/videos/plane-wing-4368.mp4",
   fuel: "/videos/gas-station-51797.mp4",
   shopping: "/videos/mall-interior.mp4",
-  renewables: "/videos/solar-rooftop-23276.mp4",
-  // diet, household will gracefully fall back to image + kenburns
+  // diet will gracefully fall back to image + kenburns
 };
 
 interface OnboardingQuizProps {
@@ -208,14 +199,13 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
     <section className="relative min-h-screen">
       {/* Dynamic background per question */}
       {videoSrc ? (
-        <FullscreenVideo key={q.id} src={videoSrc} poster={q.id === 'transport_miles' ? undefined : BG_BY_ID[q.id]?.src} />
+        <FullscreenVideo key={`video-${q.id}`} src={videoSrc} poster={BG_BY_ID[q.id]?.src} />
       ) : (
-        <div className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div key={`bg-${q.id}`} className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
           <div
-            key={q.id}
             className="h-full w-full bg-cover bg-center animate-kenburns animate-fade-in will-change-transform"
-            style={{ backgroundImage: `url('${(BG_BY_ID[q.id]?.src) || "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80"}')` }}
-            aria-label={(BG_BY_ID[q.id]?.alt) || "Background"}
+            style={{ backgroundImage: `url('${BG_BY_ID[q.id]?.src || "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80"}')` }}
+            aria-label={BG_BY_ID[q.id]?.alt || "Background"}
             role="img"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/60" />
