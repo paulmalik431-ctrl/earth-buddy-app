@@ -6,16 +6,13 @@ import { Progress } from "@/components/ui/progress";
 import { toast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { admobService } from "@/services/admobService";
-
 interface StreakData {
   currentStreakDays: number;
   streakStatus: 'full' | 'half_full' | 'half_dead' | 'dead';
   lastAdWatchedAt?: string;
   totalRestorations: number;
 }
-
 const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
-
 function useDeviceKey() {
   return useMemo(() => {
     const key = localStorage.getItem("eco_device_id");
@@ -25,16 +22,20 @@ function useDeviceKey() {
     return g;
   }, []);
 }
-
 type StartResponse = {
   session_token: string;
-  session: { id: string; started_at: string; ends_at: string; streak_day: number; boost_multiplier: number };
+  session: {
+    id: string;
+    started_at: string;
+    ends_at: string;
+    streak_day: number;
+    boost_multiplier: number;
+  };
   base_rate_per_hour: number;
   effective_multiplier: number;
   effective_rate_per_hour: number;
   session_length_hours: number;
 };
-
 const PiHeader = () => {
   const deviceKey = useDeviceKey();
   const [loading, setLoading] = useState(false);
@@ -56,24 +57,23 @@ const PiHeader = () => {
     totalRestorations: 0
   });
   const [streakLoading, setStreakLoading] = useState(false);
-
   const sessionActive = !!sessionToken;
 
   // Session completion handler
   const handleSessionComplete = async (sessionId: string) => {
     if (!sessionId) return;
-    
     try {
-      const { data, error } = await supabase.functions.invoke('manage-streak', {
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke('manage-streak', {
         body: {
           action: 'complete_session',
           userId: DEMO_USER_ID,
           sessionId: sessionId
         }
       });
-
       if (error) throw error;
-      
       if (data?.success) {
         setStreakData(prev => ({
           ...prev,
@@ -81,12 +81,11 @@ const PiHeader = () => {
           streakStatus: data.streak.streakStatus,
           totalRestorations: data.streak.totalRestorations
         }));
-        
         if (data.message) {
           toast({
             title: "Mining Session Complete!",
             description: data.message,
-            duration: 5000,
+            duration: 5000
           });
         }
       }
@@ -144,15 +143,16 @@ const PiHeader = () => {
   // Fetch streak status
   const fetchStreakStatus = async () => {
     try {
-      const { data, error } = await supabase.functions.invoke('manage-streak', {
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke('manage-streak', {
         body: {
           action: 'get_status',
           userId: DEMO_USER_ID
         }
       });
-
       if (error) throw error;
-      
       if (data.success && data.streak) {
         setStreakData(data.streak);
       }
@@ -167,18 +167,18 @@ const PiHeader = () => {
     try {
       // Show AdMob rewarded ad
       const reward = await admobService.showRewardedAd();
-      
       if (reward) {
         // Process the ad reward through Supabase
-        const { data, error } = await supabase.functions.invoke('manage-streak', {
+        const {
+          data,
+          error
+        } = await supabase.functions.invoke('manage-streak', {
           body: {
             action: 'watch_ad',
             userId: DEMO_USER_ID
           }
         });
-
         if (error) throw error;
-        
         if (data.success && data.streak) {
           setStreakData(data.streak);
           setAdWatched(true);
@@ -219,15 +219,16 @@ const PiHeader = () => {
   const restoreStreak = async () => {
     setStreakLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke('manage-streak', {
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke('manage-streak', {
         body: {
           action: 'restore_streak',
           userId: DEMO_USER_ID
         }
       });
-
       if (error) throw error;
-      
       if (data.success && data.streak) {
         setStreakData(data.streak);
         toast({
@@ -252,7 +253,6 @@ const PiHeader = () => {
       setStreakLoading(false);
     }
   };
-
   const handleMiningButtonClick = async () => {
     if (sessionActive) {
       await stopMining();
@@ -266,43 +266,39 @@ const PiHeader = () => {
         });
         return;
       }
-
       if (!adWatched) {
         setShowAdModal(true);
         return;
       }
-
       await startMining();
     }
   };
-
   const startMining = async () => {
     if (loading) return;
     setLoading(true);
-
     try {
-      const { data, error } = await supabase.functions.invoke("start_session", {
-        body: { device_key: deviceKey }
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke("start_session", {
+        body: {
+          device_key: deviceKey
+        }
       });
-
       if (error) throw error;
-
       const resp = data as StartResponse;
       setSessionToken(resp.session_token);
       setSessionStartedAt(new Date(resp.session.started_at));
       setSessionEndsAt(new Date(resp.session.ends_at));
       setEffectiveRate(resp.effective_rate_per_hour);
-
       localStorage.setItem("session_token", resp.session_token);
       localStorage.setItem("session_ends_at", resp.session.ends_at);
       localStorage.setItem("session_started_at", resp.session.started_at);
-
       startHeartbeat(resp.session_token);
       startUITimer();
-
       toast({
         title: "Mining Started!",
-        description: `Earning ${resp.effective_rate_per_hour.toFixed(1)} coins/hour`,
+        description: `Earning ${resp.effective_rate_per_hour.toFixed(1)} coins/hour`
       });
     } catch (error) {
       console.error("Failed to start mining:", error);
@@ -315,34 +311,32 @@ const PiHeader = () => {
       setLoading(false);
     }
   };
-
   const stopMining = async () => {
     if (loading) return;
     setLoading(true);
-
     try {
-      const { data, error } = await supabase.functions.invoke("end_session", {
-        body: { session_token: sessionToken }
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke("end_session", {
+        body: {
+          session_token: sessionToken
+        }
       });
-
       if (error) throw error;
-
       setSessionToken(null);
       setSessionEndsAt(null);
       setSessionStartedAt(null);
       setEffectiveRate(0);
       setEarnedSession(0);
-
       localStorage.removeItem("session_token");
       localStorage.removeItem("session_ends_at");
       localStorage.removeItem("session_started_at");
-
       stopHeartbeat();
       stopUITimer();
-
       toast({
         title: "Mining Stopped",
-        description: `You earned ${data.points_earned || 0} coins this session`,
+        description: `You earned ${data.points_earned || 0} coins this session`
       });
     } catch (error) {
       console.error("Failed to stop mining:", error);
@@ -355,27 +349,26 @@ const PiHeader = () => {
       setLoading(false);
     }
   };
-
   const startHeartbeat = (token: string) => {
     stopHeartbeat();
     hbTimerRef.current = window.setInterval(async () => {
       try {
         await supabase.functions.invoke("heartbeat", {
-          body: { session_token: token }
+          body: {
+            session_token: token
+          }
         });
       } catch (error) {
         console.error("Heartbeat failed:", error);
       }
     }, 30000);
   };
-
   const stopHeartbeat = () => {
     if (hbTimerRef.current) {
       clearInterval(hbTimerRef.current);
       hbTimerRef.current = null;
     }
   };
-
   const startUITimer = () => {
     stopUITimer();
     uiTimerRef.current = window.setInterval(() => {
@@ -383,7 +376,7 @@ const PiHeader = () => {
       const started = sessionStartedAt?.getTime() || now;
       const endsAt = sessionEndsAt?.getTime() || now;
       const elapsed = (now - started) / (1000 * 60 * 60);
-      
+
       // Check if 12 hours have passed
       if (now >= endsAt) {
         // Auto-end session after 12 hours
@@ -391,11 +384,9 @@ const PiHeader = () => {
         handleSessionAutoEnd();
         return;
       }
-      
       setEarnedSession(elapsed * effectiveRate);
     }, 1000);
   };
-
   const stopUITimer = () => {
     if (uiTimerRef.current) {
       clearInterval(uiTimerRef.current);
@@ -406,59 +397,54 @@ const PiHeader = () => {
   // Handle automatic session end after 12 hours
   const handleSessionAutoEnd = async () => {
     if (!sessionToken) return;
-    
     try {
-      const { data, error } = await supabase.functions.invoke("end_session", {
-        body: { session_token: sessionToken }
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke("end_session", {
+        body: {
+          session_token: sessionToken
+        }
       });
-
       if (error) throw error;
 
       // Complete the session for streak progression
       if (sessionStartedAt) {
         await handleSessionComplete(data.session_id || '');
       }
-
       setSessionToken(null);
       setSessionEndsAt(null);
       setSessionStartedAt(null);
       setEffectiveRate(0);
       setEarnedSession(0);
       setSessionExpired(false);
-
       localStorage.removeItem("session_token");
-      localStorage.removeItem("session_ends_at");  
+      localStorage.removeItem("session_ends_at");
       localStorage.removeItem("session_started_at");
-
       stopHeartbeat();
       stopUITimer();
-
       toast({
         title: "🎯 12-Hour Session Complete!",
         description: `You earned ${data.points_earned || 0} coins. Click to start next session.`,
-        duration: 6000,
+        duration: 6000
       });
     } catch (error) {
       console.error("Failed to auto-end session:", error);
       setSessionExpired(false);
     }
   };
-
   useEffect(() => {
     // Initialize AdMob
     admobService.initialize().catch(console.error);
-    
     fetchStreakStatus();
-    
+
     // Check for existing session
     const storedToken = localStorage.getItem("session_token");
     const storedEndsAt = localStorage.getItem("session_ends_at");
     const storedStartedAt = localStorage.getItem("session_started_at");
-
     if (storedToken && storedEndsAt && storedStartedAt) {
       const endsAt = new Date(storedEndsAt);
       const startedAt = new Date(storedStartedAt);
-      
       if (endsAt > new Date()) {
         setSessionToken(storedToken);
         setSessionEndsAt(endsAt);
@@ -471,22 +457,17 @@ const PiHeader = () => {
         localStorage.removeItem("session_started_at");
       }
     }
-
     return () => {
       stopHeartbeat();
       stopUITimer();
     };
   }, []);
-
   const timeRemaining = sessionEndsAt ? Math.max(0, sessionEndsAt.getTime() - Date.now()) : 0;
   const hoursRemaining = Math.floor(timeRemaining / (1000 * 60 * 60));
-  const minutesRemaining = Math.floor((timeRemaining % (1000 * 60 * 60)) / (1000 * 60));
-  const secondsRemaining = Math.floor((timeRemaining % (1000 * 60)) / 1000);
-
+  const minutesRemaining = Math.floor(timeRemaining % (1000 * 60 * 60) / (1000 * 60));
+  const secondsRemaining = Math.floor(timeRemaining % (1000 * 60) / 1000);
   const streakVisuals = getStreakVisuals();
-
-  return (
-    <header className="relative min-h-[50vh] bg-gradient-to-br from-background via-background/95 to-primary/5 flex items-center justify-center overflow-hidden">
+  return <header className="relative min-h-[50vh] bg-gradient-to-br from-background via-background/95 to-primary/5 flex items-center justify-center overflow-hidden">
       {/* Background Elements */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(120,119,198,0.1),transparent_50%)]" />
       
@@ -502,21 +483,14 @@ const PiHeader = () => {
         </div>
 
         {/* Enhanced Mining Button */}
-        <button
-          onClick={handleMiningButtonClick}
-          disabled={loading || sessionExpired}
-          aria-label={sessionActive ? "Mining in progress" : "Start mining"}
-          className={`group relative block h-32 w-32 rounded-full bg-gradient-to-br from-primary via-primary-bright to-primary text-primary-foreground shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed ${sessionActive ? 'animate-pulse' : ''}`}
-        >
+        <button onClick={handleMiningButtonClick} disabled={loading || sessionExpired} aria-label={sessionActive ? "Mining in progress" : "Start mining"} className={`group relative block h-32 w-32 rounded-full bg-gradient-to-br from-primary via-primary-bright to-primary text-primary-foreground shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed ${sessionActive ? 'animate-pulse' : ''}`}>
 
           {/* Outer glow ring */}
           <div className="absolute -inset-2 rounded-full bg-gradient-to-br from-primary/20 to-primary-bright/20 blur-lg opacity-75 group-hover:opacity-100 group-hover:blur-xl transition-all duration-500"></div>
           
           {/* Rotating border */}
           <div className={`absolute inset-0 rounded-full border-2 border-white/20 group-hover:border-white/40 transition-all duration-300 ${loading ? 'animate-spin' : ''}`}>
-            {loading && (
-              <div className="absolute inset-1 rounded-full border-2 border-t-white/60 border-r-transparent border-b-transparent border-l-transparent animate-spin"></div>
-            )}
+            {loading && <div className="absolute inset-1 rounded-full border-2 border-t-white/60 border-r-transparent border-b-transparent border-l-transparent animate-spin"></div>}
           </div>
           
           {/* Main content */}
@@ -529,87 +503,49 @@ const PiHeader = () => {
               
               {/* Primary icon */}
               <div className="relative p-2 rounded-full bg-white/10 group-hover:bg-white/20 transition-all duration-300">
-                {loading ? (
-                  <div className="w-6 h-6 border-2 border-white/20 border-t-white animate-spin rounded-full"></div>
-                ) : (
-                  <span className="text-xl group-hover:scale-110 transition-transform duration-300 drop-shadow-lg animate-pulse group-hover:animate-bounce">🔥</span>
-                )}
+                {loading ? <div className="w-6 h-6 border-2 border-white/20 border-t-white animate-spin rounded-full"></div> : <span className="text-xl group-hover:scale-110 transition-transform duration-300 drop-shadow-lg animate-pulse group-hover:animate-bounce">🔥</span>}
               </div>
             </div>
             
             {/* Status text */}
             <div className="space-y-0.5">
-              <div className="text-base font-bold tracking-wide">
+              <div className="text-base font-bold tracking-wide my-[10px]">
                 {loading ? 'STARTING...' : sessionActive ? 'MINING' : 'START MINING'}
               </div>
-              {sessionActive && !loading && (
-                <div className="text-xs opacity-90 font-medium">
+              {sessionActive && !loading && <div className="text-xs opacity-90 font-medium">
                   {hoursRemaining}h {minutesRemaining}m {secondsRemaining}s
-                </div>
-              )}
-              {loading && (
-                <div className="text-xs opacity-90 font-medium animate-pulse">
+                </div>}
+              {loading && <div className="text-xs opacity-90 font-medium animate-pulse">
                   Please wait...
-                </div>
-              )}
+                </div>}
             </div>
           </div>
           
           {/* Animated progress ring for active sessions */}
-          {sessionActive && sessionStartedAt && sessionEndsAt && (
-            <div className="absolute inset-0 rounded-full">
+          {sessionActive && sessionStartedAt && sessionEndsAt && <div className="absolute inset-0 rounded-full">
               <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="48"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.1)"
-                  strokeWidth="2"
-                />
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="48"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.8)"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeDasharray={`${2 * Math.PI * 48}`}
-                  strokeDashoffset={`${2 * Math.PI * 48 * (1 - (Date.now() - sessionStartedAt.getTime()) / (sessionEndsAt.getTime() - sessionStartedAt.getTime()))}`}
-                  className="transition-all duration-1000 ease-linear"
-                />
+                <circle cx="50" cy="50" r="48" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="2" />
+                <circle cx="50" cy="50" r="48" fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth="2" strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 48}`} strokeDashoffset={`${2 * Math.PI * 48 * (1 - (Date.now() - sessionStartedAt.getTime()) / (sessionEndsAt.getTime() - sessionStartedAt.getTime()))}`} className="transition-all duration-1000 ease-linear" />
               </svg>
-            </div>
-          )}
+            </div>}
           
           {/* Session earnings display */}
-          {sessionActive && (
-            <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-background/90 backdrop-blur-sm rounded-full px-3 py-1 border border-border/50 shadow-lg">
+          {sessionActive && <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-background/90 backdrop-blur-sm rounded-full px-3 py-1 border border-border/50 shadow-lg">
               <div className="text-xs font-medium text-foreground">
                 +{earnedSession.toFixed(1)} coins
               </div>
-            </div>
-          )}
+            </div>}
         </button>
 
         {/* Description */}
         <div className="mt-3 max-w-md text-center">
             <p className="text-muted-foreground text-sm leading-relaxed">
-              {sessionActive 
-                ? `Mining active: ${effectiveRate.toFixed(1)} coins/hour. Session auto-ends after 12 hours.`
-                : sessionExpired
-                ? "12-hour session completed! Click to start your next mining session."
-                : streakData.streakStatus === 'dead'
-                ? "Your countdown is paused. Restore to continue the journey to $10,000 seed capital."
-                : `${streakData.currentStreakDays} days remaining until entrepreneurship seed capital unlock. Each 24-hour mining cycle reduces countdown by 1 day.`
-              }
+              {sessionActive ? `Mining active: ${effectiveRate.toFixed(1)} coins/hour. Session auto-ends after 12 hours.` : sessionExpired ? "12-hour session completed! Click to start your next mining session." : streakData.streakStatus === 'dead' ? "Your countdown is paused. Restore to continue the journey to $10,000 seed capital." : `${streakData.currentStreakDays} days remaining until entrepreneurship seed capital unlock. Each 24-hour mining cycle reduces countdown by 1 day.`}
             </p>
         </div>
 
         {/* Streak Recovery for Dead Status */}
-        {streakData.streakStatus === 'dead' && (
-          <div className="mt-6 w-full max-w-md space-y-3">
+        {streakData.streakStatus === 'dead' && <div className="mt-6 w-full max-w-md space-y-3">
             <Card className="bg-red-500/10 border-red-500/20">
               <CardHeader className="pb-3">
                 <CardTitle className="text-red-500 flex items-center gap-2 text-base">
@@ -625,23 +561,16 @@ const PiHeader = () => {
                   • Restoration adds penalty days (caps at 1000)
                   • Total restorations: {streakData.totalRestorations}
                 </div>
-                <Button 
-                  onClick={restoreStreak}
-                  disabled={streakLoading}
-                  size="sm"
-                  className="w-full bg-red-500 hover:bg-red-600"
-                >
+                <Button onClick={restoreStreak} disabled={streakLoading} size="sm" className="w-full bg-red-500 hover:bg-red-600">
                   <RotateCcw className="w-3 h-3 mr-1" />
                   Restore Streak (adds penalty days)
                 </Button>
               </CardContent>
             </Card>
-          </div>
-        )}
+          </div>}
 
         {/* Ad Modal */}
-        {showAdModal && (
-          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        {showAdModal && <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
             <Card className="w-full max-w-md bg-background/95 backdrop-blur-sm">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -660,29 +589,18 @@ const PiHeader = () => {
                   </div>
                 </div>
                 <div className="flex gap-3">
-                  <Button 
-                    onClick={watchAd} 
-                    disabled={streakLoading}
-                    className="flex-1"
-                  >
+                  <Button onClick={watchAd} disabled={streakLoading} className="flex-1">
                     <Play className="w-4 h-4 mr-2" />
                     {streakLoading ? "Loading Ad..." : "Watch Ad"}
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    onClick={() => setShowAdModal(false)}
-                    disabled={streakLoading}
-                  >
+                  <Button variant="outline" onClick={() => setShowAdModal(false)} disabled={streakLoading}>
                     Cancel
                   </Button>
                 </div>
               </CardContent>
             </Card>
-          </div>
-        )}
+          </div>}
       </div>
-    </header>
-  );
+    </header>;
 };
-
 export default PiHeader;
