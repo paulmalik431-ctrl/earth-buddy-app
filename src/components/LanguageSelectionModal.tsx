@@ -108,7 +108,8 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
   const handleConfirm = () => {
     changeLanguage(selectedLanguage);
     localStorage.setItem('hasSelectedLanguage', 'true');
-    onClose();
+    // Small delay to ensure language context updates before closing
+    setTimeout(() => onClose(), 100);
   };
 
 

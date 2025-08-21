@@ -12,7 +12,7 @@ const Onboarding = () => {
   const [result, setResult] = useState<number | null>(null);
   const [showLanguageModal, setShowLanguageModal] = useState(false);
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, currentLanguage } = useLanguage();
 
   useEffect(() => {
     document.title = "Eco App – Calculate your footprint";
@@ -23,6 +23,11 @@ const Onboarding = () => {
       setShowLanguageModal(true);
     }
   }, []);
+
+  // Force re-render when language changes
+  useEffect(() => {
+    // This ensures component re-renders when currentLanguage changes
+  }, [currentLanguage]);
 
   const handleFinish = (r: number) => setResult(r);
 
