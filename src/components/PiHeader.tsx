@@ -509,12 +509,27 @@ const PiHeader = () => {
             
             {/* Status text */}
             <div className="space-y-0.5">
-              <div className="text-base font-bold tracking-wide my-[10px]">
+              <div className="text-base font-bold tracking-wide">
                 {loading ? 'STARTING...' : sessionActive ? 'MINING' : 'START MINING'}
               </div>
-              {sessionActive && !loading && <div className="text-xs opacity-90 font-medium">
-                  {hoursRemaining}h {minutesRemaining}m {secondsRemaining}s
-                </div>}
+              
+              {/* 24-hour countdown with session indicators */}
+              {sessionActive && !loading && (
+                <div className="space-y-1">
+                  <div className="text-xs opacity-90 font-medium">
+                    Session: {hoursRemaining}h {minutesRemaining}m {secondsRemaining}s
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <div className={`w-2 h-1 rounded-full ${hoursRemaining >= 6 ? 'bg-white/80' : 'bg-white/30'}`}></div>
+                    <div className={`w-2 h-1 rounded-full ${hoursRemaining < 6 ? 'bg-white/80' : 'bg-white/30'}`}></div>
+                    <span className="text-[10px] opacity-70 mx-1">12h</span>
+                  </div>
+                  <div className="text-[10px] opacity-70">
+                    Daily Goal: {Math.floor((12 - hoursRemaining + (60 - minutesRemaining)/60) / 12 * 100)}% complete
+                  </div>
+                </div>
+              )}
+              
               {loading && <div className="text-xs opacity-90 font-medium animate-pulse">
                   Please wait...
                 </div>}
