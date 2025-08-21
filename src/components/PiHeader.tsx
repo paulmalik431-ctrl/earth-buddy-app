@@ -188,7 +188,7 @@ const PiHeader = () => {
             description: data.message || "Streak updated successfully"
           });
           // Continue with mining after ad
-          handleMiningButtonClick();
+          await startMining();
         } else {
           toast({
             title: "Error",
