@@ -168,38 +168,59 @@ const PiHeader = () => {
       // Show AdMob rewarded ad
       const reward = await admobService.showRewardedAd();
       if (reward) {
-        // Process the ad reward through Supabase
-        const {
-          data,
-          error
-        } = await supabase.functions.invoke('manage-streak', {
-          body: {
-            action: 'watch_ad',
-            userId: DEMO_USER_ID
-          }
-        });
-        if (error) throw error;
-        if (data.success && data.streak) {
-          setStreakData(data.streak);
+        // Process both mining streak and USD rewards
+        const [streakResult, usdResult] = await Promise.all([
+          supabase.functions.invoke('manage-streak', {
+            body: {
+              action: 'watch_ad',
+              userId: DEMO_USER_ID
+            }
+          }),
+          supabase.functions.invoke('process-ad-reward', {
+            body: {
+              action: 'watch_ad',
+              userId: DEMO_USER_ID
+            }
+          })
+        ]);
+
+        let successCount = 0;
+        let messages: string[] = [];
+
+        // Handle streak reward
+        if (!streakResult.error && streakResult.data?.success) {
+          setStreakData(streakResult.data.streak);
+          messages.push(streakResult.data.message || "Streak updated");
+          successCount++;
+        }
+
+        // Handle USD reward
+        if (!usdResult.error && usdResult.data?.success) {
+          messages.push(usdResult.data.message || "Earned $0.01!");
+          successCount++;
+        }
+
+        if (successCount > 0) {
           setAdWatched(true);
           setShowAdModal(false);
           toast({
-            title: "Ad Watched!",
-            description: data.message || "Streak updated successfully"
+            title: "Ad Reward Earned! 🎉",
+            description: messages.join(" + "),
+            duration: 4000
           });
           // Continue with mining after ad
           await startMining();
         } else {
           toast({
-            title: "Error",
-            description: data.error || "Failed to update streak",
+            title: "Partial Success",
+            description: "Ad watched but some rewards failed to process",
             variant: "destructive"
           });
         }
       } else {
         toast({
           title: "Ad Cancelled",
-          description: "Ad was not completed",
+          description: "Ad was not completed. Try again to earn rewards!",
           variant: "destructive"
         });
       }
