@@ -517,11 +517,11 @@ const PiHeader = () => {
               {sessionActive && !loading ? (
                 <div className="space-y-1">
                   <div className="text-xs font-medium text-white">
-                    {hoursRemaining}h {minutesRemaining}m
+                    {(12 - (12 - hoursRemaining)).toFixed(0)}h {(60 - minutesRemaining) % 60}m
                   </div>
                   <div className="flex items-center justify-center gap-1">
-                    <div className={`w-2 h-1 rounded-full transition-colors ${hoursRemaining >= 6 ? 'bg-green-400' : 'bg-white/40'}`}></div>
-                    <div className={`w-2 h-1 rounded-full transition-colors ${hoursRemaining < 6 ? 'bg-green-400' : 'bg-white/40'}`}></div>
+                    <div className={`w-2 h-1 rounded-full transition-colors ${(12 - hoursRemaining) >= 6 ? 'bg-green-400' : 'bg-white/40'}`}></div>
+                    <div className={`w-2 h-1 rounded-full transition-colors ${(12 - hoursRemaining) >= 12 ? 'bg-green-400' : 'bg-white/40'}`}></div>
                   </div>
                 </div>
               ) : !loading ? (
