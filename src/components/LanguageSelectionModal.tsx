@@ -17,9 +17,87 @@ interface LanguageSelectionModalProps {
 }
 
 const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps) => {
-  const { currentLanguage, changeLanguage, t } = useLanguage();
+  const { currentLanguage, changeLanguage } = useLanguage();
   const [selectedLanguage, setSelectedLanguage] = useState<Language>(currentLanguage);
   const [searchTerm, setSearchTerm] = useState("");
+
+  // Import translations directly to avoid translation lag in modal
+  const translations = {
+    language_title: {
+      en: 'Choose Your Language',
+      es: 'Elige Tu Idioma', 
+      fr: 'Choisissez Votre Langue',
+      de: 'Wählen Sie Ihre Sprache',
+      it: 'Scegli la Tua Lingua',
+      pt: 'Escolha Seu Idioma',
+      ru: 'Выберите Ваш Язык',
+      zh: '选择您的语言',
+      ja: '言語を選択してください',
+      ko: '언어를 선택하세요',
+      ar: 'اختر لغتك',
+      hi: 'अपनी भाषा चुनें'
+    },
+    search_placeholder: {
+      en: 'Search languages...',
+      es: 'Buscar idiomas...',
+      fr: 'Rechercher des langues...',
+      de: 'Sprachen suchen...',
+      it: 'Cerca lingue...',
+      pt: 'Pesquisar idiomas...',
+      ru: 'Поиск языков...',
+      zh: '搜索语言...',
+      ja: '言語を検索...',
+      ko: '언어 검색...',
+      ar: 'البحث عن اللغات...',
+      hi: 'भाषाएं खोजें...'
+    },
+    no_languages: {
+      en: 'No languages found',
+      es: 'No se encontraron idiomas',
+      fr: 'Aucune langue trouvée',
+      de: 'Keine Sprachen gefunden',
+      it: 'Nessuna lingua trovata',
+      pt: 'Nenhum idioma encontrado',
+      ru: 'Языки не найдены',
+      zh: '未找到语言',
+      ja: '言語が見つかりませんでした',
+      ko: '언어를 찾을 수 없음',
+      ar: 'لم يتم العثور على لغات',
+      hi: 'कोई भाषा नहीं मिली'
+    },
+    skip: {
+      en: 'Skip',
+      es: 'Saltar',
+      fr: 'Passer',
+      de: 'Überspringen',
+      it: 'Salta',
+      pt: 'Pular',
+      ru: 'Пропустить',
+      zh: '跳过',
+      ja: 'スキップ',
+      ko: '건너뛰기',
+      ar: 'تخطي',
+      hi: 'छोड़ें'
+    },
+    continue: {
+      en: 'Continue',
+      es: 'Continuar',
+      fr: 'Continuer',
+      de: 'Fortfahren',
+      it: 'Continua',
+      pt: 'Continuar',
+      ru: 'Продолжить',
+      zh: '继续',
+      ja: '続ける',
+      ko: '계속',
+      ar: 'متابعة',
+      hi: 'जारी रखें'
+    }
+  };
+
+  const getTranslation = (key: keyof typeof translations) => {
+    return translations[key][selectedLanguage.code] || translations[key].en || '';
+  };
 
   const filteredLanguages = languages.filter(language =>
     language.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -41,7 +119,7 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
           <div className="mx-auto mb-4 w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
             <Globe className="w-8 h-8 text-primary" />
           </div>
-          <DialogTitle className="text-xl font-bold">{t('modal.language_title')}</DialogTitle>
+          <DialogTitle className="text-xl font-bold">{getTranslation('language_title')}</DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
             Select your preferred language to get started with Eco App
           </DialogDescription>
@@ -52,7 +130,7 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             type="text"
-            placeholder={t('modal.search_placeholder')}
+            placeholder={getTranslation('search_placeholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10 bg-background/50 border-border"
@@ -76,7 +154,7 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
           ) : (
             <div className="text-center py-8 text-muted-foreground">
               <Search className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p className="text-sm">{t('modal.no_languages')}</p>
+              <p className="text-sm">{getTranslation('no_languages')}</p>
             </div>
           )}
         </div>
@@ -93,13 +171,13 @@ const LanguageSelectionModal = ({ isOpen, onClose }: LanguageSelectionModalProps
                 }}
                 className="flex-1"
               >
-                {t('modal.skip')}
+                {getTranslation('skip')}
               </Button>
               <Button
                 onClick={handleConfirm}
                 className="flex-1 bg-primary hover:bg-primary/90 animate-fade-in"
               >
-                {t('modal.continue')} with {selectedLanguage.name}
+                {getTranslation('continue')} with {selectedLanguage.name}
               </Button>
             </div>
           </div>
