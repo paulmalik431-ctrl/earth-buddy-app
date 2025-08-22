@@ -504,10 +504,16 @@ export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) 
   useEffect(() => {
     const savedLanguage = localStorage.getItem('selectedLanguage');
     if (savedLanguage) {
-      const parsedLanguage = JSON.parse(savedLanguage);
-      const foundLanguage = languages.find(lang => lang.code === parsedLanguage.code);
-      if (foundLanguage) {
-        setCurrentLanguage(foundLanguage);
+      try {
+        const parsedLanguage = JSON.parse(savedLanguage);
+        const foundLanguage = languages.find(lang => lang.code === parsedLanguage.code);
+        if (foundLanguage) {
+          setCurrentLanguage(foundLanguage);
+        }
+      } catch (error) {
+        console.error('Error parsing saved language:', error);
+        // Clear corrupted data and use default language
+        localStorage.removeItem('selectedLanguage');
       }
     }
   }, []);
