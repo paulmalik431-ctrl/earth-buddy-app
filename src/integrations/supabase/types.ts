@@ -380,6 +380,39 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limit_log: {
+        Row: {
+          action: string
+          created_at: string
+          endpoint: string | null
+          id: string
+          ip_address: unknown | null
+          requests_count: number | null
+          user_id: string | null
+          window_start: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          endpoint?: string | null
+          id?: string
+          ip_address?: unknown | null
+          requests_count?: number | null
+          user_id?: string | null
+          window_start?: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          endpoint?: string | null
+          id?: string
+          ip_address?: unknown | null
+          requests_count?: number | null
+          user_id?: string | null
+          window_start?: string
+        }
+        Relationships: []
+      }
       reviews: {
         Row: {
           comments: string | null
@@ -414,6 +447,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      security_audit_log: {
+        Row: {
+          action: string
+          created_at: string
+          id: string
+          ip_address: unknown | null
+          new_values: Json | null
+          old_values: Json | null
+          record_id: string | null
+          table_name: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          id?: string
+          ip_address?: unknown | null
+          new_values?: Json | null
+          old_values?: Json | null
+          record_id?: string | null
+          table_name?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: string
+          ip_address?: unknown | null
+          new_values?: Json | null
+          old_values?: Json | null
+          record_id?: string | null
+          table_name?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
       }
       sensors: {
         Row: {
