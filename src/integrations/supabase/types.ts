@@ -346,7 +346,7 @@ export type Database = {
           tokens_allocated: boolean | null
           transaction_hash: string | null
           updated_at: string
-          user_id: string | null
+          user_id: string
         }
         Insert: {
           amount_usd: number
@@ -361,7 +361,7 @@ export type Database = {
           tokens_allocated?: boolean | null
           transaction_hash?: string | null
           updated_at?: string
-          user_id?: string | null
+          user_id: string
         }
         Update: {
           amount_usd?: number
@@ -376,7 +376,7 @@ export type Database = {
           tokens_allocated?: boolean | null
           transaction_hash?: string | null
           updated_at?: string
-          user_id?: string | null
+          user_id?: string
         }
         Relationships: []
       }
