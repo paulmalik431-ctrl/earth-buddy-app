@@ -1,4 +1,4 @@
-import { Zap, Flame, TrendingUp, Timer, Rocket, Shield, Play, AlertTriangle, RotateCcw, Check } from "lucide-react";
+import { Zap, Flame, TrendingUp, Timer, Rocket, Shield, Play, AlertTriangle, RotateCcw, Check, Clock, Settings, MessageCircle, Users, Send } from "lucide-react";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -506,11 +506,252 @@ const PiHeader = () => {
   const secondsRemaining = Math.floor(timeRemaining % (1000 * 60) / 1000);
   const elapsedHours = sessionStartedAt ? Math.floor((Date.now() - sessionStartedAt.getTime()) / (1000 * 60 * 60)) : 0;
   const streakVisuals = getStreakVisuals();
-  return <header className="relative min-h-[50vh] bg-gradient-to-br from-background via-background/95 to-primary/5 flex items-center justify-center overflow-hidden">
-      {/* Background Elements */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(120,119,198,0.1),transparent_50%)]" />
-      
-      
-    </header>;
+  
+  // Get current time
+  const currentTime = new Date().toLocaleTimeString('en-US', { 
+    hour: '2-digit', 
+    minute: '2-digit',
+    hour12: false 
+  });
+
+  return (
+    <div className="relative min-h-screen bg-gradient-to-b from-primary/5 via-background to-background flex flex-col">
+      {/* Top Header Bar */}
+      <header className="flex items-center justify-between px-6 py-4 border-b border-border/50">
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Clock className="w-4 h-4" />
+          <span className="text-sm font-medium">{currentTime}</span>
+        </div>
+        
+        <div className="flex flex-col items-center">
+          <span className="text-2xl font-bold text-foreground">{earnedSession.toFixed(5)} ECO</span>
+          <span className="text-xs text-muted-foreground">Total Balance</span>
+        </div>
+        
+        <Button variant="ghost" size="sm" className="h-9 w-9 p-0">
+          <Settings className="w-5 h-5" />
+        </Button>
+      </header>
+
+      {/* Lockup Boost Section */}
+      <div className="mx-6 mt-4 p-4 bg-gradient-to-r from-primary/20 to-primary/10 rounded-lg border border-primary/30 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className={`p-2 rounded-full ${streakVisuals.bgColor}`}>
+            {streakVisuals.icon}
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Current Lockup Boost</p>
+            <p className="text-xl font-bold text-foreground">
+              {((streakData.currentStreakDays / 365) * 100).toFixed(2)}%
+            </p>
+          </div>
+        </div>
+        <Button 
+          onClick={restoreStreak}
+          disabled={streakLoading || streakData.streakStatus === 'full'}
+          className="bg-primary hover:bg-primary/90"
+        >
+          Increase
+        </Button>
+      </div>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex items-center justify-center px-6 py-8 relative">
+        {/* Floating Right Sidebar Icons */}
+        <div className="absolute right-6 top-1/2 -translate-y-1/2 flex flex-col gap-4 z-10">
+          <Button variant="outline" size="icon" className="rounded-full h-12 w-12 bg-background/80 backdrop-blur-sm">
+            <MessageCircle className="w-5 h-5" />
+          </Button>
+          <Button variant="outline" size="icon" className="rounded-full h-12 w-12 bg-background/80 backdrop-blur-sm">
+            <Shield className="w-5 h-5" />
+          </Button>
+          <Button variant="outline" size="icon" className="rounded-full h-12 w-12 bg-background/80 backdrop-blur-sm relative">
+            <Users className="w-5 h-5" />
+            <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs px-1.5 py-0.5 rounded-full">
+              1/3
+            </span>
+          </Button>
+          <Button variant="outline" size="icon" className="rounded-full h-12 w-12 bg-background/80 backdrop-blur-sm">
+            <Zap className="w-5 h-5" />
+            <span className="absolute -bottom-1 text-xs font-medium whitespace-nowrap">
+              {effectiveRate.toFixed(2)}/h
+            </span>
+          </Button>
+          <Button variant="outline" size="icon" className="rounded-full h-12 w-12 bg-background/80 backdrop-blur-sm">
+            <Send className="w-5 h-5" />
+          </Button>
+        </div>
+
+        {/* Central Mining Display */}
+        <div className="flex flex-col items-center gap-6 max-w-md">
+          {/* Mining Button/Animation */}
+          <div className="relative">
+            <div className="absolute inset-0 bg-primary/20 rounded-full blur-3xl animate-pulse" />
+            <Button
+              onClick={handleMiningButtonClick}
+              disabled={loading || streakLoading}
+              className={`relative h-48 w-48 rounded-full text-lg font-bold transition-all ${
+                sessionActive 
+                  ? 'bg-gradient-to-br from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700' 
+                  : 'bg-gradient-to-br from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70'
+              }`}
+            >
+              <div className="flex flex-col items-center gap-2">
+                {sessionActive ? (
+                  <>
+                    <Zap className="w-12 h-12 animate-pulse" />
+                    <span>Mining...</span>
+                    <span className="text-sm font-normal">{effectiveRate.toFixed(1)} ECO/h</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-12 h-12" />
+                    <span>Start Mining</span>
+                  </>
+                )}
+              </div>
+            </Button>
+
+            {/* Progress Ring */}
+            {sessionActive && (
+              <div className="absolute inset-0 -m-4">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="45"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    className="text-primary/20"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="45"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeDasharray={`${(1 - timeRemaining / (24 * 60 * 60 * 1000)) * 283} 283`}
+                    className="text-primary transition-all duration-1000"
+                  />
+                </svg>
+              </div>
+            )}
+          </div>
+
+          {/* Mining Status */}
+          {sessionActive && (
+            <div className="text-center space-y-2">
+              <div className="flex items-center justify-center gap-2">
+                <Timer className="w-4 h-4 text-muted-foreground" />
+                <span className="text-lg font-mono font-bold">
+                  {hoursRemaining.toString().padStart(2, '0')}:
+                  {minutesRemaining.toString().padStart(2, '0')}:
+                  {secondsRemaining.toString().padStart(2, '0')}
+                </span>
+              </div>
+              <p className="text-sm text-muted-foreground">Time Remaining</p>
+              <div className="flex items-center gap-2 justify-center">
+                <TrendingUp className="w-4 h-4 text-green-500" />
+                <span className="text-sm font-medium">
+                  Session Earned: {earnedSession.toFixed(5)} ECO
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Streak Info */}
+          <Card className={`w-full ${streakVisuals.borderColor} border-2`}>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <Flame className="w-4 h-4" />
+                Mining Streak
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground text-sm">Current Streak</span>
+                <span className={`text-lg font-bold ${streakVisuals.color}`}>
+                  {streakData.currentStreakDays} days
+                </span>
+              </div>
+              <Progress value={(streakData.currentStreakDays / 365) * 100} className="h-2" />
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>Status: {streakData.streakStatus.replace('_', ' ')}</span>
+                <span>{streakData.totalRestorations} restores</span>
+              </div>
+              {streakData.streakStatus === 'dead' && (
+                <Button 
+                  onClick={restoreStreak} 
+                  disabled={streakLoading}
+                  className="w-full"
+                  variant="destructive"
+                >
+                  <RotateCcw className="w-4 h-4 mr-2" />
+                  Restore Streak
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Eco App Studio Updates */}
+          <div className="text-center space-y-2 mt-4">
+            <h3 className="text-lg font-bold text-foreground">Eco App Studio Updates</h3>
+            <p className="text-sm text-muted-foreground">
+              Expanding Customization & Ecosystem Integration
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer Navigation */}
+      <footer className="border-t border-border/50 bg-background/80 backdrop-blur-sm">
+        <nav className="flex items-center justify-around py-4 px-6">
+          <Button variant="ghost" className="flex flex-col items-center gap-1 h-auto py-2">
+            <Rocket className="w-5 h-5" />
+            <span className="text-xs">Dashboard</span>
+          </Button>
+          <Button variant="ghost" className="flex flex-col items-center gap-1 h-auto py-2">
+            <Zap className="w-5 h-5" />
+            <span className="text-xs">Wallet</span>
+          </Button>
+          <Button variant="ghost" className="flex flex-col items-center gap-1 h-auto py-2">
+            <Users className="w-5 h-5" />
+            <span className="text-xs">Team</span>
+          </Button>
+          <Button variant="ghost" className="flex flex-col items-center gap-1 h-auto py-2">
+            <Settings className="w-5 h-5" />
+            <span className="text-xs">Settings</span>
+          </Button>
+        </nav>
+      </footer>
+
+      {/* Ad Modal */}
+      {showAdModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle>Watch Ad to Start Mining</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Watch a short ad to unlock your mining session and earn rewards!
+              </p>
+              <div className="flex gap-3">
+                <Button onClick={watchAd} disabled={streakLoading} className="flex-1">
+                  <Play className="w-4 h-4 mr-2" />
+                  Watch Ad
+                </Button>
+                <Button onClick={() => setShowAdModal(false)} variant="outline">
+                  Cancel
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
 };
 export default PiHeader;
