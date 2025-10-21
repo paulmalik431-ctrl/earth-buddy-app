@@ -1,8 +1,8 @@
 import { useMemo, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
+
 import { ArrowLeft, X, ChevronRight } from "lucide-react";
-import FullscreenVideo from "@/components/FullscreenVideo";
+
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -20,33 +20,22 @@ type Q = {
 const BG_BY_ID: Record<string, { src: string; alt: string }> = {
   transport_miles: {
     src: "https://images.unsplash.com/photo-1501706362039-c06b2d715385?auto=format&fit=crop&w=1920&q=80",
-    alt: "Aerial view of a highway with several cars",
+    alt: "Aerial view of a highway with cars",
   },
   flights: {
     src: "https://images.unsplash.com/photo-1474302770737-173ee21bab63?auto=format&fit=crop&w=1920&q=80",
-    alt: "Airplane wing flying above the clouds",
+    alt: "Airplane wing above clouds",
   },
   fuel: {
     src: "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&w=1920&q=80",
-    alt: "Gas station at night with fuel pumps",
-  },
-  diet: {
-    src: "https://images.unsplash.com/photo-1516685018646-549198525c1b?auto=format&fit=crop&w=1920&q=80",
-    alt: "Chef cooking in a professional kitchen",
+    alt: "Gas station fuel pumps at night",
   },
   shopping: {
     src: "https://images.unsplash.com/photo-1508921912186-1d1a45ebb3c1?auto=format&fit=crop&w=1920&q=80",
-    alt: "Modern shopping mall interior with people",
+    alt: "Modern shopping mall interior",
   },
 };
 
-const VIDEO_BY_ID: Record<string, string> = {
-  transport_miles: "/videos/daytime-traffic-56.mp4",
-  flights: "/videos/plane-wing-4368.mp4",
-  fuel: "/videos/gas-station-51797.mp4",
-  shopping: "/videos/mall-interior.mp4",
-  // diet will gracefully fall back to image + kenburns
-};
 
 interface OnboardingQuizProps {
   onFinish: (result: number) => void;
@@ -54,7 +43,7 @@ interface OnboardingQuizProps {
 
 const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
   const [current, setCurrent] = useState(0);
-  const [answers, setAnswers] = useState<number[]>(Array(5).fill(undefined as any));
+  const [answers, setAnswers] = useState<number[]>(Array(4).fill(undefined as any));
   const [estimate, setEstimate] = useState(12.5); // Default estimate
   const [isCalculating, setIsCalculating] = useState(false);
   const { t } = useLanguage();
@@ -92,16 +81,6 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
       ],
     },
     {
-      id: "diet",
-      question: t('quiz.question4'),
-      options: [
-        { label: t('quiz.question4.never'), value: 0 },
-        { label: t('quiz.question4.rarely'), value: 1 },
-        { label: t('quiz.question4.sometimes'), value: 2 },
-        { label: t('quiz.question4.often'), value: 3 },
-      ],
-    },
-    {
       id: "shopping",
       question: t('quiz.question5'),
       options: [
@@ -115,12 +94,10 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
 
   const QUESTIONS = getQuestions();
 
-  const setAnswer = (value: number) => {
-    // Prevent double-selection by checking if already answered
-    if (answers[current] === value) return;
-    
+  const setAnswer = (selectedIndex: number) => {
+    if (answers[current] === selectedIndex) return;
     const next = [...answers];
-    next[current] = value;
+    next[current] = selectedIndex;
     setAnswers(next);
   };
 
@@ -128,15 +105,24 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
   const calculateFootprint = async () => {
     setIsCalculating(true);
     try {
+      // Map selected indices to their corresponding option values by question id
+      const valuesById: Record<string, number> = {};
+      QUESTIONS.forEach((question, i) => {
+        const idx = answers[i];
+        const val = Number.isFinite(idx) ? question.options[idx!]?.value ?? 0 : 0;
+        valuesById[question.id] = val;
+      });
+
       const { data, error } = await supabase.functions.invoke('calculate-carbon-footprint', {
         body: {
-          transport_miles: answers[0] || 0,
-          flights: answers[1] || 0,
-          fuel: answers[2] || 0,
-          diet: answers[3] || 0,
-          shopping: answers[4] || 0,
-          household: answers[5] || 0,
-          renewables: answers[6] || 0,
+          transport_miles: valuesById.transport_miles || 0,
+          flights: valuesById.flights || 0,
+          fuel: valuesById.fuel || 0,
+          shopping: valuesById.shopping || 0,
+          // Removed diet question from onboarding; pass 0 to keep API stable
+          diet: 0,
+          household: 0,
+          renewables: 0,
         }
       });
 
@@ -177,52 +163,33 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
 
   const q = QUESTIONS[current];
 
-  const videoSrc = VIDEO_BY_ID[q.id];
+  
 
   useEffect(() => {
-    // Preload videos and images for smoother transitions
-    const urls = Object.values(VIDEO_BY_ID);
-    const videos = urls.map((u) => {
-      const v = document.createElement("video");
-      v.src = u;
-      v.preload = "auto";
-      v.muted = true;
-      v.playsInline = true as any;
-      return v;
-    });
-    
-    // Preload background images
+    // Preload background images only (static images to avoid lag)
     const imageUrls = Object.values(BG_BY_ID).map(bg => bg.src);
     const images = imageUrls.map((url) => {
       const img = new Image();
       img.src = url;
       return img;
     });
-    
     return () => {
-      videos.forEach((v) => {
-        v.src = "";
-        v.load?.();
-      });
+      // no special cleanup needed for images
     };
   }, []);
 
   return (
     <section className="relative min-h-screen">
       {/* Dynamic background per question */}
-      {videoSrc ? (
-        <FullscreenVideo key={`video-${q.id}`} src={videoSrc} poster={BG_BY_ID[q.id]?.src} />
-      ) : (
         <div key={`bg-${q.id}`} className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
           <div
-            className="h-full w-full bg-cover bg-center animate-kenburns animate-fade-in will-change-transform"
+            className="h-full w-full bg-cover bg-center animate-fade-in will-change-transform"
             style={{ backgroundImage: `url('${BG_BY_ID[q.id]?.src || "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80"}')` }}
             aria-label={BG_BY_ID[q.id]?.alt || "Background"}
             role="img"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/60" />
         </div>
-      )}
       {/* Top HUD */}
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-center pt-14">
@@ -254,11 +221,11 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
           <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-4">{q.question}</h3>
           <div className="space-y-3">
             {q.options.map((opt, idx) => {
-              const active = answers[current] === opt.value;
+              const active = answers[current] === idx;
               return (
                 <button
                   key={idx}
-                  onClick={() => setAnswer(opt.value)}
+                  onClick={() => setAnswer(idx)}
                   className={`group w-full text-left rounded-2xl border px-5 py-4 transition-all duration-200 ${
                     active 
                       ? "border-primary bg-gradient-to-r from-primary/20 to-primary/10 shadow-lg shadow-primary/20 ring-2 ring-primary/30" 
