@@ -3,19 +3,32 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { z } from "zod";
+import { Session, User } from "@supabase/supabase-js";
+
+// Validation schemas
+const emailSchema = z.string().email({ message: "Invalid email address" }).max(255);
+const passwordSchema = z.string().min(8, { message: "Password must be at least 8 characters" }).max(72);
+const phoneSchema = z.string().regex(/^\+[1-9]\d{1,14}$/, { message: "Phone must be in E.164 format (e.g., +1234567890)" });
+const otpSchema = z.string().length(6, { message: "OTP must be 6 digits" }).regex(/^\d+$/, { message: "OTP must be numeric" });
+const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max(100);
 
 const AuthPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [authMethod, setAuthMethod] = useState<"email" | "phone">("email");
   const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation() as any;
@@ -24,15 +37,26 @@ const AuthPage = () => {
     document.title = mode === "signup" ? "Create account – Eco App" : "Log in – Eco App";
   }, [mode]);
 
+  // Auth state management with session and user
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user) {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, currentSession) => {
+      setSession(currentSession);
+      setUser(currentSession?.user ?? null);
+      
+      if (currentSession?.user) {
         navigate("/home");
       }
     });
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session?.user) navigate("/home");
+    
+    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+      setSession(currentSession);
+      setUser(currentSession?.user ?? null);
+      
+      if (currentSession?.user) {
+        navigate("/home");
+      }
     });
+    
     return () => subscription.unsubscribe();
   }, [navigate]);
 
@@ -41,22 +65,65 @@ const AuthPage = () => {
     setLoading(true);
 
     try {
+      // Validate inputs
+      const emailValidation = emailSchema.safeParse(email);
+      if (!emailValidation.success) {
+        throw new Error(emailValidation.error.errors[0].message);
+      }
+      
+      const passwordValidation = passwordSchema.safeParse(password);
+      if (!passwordValidation.success) {
+        throw new Error(passwordValidation.error.errors[0].message);
+      }
+
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        // Validate full name for signup
+        const nameValidation = nameSchema.safeParse(fullName);
+        if (!nameValidation.success) {
+          throw new Error(nameValidation.error.errors[0].message);
+        }
+
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/` },
+          options: { 
+            emailRedirectTo: `${window.location.origin}/`,
+            data: {
+              full_name: fullName,
+            }
+          },
         });
-        if (error) throw error;
-        toast({ title: "Verify your email", description: "We sent you a confirmation link." });
+        
+        if (error) {
+          if (error.message.includes("already registered")) {
+            throw new Error("This email is already registered. Please log in instead.");
+          }
+          throw error;
+        }
+        
+        toast({ 
+          title: "Verify your email", 
+          description: "We sent you a confirmation link. Check your inbox." 
+        });
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        toast({ title: "Welcome back" });
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        
+        if (error) {
+          if (error.message.includes("Invalid login credentials")) {
+            throw new Error("Invalid email or password. Please try again.");
+          }
+          throw error;
+        }
+        
+        toast({ title: "Welcome back!" });
         navigate("/home");
       }
     } catch (err: any) {
-      toast({ title: "Authentication error", description: err.message, variant: "destructive" });
+      toast({ 
+        title: "Authentication error", 
+        description: err.message || "An unexpected error occurred", 
+        variant: "destructive" 
+      });
     } finally {
       setLoading(false);
     }
@@ -68,25 +135,52 @@ const AuthPage = () => {
 
     try {
       if (!otpSent) {
+        // Validate phone number
+        const phoneValidation = phoneSchema.safeParse(phone);
+        if (!phoneValidation.success) {
+          throw new Error(phoneValidation.error.errors[0].message);
+        }
+
         // Send OTP to phone number
         const { error } = await supabase.auth.signInWithOtp({
           phone: phone,
         });
-        if (error) throw error;
+        
+        if (error) {
+          if (error.message.includes("Twilio") || error.message.includes("SMS")) {
+            throw new Error("SMS service not configured. Please contact support or use email authentication.");
+          }
+          throw error;
+        }
         
         setOtpSent(true);
         toast({ 
           title: "OTP Sent", 
-          description: "Check your phone for the verification code." 
+          description: "Check your phone for the 6-digit verification code." 
         });
       } else {
+        // Validate OTP
+        const otpValidation = otpSchema.safeParse(otp);
+        if (!otpValidation.success) {
+          throw new Error(otpValidation.error.errors[0].message);
+        }
+
         // Verify OTP
         const { error } = await supabase.auth.verifyOtp({
           phone: phone,
           token: otp,
           type: 'sms',
         });
-        if (error) throw error;
+        
+        if (error) {
+          if (error.message.includes("expired")) {
+            throw new Error("OTP has expired. Please request a new code.");
+          }
+          if (error.message.includes("invalid")) {
+            throw new Error("Invalid verification code. Please try again.");
+          }
+          throw error;
+        }
         
         toast({ title: "Welcome!" });
         navigate("/home");
@@ -94,7 +188,7 @@ const AuthPage = () => {
     } catch (err: any) {
       toast({ 
         title: "Phone authentication error", 
-        description: err.message, 
+        description: err.message || "An unexpected error occurred", 
         variant: "destructive" 
       });
     } finally {
@@ -108,12 +202,26 @@ const AuthPage = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin,
+          redirectTo: `${window.location.origin}/home`,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'consent',
+          },
         },
       });
-      if (error) throw error;
+      
+      if (error) {
+        if (error.message.includes("not enabled")) {
+          throw new Error("Google sign-in is not configured. Please contact support or use email authentication.");
+        }
+        throw error;
+      }
     } catch (err: any) {
-      toast({ title: 'Google sign-in failed', description: err.message, variant: 'destructive' });
+      toast({ 
+        title: 'Google sign-in failed', 
+        description: err.message || "An unexpected error occurred", 
+        variant: 'destructive' 
+      });
     } finally {
       setLoading(false);
     }
@@ -153,25 +261,52 @@ const AuthPage = () => {
           
           <TabsContent value="email">
             <form onSubmit={handleEmailSubmit} className="space-y-4">
+              {mode === "signup" && (
+                <div>
+                  <Label htmlFor="fullName" className="text-sm">Full Name</Label>
+                  <Input 
+                    id="fullName"
+                    type="text" 
+                    value={fullName} 
+                    onChange={(e) => setFullName(e.target.value)} 
+                    required 
+                    placeholder="John Doe"
+                    maxLength={100}
+                    disabled={loading}
+                  />
+                </div>
+              )}
               <div>
-                <label className="block text-sm mb-1">Email</label>
+                <Label htmlFor="email" className="text-sm">Email</Label>
                 <Input 
+                  id="email"
                   type="email" 
                   value={email} 
                   onChange={(e) => setEmail(e.target.value)} 
                   required 
-                  placeholder="you@example.com" 
+                  placeholder="you@example.com"
+                  maxLength={255}
+                  disabled={loading}
                 />
               </div>
               <div>
-                <label className="block text-sm mb-1">Password</label>
+                <Label htmlFor="password" className="text-sm">Password</Label>
                 <Input 
+                  id="password"
                   type="password" 
                   value={password} 
                   onChange={(e) => setPassword(e.target.value)} 
                   required 
-                  placeholder="••••••••" 
+                  placeholder="••••••••"
+                  minLength={8}
+                  maxLength={72}
+                  disabled={loading}
                 />
+                {mode === "signup" && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Minimum 8 characters
+                  </p>
+                )}
               </div>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? "Please wait..." : mode === "signup" ? "Sign up" : "Log in"}
@@ -182,27 +317,33 @@ const AuthPage = () => {
           <TabsContent value="phone">
             <form onSubmit={handlePhoneSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm mb-1">Phone Number</label>
+                <Label htmlFor="phone" className="text-sm">Phone Number</Label>
                 <Input 
+                  id="phone"
                   type="tel" 
                   value={phone} 
                   onChange={(e) => setPhone(e.target.value)} 
                   required 
                   placeholder="+1234567890"
-                  disabled={otpSent}
+                  disabled={otpSent || loading}
                 />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Include country code (e.g., +1 for US)
+                </p>
               </div>
               
               {otpSent && (
                 <div>
-                  <label className="block text-sm mb-1">Verification Code</label>
+                  <Label htmlFor="otp" className="text-sm">Verification Code</Label>
                   <Input 
+                    id="otp"
                     type="text" 
                     value={otp} 
-                    onChange={(e) => setOtp(e.target.value)} 
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} 
                     required 
                     placeholder="Enter 6-digit code"
                     maxLength={6}
+                    disabled={loading}
                   />
                 </div>
               )}
