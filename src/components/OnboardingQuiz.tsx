@@ -20,7 +20,7 @@ type Q = {
 // Background images matched to each question theme
 const BG_BY_ID: Record<string, string> = {
   transport_miles: "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1920&q=80", // City traffic
-  flights: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1920&q=80", // Airplane wing
+  flights: "https://images.unsplash.com/photo-1464037866556-6812c9d1c72e?auto=format&fit=crop&w=1920&q=80", // Airplane in sky
   fuel: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1920&q=80", // Modern home with solar
   shopping: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1920&q=80", // Shopping retail
 };
