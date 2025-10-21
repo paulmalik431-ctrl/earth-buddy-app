@@ -52,7 +52,7 @@ const PiHeader = () => {
 
   // Advanced Streak System
   const [streakData, setStreakData] = useState<StreakData>({
-    currentStreakDays: 1000,
+    currentStreakDays: 365,
     streakStatus: 'full',
     totalRestorations: 0
   });
@@ -155,6 +155,29 @@ const PiHeader = () => {
       if (error) throw error;
       if (data.success && data.streak) {
         setStreakData(data.streak);
+      }
+      
+      // Also check for penalties
+      const penaltyCheck = await supabase.functions.invoke('manage-streak', {
+        body: {
+          action: 'check_penalty',
+          userId: DEMO_USER_ID
+        }
+      });
+      
+      if (!penaltyCheck.error && penaltyCheck.data.success) {
+        if (penaltyCheck.data.message && penaltyCheck.data.message.includes('penalty')) {
+          toast({
+            title: "Penalty Applied",
+            description: penaltyCheck.data.message,
+            variant: "destructive",
+            duration: 8000
+          });
+          // Refresh streak data after penalty
+          if (penaltyCheck.data.streak) {
+            setStreakData(penaltyCheck.data.streak);
+          }
+        }
       }
     } catch (error) {
       console.error('Error fetching streak status:', error);
@@ -398,9 +421,9 @@ const PiHeader = () => {
       const endsAt = sessionEndsAt?.getTime() || now;
       const elapsed = (now - started) / (1000 * 60 * 60);
 
-      // Check if 12 hours have passed
+      // Check if 24 hours have passed
       if (now >= endsAt) {
-        // Auto-end session after 12 hours
+        // Auto-end session after 24 hours
         setSessionExpired(true);
         handleSessionAutoEnd();
         return;
@@ -445,9 +468,9 @@ const PiHeader = () => {
       stopHeartbeat();
       stopUITimer();
       toast({
-        title: "🎯 12-Hour Session Complete!",
-        description: `You earned ${data.points_earned || 0} coins. Click to start next session.`,
-        duration: 6000
+        title: "🎯 24-Hour Session Complete!",
+        description: `You earned ${data.points_earned || 0} coins. Start your next session within 24 hours to avoid penalties!`,
+        duration: 8000
       });
     } catch (error) {
       console.error("Failed to auto-end session:", error);
@@ -487,6 +510,7 @@ const PiHeader = () => {
   const hoursRemaining = Math.floor(timeRemaining / (1000 * 60 * 60));
   const minutesRemaining = Math.floor(timeRemaining % (1000 * 60 * 60) / (1000 * 60));
   const secondsRemaining = Math.floor(timeRemaining % (1000 * 60) / 1000);
+  const elapsedHours = sessionStartedAt ? Math.floor((Date.now() - sessionStartedAt.getTime()) / (1000 * 60 * 60)) : 0;
   const streakVisuals = getStreakVisuals();
   return <header className="relative min-h-[50vh] bg-gradient-to-br from-background via-background/95 to-primary/5 flex items-center justify-center overflow-hidden">
       {/* Background Elements */}
@@ -538,16 +562,17 @@ const PiHeader = () => {
               {sessionActive && !loading ? (
                 <div className="space-y-1">
                   <div className="text-xs font-medium text-white">
-                    {(12 - (12 - hoursRemaining)).toFixed(0)}h {(60 - minutesRemaining) % 60}m
+                    {hoursRemaining}h {minutesRemaining}m
                   </div>
                   <div className="flex items-center justify-center gap-1">
-                    <div className={`w-2 h-1 rounded-full transition-colors ${(12 - hoursRemaining) >= 6 ? 'bg-green-400' : 'bg-white/40'}`}></div>
-                    <div className={`w-2 h-1 rounded-full transition-colors ${(12 - hoursRemaining) >= 12 ? 'bg-green-400' : 'bg-white/40'}`}></div>
+                    <div className={`w-2 h-1 rounded-full transition-colors ${elapsedHours >= 8 ? 'bg-green-400' : 'bg-white/40'}`}></div>
+                    <div className={`w-2 h-1 rounded-full transition-colors ${elapsedHours >= 16 ? 'bg-green-400' : 'bg-white/40'}`}></div>
+                    <div className={`w-2 h-1 rounded-full transition-colors ${elapsedHours >= 24 ? 'bg-green-400' : 'bg-white/40'}`}></div>
                   </div>
                 </div>
               ) : !loading ? (
                 <div className="text-xs text-white/70">
-                  12h sessions
+                  24h sessions
                 </div>
               ) : null}
               
@@ -576,7 +601,7 @@ const PiHeader = () => {
         {/* Description */}
         <div className="mt-3 max-w-md text-center">
             <p className="text-muted-foreground text-sm leading-relaxed">
-              {sessionActive ? `Mining active: ${effectiveRate.toFixed(1)} coins/hour. Session auto-ends after 12 hours.` : sessionExpired ? "12-hour session completed! Click to start your next mining session." : streakData.streakStatus === 'dead' ? "Your countdown is paused. Restore to continue the journey to $10,000 seed capital." : `${streakData.currentStreakDays} days remaining until entrepreneurship seed capital unlock. Each 24-hour mining cycle reduces countdown by 1 day.`}
+              {sessionActive ? `Mining active: ${effectiveRate.toFixed(1)} coins/hour. Session auto-ends after 24 hours.` : sessionExpired ? "24-hour session completed! Start your next session within 24 hours to avoid +3 day penalty." : streakData.streakStatus === 'dead' ? "Your countdown is paused. Restore to continue the journey to $1,000 seed capital." : `${streakData.currentStreakDays} days remaining. Each 24-hour mining session reduces countdown by 1 day. Miss a session within 24 hours = +3 days penalty.`}
             </p>
         </div>
 
@@ -591,11 +616,12 @@ const PiHeader = () => {
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  Your streak has expired. You must complete successful 24-hour mining sessions to countdown from 1000 to 0 days and unlock $10,000 seed capital.
+                  Your streak has expired. Complete successful 24-hour mining sessions to countdown from 365 to 0 days and unlock $1,000 seed capital.
                 </p>
                 <div className="text-xs text-muted-foreground">
-                  • Restoration adds penalty days (caps at 1000)
+                  • Restoration adds penalty days (caps at 365)
                   • Total restorations: {streakData.totalRestorations}
+                  • Missing sessions within 24 hours adds +3 days
                 </div>
                 <Button onClick={restoreStreak} disabled={streakLoading} size="sm" className="w-full bg-red-500 hover:bg-red-600">
                   <RotateCcw className="w-3 h-3 mr-1" />

@@ -28,35 +28,43 @@ serve(async (req) => {
     let carbonFootprint = 0;
 
     // Transportation (kg CO2 per year)
-    // 0.2 kg CO2 per km for average car
-    const transportEmissions = transport_miles * 1000 * 0.2; // Convert to km and multiply by emission factor
+    // Values: 0 = walk/remote, 1 = public transport, 2 = car, 3 = carpool
+    const transportEmissions = transport_miles === 0 ? 500 : // Walk/bike/remote
+                              transport_miles === 1 ? 1500 : // Public transport
+                              transport_miles === 2 ? 3500 : // Personal car
+                              2000; // Carpool
     carbonFootprint += transportEmissions;
 
     // Flights (kg CO2 per year)
-    // Short-haul: ~0.25 kg CO2/km, Medium-haul: ~0.15 kg CO2/km, Long-haul: ~0.18 kg CO2/km
+    // Values: 0 = never, 1 = rarely, 2 = sometimes, 3 = often
     const flightEmissions = flights === 0 ? 0 : 
-                           flights === 1 ? 1000 : // Occasional (1000 kg CO2)
-                           flights === 2 ? 3000 : 2500; // Regular or custom
+                           flights === 1 ? 800 : // Rarely (1-2 flights)
+                           flights === 2 ? 2500 : // Sometimes (3-5 flights)
+                           5000; // Often (6+ flights)
     carbonFootprint += flightEmissions;
 
-    // Fuel type impact (multiplier for transport)
-    const fuelMultiplier = fuel === 0 ? 0.1 : // Electric green
-                          fuel === 1 ? 0.8 : // Natural gas/unknown
-                          1.2; // Gasoline/Diesel/Hybrid
-    carbonFootprint *= fuelMultiplier;
+    // Fuel type (kg CO2 per year)
+    // Values: 0 = renewable, 0.5 = efficient, 1 = standard, 2 = high consumption
+    const fuelEmissions = fuel === 0 ? 200 : // Renewable energy
+                         fuel === 0.5 ? 800 : // Energy efficient
+                         fuel === 1 ? 1500 : // Standard consumption
+                         2500; // High consumption
+    carbonFootprint += fuelEmissions;
 
     // Diet (kg CO2 per year)
-    const dietEmissions = diet === 0 ? 1000 : // Vegan
-                         diet === 1 ? 1500 : // Vegetarian
-                         diet === 2 ? 2200 : // Occasional meat
-                         3300; // Regular meat
+    // Values: 0 = never meat, 1 = rarely, 2 = sometimes, 3 = often
+    const dietEmissions = diet === 0 ? 1000 : // Plant-based
+                         diet === 1 ? 1800 : // Rarely meat
+                         diet === 2 ? 2500 : // Sometimes meat
+                         3500; // Often meat
     carbonFootprint += dietEmissions;
 
     // Shopping (kg CO2 per year)
-    const shoppingEmissions = shopping === 0 ? 500 : // Rarely
-                             shopping === 1 ? 1200 : // Average
-                             shopping === 2 ? 2500 : // Shopper
-                             4000; // Luxury shopper
+    // Values: 0 = local, 1 = conscious, 2 = standard, 3 = frequent
+    const shoppingEmissions = shopping === 0 ? 400 : // Local/sustainable
+                             shopping === 1 ? 1000 : // Conscious consumer
+                             shopping === 2 ? 2000 : // Standard shopping
+                             3500; // Frequent shopper
     carbonFootprint += shoppingEmissions;
 
     // Household size impact (lower per-capita for larger households)
@@ -80,8 +88,9 @@ serve(async (req) => {
       JSON.stringify({ 
         carbonFootprint: Number(carbonFootprintTons.toFixed(2)),
         breakdown: {
-          transport: Number((transportEmissions * fuelMultiplier / 1000).toFixed(2)),
+          transport: Number((transportEmissions / 1000).toFixed(2)),
           flights: Number((flightEmissions / 1000).toFixed(2)),
+          fuel: Number((fuelEmissions / 1000).toFixed(2)),
           diet: Number((dietEmissions / 1000).toFixed(2)),
           shopping: Number((shoppingEmissions / 1000).toFixed(2)),
           household: Number((householdBaseEmissions * householdMultiplier / 1000).toFixed(2)),

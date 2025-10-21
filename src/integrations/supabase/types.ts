@@ -663,6 +663,7 @@ export type Database = {
           id: string
           last_activity_at: string
           last_ad_watched_at: string | null
+          last_session_ended_at: string | null
           streak_started_at: string
           streak_status: string
           total_restorations: number
@@ -675,6 +676,7 @@ export type Database = {
           id?: string
           last_activity_at?: string
           last_ad_watched_at?: string | null
+          last_session_ended_at?: string | null
           streak_started_at?: string
           streak_status?: string
           total_restorations?: number
@@ -687,6 +689,7 @@ export type Database = {
           id?: string
           last_activity_at?: string
           last_ad_watched_at?: string | null
+          last_session_ended_at?: string | null
           streak_started_at?: string
           streak_status?: string
           total_restorations?: number

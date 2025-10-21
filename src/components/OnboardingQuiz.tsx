@@ -116,6 +116,9 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
   const QUESTIONS = getQuestions();
 
   const setAnswer = (value: number) => {
+    // Prevent double-selection by checking if already answered
+    if (answers[current] === value) return;
+    
     const next = [...answers];
     next[current] = value;
     setAnswers(next);
@@ -177,7 +180,7 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
   const videoSrc = VIDEO_BY_ID[q.id];
 
   useEffect(() => {
-    // Preload available videos for smoother transitions
+    // Preload videos and images for smoother transitions
     const urls = Object.values(VIDEO_BY_ID);
     const videos = urls.map((u) => {
       const v = document.createElement("video");
@@ -187,6 +190,15 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
       v.playsInline = true as any;
       return v;
     });
+    
+    // Preload background images
+    const imageUrls = Object.values(BG_BY_ID).map(bg => bg.src);
+    const images = imageUrls.map((url) => {
+      const img = new Image();
+      img.src = url;
+      return img;
+    });
+    
     return () => {
       videos.forEach((v) => {
         v.src = "";

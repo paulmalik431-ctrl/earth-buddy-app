@@ -9,7 +9,7 @@ const supabase = createClient(
 )
 
 interface StreakRequest {
-  action: 'watch_ad' | 'restore_streak' | 'get_status' | 'complete_session'
+  action: 'watch_ad' | 'restore_streak' | 'get_status' | 'complete_session' | 'check_penalty'
   userId: string
   sessionId?: string
 }
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
         .from('user_streaks')
         .insert({
           user_id: userId,
-          current_streak_days: 1000,
+          current_streak_days: 365,
           streak_status: 'full',
           last_activity_at: new Date().toISOString()
         })
@@ -115,12 +115,12 @@ Deno.serve(async (req) => {
         } else {
           // Check if user reached 0 days and unlock seed capital
           if (updatedStreak.current_streak_days <= 0) {
-            // Give $10,000 seed capital reward
+            // Give $1,000 seed capital reward
             const { error: rewardError } = await supabase
               .from('user_earnings')
               .insert({
                 user_id: userId,
-                amount_usd: 10000.00,
+                amount_usd: 1000.00,
                 source: 'streak_milestone',
                 transaction_type: 'earn',
                 status: 'completed'
@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
                   lastAdWatchedAt: updatedStreak.last_ad_watched_at,
                   totalRestorations: updatedStreak.total_restorations
                 },
-                message: `🎉 Congratulations! Mining journey completed! $10,000 seed capital unlocked!`
+                message: `🎉 Congratulations! 365-day journey completed! $1,000 seed capital unlocked!`
               }
             } else {
               console.error('Error awarding seed capital:', rewardError)
@@ -187,8 +187,8 @@ Deno.serve(async (req) => {
           penaltyDays = 10 // Beyond 5 restores: add 10 days
         }
         
-        // Add penalty days but cap at 1000 maximum
-        const newStreakDays = Math.min(1000, streakData.current_streak_days + penaltyDays)
+        // Add penalty days but cap at 365 maximum
+        const newStreakDays = Math.min(365, streakData.current_streak_days + penaltyDays)
         
         const { data: restoredStreak, error: restoreError } = await supabase
           .from('user_streaks')
@@ -270,7 +270,7 @@ Deno.serve(async (req) => {
                 .from('user_earnings')
                 .insert({
                   user_id: userId,
-                  amount_usd: 10000.00,
+                  amount_usd: 1000.00,
                   source: 'streak_milestone',
                   transaction_type: 'earn',
                   status: 'completed'
@@ -285,7 +285,7 @@ Deno.serve(async (req) => {
                     lastAdWatchedAt: updatedStreak.last_ad_watched_at,
                     totalRestorations: updatedStreak.total_restorations
                   },
-                  message: `🎉 CONGRATULATIONS! Mining journey completed! $10,000 seed capital unlocked for entrepreneurship!`
+                  message: `🎉 CONGRATULATIONS! 365-day journey completed! $1,000 seed capital unlocked for entrepreneurship!`
                 }
               } else {
                 console.error('Error awarding seed capital:', rewardError)
@@ -301,6 +301,14 @@ Deno.serve(async (req) => {
                 }
               }
             } else {
+              // Update last_session_ended_at for penalty tracking
+              await supabase
+                .from('user_streaks')
+                .update({
+                  last_session_ended_at: new Date().toISOString()
+                })
+                .eq('user_id', userId)
+
               response = {
                 success: true,
                 streak: {
@@ -309,7 +317,7 @@ Deno.serve(async (req) => {
                   lastAdWatchedAt: updatedStreak.last_ad_watched_at,
                   totalRestorations: updatedStreak.total_restorations
                 },
-                message: `🎯 Successful 24-hour session! ${newDays} days remaining until seed capital unlock.`
+                message: `🎯 Successful 24-hour session! ${newDays} days remaining. Start next session within 24 hours to avoid +3 day penalty.`
               }
             }
           }
@@ -317,6 +325,71 @@ Deno.serve(async (req) => {
           response = {
             success: false,
             error: 'Session must run for at least 24 hours to count toward streak progress'
+          }
+        }
+        break
+
+      case 'check_penalty':
+        console.log('Checking for missed session penalty')
+        // Check if user missed the 24-hour window after their last session
+        if (streakData.last_session_ended_at) {
+          const lastSessionEnd = new Date(streakData.last_session_ended_at)
+          const now = new Date()
+          const hoursSinceLastSession = (now.getTime() - lastSessionEnd.getTime()) / (1000 * 60 * 60)
+          
+          // If more than 24 hours have passed since last session ended, apply penalty
+          if (hoursSinceLastSession > 24) {
+            const penaltyDays = 3
+            const newDays = Math.min(365, streakData.current_streak_days + penaltyDays)
+            
+            const { data: penalizedStreak, error: penaltyError } = await supabase
+              .from('user_streaks')
+              .update({
+                current_streak_days: newDays,
+                streak_status: 'half_dead',
+                last_activity_at: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+              })
+              .eq('user_id', userId)
+              .select()
+              .single()
+            
+            if (penaltyError) {
+              console.error('Error applying penalty:', penaltyError)
+              response = { success: false, error: 'Failed to apply penalty' }
+            } else {
+              response = {
+                success: true,
+                streak: {
+                  currentStreakDays: penalizedStreak.current_streak_days,
+                  streakStatus: penalizedStreak.streak_status,
+                  lastAdWatchedAt: penalizedStreak.last_ad_watched_at,
+                  totalRestorations: penalizedStreak.total_restorations
+                },
+                message: `⚠️ Missed 24-hour window! +${penaltyDays} days penalty applied. ${newDays} days remaining.`
+              }
+            }
+          } else {
+            response = {
+              success: true,
+              streak: {
+                currentStreakDays: streakData.current_streak_days,
+                streakStatus: streakData.streak_status,
+                lastAdWatchedAt: streakData.last_ad_watched_at,
+                totalRestorations: streakData.total_restorations
+              },
+              message: `You have ${Math.floor(24 - hoursSinceLastSession)} hours remaining to start your next session`
+            }
+          }
+        } else {
+          response = {
+            success: true,
+            streak: {
+              currentStreakDays: streakData.current_streak_days,
+              streakStatus: streakData.streak_status,
+              lastAdWatchedAt: streakData.last_ad_watched_at,
+              totalRestorations: streakData.total_restorations
+            }
           }
         }
         break
