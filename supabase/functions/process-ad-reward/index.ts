@@ -10,7 +10,6 @@ const supabase = createClient(
 
 interface AdRewardRequest {
   action: 'watch_ad' | 'get_balance' | 'withdraw'
-  userId: string
   projectId?: string
   withdrawalMethod?: string
   withdrawalDetails?: any
@@ -38,8 +37,28 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { action, userId, projectId, withdrawalMethod, withdrawalDetails }: AdRewardRequest = await req.json()
-    console.log(`Processing ${action} for user ${userId}`)
+    // Verify authentication
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Unauthorized - Authentication required' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Get authenticated user
+    const { data: { user }, error: authError } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''))
+    if (authError || !user) {
+      console.error('Authentication error:', authError)
+      return new Response(
+        JSON.stringify({ success: false, error: 'Invalid authentication' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const userId = user.id
+    const { action, projectId, withdrawalMethod, withdrawalDetails }: AdRewardRequest = await req.json()
+    console.log(`Processing ${action} for authenticated user ${userId}`)
 
     let response: AdRewardResponse = { success: true }
 

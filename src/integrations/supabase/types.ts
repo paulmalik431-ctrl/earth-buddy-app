@@ -346,7 +346,7 @@ export type Database = {
           tokens_allocated: boolean | null
           transaction_hash: string | null
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           amount_usd: number
@@ -361,7 +361,7 @@ export type Database = {
           tokens_allocated?: boolean | null
           transaction_hash?: string | null
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           amount_usd?: number
@@ -376,7 +376,7 @@ export type Database = {
           tokens_allocated?: boolean | null
           transaction_hash?: string | null
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -587,6 +587,39 @@ export type Database = {
           },
         ]
       }
+      user_accounts: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string | null
+          password_hash: string
+          phone: string
+          ticket_number: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string | null
+          password_hash: string
+          phone: string
+          ticket_number?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string | null
+          password_hash?: string
+          phone?: string
+          ticket_number?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       user_earnings: {
         Row: {
           amount_usd: number
@@ -733,9 +766,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      authenticate_user: {
+        Args: { password_input: string; phone_input: string }
+        Returns: {
+          user_id: string
+          user_name: string
+          user_phone: string
+        }[]
+      }
       check_streak_decay: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      register_user: {
+        Args: {
+          name_input?: string
+          password_input: string
+          phone_input: string
+        }
+        Returns: {
+          message: string
+          success: boolean
+          user_id: string
+        }[]
       }
     }
     Enums: {
