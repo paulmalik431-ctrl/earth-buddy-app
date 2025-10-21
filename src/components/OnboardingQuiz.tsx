@@ -51,12 +51,12 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
     },
     {
       id: "flights",
-      question: t('quiz.question2'),
+      question: t('quiz.question4'),
       options: [
-        { label: t('quiz.question2.never'), value: 0 },
-        { label: t('quiz.question2.rarely'), value: 1 },
-        { label: t('quiz.question2.sometimes'), value: 2 },
-        { label: t('quiz.question2.often'), value: 3 },
+        { label: t('quiz.question4.never'), value: 0 },
+        { label: t('quiz.question4.rarely'), value: 1 },
+        { label: t('quiz.question4.sometimes'), value: 2 },
+        { label: t('quiz.question4.often'), value: 3 },
       ],
     },
     {
