@@ -83,33 +83,6 @@ const Onboarding = () => {
 
       {result !== null && (
         <section className="relative z-10 min-h-screen px-4 flex items-end pb-24">
-          {/* Dynamic effects based on footprint */}
-          {result <= 5 && (
-            <div className="fixed inset-0 pointer-events-none z-0">
-              <div className="confetti-container">
-                {[...Array(50)].map((_, i) => {
-                  const confetti = ['🎉', '🎊', '✨', '⭐', '🌟', '💫', '🎈', '🎁'];
-                  const colors = ['text-yellow-400', 'text-blue-400', 'text-green-400', 'text-red-400', 'text-purple-400', 'text-pink-400'];
-                  const confettiPiece = confetti[Math.floor(Math.random() * confetti.length)];
-                  const color = colors[Math.floor(Math.random() * colors.length)];
-                  return (
-                    <div
-                      key={i}
-                      className={`flower-confetti ${color}`}
-                      style={{
-                        left: `${Math.random() * 100}%`,
-                        animationDelay: `${Math.random() * 6}s`,
-                        fontSize: `${Math.random() * 12 + 20}px`
-                      }}
-                    >
-                      {confettiPiece}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          
           {result > 10 && (
             <div className="fixed inset-0 pointer-events-none z-0">
               <div className="lightning-container">
