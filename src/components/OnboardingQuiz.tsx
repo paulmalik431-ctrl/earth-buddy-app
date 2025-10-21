@@ -17,8 +17,13 @@ type Q = {
   options: Option[];
 };
 
-// Using a consistent neutral background for all questions
-const QUIZ_BG = "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80";
+// Background images matched to each question theme
+const BG_BY_ID: Record<string, string> = {
+  transport_miles: "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1920&q=80", // City traffic
+  flights: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1920&q=80", // Airplane wing
+  fuel: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1920&q=80", // Modern home with solar
+  shopping: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1920&q=80", // Shopping retail
+};
 
 
 interface OnboardingQuizProps {
@@ -150,20 +155,22 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
   
 
   useEffect(() => {
-    // Preload background image
-    const img = new Image();
-    img.src = QUIZ_BG;
+    // Preload all background images
+    Object.values(BG_BY_ID).forEach(url => {
+      const img = new Image();
+      img.src = url;
+    });
   }, []);
 
   return (
     <section className="relative min-h-screen">
-      {/* Consistent background for all questions */}
-        <div className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+      {/* Dynamic background per question */}
+        <div key={q.id} className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
           <div
-            className="h-full w-full bg-cover bg-center"
-            style={{ backgroundImage: `url('${QUIZ_BG}')` }}
-            aria-label="Nature background"
+            className="h-full w-full bg-cover bg-center transition-opacity duration-500"
+            style={{ backgroundImage: `url('${BG_BY_ID[q.id] || BG_BY_ID.transport_miles}')` }}
             role="img"
+            aria-label={`Background for ${q.question}`}
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/60" />
         </div>
