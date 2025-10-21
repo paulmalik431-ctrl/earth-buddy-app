@@ -15,7 +15,9 @@ const Index = () => {
     totalEarned: 0,
     totalWithdrawn: 0
   });
-  const { t } = useLanguage();
+  const {
+    t
+  } = useLanguage();
 
   // Fetch user balance
   const fetchUserBalance = async () => {
@@ -63,24 +65,12 @@ const Index = () => {
       <section className="py-1 bg-background">
         <div className="container mx-auto px-4">
           <div className="text-center mb-1">
-            <h2 className="text-lg font-bold text-foreground mb-1">
-              {t('home.how_it_works')}
-            </h2>
-            <p className="text-xs text-muted-foreground max-w-2xl mx-auto">
-              {t('home.earn_impact')}
-            </p>
+            
+            
           </div>
           
           <div className="max-w-md mx-auto">
-            <div className="text-center space-y-1">
-              <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-sm">⛏️</span>
-              </div>
-              <h3 className="text-sm font-semibold">{t('home.mine_coins')}</h3>
-              <p className="text-xs text-muted-foreground">
-                {t('home.mine_description')}
-              </p>
-            </div>
+            
           </div>
         </div>
       </section>
