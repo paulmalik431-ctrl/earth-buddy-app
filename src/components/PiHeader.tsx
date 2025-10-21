@@ -506,22 +506,17 @@ const PiHeader = () => {
   const secondsRemaining = Math.floor(timeRemaining % (1000 * 60) / 1000);
   const elapsedHours = sessionStartedAt ? Math.floor((Date.now() - sessionStartedAt.getTime()) / (1000 * 60 * 60)) : 0;
   const streakVisuals = getStreakVisuals();
-  
-  // Get current time
-  const currentTime = new Date().toLocaleTimeString('en-US', { 
-    hour: '2-digit', 
-    minute: '2-digit',
-    hour12: false 
-  });
 
-  return (
-    <div className="relative min-h-screen bg-gradient-to-b from-primary/5 via-background to-background flex flex-col">
+  // Get current time
+  const currentTime = new Date().toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  });
+  return <div className="relative min-h-screen bg-gradient-to-b from-primary/5 via-background to-background flex flex-col">
       {/* Top Header Bar */}
       <header className="flex items-center justify-between px-6 py-4 border-b border-border/50">
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <Clock className="w-4 h-4" />
-          <span className="text-sm font-medium">{currentTime}</span>
-        </div>
+        
         
         <div className="flex flex-col items-center">
           <span className="text-2xl font-bold text-foreground">{earnedSession.toFixed(5)} ECO</span>
@@ -542,15 +537,11 @@ const PiHeader = () => {
           <div>
             <p className="text-xs text-muted-foreground">Current Lockup Boost</p>
             <p className="text-xl font-bold text-foreground">
-              {((streakData.currentStreakDays / 365) * 100).toFixed(2)}%
+              {(streakData.currentStreakDays / 365 * 100).toFixed(2)}%
             </p>
           </div>
         </div>
-        <Button 
-          onClick={restoreStreak}
-          disabled={streakLoading || streakData.streakStatus === 'full'}
-          className="bg-primary hover:bg-primary/90"
-        >
+        <Button onClick={restoreStreak} disabled={streakLoading || streakData.streakStatus === 'full'} className="bg-primary hover:bg-primary/90">
           Increase
         </Button>
       </div>
@@ -587,62 +578,30 @@ const PiHeader = () => {
           {/* Mining Button/Animation */}
           <div className="relative">
             <div className="absolute inset-0 bg-primary/20 rounded-full blur-3xl animate-pulse" />
-            <Button
-              onClick={handleMiningButtonClick}
-              disabled={loading || streakLoading}
-              className={`relative h-48 w-48 rounded-full text-lg font-bold transition-all ${
-                sessionActive 
-                  ? 'bg-gradient-to-br from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700' 
-                  : 'bg-gradient-to-br from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70'
-              }`}
-            >
+            <Button onClick={handleMiningButtonClick} disabled={loading || streakLoading} className={`relative h-48 w-48 rounded-full text-lg font-bold transition-all ${sessionActive ? 'bg-gradient-to-br from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700' : 'bg-gradient-to-br from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70'}`}>
               <div className="flex flex-col items-center gap-2">
-                {sessionActive ? (
-                  <>
+                {sessionActive ? <>
                     <Zap className="w-12 h-12 animate-pulse" />
                     <span>Mining...</span>
                     <span className="text-sm font-normal">{effectiveRate.toFixed(1)} ECO/h</span>
-                  </>
-                ) : (
-                  <>
+                  </> : <>
                     <Play className="w-12 h-12" />
                     <span>Start Mining</span>
-                  </>
-                )}
+                  </>}
               </div>
             </Button>
 
             {/* Progress Ring */}
-            {sessionActive && (
-              <div className="absolute inset-0 -m-4">
+            {sessionActive && <div className="absolute inset-0 -m-4">
                 <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="45"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    className="text-primary/20"
-                  />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="45"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeDasharray={`${(1 - timeRemaining / (24 * 60 * 60 * 1000)) * 283} 283`}
-                    className="text-primary transition-all duration-1000"
-                  />
+                  <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="2" className="text-primary/20" />
+                  <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={`${(1 - timeRemaining / (24 * 60 * 60 * 1000)) * 283} 283`} className="text-primary transition-all duration-1000" />
                 </svg>
-              </div>
-            )}
+              </div>}
           </div>
 
           {/* Mining Status */}
-          {sessionActive && (
-            <div className="text-center space-y-2">
+          {sessionActive && <div className="text-center space-y-2">
               <div className="flex items-center justify-center gap-2">
                 <Timer className="w-4 h-4 text-muted-foreground" />
                 <span className="text-lg font-mono font-bold">
@@ -658,8 +617,7 @@ const PiHeader = () => {
                   Session Earned: {earnedSession.toFixed(5)} ECO
                 </span>
               </div>
-            </div>
-          )}
+            </div>}
 
           {/* Streak Info */}
           <Card className={`w-full ${streakVisuals.borderColor} border-2`}>
@@ -676,22 +634,15 @@ const PiHeader = () => {
                   {streakData.currentStreakDays} days
                 </span>
               </div>
-              <Progress value={(streakData.currentStreakDays / 365) * 100} className="h-2" />
+              <Progress value={streakData.currentStreakDays / 365 * 100} className="h-2" />
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>Status: {streakData.streakStatus.replace('_', ' ')}</span>
                 <span>{streakData.totalRestorations} restores</span>
               </div>
-              {streakData.streakStatus === 'dead' && (
-                <Button 
-                  onClick={restoreStreak} 
-                  disabled={streakLoading}
-                  className="w-full"
-                  variant="destructive"
-                >
+              {streakData.streakStatus === 'dead' && <Button onClick={restoreStreak} disabled={streakLoading} className="w-full" variant="destructive">
                   <RotateCcw className="w-4 h-4 mr-2" />
                   Restore Streak
-                </Button>
-              )}
+                </Button>}
             </CardContent>
           </Card>
 
@@ -728,8 +679,7 @@ const PiHeader = () => {
       </footer>
 
       {/* Ad Modal */}
-      {showAdModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6">
+      {showAdModal && <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6">
           <Card className="w-full max-w-md">
             <CardHeader>
               <CardTitle>Watch Ad to Start Mining</CardTitle>
@@ -749,9 +699,7 @@ const PiHeader = () => {
               </div>
             </CardContent>
           </Card>
-        </div>
-      )}
-    </div>
-  );
+        </div>}
+    </div>;
 };
 export default PiHeader;
