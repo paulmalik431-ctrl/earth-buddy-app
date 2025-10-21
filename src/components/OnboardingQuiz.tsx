@@ -17,24 +17,8 @@ type Q = {
   options: Option[];
 };
 
-const BG_BY_ID: Record<string, { src: string; alt: string }> = {
-  transport_miles: {
-    src: "https://images.unsplash.com/photo-1501706362039-c06b2d715385?auto=format&fit=crop&w=1920&q=80",
-    alt: "Aerial view of a highway with cars",
-  },
-  flights: {
-    src: "https://images.unsplash.com/photo-1474302770737-173ee21bab63?auto=format&fit=crop&w=1920&q=80",
-    alt: "Airplane wing above clouds",
-  },
-  fuel: {
-    src: "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&w=1920&q=80",
-    alt: "Gas station fuel pumps at night",
-  },
-  shopping: {
-    src: "https://images.unsplash.com/photo-1508921912186-1d1a45ebb3c1?auto=format&fit=crop&w=1920&q=80",
-    alt: "Modern shopping mall interior",
-  },
-};
+// Using a consistent neutral background for all questions
+const QUIZ_BG = "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80";
 
 
 interface OnboardingQuizProps {
@@ -166,26 +150,19 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
   
 
   useEffect(() => {
-    // Preload background images only (static images to avoid lag)
-    const imageUrls = Object.values(BG_BY_ID).map(bg => bg.src);
-    const images = imageUrls.map((url) => {
-      const img = new Image();
-      img.src = url;
-      return img;
-    });
-    return () => {
-      // no special cleanup needed for images
-    };
+    // Preload background image
+    const img = new Image();
+    img.src = QUIZ_BG;
   }, []);
 
   return (
     <section className="relative min-h-screen">
-      {/* Dynamic background per question */}
-        <div key={`bg-${q.id}`} className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+      {/* Consistent background for all questions */}
+        <div className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
           <div
-            className="h-full w-full bg-cover bg-center animate-fade-in will-change-transform"
-            style={{ backgroundImage: `url('${BG_BY_ID[q.id]?.src || "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80"}')` }}
-            aria-label={BG_BY_ID[q.id]?.alt || "Background"}
+            className="h-full w-full bg-cover bg-center"
+            style={{ backgroundImage: `url('${QUIZ_BG}')` }}
+            aria-label="Nature background"
             role="img"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/60" />
