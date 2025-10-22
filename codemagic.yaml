@@ -1,0 +1,40 @@
+workflows:
+  android-release:
+    name: Eco App - Android Release
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      node: 20
+      npm: 10
+      vars:
+        PACKAGE_NAME: "com.eco.app"
+        APP_NAME: "Eco App"
+      android_signing:
+        - eco_app_keystore
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm install
+      - name: Build web assets
+        script: |
+          npm run build
+      - name: Update Capacitor
+        script: |
+          npx cap sync android
+      - name: Set up local.properties
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+      - name: Build Android App Bundle
+        script: |
+          cd android
+          ./gradlew bundleRelease
+    artifacts:
+      - android/app/build/outputs/**/*.aab
+    publishing:
+      email:
+        recipients:
+          - guyamiskel@gmail.com
+      google_play:
+        credentials: Encrypted(...)
+        track: internal
+        submit_as_draft: true
