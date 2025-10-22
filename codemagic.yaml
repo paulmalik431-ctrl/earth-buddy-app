@@ -40,8 +40,10 @@ workflows:
       email:
         recipients:
           - guyamiskel@gmail.com
-      # Uncomment and configure Google Play publishing after setting up service account in Codemagic
-      # google_play:
-      #   credentials: YOUR_SERVICE_ACCOUNT_CREDENTIALS_REFERENCE
-      #   track: internal
-      #   submit_as_draft: true
+      google_play:
+        credentials: $GOOGLE_PLAY_SERVICE_ACCOUNT
+        track: production
+        submit_as_draft: false
+        in_app_update_priority: 0
+        rollout_fraction: 1.0
+        changes_not_sent_for_review: false
