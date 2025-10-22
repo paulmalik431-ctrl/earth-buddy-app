@@ -222,7 +222,7 @@ const PiHeaderContent = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-white/8 dark:bg-white/8 backdrop-blur-xl shadow-[0_0_20px_rgba(0,255,156,0.2)] hover:shadow-[0_0_30px_rgba(0,255,156,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border border-primary/40 hover:border-primary/60 group"
+          className="w-14 h-14 rounded-full bg-transparent border border-border/30 hover:bg-background/20 hover:border-border/50 hover:scale-110 active:scale-95 transition-all duration-300 group"
           onClick={() => setShowChatModal(true)}
           title="Chat"
         >
@@ -232,7 +232,7 @@ const PiHeaderContent = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-white/8 dark:bg-white/8 backdrop-blur-xl shadow-[0_0_20px_rgba(0,255,156,0.2)] hover:shadow-[0_0_30px_rgba(0,255,156,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border border-primary/40 hover:border-primary/60 group"
+          className="w-14 h-14 rounded-full bg-transparent border border-border/30 hover:bg-background/20 hover:border-border/50 hover:scale-110 active:scale-95 transition-all duration-300 group"
           onClick={() => setShowSecurityModal(true)}
           title="Security"
         >
@@ -242,7 +242,7 @@ const PiHeaderContent = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-white/8 dark:bg-white/8 backdrop-blur-xl shadow-[0_0_20px_rgba(0,255,156,0.2)] hover:shadow-[0_0_30px_rgba(0,255,156,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border border-primary/40 hover:border-primary/60 relative group"
+          className="w-14 h-14 rounded-full bg-transparent border border-border/30 hover:bg-background/20 hover:border-border/50 hover:scale-110 active:scale-95 transition-all duration-300 relative group"
           onClick={() => setShowTeamModal(true)}
           title="Team"
         >
@@ -255,7 +255,7 @@ const PiHeaderContent = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-white/8 dark:bg-white/8 backdrop-blur-xl shadow-[0_0_20px_rgba(0,255,156,0.2)] hover:shadow-[0_0_30px_rgba(0,255,156,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border border-primary/40 hover:border-primary/60 group"
+          className="w-14 h-14 rounded-full bg-transparent border border-border/30 hover:bg-background/20 hover:border-border/50 hover:scale-110 active:scale-95 transition-all duration-300 group"
           title={`${miningRate.toFixed(6)} E-coin/h`}
         >
           <div className="flex flex-col items-center gap-0.5">
@@ -267,7 +267,7 @@ const PiHeaderContent = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-white/8 dark:bg-white/8 backdrop-blur-xl shadow-[0_0_20px_rgba(0,255,156,0.2)] hover:shadow-[0_0_30px_rgba(0,255,156,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border border-primary/40 hover:border-primary/60 group"
+          className="w-14 h-14 rounded-full bg-transparent border border-border/30 hover:bg-background/20 hover:border-border/50 hover:scale-110 active:scale-95 transition-all duration-300 group"
           onClick={() => setShowInviteModal(true)}
           title="Invite Friends"
         >
