@@ -412,12 +412,12 @@ const PiHeaderContent = () => {
 
                 <div className="relative z-10 flex flex-col items-center justify-center text-white">
                   {isMining ? (
-                    <Pause className="w-16 h-16 mb-2 drop-shadow-lg" />
+                    <Zap className="w-16 h-16 mb-2 drop-shadow-lg animate-pulse" />
                   ) : (
                     <Play className="w-16 h-16 mb-2 drop-shadow-lg" />
                   )}
                   <span className="text-lg font-bold drop-shadow-md">
-                    {isLoading ? 'Loading...' : isMining ? 'Mining...' : 'Start Mining'}
+                    {isLoading ? 'Loading...' : isMining ? 'Active' : 'Start Mining'}
                   </span>
                 </div>
               </button>
