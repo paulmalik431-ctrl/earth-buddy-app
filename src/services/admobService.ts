@@ -5,15 +5,15 @@ export class AdMobService {
   private static instance: AdMobService;
   private isInitialized = false;
 
-  // Test ad unit IDs - replace with your actual ad unit IDs in production
+  // Production ad unit IDs
   private readonly AD_UNITS = {
     banner: {
-      android: 'ca-app-pub-3940256099942544/6300978111', // Test banner
-      ios: 'ca-app-pub-3940256099942544/2934735716'     // Test banner
+      android: 'ca-app-pub-8107506714333680/2899015757',
+      ios: 'ca-app-pub-8107506714333680/2899015757'
     },
     reward: {
-      android: 'ca-app-pub-3940256099942544/5224354917', // Test reward
-      ios: 'ca-app-pub-3940256099942544/1712485313'     // Test reward
+      android: 'ca-app-pub-8107506714333680/2899015757',
+      ios: 'ca-app-pub-8107506714333680/2899015757'
     }
   };
 
@@ -36,8 +36,8 @@ export class AdMobService {
 
     try {
       await AdMob.initialize({
-        testingDevices: ['YOUR_TESTING_DEVICE_ID'],
-        initializeForTesting: true,
+        testingDevices: [],
+        initializeForTesting: false,
       });
       this.isInitialized = true;
       console.log('AdMob initialized successfully');

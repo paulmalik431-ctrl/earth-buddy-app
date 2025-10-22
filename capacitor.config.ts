@@ -10,9 +10,9 @@ const config: CapacitorConfig = {
   },
   plugins: {
     AdMob: {
-      appId: '',
-      testingDevices: ['YOUR_TESTING_DEVICE_ID'],
-      initializeForTesting: true
+      appId: 'ca-app-pub-8107506714333680~3605401536',
+      testingDevices: [],
+      initializeForTesting: false
     },
     LocalNotifications: {
       smallIcon: 'ic_stat_icon_config_sample',
