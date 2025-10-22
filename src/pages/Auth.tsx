@@ -94,7 +94,7 @@ const AuthPage = () => {
           email,
           password,
           options: { 
-            emailRedirectTo: `${window.location.origin}/`,
+            emailRedirectTo: `${window.location.origin}/home`,
             data: {
               first_name: firstName,
               last_name: lastName,
@@ -111,10 +111,20 @@ const AuthPage = () => {
           throw error;
         }
         
-        toast({ 
-          title: "Verify your email", 
-          description: "We sent you a confirmation link. Check your inbox." 
-        });
+        // If user is immediately confirmed (email confirmation disabled), redirect to home
+        if (data.session) {
+          toast({ 
+            title: "Account created successfully!", 
+            description: "Welcome to Eco App" 
+          });
+          navigate("/home");
+        } else {
+          // Email confirmation is required
+          toast({ 
+            title: "Verify your email", 
+            description: "We sent you a confirmation link. Check your inbox." 
+          });
+        }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         
