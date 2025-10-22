@@ -56,8 +56,8 @@ All colors MUST be HSL for proper theming.
     /* Dark Mode - Eco Night Theme */
     --background: 152 55% 8%; /* #0a1b12 */
     --background-end: 152 50% 11%; /* #0e2a1a */
-    --foreground: 138 100% 95%; /* #e9ffee */
-    --card: 152 40% 10% / 0.6;
+    --foreground: 138 100% 95%; /* #e9ffee - bright for headings */
+    --card: 152 40% 10% / 0.75;
     --card-foreground: 138 100% 95%;
     --popover: 152 40% 10%;
     --popover-foreground: 138 100% 95%;
@@ -65,17 +65,17 @@ All colors MUST be HSL for proper theming.
     --primary-dark: 151 100% 29%; /* #009447 */
     --primary-foreground: 0 0% 100%;
     --primary-bright: 151 100% 45%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 152 35% 68%; /* #9dd7b4 */
-    --muted-foreground: 152 35% 68%;
+    --secondary: 152 30% 18%;
+    --secondary-foreground: 138 100% 95%;
+    --muted: 152 40% 75%; /* #b0d8c2 - brighter for labels */
+    --muted-foreground: 152 40% 75%;
     --accent: 151 100% 28% / 0.35;
     --accent-foreground: 138 100% 95%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 152 40% 15%;
-    --input: 152 40% 15%;
-    --ring: 151 100% 35%;
+    --destructive: 0 85% 70%; /* #ff7a7a - brighter red for errors */
+    --destructive-foreground: 152 55% 8%;
+    --border: 151 100% 35% / 0.3;
+    --input: 152 35% 15%;
+    --ring: 151 100% 50%; /* #00ff7f - neon green */
     
     /* Mining button */
     --mining-gradient-start: 151 100% 35%;
@@ -83,7 +83,7 @@ All colors MUST be HSL for proper theming.
     --mining-glow: 151 100% 35% / 0.5;
     
     /* Glass surfaces */
-    --glass-surface: 152 38% 14% / 0.65;
+    --glass-surface: 152 38% 14% / 0.75;
     --glass-border: 151 100% 35% / 0.2;
     
     --sidebar-background: 240 5.9% 10%;
@@ -99,11 +99,25 @@ All colors MUST be HSL for proper theming.
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border transition-colors duration-300;
   }
 
   body {
-    @apply bg-gradient-to-b from-background to-[hsl(var(--background-end))];
+    @apply bg-gradient-to-b from-background to-[hsl(var(--background-end))] transition-colors duration-300;
+  }
+
+  /* Enhanced input styling for dark mode */
+  input, textarea, select {
+    @apply transition-all duration-200;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    @apply ring-2 ring-ring;
+  }
+
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    @apply text-muted-foreground/60;
   }
 }
 

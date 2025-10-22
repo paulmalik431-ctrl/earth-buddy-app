@@ -14,6 +14,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('system');
   const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('light');
+  const [mounted, setMounted] = useState(false);
 
   // Load theme preference
   useEffect(() => {
@@ -30,6 +31,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         const prefs = profile?.preferences as Record<string, any> | null;
         if (prefs && typeof prefs === 'object' && 'theme' in prefs) {
           setThemeState(prefs.theme as Theme);
+          setMounted(true);
           return;
         }
       }
@@ -39,6 +41,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (stored) {
         setThemeState(stored);
       }
+      setMounted(true);
     };
     
     loadTheme();
@@ -106,7 +109,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, effectiveTheme }}>
-      {children}
+      {mounted ? children : null}
     </ThemeContext.Provider>
   );
 }

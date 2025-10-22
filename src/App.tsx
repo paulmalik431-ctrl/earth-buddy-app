@@ -1,9 +1,11 @@
+import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { ThemeSelectionModal } from "@/components/ThemeSelectionModal";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Onboarding from "./pages/Onboarding";
@@ -14,27 +16,42 @@ import ClimateGigs from "./pages/ClimateGigs";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <LanguageProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Onboarding />} />
-            <Route path="/home" element={<Index />} />
-            <Route path="/projects" element={<Projects />} />
-            <Route path="/submit-project" element={<SubmitProject />} />
-            <Route path="/climate-gigs" element={<ClimateGigs />} />
-            <Route path="/auth" element={<AuthPage />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-    </LanguageProvider>
-  </QueryClientProvider>
-);
+const App = () => {
+  const [showThemeSelection, setShowThemeSelection] = useState(false);
+
+  useEffect(() => {
+    const hasCompletedThemeSelection = localStorage.getItem("theme-selection-completed");
+    if (!hasCompletedThemeSelection) {
+      setShowThemeSelection(true);
+    }
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <LanguageProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <ThemeSelectionModal 
+            open={showThemeSelection} 
+            onComplete={() => setShowThemeSelection(false)} 
+          />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Onboarding />} />
+              <Route path="/home" element={<Index />} />
+              <Route path="/projects" element={<Projects />} />
+              <Route path="/submit-project" element={<SubmitProject />} />
+              <Route path="/climate-gigs" element={<ClimateGigs />} />
+              <Route path="/auth" element={<AuthPage />} />
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </LanguageProvider>
+    </QueryClientProvider>
+  );
+};
 
 export default App;
