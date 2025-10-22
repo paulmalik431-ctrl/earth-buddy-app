@@ -88,10 +88,10 @@ Deno.serve(async (req) => {
       const { data: newCfg, error: newCfgErr } = await supabase
         .from("mining_configs")
         .insert({
-          base_rate_per_hour: 10.0,
-          session_length_hours: 12,
+          base_rate_per_hour: 0.011415525,
+          session_length_hours: 24,
           streak_step_pct: 0.05,
-          streak_cap_pct: 2.0,
+          streak_cap_pct: 0.50,
           seasonal_multiplier: 1.0
         })
         .select("base_rate_per_hour, session_length_hours, streak_step_pct, streak_cap_pct, seasonal_multiplier")

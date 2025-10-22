@@ -19,6 +19,8 @@ export const useMiningSession = (onReward?: RewardCallback) => {
   const [currentSession, setCurrentSession] = useState<MiningSession | null>(null);
   const [timeRemaining, setTimeRemaining] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [liveEarnings, setLiveEarnings] = useState<number>(0);
+  const [miningRate, setMiningRate] = useState<number>(0.011415525);
   const { toast } = useToast();
 
   // Load existing session on mount
@@ -55,19 +57,27 @@ export const useMiningSession = (onReward?: RewardCallback) => {
     loadSession();
   }, []);
 
-  // Update countdown timer
+  // Update countdown timer and live earnings
   useEffect(() => {
     if (!currentSession || !isMining) {
       setTimeRemaining(0);
+      setLiveEarnings(0);
       return;
     }
 
     const updateTimer = () => {
       const now = new Date().getTime();
+      const startedAt = new Date(currentSession.started_at).getTime();
       const endsAt = new Date(currentSession.ends_at).getTime();
       const remaining = Math.max(0, endsAt - now);
       
       setTimeRemaining(remaining);
+
+      // Calculate live earnings based on elapsed time
+      const elapsedMs = now - startedAt;
+      const elapsedHours = elapsedMs / (1000 * 60 * 60);
+      const earnings = elapsedHours * miningRate;
+      setLiveEarnings(earnings);
 
       // Auto-stop when timer reaches 0
       if (remaining === 0) {
@@ -79,7 +89,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
     const interval = setInterval(updateTimer, 1000);
 
     return () => clearInterval(interval);
-  }, [currentSession, isMining]);
+  }, [currentSession, isMining, miningRate]);
 
   const startMining = useCallback(async () => {
     setIsLoading(true);
@@ -123,9 +133,11 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       setIsMining(true);
       localStorage.setItem('mining_session_token', data.session_token);
 
+      setMiningRate(data.effective_rate_per_hour || 0.011415525);
+      
       toast({
         title: "⚡ Mining Started!",
-        description: `Mining at ${data.effective_rate_per_hour.toFixed(2)} ECO/hour`,
+        description: `Mining at ${data.effective_rate_per_hour.toFixed(6)} ECO/hour`,
       });
     } catch (error: any) {
       console.error('Error starting mining:', error);
@@ -208,6 +220,8 @@ export const useMiningSession = (onReward?: RewardCallback) => {
     isLoading,
     currentSession,
     timeRemaining,
+    liveEarnings,
+    miningRate,
     formatTimeRemaining,
     getProgress,
     startMining,

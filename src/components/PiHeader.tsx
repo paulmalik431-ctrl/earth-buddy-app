@@ -52,7 +52,9 @@ export const PiHeader = () => {
   const { 
     isMining, 
     isLoading, 
-    currentSession, 
+    timeRemaining,
+    liveEarnings,
+    miningRate,
     formatTimeRemaining, 
     getProgress,
     startMining, 
@@ -183,8 +185,6 @@ export const PiHeader = () => {
 
   const streakVisuals = getStreakVisuals();
 
-  // Calculate mining rate
-  const miningRate = isMining ? 0.09 : 0;
   const progress = getProgress();
 
   // Calculate SVG circle properties
@@ -233,11 +233,11 @@ export const PiHeader = () => {
           variant="ghost"
           size="icon"
           className="w-14 h-14 rounded-full bg-white/95 backdrop-blur-md shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-primary/20"
-          title={`${miningRate.toFixed(2)} ECO/h`}
+          title={`${miningRate.toFixed(6)} ECO/h`}
         >
           <div className="flex flex-col items-center gap-0.5">
             <Zap className="w-5 h-5 text-primary" />
-            <span className="text-[10px] font-semibold text-primary">{miningRate.toFixed(2)}</span>
+            <span className="text-[9px] font-semibold text-primary">{miningRate.toFixed(6)}</span>
           </div>
         </Button>
         
@@ -385,11 +385,16 @@ export const PiHeader = () => {
                 <div className="text-sm text-muted-foreground font-medium">
                   Time Remaining
                 </div>
-                <div className="flex items-center justify-center gap-2 text-sm">
-                  <Zap className="w-4 h-4 text-primary-bright" />
-                  <span className="text-primary-bright font-semibold">
-                    Mining at {miningRate.toFixed(2)} ECO/hour
-                  </span>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-center gap-2 text-sm">
+                    <Zap className="w-4 h-4 text-primary-bright" />
+                    <span className="text-primary-bright font-semibold">
+                      {miningRate.toFixed(6)} ECO/hour
+                    </span>
+                  </div>
+                  <div className="text-lg font-bold text-primary animate-pulse">
+                    +{liveEarnings.toFixed(6)} ECO earned
+                  </div>
                 </div>
               </div>
             )}
