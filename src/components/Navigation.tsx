@@ -3,19 +3,12 @@ import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Menu, X, Home, Briefcase, Zap } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { MiningCountdown } from "@/components/MiningCountdown";
-import { MiningStatsModal } from "@/components/MiningStatsModal";
-import { SpeedTierModal } from "@/components/SpeedTierModal";
-import { useMining } from "@/contexts/MiningContext";
 
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [showMiningStats, setShowMiningStats] = useState(false);
-  const [showSpeedModal, setShowSpeedModal] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useLanguage();
-  const { isMining, timeRemaining, formatTimeRemaining } = useMining();
 
   const navItems = [
     { href: "/home", label: t('navigation.home'), icon: Home },
@@ -43,33 +36,6 @@ const Navigation = () => {
             />
             <span className="text-xl font-bold text-foreground">{t('app.title')}</span>
           </div>
-
-          {/* Mining Countdown - Desktop & Tablet */}
-          <div className="hidden sm:flex items-center flex-1 justify-center max-w-xs">
-            <MiningCountdown 
-              isMining={isMining}
-              timeRemaining={timeRemaining}
-              formatTimeRemaining={formatTimeRemaining}
-              onClick={() => setShowMiningStats(true)}
-            />
-          </div>
-
-          {/* Mining Stats Modal */}
-          <MiningStatsModal
-            open={showMiningStats}
-            onClose={() => setShowMiningStats(false)}
-            onUpgrade={() => {
-              setShowMiningStats(false);
-              setShowSpeedModal(true);
-            }}
-          />
-
-          {/* Speed Tier Modal */}
-          <SpeedTierModal
-            open={showSpeedModal}
-            onOpenChange={setShowSpeedModal}
-            currentRate={0.011415525}
-          />
 
           {/* Desktop Navigation - Only Home */}
           <div className="hidden md:flex items-center space-x-8">
@@ -121,16 +87,6 @@ const Navigation = () => {
         {/* Mobile Navigation Menu */}
         {isOpen && (
           <div className="md:hidden border-t border-border py-4">
-            {/* Mining Countdown - Mobile */}
-            <div className="flex justify-center mb-4">
-              <MiningCountdown 
-                isMining={isMining}
-                timeRemaining={timeRemaining}
-                formatTimeRemaining={formatTimeRemaining}
-                onClick={() => setShowMiningStats(true)}
-              />
-            </div>
-            
             <div className="flex flex-col space-y-2">
               {navItems.map((item) => {
                 const IconComponent = item.icon;

@@ -8,17 +8,22 @@ import { supabase } from "@/integrations/supabase/client";
 import { PiHeader } from "@/components/PiHeader";
 import Navigation from "@/components/Navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { MiningProvider } from "@/contexts/MiningContext";
+import { MiningProvider, useMining } from "@/contexts/MiningContext";
+import { MiningCountdown } from "@/components/MiningCountdown";
+import { MiningStatsModal } from "@/components/MiningStatsModal";
+import { SpeedTierModal } from "@/components/SpeedTierModal";
+
 const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
-const Index = () => {
+const IndexContent = () => {
   const [userBalance, setUserBalance] = useState({
     available: 0,
     totalEarned: 0,
     totalWithdrawn: 0
   });
-  const {
-    t
-  } = useLanguage();
+  const { t } = useLanguage();
+  const { isMining, timeRemaining, formatTimeRemaining } = useMining();
+  const [showMiningStats, setShowMiningStats] = useState(false);
+  const [showSpeedModal, setShowSpeedModal] = useState(false);
 
   // Fetch user balance
   const fetchUserBalance = async () => {
@@ -61,16 +66,40 @@ const Index = () => {
     canonical.setAttribute('href', `${window.location.origin}/home`);
   }, []);
   return (
-    <MiningProvider>
       <div className="min-h-screen bg-background">
         <Navigation />
-        {/* How It Works Section */}
-        <section className="py-1 bg-background">
+        
+        {/* Mining Countdown Section - Centered after Navigation */}
+        <section className="py-6 bg-background">
           <div className="container mx-auto px-4">
-            <div className="text-center mb-1"></div>
-            <div className="max-w-md mx-auto"></div>
+            <div className="flex flex-col items-center justify-center gap-3">
+              <h2 className="text-2xl font-bold text-foreground">The Eco App</h2>
+              <MiningCountdown 
+                isMining={isMining}
+                timeRemaining={timeRemaining}
+                formatTimeRemaining={formatTimeRemaining}
+                onClick={() => setShowMiningStats(true)}
+              />
+            </div>
           </div>
         </section>
+
+        {/* Mining Stats Modal */}
+        <MiningStatsModal
+          open={showMiningStats}
+          onClose={() => setShowMiningStats(false)}
+          onUpgrade={() => {
+            setShowMiningStats(false);
+            setShowSpeedModal(true);
+          }}
+        />
+
+        {/* Speed Tier Modal */}
+        <SpeedTierModal
+          open={showSpeedModal}
+          onOpenChange={setShowSpeedModal}
+          currentRate={0.011415525}
+        />
 
         <PiHeader />
         
@@ -148,7 +177,15 @@ const Index = () => {
           </div>
         </main>
       </div>
+  );
+};
+
+const Index = () => {
+  return (
+    <MiningProvider>
+      <IndexContent />
     </MiningProvider>
   );
 };
+
 export default Index;
