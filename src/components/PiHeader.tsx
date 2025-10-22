@@ -326,7 +326,7 @@ const PiHeaderContent = () => {
         </div>
 
         {/* Speed Tier Section */}
-        <div className="bg-gradient-to-r from-primary/10 via-primary-bright/10 to-primary/10 backdrop-blur-sm rounded-2xl p-5 border border-[hsl(var(--glass-border))] shadow-md">
+        <div className="bg-gradient-to-r from-primary/10 via-primary-bright/10 to-primary/10 backdrop-blur-sm rounded-xl p-3 border border-[hsl(var(--glass-border))] shadow-md">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-sm text-muted-foreground font-medium">Mining Speed</div>
