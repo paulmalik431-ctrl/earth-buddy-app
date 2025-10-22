@@ -57,7 +57,7 @@ All colors MUST be HSL for proper theming.
     --background: 152 55% 8%; /* #0a1b12 */
     --background-end: 152 50% 11%; /* #0e2a1a */
     --foreground: 138 100% 95%; /* #e9ffee - bright for headings */
-    --card: 152 38% 14%; /* Fully opaque dark card */
+    --card: 150 15% 18%; /* Desaturated dark card for separation */
     --card-foreground: 138 100% 95%;
     --popover: 152 40% 10%;
     --popover-foreground: 138 100% 95%;
@@ -73,7 +73,7 @@ All colors MUST be HSL for proper theming.
     --accent-foreground: 138 100% 95%;
     --destructive: 0 85% 70%; /* #ff7a7a - brighter red for errors */
     --destructive-foreground: 152 55% 8%;
-    --border: 151 100% 35% / 0.3;
+    --border: 151 100% 35% / 0.5;
     --input: 152 35% 15%;
     --ring: 151 100% 50%; /* #00ff7f - neon green */
     
