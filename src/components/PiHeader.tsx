@@ -11,7 +11,8 @@ import { MiningStatsModal } from "./MiningStatsModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { AmbientParticles } from "./AmbientParticles";
 import { FloatingButtons } from "./FloatingButtons";
-import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User, Play, Pause } from "lucide-react";
+import { MiningEarthButton } from "./mining/MiningEarthButton";
+import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
 const PiHeaderContent = () => {
@@ -181,12 +182,6 @@ const PiHeaderContent = () => {
     }
   };
   const streakVisuals = getStreakVisuals();
-  const progress = getProgress();
-
-  // Calculate SVG circle properties
-  const radius = 90;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - progress / 100 * circumference;
   return <div className="min-h-screen bg-gradient-to-b from-background via-muted/30 to-background relative pb-24">
       {/* Ambient Eco Particles */}
       <AmbientParticles />
@@ -260,44 +255,9 @@ const PiHeaderContent = () => {
 
         {/* Mining Section */}
         <div className="relative">
-          {/* Central Mining Button with Progress Ring */}
+          {/* Central Mining Button with Earth Animation */}
           <div className="flex flex-col items-center justify-center py-8 space-y-4">
-            {/* Mining Button */}
-            <div className="relative">
-              {/* Progress Ring */}
-              {isMining && <svg className="absolute inset-0 w-full h-full -rotate-90" width="220" height="220">
-                  <circle cx="110" cy="110" r={radius} stroke="hsl(var(--muted))" strokeWidth="8" fill="none" />
-                  <circle cx="110" cy="110" r={radius} stroke="hsl(var(--primary-bright))" strokeWidth="8" fill="none" strokeDasharray={circumference} strokeDashoffset={strokeDashoffset} strokeLinecap="round" className="transition-all duration-500" />
-                </svg>}
-              
-              {/* Mining Circle Button with Theme-Aware Gradient */}
-              <button onClick={handleMiningToggle} disabled={isLoading} className={`
-                  relative w-52 h-52 rounded-full flex flex-col items-center justify-center
-                  bg-gradient-to-br from-[hsl(var(--mining-gradient-start))] to-[hsl(var(--mining-gradient-end))]
-                  shadow-2xl border-4 border-white/20 dark:border-white/10
-                  transition-all duration-500 hover:scale-105
-                  ${isMining ? 'mining-active eco-glow' : 'hover:shadow-[0_0_60px_hsl(var(--mining-glow))]'}
-                  disabled:opacity-50 disabled:cursor-not-allowed
-                `} style={{
-              boxShadow: isMining ? '0 0 40px hsl(var(--mining-glow)), 0 0 80px hsl(var(--mining-glow))' : undefined
-            }}>
-                {/* Energy Particles */}
-                {isMining && <>
-                    {[...Array(6)].map((_, i) => <div key={i} className="energy-particle" style={{
-                  '--tx': `${Math.cos(i / 6 * Math.PI * 2) * 120}px`,
-                  '--ty': `${Math.sin(i / 6 * Math.PI * 2) * 120}px`,
-                  animationDelay: `${i * 0.5}s`
-                } as React.CSSProperties} />)}
-                  </>}
-
-                <div className="relative z-10 flex flex-col items-center justify-center text-white">
-                  {isMining ? <Zap className="w-16 h-16 mb-2 drop-shadow-lg animate-pulse" /> : <Play className="w-16 h-16 mb-2 drop-shadow-lg" />}
-                  <span className="text-lg font-bold drop-shadow-md">
-                    {isLoading ? 'Loading...' : isMining ? 'View Stats' : 'Start Mining'}
-                  </span>
-                </div>
-              </button>
-            </div>
+            <MiningEarthButton onClick={handleMiningToggle} isLoading={isLoading} />
 
             {/* Timer and Status */}
             {isMining && <div className="text-center space-y-2">
