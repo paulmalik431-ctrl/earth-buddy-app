@@ -1,10 +1,11 @@
-import { Zap, Flame, TrendingUp, Timer, Rocket, Shield, Play, AlertTriangle, RotateCcw, Check, Clock, Settings, MessageCircle, Users, Send } from "lucide-react";
+import { Zap, Flame, TrendingUp, Timer, Rocket, Shield, Play, AlertTriangle, RotateCcw, Check, Clock, Settings, MessageCircle, Users, Send, X, Copy, Share2 } from "lucide-react";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { admobService } from "@/services/admobService";
 interface StreakData {
   currentStreakDays: number;
@@ -58,6 +59,16 @@ const PiHeader = () => {
   });
   const [streakLoading, setStreakLoading] = useState(false);
   const sessionActive = !!sessionToken;
+
+  // Real Balance from Supabase
+  const [realBalance, setRealBalance] = useState<number>(0);
+  
+  // Modal states
+  const [showChatModal, setShowChatModal] = useState(false);
+  const [showSecurityModal, setShowSecurityModal] = useState(false);
+  const [showTeamModal, setShowTeamModal] = useState(false);
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [showBoostModal, setShowBoostModal] = useState(false);
 
   // Session completion handler
   const handleSessionComplete = async (sessionId: string) => {
@@ -471,10 +482,47 @@ const PiHeader = () => {
       setSessionExpired(false);
     }
   };
+  // Fetch real balance from Supabase
+  const fetchRealBalance = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await supabase
+        .from('eco_balances')
+        .select('balance_points')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!error && data) {
+        setRealBalance(data.balance_points);
+      }
+    } catch (error) {
+      console.error('Error fetching balance:', error);
+    }
+  };
+
   useEffect(() => {
     // Initialize AdMob
     admobService.initialize().catch(console.error);
     fetchStreakStatus();
+    fetchRealBalance();
+
+    // Set up real-time balance updates
+    const channel = supabase
+      .channel('eco-balance-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'eco_balances'
+        },
+        (payload) => {
+          setRealBalance(payload.new.balance_points);
+        }
+      )
+      .subscribe();
 
     // Check for existing session
     const storedToken = localStorage.getItem("session_token");
@@ -495,9 +543,11 @@ const PiHeader = () => {
         localStorage.removeItem("session_started_at");
       }
     }
+
     return () => {
       stopHeartbeat();
       stopUITimer();
+      supabase.removeChannel(channel);
     };
   }, []);
   const timeRemaining = sessionEndsAt ? Math.max(0, sessionEndsAt.getTime() - Date.now()) : 0;
@@ -513,89 +563,168 @@ const PiHeader = () => {
     minute: '2-digit',
     hour12: false
   });
-  return <div className="relative min-h-screen bg-gradient-to-b from-primary/5 via-background to-background flex flex-col">
+  // Referral link
+  const referralLink = `https://ecoapp.com/invite/${DEMO_USER_ID}`;
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(referralLink);
+    toast({ title: "Copied!", description: "Referral link copied to clipboard" });
+  };
+
+  const handleShareLink = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Join Eco App',
+          text: 'Start mining ECO tokens with me!',
+          url: referralLink
+        });
+      } catch (error) {
+        console.error('Error sharing:', error);
+      }
+    } else {
+      handleCopyLink();
+    }
+  };
+
+  return <div className="relative min-h-screen bg-gradient-to-b from-primary/5 via-background to-background flex flex-col pb-20">
+      {/* Fixed Floating Action Buttons - Right Side */}
+      <div className="fixed right-4 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-50">
+        <Button 
+          onClick={() => setShowChatModal(true)}
+          variant="outline" 
+          size="icon" 
+          className="rounded-full h-14 w-14 bg-background/95 backdrop-blur-sm shadow-lg hover:shadow-xl hover:scale-110 transition-all border-2 border-primary/20"
+        >
+          <MessageCircle className="w-6 h-6 text-primary" />
+        </Button>
+        <Button 
+          onClick={() => setShowSecurityModal(true)}
+          variant="outline" 
+          size="icon" 
+          className="rounded-full h-14 w-14 bg-background/95 backdrop-blur-sm shadow-lg hover:shadow-xl hover:scale-110 transition-all border-2 border-primary/20"
+        >
+          <Shield className="w-6 h-6 text-primary" />
+        </Button>
+        <Button 
+          onClick={() => setShowTeamModal(true)}
+          variant="outline" 
+          size="icon" 
+          className="rounded-full h-14 w-14 bg-background/95 backdrop-blur-sm shadow-lg hover:shadow-xl hover:scale-110 transition-all border-2 border-primary/20 relative"
+        >
+          <Users className="w-6 h-6 text-primary" />
+          <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded-full font-bold shadow-md">
+            1/3
+          </span>
+        </Button>
+        <div className="relative group">
+          <Button 
+            variant="outline" 
+            size="icon" 
+            className="rounded-full h-14 w-14 bg-background/95 backdrop-blur-sm shadow-lg hover:shadow-xl hover:scale-110 transition-all border-2 border-primary/20"
+          >
+            <Zap className="w-6 h-6 text-primary animate-pulse" />
+          </Button>
+          <div className="absolute right-full mr-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-foreground text-background text-xs px-2 py-1 rounded whitespace-nowrap shadow-lg">
+            {effectiveRate.toFixed(2)} ECO/h
+          </div>
+        </div>
+        <Button 
+          onClick={() => setShowInviteModal(true)}
+          variant="outline" 
+          size="icon" 
+          className="rounded-full h-14 w-14 bg-background/95 backdrop-blur-sm shadow-lg hover:shadow-xl hover:scale-110 transition-all border-2 border-primary/20"
+        >
+          <Send className="w-6 h-6 text-primary" />
+        </Button>
+      </div>
+
       {/* Top Header Bar */}
-      <header className="flex items-center justify-between px-6 py-4 border-b border-border/50">
-        
+      <header className="flex items-center justify-between px-6 py-4 border-b border-border/50 bg-background/80 backdrop-blur-sm sticky top-0 z-40">
+        <div className="flex items-center gap-2">
+          <Clock className="w-4 h-4 text-muted-foreground" />
+          <span className="text-sm font-mono text-foreground">{currentTime}</span>
+        </div>
         
         <div className="flex flex-col items-center">
-          <span className="text-2xl font-bold text-foreground">{earnedSession.toFixed(5)} ECO</span>
+          <span className="text-2xl font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
+            {realBalance.toFixed(5)} ECO
+          </span>
           <span className="text-xs text-muted-foreground">Total Balance</span>
         </div>
         
-        <Button variant="ghost" size="sm" className="h-9 w-9 p-0">
-          <Settings className="w-5 h-5" />
+        <Button variant="ghost" size="sm" className="h-9 w-9 p-0 hover:bg-primary/10">
+          <Settings className="w-5 h-5 text-primary" />
         </Button>
       </header>
 
       {/* Lockup Boost Section */}
-      <div className="mx-6 mt-4 p-4 bg-gradient-to-r from-primary/20 to-primary/10 rounded-lg border border-primary/30 flex items-center justify-between">
+      <div className="mx-6 mt-4 p-4 bg-gradient-to-r from-primary/20 via-primary/10 to-primary-bright/20 rounded-xl border-2 border-primary/40 flex items-center justify-between shadow-lg hover:shadow-xl transition-shadow">
         <div className="flex items-center gap-3">
-          <div className={`p-2 rounded-full ${streakVisuals.bgColor}`}>
+          <div className={`p-3 rounded-full ${streakVisuals.bgColor} border-2 ${streakVisuals.borderColor}`}>
             {streakVisuals.icon}
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Current Lockup Boost</p>
-            <p className="text-xl font-bold text-foreground">
+            <p className="text-xs text-muted-foreground font-medium">Current Lockup Boost</p>
+            <p className="text-2xl font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
               {(streakData.currentStreakDays / 365 * 100).toFixed(2)}%
             </p>
           </div>
         </div>
-        <Button onClick={restoreStreak} disabled={streakLoading || streakData.streakStatus === 'full'} className="bg-primary hover:bg-primary/90">
+        <Button 
+          onClick={() => setShowBoostModal(true)} 
+          className="bg-gradient-to-r from-primary to-primary-bright hover:from-primary/90 hover:to-primary-bright/90 shadow-md hover:shadow-lg transition-all"
+        >
           Increase
         </Button>
       </div>
 
       {/* Main Content Area */}
       <div className="flex-1 flex items-center justify-center px-6 py-8 relative">
-        {/* Floating Right Sidebar Icons */}
-        <div className="absolute right-6 top-1/2 -translate-y-1/2 flex flex-col gap-4 z-10">
-          <Button variant="outline" size="icon" className="rounded-full h-12 w-12 bg-background/80 backdrop-blur-sm">
-            <MessageCircle className="w-5 h-5" />
-          </Button>
-          <Button variant="outline" size="icon" className="rounded-full h-12 w-12 bg-background/80 backdrop-blur-sm">
-            <Shield className="w-5 h-5" />
-          </Button>
-          <Button variant="outline" size="icon" className="rounded-full h-12 w-12 bg-background/80 backdrop-blur-sm relative">
-            <Users className="w-5 h-5" />
-            <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs px-1.5 py-0.5 rounded-full">
-              1/3
-            </span>
-          </Button>
-          <Button variant="outline" size="icon" className="rounded-full h-12 w-12 bg-background/80 backdrop-blur-sm">
-            <Zap className="w-5 h-5" />
-            <span className="absolute -bottom-1 text-xs font-medium whitespace-nowrap">
-              {effectiveRate.toFixed(2)}/h
-            </span>
-          </Button>
-          <Button variant="outline" size="icon" className="rounded-full h-12 w-12 bg-background/80 backdrop-blur-sm">
-            <Send className="w-5 h-5" />
-          </Button>
-        </div>
 
         {/* Central Mining Display */}
         <div className="flex flex-col items-center gap-6 max-w-md">
           {/* Mining Button/Animation */}
           <div className="relative">
-            <div className="absolute inset-0 bg-primary/20 rounded-full blur-3xl animate-pulse" />
-            <Button onClick={handleMiningButtonClick} disabled={loading || streakLoading} className={`relative h-48 w-48 rounded-full text-lg font-bold transition-all ${sessionActive ? 'bg-gradient-to-br from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700' : 'bg-gradient-to-br from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70'}`}>
+            <div className="absolute inset-0 bg-primary/30 rounded-full blur-3xl animate-pulse" />
+            <div className={`absolute inset-0 rounded-full ${sessionActive ? 'animate-pulse shadow-[0_0_60px_rgba(16,185,129,0.6)]' : 'shadow-[0_0_40px_rgba(5,150,105,0.4)]'}`} />
+            
+            <Button 
+              onClick={handleMiningButtonClick} 
+              disabled={loading || streakLoading} 
+              className={`relative h-56 w-56 rounded-full text-lg font-bold transition-all duration-300 shadow-2xl ${
+                sessionActive 
+                  ? 'bg-gradient-to-br from-green-500 via-emerald-600 to-green-700 hover:from-green-600 hover:via-emerald-700 hover:to-green-800 hover:scale-105' 
+                  : 'bg-gradient-to-br from-primary via-primary-bright to-primary hover:from-primary/90 hover:via-primary-bright/90 hover:to-primary/90 hover:scale-105'
+              }`}
+            >
               <div className="flex flex-col items-center gap-2">
                 {sessionActive ? <>
-                    <Zap className="w-12 h-12 animate-pulse" />
-                    <span>Mining...</span>
-                    <span className="text-sm font-normal">{effectiveRate.toFixed(1)} ECO/h</span>
+                    <Zap className="w-16 h-16 animate-pulse drop-shadow-[0_0_10px_rgba(255,255,255,0.8)]" />
+                    <span className="text-xl">Mining...</span>
+                    <span className="text-base font-normal opacity-90">{effectiveRate.toFixed(1)} ECO/h</span>
                   </> : <>
-                    <Play className="w-12 h-12" />
-                    <span>Start Mining</span>
+                    <Play className="w-16 h-16 drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]" />
+                    <span className="text-xl">Start Mining</span>
                   </>}
               </div>
             </Button>
 
             {/* Progress Ring */}
-            {sessionActive && <div className="absolute inset-0 -m-4">
+            {sessionActive && <div className="absolute inset-0 -m-6">
                 <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                  <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="2" className="text-primary/20" />
-                  <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={`${(1 - timeRemaining / (24 * 60 * 60 * 1000)) * 283} 283`} className="text-primary transition-all duration-1000" />
+                  <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="3" className="text-primary/30" />
+                  <circle 
+                    cx="50" 
+                    cy="50" 
+                    r="45" 
+                    fill="none" 
+                    stroke="currentColor" 
+                    strokeWidth="3" 
+                    strokeDasharray={`${(1 - timeRemaining / (24 * 60 * 60 * 1000)) * 283} 283`} 
+                    className="text-primary-bright transition-all duration-1000 drop-shadow-[0_0_8px_rgba(16,185,129,0.8)]" 
+                    strokeLinecap="round"
+                  />
                 </svg>
               </div>}
           </div>
@@ -657,23 +786,23 @@ const PiHeader = () => {
       </div>
 
       {/* Footer Navigation */}
-      <footer className="border-t border-border/50 bg-background/80 backdrop-blur-sm">
-        <nav className="flex items-center justify-around py-4 px-6">
-          <Button variant="ghost" className="flex flex-col items-center gap-1 h-auto py-2">
-            <Rocket className="w-5 h-5" />
-            <span className="text-xs">Dashboard</span>
+      <footer className="fixed bottom-0 left-0 right-0 border-t border-border/50 bg-background/95 backdrop-blur-md shadow-lg z-40">
+        <nav className="flex items-center justify-around py-3 px-6 max-w-2xl mx-auto">
+          <Button variant="ghost" className="flex flex-col items-center gap-1 h-auto py-2 hover:bg-primary/10 transition-colors">
+            <Rocket className="w-6 h-6 text-primary" />
+            <span className="text-xs font-medium">Dashboard</span>
           </Button>
-          <Button variant="ghost" className="flex flex-col items-center gap-1 h-auto py-2">
-            <Zap className="w-5 h-5" />
-            <span className="text-xs">Wallet</span>
+          <Button variant="ghost" className="flex flex-col items-center gap-1 h-auto py-2 hover:bg-primary/10 transition-colors">
+            <Zap className="w-6 h-6 text-primary" />
+            <span className="text-xs font-medium">Wallet</span>
           </Button>
-          <Button variant="ghost" className="flex flex-col items-center gap-1 h-auto py-2">
-            <Users className="w-5 h-5" />
-            <span className="text-xs">Team</span>
+          <Button variant="ghost" className="flex flex-col items-center gap-1 h-auto py-2 hover:bg-primary/10 transition-colors">
+            <Users className="w-6 h-6 text-primary" />
+            <span className="text-xs font-medium">Team</span>
           </Button>
-          <Button variant="ghost" className="flex flex-col items-center gap-1 h-auto py-2">
-            <Settings className="w-5 h-5" />
-            <span className="text-xs">Settings</span>
+          <Button variant="ghost" className="flex flex-col items-center gap-1 h-auto py-2 hover:bg-primary/10 transition-colors">
+            <Settings className="w-6 h-6 text-primary" />
+            <span className="text-xs font-medium">Settings</span>
           </Button>
         </nav>
       </footer>
@@ -700,6 +829,208 @@ const PiHeader = () => {
             </CardContent>
           </Card>
         </div>}
+
+      {/* Chat Modal */}
+      <Dialog open={showChatModal} onOpenChange={setShowChatModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageCircle className="w-5 h-5 text-primary" />
+              Community Chat
+            </DialogTitle>
+            <DialogDescription>
+              Connect with other Eco App miners and get support
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Button className="w-full" onClick={() => window.open('https://discord.gg/ecoapp', '_blank')}>
+              Join Discord Community
+            </Button>
+            <Button variant="outline" className="w-full" onClick={() => window.open('https://t.me/ecoapp', '_blank')}>
+              Join Telegram Group
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Security Modal */}
+      <Dialog open={showSecurityModal} onOpenChange={setShowSecurityModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="w-5 h-5 text-primary" />
+              Security Status
+            </DialogTitle>
+            <DialogDescription>
+              Your account security and verification level
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Card className="p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Email Verified</span>
+                <Check className="w-5 h-5 text-green-500" />
+              </div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">2FA Enabled</span>
+                <AlertTriangle className="w-5 h-5 text-yellow-500" />
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">KYC Status</span>
+                <span className="text-xs text-muted-foreground">Pending</span>
+              </div>
+            </Card>
+            <p className="text-xs text-muted-foreground">
+              Complete verification to increase your mining rate and unlock withdrawals
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Team Modal */}
+      <Dialog open={showTeamModal} onOpenChange={setShowTeamModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Users className="w-5 h-5 text-primary" />
+              Your Team (1/3)
+            </DialogTitle>
+            <DialogDescription>
+              Invite friends to boost your mining rate
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Card className="p-4">
+              <h4 className="font-semibold mb-2">Team Members</h4>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
+                    <span className="text-xs font-bold">JD</span>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">John Doe</p>
+                    <p className="text-xs text-muted-foreground">Mining: 24.5 ECO/day</p>
+                  </div>
+                </div>
+              </div>
+            </Card>
+            <p className="text-xs text-muted-foreground">
+              Invite 2 more friends to unlock Team Bonus: +15% mining rate
+            </p>
+            <Button className="w-full" onClick={() => {
+              setShowTeamModal(false);
+              setShowInviteModal(true);
+            }}>
+              Invite Friends
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Invite Modal */}
+      <Dialog open={showInviteModal} onOpenChange={setShowInviteModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Send className="w-5 h-5 text-primary" />
+              Invite Friends
+            </DialogTitle>
+            <DialogDescription>
+              Share your referral link and earn bonus rewards
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="p-4 bg-primary/5 rounded-lg border border-primary/20">
+              <p className="text-xs text-muted-foreground mb-2">Your Referral Link</p>
+              <div className="flex gap-2">
+                <input 
+                  type="text" 
+                  value={referralLink} 
+                  readOnly 
+                  className="flex-1 text-sm bg-background border border-border rounded px-3 py-2"
+                />
+                <Button size="sm" onClick={handleCopyLink}>
+                  <Copy className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Button variant="outline" onClick={handleShareLink}>
+                <Share2 className="w-4 h-4 mr-2" />
+                Share
+              </Button>
+              <Button onClick={handleCopyLink}>
+                <Copy className="w-4 h-4 mr-2" />
+                Copy Link
+              </Button>
+            </div>
+            <Card className="p-4 bg-gradient-to-r from-primary/10 to-primary-bright/10">
+              <h4 className="font-semibold text-sm mb-1">Referral Rewards</h4>
+              <p className="text-xs text-muted-foreground">
+                • You get 10% of your referral's mining<br/>
+                • They get 5% bonus mining rate<br/>
+                • Lifetime earnings, no limits!
+              </p>
+            </Card>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Boost Modal */}
+      <Dialog open={showBoostModal} onOpenChange={setShowBoostModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Rocket className="w-5 h-5 text-primary" />
+              Increase Lockup Boost
+            </DialogTitle>
+            <DialogDescription>
+              Lock more ECO tokens to increase your mining multiplier
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Card className="p-4">
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-sm">Current Boost</span>
+                <span className="text-xl font-bold text-primary">
+                  {(streakData.currentStreakDays / 365 * 100).toFixed(2)}%
+                </span>
+              </div>
+              <Progress value={streakData.currentStreakDays / 365 * 100} className="h-3" />
+            </Card>
+            
+            <div className="space-y-2">
+              <h4 className="font-semibold text-sm">Boost Options</h4>
+              <Button variant="outline" className="w-full justify-between">
+                <span>Lock 100 ECO (30 days)</span>
+                <span className="text-primary font-bold">+5%</span>
+              </Button>
+              <Button variant="outline" className="w-full justify-between">
+                <span>Lock 500 ECO (90 days)</span>
+                <span className="text-primary font-bold">+15%</span>
+              </Button>
+              <Button variant="outline" className="w-full justify-between">
+                <span>Lock 1000 ECO (180 days)</span>
+                <span className="text-primary font-bold">+30%</span>
+              </Button>
+            </div>
+
+            {streakData.streakStatus === 'dead' && (
+              <Button 
+                onClick={() => {
+                  restoreStreak();
+                  setShowBoostModal(false);
+                }} 
+                disabled={streakLoading} 
+                className="w-full bg-gradient-to-r from-primary to-primary-bright"
+              >
+                <RotateCcw className="w-4 h-4 mr-2" />
+                Restore Streak First
+              </Button>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>;
 };
 export default PiHeader;
