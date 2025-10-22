@@ -1,6 +1,8 @@
 import { motion } from "framer-motion";
 import { Play, Zap } from "lucide-react";
 import { useMining } from "@/contexts/MiningContext";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface MiningEarthButtonProps {
   onClick: () => void;
@@ -12,6 +14,33 @@ export const MiningEarthButton = ({ onClick, isLoading }: MiningEarthButtonProps
   const progress = getProgress();
   const isLastFiveMinutes = timeRemaining < 5 * 60 * 1000;
   const isComplete = progress >= 100;
+  const [activeMiners, setActiveMiners] = useState(0);
+  const [minerDots, setMinerDots] = useState<Array<{ id: string; x: number; y: number }>>([]);
+
+  // Fetch active miners count
+  useEffect(() => {
+    const fetchActiveMiners = async () => {
+      const { data } = await supabase
+        .from("mining_sessions")
+        .select("id")
+        .eq("status", "active");
+      
+      const count = data?.length || 0;
+      setActiveMiners(count);
+
+      // Generate random dots representing global miners
+      const dots = Array.from({ length: Math.min(count, 50) }, (_, i) => ({
+        id: `miner-${i}`,
+        x: Math.random() * 100,
+        y: Math.random() * 100,
+      }));
+      setMinerDots(dots);
+    };
+
+    fetchActiveMiners();
+    const interval = setInterval(fetchActiveMiners, 15000); // Update every 15 seconds
+    return () => clearInterval(interval);
+  }, []);
 
   // Calculate fill height based on progress
   const fillHeight = `${progress}%`;
@@ -159,6 +188,33 @@ export const MiningEarthButton = ({ onClick, isLoading }: MiningEarthButtonProps
           </div>
         )}
 
+        {/* Global Miner Dots */}
+        {isMining && minerDots.length > 0 && (
+          <>
+            {minerDots.map((dot) => (
+              <motion.div
+                key={dot.id}
+                className="absolute w-1.5 h-1.5 rounded-full bg-[#00FF9C]"
+                style={{
+                  left: `${dot.x}%`,
+                  top: `${dot.y}%`,
+                  boxShadow: "0 0 8px rgba(0,255,156,0.9)",
+                }}
+                animate={{
+                  opacity: [0.4, 1, 0.4],
+                  scale: [1, 1.3, 1],
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                  delay: Math.random() * 2,
+                }}
+              />
+            ))}
+          </>
+        )}
+
         {/* Environmental Elements */}
         {isMining && progress > 10 && (
           <>
@@ -303,6 +359,20 @@ export const MiningEarthButton = ({ onClick, isLoading }: MiningEarthButtonProps
             </>
           )}
         </div>
+
+        {/* Active Miners Count (Below Earth) */}
+        {isMining && activeMiners > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 text-center text-xs text-muted-foreground whitespace-nowrap"
+          >
+            <span className="text-primary font-semibold">
+              🌍 {activeMiners.toLocaleString()}
+            </span>{" "}
+            miners active globally
+          </motion.div>
+        )}
 
         {/* Last 5 Minutes Alert */}
         {isLastFiveMinutes && !isComplete && (

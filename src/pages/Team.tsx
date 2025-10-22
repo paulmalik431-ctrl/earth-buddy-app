@@ -81,6 +81,12 @@ const Team = () => {
             <Trophy className="w-6 h-6 text-primary" />
             Team & Leaderboard
           </h1>
+          <button
+            onClick={() => window.location.href = "/climate-dashboard"}
+            className="mt-2 w-full flex items-center justify-center gap-2 py-2 px-4 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg transition-colors text-sm font-medium"
+          >
+            🌍 View Live Climate Dashboard
+          </button>
         </div>
       </div>
 

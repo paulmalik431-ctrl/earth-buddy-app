@@ -20,6 +20,7 @@ import Wallet from "./pages/Wallet";
 import Team from "./pages/Team";
 import Chat from "./pages/Chat";
 import Settings from "./pages/Settings";
+import ClimateDashboard from "./pages/ClimateDashboard";
 
 const queryClient = new QueryClient();
 
@@ -57,6 +58,7 @@ const App = () => {
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/submit-project" element={<SubmitProject />} />
                   <Route path="/climate-gigs" element={<ClimateGigs />} />
+                  <Route path="/climate-dashboard" element={<ClimateDashboard />} />
                   <Route path="/auth" element={<AuthPage />} />
                   {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                   <Route path="*" element={<NotFound />} />
