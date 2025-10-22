@@ -122,16 +122,16 @@ Deno.serve(async (req) => {
         const ecoinBonus = 0.01
         
         // Update eco_balances (increment, not upsert with fixed value)
-        const { data: currentBalance } = await supabase
+        const { data: currentEcoBalance } = await supabase
           .from('eco_balances')
           .select('balance_points, lifetime_points')
           .eq('user_id', userId)
           .maybeSingle()
 
-        const newBalance = (currentBalance?.balance_points || 0) + ecoinBonus
-        const newLifetime = (currentBalance?.lifetime_points || 0) + ecoinBonus
+        const newBalance = (currentEcoBalance?.balance_points || 0) + ecoinBonus
+        const newLifetime = (currentEcoBalance?.lifetime_points || 0) + ecoinBonus
 
-        const { error: balanceError } = await supabase
+        const { error: ecoBalanceError } = await supabase
           .from('eco_balances')
           .upsert({
             user_id: userId,
@@ -142,8 +142,8 @@ Deno.serve(async (req) => {
             onConflict: 'user_id'
           })
 
-        if (balanceError) {
-          console.error('Error updating eco balance:', balanceError)
+        if (ecoBalanceError) {
+          console.error('Error updating eco balance:', ecoBalanceError)
           // Continue even if balance update fails
         }
 
@@ -225,14 +225,14 @@ Deno.serve(async (req) => {
       case 'get_balance':
         console.log('Getting user balance')
         
-        const { data: balanceData, error: balanceError } = await supabase
+        const { data: balanceData, error: balanceFetchError } = await supabase
           .from('user_usd_balances')
           .select('*')
           .eq('user_id', userId)
           .maybeSingle()
 
-        if (balanceError) {
-          console.error('Error fetching balance:', balanceError)
+        if (balanceFetchError) {
+          console.error('Error fetching balance:', balanceFetchError)
           response = { success: false, error: 'Failed to fetch balance' }
         } else {
           response = {
@@ -250,7 +250,7 @@ Deno.serve(async (req) => {
         console.log('Processing withdrawal request')
         
         // Get current balance
-        const { data: currentBalance, error: balanceCheckError } = await supabase
+        const { data: withdrawalBalance, error: balanceCheckError } = await supabase
           .from('user_usd_balances')
           .select('available_balance')
           .eq('user_id', userId)
@@ -262,7 +262,7 @@ Deno.serve(async (req) => {
           break
         }
 
-        const availableBalance = Number(currentBalance.available_balance)
+        const availableBalance = Number(withdrawalBalance.available_balance)
         const minWithdrawal = 5.00 // Minimum $5 withdrawal
 
         if (availableBalance < minWithdrawal) {
@@ -304,7 +304,7 @@ Deno.serve(async (req) => {
             message: `Withdrawal request for $${availableBalance.toFixed(2)} submitted successfully. Processing may take 3-5 business days.`,
             balance: {
               available: 0,
-              totalEarned: Number(currentBalance.available_balance),
+              totalEarned: Number(withdrawalBalance.available_balance),
               totalWithdrawn: availableBalance
             }
           }
