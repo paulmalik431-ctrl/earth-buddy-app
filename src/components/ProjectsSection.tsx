@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Play, DollarSign } from "lucide-react";
+import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Play, DollarSign, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +19,16 @@ const ProjectsSection = () => {
     available: 0,
     totalEarned: 0,
     totalWithdrawn: 0
+  });
+  const [cooldownStatus, setCooldownStatus] = useState({
+    active: false,
+    remainingSeconds: 0,
+    nextAvailableAt: null as string | null
+  });
+  const [activeBoost, setActiveBoost] = useState({
+    active: false,
+    multiplier: 0,
+    expiresAt: null as string | null
   });
 
   // Watch ad for project support
@@ -61,11 +71,41 @@ const ProjectsSection = () => {
         }
       });
       if (error) throw error;
+      
       if (data.success) {
-        toast.success("✨ You earned $0.01 USD! Keep supporting climate action! 🌍");
+        toast.success(data.message || "✨ Reward earned! Speed boost active! 🌍");
+        
+        // Update boost status
+        if (data.boost) {
+          setActiveBoost({
+            active: true,
+            multiplier: data.boost.multiplier,
+            expiresAt: data.boost.expiresAt
+          });
+        }
+        
+        // Update cooldown status
+        if (data.cooldown) {
+          setCooldownStatus({
+            active: true,
+            remainingSeconds: 600, // 10 minutes
+            nextAvailableAt: data.cooldown.nextAvailableAt
+          });
+        }
+        
         await fetchUserBalance();
         setShowAdModal(false);
         setIsWatchingAd(false);
+      } else if (data.cooldown?.active) {
+        // Cooldown active
+        setCooldownStatus({
+          active: true,
+          remainingSeconds: data.cooldown.remainingSeconds,
+          nextAvailableAt: data.cooldown.nextAvailableAt
+        });
+        toast.error(data.error || "Please wait before watching another ad");
+        setIsWatchingAd(false);
+        setShowAdModal(false);
       } else {
         toast.error(data.error || "Failed to process ad reward");
         setIsWatchingAd(false);
@@ -107,10 +147,88 @@ const ProjectsSection = () => {
     setShowAdModal(true);
   };
 
-  // Initialize balance on component mount
+  // Initialize balance and cooldown on component mount
   useEffect(() => {
     fetchUserBalance();
+    checkCooldownStatus();
   }, []);
+
+  // Cooldown timer
+  useEffect(() => {
+    if (!cooldownStatus.active || cooldownStatus.remainingSeconds <= 0) return;
+
+    const interval = setInterval(() => {
+      setCooldownStatus(prev => {
+        const newRemaining = prev.remainingSeconds - 1;
+        if (newRemaining <= 0) {
+          return { active: false, remainingSeconds: 0, nextAvailableAt: null };
+        }
+        return { ...prev, remainingSeconds: newRemaining };
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [cooldownStatus.active, cooldownStatus.remainingSeconds]);
+
+  // Boost timer
+  useEffect(() => {
+    if (!activeBoost.active || !activeBoost.expiresAt) return;
+
+    const checkBoostExpiry = () => {
+      const now = Date.now();
+      const expiresAt = new Date(activeBoost.expiresAt!).getTime();
+      if (now >= expiresAt) {
+        setActiveBoost({ active: false, multiplier: 0, expiresAt: null });
+      }
+    };
+
+    checkBoostExpiry();
+    const interval = setInterval(checkBoostExpiry, 1000);
+
+    return () => clearInterval(interval);
+  }, [activeBoost.active, activeBoost.expiresAt]);
+
+  // Check cooldown status
+  const checkCooldownStatus = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const { data } = await supabase
+        .from('ad_support_history')
+        .select('watched_at')
+        .eq('user_id', session.user.id)
+        .order('watched_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (data) {
+        const lastWatchTime = new Date(data.watched_at).getTime();
+        const now = Date.now();
+        const cooldownMs = 10 * 60 * 1000;
+        const timeSinceLastAd = now - lastWatchTime;
+
+        if (timeSinceLastAd < cooldownMs) {
+          const remainingSeconds = Math.ceil((cooldownMs - timeSinceLastAd) / 1000);
+          const nextAvailableAt = new Date(lastWatchTime + cooldownMs).toISOString();
+          setCooldownStatus({
+            active: true,
+            remainingSeconds,
+            nextAvailableAt
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error checking cooldown:', error);
+    }
+  };
+
+  // Format cooldown time
+  const formatCooldownTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
   const projects = [{
     id: 1,
     title: "Amazon Rainforest Conservation",
@@ -265,8 +383,25 @@ const ProjectsSection = () => {
           <h2 className="text-lg font-bold text-foreground mb-2">
             Verified Climate Projects
           </h2>
-          <p className="text-sm text-muted-foreground max-w-3xl mx-auto">Support high-quality, certified projects by tapping support. Earn $0.01 USD per session
- that you can withdraw.</p>
+          <p className="text-sm text-muted-foreground max-w-3xl mx-auto">
+            Support high-quality, certified projects by tapping support. Earn $0.01 USD per session that you can withdraw.
+          </p>
+
+          {/* Active Boost Banner */}
+          {activeBoost.active && <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-full px-4 py-2 mt-3 animate-pulse">
+              <Zap className="w-4 h-4 text-primary" />
+              <span className="text-sm font-semibold text-primary">
+                +{(activeBoost.multiplier * 100).toFixed(0)}% Speed Boost Active!
+              </span>
+            </div>}
+
+          {/* Balance Display */}
+          <div className="inline-flex items-center gap-2 bg-card border rounded-lg px-4 py-2 mt-2">
+            <DollarSign className="w-4 h-4 text-primary" />
+            <span className="text-sm font-medium">
+              Balance: <span className="text-primary">${userBalance.available.toFixed(2)}</span>
+            </span>
+          </div>
         </div>
 
         {/* Submit Your Project Section */}
@@ -329,10 +464,21 @@ const ProjectsSection = () => {
                       <p className="text-xs text-muted-foreground">Impact</p>
                       <p className="font-semibold text-sm text-primary">{project.impact}</p>
                     </div>
-                    <Button size="sm" onClick={() => supportProject(project)} className="bg-primary hover:bg-primary/90">
-                      <Play className="w-4 h-4 mr-1" />
-                      Support
-                    </Button>
+                    <div className="flex flex-col items-end gap-1">
+                      <Button 
+                        size="sm" 
+                        onClick={() => supportProject(project)} 
+                        disabled={cooldownStatus.active}
+                        className="bg-primary hover:bg-primary/90 disabled:opacity-50"
+                      >
+                        <Play className="w-4 h-4 mr-1" />
+                        Support
+                      </Button>
+                      {cooldownStatus.active && <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <Clock className="w-3 h-3" />
+                          <span>{formatCooldownTime(cooldownStatus.remainingSeconds)}</span>
+                        </div>}
+                    </div>
                   </div>
 
                   {expandedProject === project.id && <div className="mt-4 pt-4 border-t border-border space-y-3">
@@ -397,8 +543,23 @@ const ProjectsSection = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Watch a short ad to support this climate project and earn $0.01.
+                  Watch a short ad to support this climate project and earn rewards:
                 </p>
+                
+                <div className="bg-primary/10 border border-primary/20 rounded-lg p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">E-coin Bonus</span>
+                    <span className="text-primary font-bold">+0.01</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">USD Reward</span>
+                    <span className="text-primary font-bold">$0.01</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Speed Boost</span>
+                    <span className="text-primary font-bold">+10% for 30 min</span>
+                  </div>
+                </div>
                 
                 <div className="text-center">
                   <p className="text-lg font-semibold mb-2">Your Current Balance</p>

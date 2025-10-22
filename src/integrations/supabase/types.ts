@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_support_history: {
+        Row: {
+          boost_created: boolean | null
+          created_at: string
+          id: string
+          project_id: string | null
+          reward_amount_ecoin: number | null
+          user_id: string
+          watched_at: string
+        }
+        Insert: {
+          boost_created?: boolean | null
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          reward_amount_ecoin?: number | null
+          user_id: string
+          watched_at?: string
+        }
+        Update: {
+          boost_created?: boolean | null
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          reward_amount_ecoin?: number | null
+          user_id?: string
+          watched_at?: string
+        }
+        Relationships: []
+      }
       assets: {
         Row: {
           created_at: string | null

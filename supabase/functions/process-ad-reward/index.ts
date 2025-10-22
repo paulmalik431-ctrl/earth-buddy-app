@@ -26,6 +26,16 @@ interface AdRewardResponse {
     amount: number
     projectId?: string
   }
+  boost?: {
+    multiplier: number
+    expiresAt: string
+    durationMinutes: number
+  }
+  cooldown?: {
+    active: boolean
+    remainingSeconds: number
+    nextAvailableAt: string
+  }
   message?: string
   error?: string
 }
@@ -70,38 +80,135 @@ Deno.serve(async (req) => {
 
     switch (action) {
       case 'watch_ad':
-        console.log('Processing ad watch reward')
+        console.log('Processing ad watch reward with cooldown check')
         
-        // Award $0.01 for watching ad
-        const adReward = 0.01
+        // Check for cooldown (10 minutes)
+        const { data: recentAds, error: historyError } = await supabase
+          .from('ad_support_history')
+          .select('watched_at')
+          .eq('user_id', userId)
+          .order('watched_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+
+        if (historyError) {
+          console.error('Error checking ad history:', historyError)
+        }
+
+        if (recentAds) {
+          const lastWatchTime = new Date(recentAds.watched_at).getTime()
+          const now = Date.now()
+          const cooldownMs = 10 * 60 * 1000 // 10 minutes
+          const timeSinceLastAd = now - lastWatchTime
+
+          if (timeSinceLastAd < cooldownMs) {
+            const remainingSeconds = Math.ceil((cooldownMs - timeSinceLastAd) / 1000)
+            const nextAvailableAt = new Date(lastWatchTime + cooldownMs).toISOString()
+            
+            response = {
+              success: false,
+              error: 'Please wait before watching another support ad',
+              cooldown: {
+                active: true,
+                remainingSeconds,
+                nextAvailableAt
+              }
+            }
+            break
+          }
+        }
         
-        const { data: earningData, error: earningError } = await supabase
+        // Award 0.01 E-coin bonus
+        const ecoinBonus = 0.01
+        
+        // Update eco_balances (increment, not upsert with fixed value)
+        const { data: currentBalance } = await supabase
+          .from('eco_balances')
+          .select('balance_points, lifetime_points')
+          .eq('user_id', userId)
+          .maybeSingle()
+
+        const newBalance = (currentBalance?.balance_points || 0) + ecoinBonus
+        const newLifetime = (currentBalance?.lifetime_points || 0) + ecoinBonus
+
+        const { error: balanceError } = await supabase
+          .from('eco_balances')
+          .upsert({
+            user_id: userId,
+            balance_points: newBalance,
+            lifetime_points: newLifetime,
+            updated_at: new Date().toISOString()
+          }, {
+            onConflict: 'user_id'
+          })
+
+        if (balanceError) {
+          console.error('Error updating eco balance:', balanceError)
+          // Continue even if balance update fails
+        }
+
+        // Create speed boost (+0.1x for 30 minutes)
+        const boostValue = 0.1 // 10% boost
+        const boostDurationMinutes = 30
+        const expiresAt = new Date(Date.now() + boostDurationMinutes * 60 * 1000).toISOString()
+
+        const { error: boostError } = await supabase
+          .from('boosts')
+          .insert({
+            user_id: userId,
+            type: 'ad_support',
+            value: boostValue,
+            expires_at: expiresAt
+          })
+
+        if (boostError) {
+          console.error('Error creating boost:', boostError)
+        }
+
+        // Record in ad support history
+        const { error: adHistoryError } = await supabase
+          .from('ad_support_history')
+          .insert({
+            user_id: userId,
+            project_id: projectId,
+            reward_amount_ecoin: ecoinBonus,
+            boost_created: !boostError,
+            watched_at: new Date().toISOString()
+          })
+
+        if (adHistoryError) {
+          console.error('Error recording ad history:', adHistoryError)
+        }
+
+        // Also award $0.01 USD (keep existing USD reward system)
+        await supabase
           .from('user_earnings')
           .insert({
             user_id: userId,
-            amount_usd: adReward,
+            amount_usd: 0.01,
             source: projectId ? 'project_support' : 'ad_watch',
             project_id: projectId,
             transaction_type: 'earn',
             status: 'completed'
           })
-          .select()
-          .single()
 
-        if (earningError) {
-          console.error('Error recording earning:', earningError)
-          response = { success: false, error: 'Failed to record earning' }
-        } else {
-          response = {
-            success: true,
-            earnings: {
-              amount: adReward,
-              projectId: projectId
-            },
-            message: projectId 
-              ? `Earned $${adReward.toFixed(2)} for supporting project!`
-              : `Earned $${adReward.toFixed(2)} for watching ad!`
-          }
+        response = {
+          success: true,
+          earnings: {
+            amount: ecoinBonus,
+            projectId: projectId
+          },
+          boost: {
+            multiplier: boostValue,
+            expiresAt: expiresAt,
+            durationMinutes: boostDurationMinutes
+          },
+          cooldown: {
+            active: false,
+            remainingSeconds: 0,
+            nextAvailableAt: new Date(Date.now() + 10 * 60 * 1000).toISOString()
+          },
+          message: `Earned ${ecoinBonus} E-coin + ${boostValue}x speed boost for ${boostDurationMinutes} minutes!`
         }
         break
 
