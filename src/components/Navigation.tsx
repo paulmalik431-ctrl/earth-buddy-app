@@ -3,12 +3,19 @@ import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Menu, X, Home, Briefcase, Zap } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { MiningCountdown } from "@/components/MiningCountdown";
+import { MiningStatsModal } from "@/components/MiningStatsModal";
+import { SpeedTierModal } from "@/components/SpeedTierModal";
+import { useMining } from "@/contexts/MiningContext";
 
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [showMiningStats, setShowMiningStats] = useState(false);
+  const [showSpeedModal, setShowSpeedModal] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useLanguage();
+  const { isMining, timeRemaining, formatTimeRemaining } = useMining();
 
   const navItems = [
     { href: "/home", label: t('navigation.home'), icon: Home },
@@ -36,6 +43,33 @@ const Navigation = () => {
             />
             <span className="text-xl font-bold text-foreground">{t('app.title')}</span>
           </div>
+
+          {/* Mining Countdown - Center */}
+          <div className="flex-1 flex items-center justify-center">
+            <MiningCountdown 
+              isMining={isMining}
+              timeRemaining={timeRemaining}
+              formatTimeRemaining={formatTimeRemaining}
+              onClick={() => setShowMiningStats(true)}
+            />
+          </div>
+
+          {/* Mining Stats Modal */}
+          <MiningStatsModal
+            open={showMiningStats}
+            onClose={() => setShowMiningStats(false)}
+            onUpgrade={() => {
+              setShowMiningStats(false);
+              setShowSpeedModal(true);
+            }}
+          />
+
+          {/* Speed Tier Modal */}
+          <SpeedTierModal
+            open={showSpeedModal}
+            onOpenChange={setShowSpeedModal}
+            currentRate={0.011415525}
+          />
 
           {/* Desktop Navigation - Only Home */}
           <div className="hidden md:flex items-center space-x-8">
