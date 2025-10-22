@@ -29,6 +29,12 @@ workflows:
       - name: Set up local.properties
         script: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+      - name: Verify Google Play credentials
+        script: |
+          if [ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT" ]; then
+            echo "ERROR: GOOGLE_PLAY_SERVICE_ACCOUNT is not set. Add it as an environment variable in Codemagic."
+            exit 1
+          fi
       - name: Build Android App Bundle
         script: |
           cd android
@@ -40,3 +46,7 @@ workflows:
       email:
         recipients:
           - guyamiskel@gmail.com
+      google_play:
+        credentials: GOOGLE_PLAY_SERVICE_ACCOUNT
+        track: production
+        submit_as_draft: false
