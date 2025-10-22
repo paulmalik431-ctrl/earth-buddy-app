@@ -43,7 +43,8 @@ export const MiningEarthButton = ({ onClick, isLoading }: MiningEarthButtonProps
   }, []);
 
   // Calculate fill height based on progress
-  const fillHeight = `${progress}%`;
+  // Idle state: full circle. Mining: starts empty and fills gradually
+  const fillHeight = isMining ? `${progress}%` : '100%';
 
   return (
     <div className="relative w-52 h-52">
@@ -126,67 +127,65 @@ export const MiningEarthButton = ({ onClick, isLoading }: MiningEarthButtonProps
           </div>
         </div>
 
-        {/* Wave Fill Animation */}
-        {isMining && (
-          <div
-            className="absolute bottom-0 left-0 right-0 transition-all duration-1000 ease-linear"
-            style={{ height: fillHeight }}
+        {/* Wave Fill Animation - shows full when idle, fills progressively when mining */}
+        <div
+          className="absolute bottom-0 left-0 right-0 transition-all duration-1000 ease-linear"
+          style={{ height: fillHeight }}
+        >
+          {/* Wave Layers */}
+          <svg
+            className="absolute bottom-0 w-full"
+            viewBox="0 0 200 100"
+            preserveAspectRatio="none"
+            style={{ height: "120%" }}
           >
-            {/* Wave Layers */}
-            <svg
-              className="absolute bottom-0 w-full"
-              viewBox="0 0 200 100"
-              preserveAspectRatio="none"
-              style={{ height: "120%" }}
-            >
-              <defs>
-                <linearGradient id="waveGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#00FF9C" stopOpacity="0.8" />
-                  <stop offset="100%" stopColor="#00C46A" stopOpacity="0.9" />
-                </linearGradient>
-              </defs>
+            <defs>
+              <linearGradient id="waveGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#00FF9C" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="#00C46A" stopOpacity="0.9" />
+              </linearGradient>
+            </defs>
 
-              {/* Wave 1 */}
-              <motion.path
-                d="M0,30 Q25,20 50,30 T100,30 T150,30 T200,30 L200,100 L0,100 Z"
-                fill="url(#waveGradient)"
-                opacity="0.6"
-                animate={{ x: [-200, 0] }}
-                transition={{
-                  duration: 8,
-                  repeat: Infinity,
-                  ease: "linear",
-                }}
-              />
+            {/* Wave 1 */}
+            <motion.path
+              d="M0,30 Q25,20 50,30 T100,30 T150,30 T200,30 L200,100 L0,100 Z"
+              fill="url(#waveGradient)"
+              opacity="0.6"
+              animate={isMining ? { x: [-200, 0] } : {}}
+              transition={{
+                duration: 8,
+                repeat: Infinity,
+                ease: "linear",
+              }}
+            />
 
-              {/* Wave 2 */}
-              <motion.path
-                d="M0,40 Q25,35 50,40 T100,40 T150,40 T200,40 L200,100 L0,100 Z"
-                fill="url(#waveGradient)"
-                opacity="0.5"
-                animate={{ x: [0, -200] }}
-                transition={{
-                  duration: 6,
-                  repeat: Infinity,
-                  ease: "linear",
-                }}
-              />
+            {/* Wave 2 */}
+            <motion.path
+              d="M0,40 Q25,35 50,40 T100,40 T150,40 T200,40 L200,100 L0,100 Z"
+              fill="url(#waveGradient)"
+              opacity="0.5"
+              animate={isMining ? { x: [0, -200] } : {}}
+              transition={{
+                duration: 6,
+                repeat: Infinity,
+                ease: "linear",
+              }}
+            />
 
-              {/* Wave 3 */}
-              <motion.path
-                d="M0,50 Q25,45 50,50 T100,50 T150,50 T200,50 L200,100 L0,100 Z"
-                fill="url(#waveGradient)"
-                opacity="0.7"
-                animate={{ x: [-200, 0] }}
-                transition={{
-                  duration: 10,
-                  repeat: Infinity,
-                  ease: "linear",
-                }}
-              />
-            </svg>
-          </div>
-        )}
+            {/* Wave 3 */}
+            <motion.path
+              d="M0,50 Q25,45 50,50 T100,50 T150,50 T200,50 L200,100 L0,100 Z"
+              fill="url(#waveGradient)"
+              opacity="0.7"
+              animate={isMining ? { x: [-200, 0] } : {}}
+              transition={{
+                duration: 10,
+                repeat: Infinity,
+                ease: "linear",
+              }}
+            />
+          </svg>
+        </div>
 
         {/* Global Miner Dots */}
         {isMining && minerDots.length > 0 && (
