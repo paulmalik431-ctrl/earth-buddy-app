@@ -16,6 +16,7 @@ import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet,
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { admobService } from "@/services/admobService";
 const PiHeaderContent = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -137,6 +138,11 @@ const PiHeaderContent = () => {
     fetchUserProfile();
     fetchStreak();
 
+    // Show banner ad
+    admobService.showBannerAd().catch(err => {
+      console.error('Failed to show banner ad:', err);
+    });
+
     // Set up real-time subscription for balance updates
     const channel = supabase.channel('balance-changes').on('postgres_changes', {
       event: '*',
@@ -147,6 +153,10 @@ const PiHeaderContent = () => {
     }).subscribe();
     return () => {
       supabase.removeChannel(channel);
+      // Hide banner ad on unmount
+      admobService.hideBannerAd().catch(err => {
+        console.error('Failed to hide banner ad:', err);
+      });
     };
   }, []);
   const handleMiningToggle = async () => {
@@ -319,6 +329,16 @@ const PiHeaderContent = () => {
             <div className="absolute left-0 top-0 h-full bg-gradient-to-r from-primary to-primary-bright rounded-full transition-all duration-500" style={{
             width: `${Math.min(100, streakData.currentStreakDays / 365 * 100)}%`
           }} />
+          </div>
+        </div>
+
+        {/* AdMob Banner Ad Placeholder */}
+        <div className="w-full flex justify-center mt-[15px]">
+          <div 
+            id="admob-banner-container" 
+            className="w-full h-[80px] bg-transparent rounded-lg flex items-center justify-center"
+          >
+            <span className="text-xs text-muted-foreground/50">Ad space</span>
           </div>
         </div>
       </div>

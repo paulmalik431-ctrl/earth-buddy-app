@@ -8,8 +8,8 @@ export class AdMobService {
   // Production ad unit IDs
   private readonly AD_UNITS = {
     banner: {
-      android: 'ca-app-pub-8107506714333680/2899015757',
-      ios: 'ca-app-pub-8107506714333680/2899015757'
+      android: 'ca-app-pub-8107506714333680/5489659690',
+      ios: 'ca-app-pub-8107506714333680/5489659690'
     },
     reward: {
       android: 'ca-app-pub-8107506714333680/2899015757', // Rewarded for mining
