@@ -6,6 +6,8 @@ import { useMiningSession } from "@/hooks/useMiningSession";
 import { RewardAnimation } from "./RewardAnimation";
 import { ReferralSuccessAnimation } from "./ReferralSuccessAnimation";
 import { ReferralModal } from "./ReferralModal";
+import { SpeedTierModal } from "./SpeedTierModal";
+import { ThemeToggle } from "./ThemeToggle";
 import { 
   Shield, 
   MessageCircle, 
@@ -17,11 +19,8 @@ import {
   Home,
   Wallet,
   User,
-  TrendingUp,
   Play,
   Pause,
-  Copy,
-  Share2
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
@@ -66,7 +65,7 @@ export const PiHeader = () => {
   const [showSecurityModal, setShowSecurityModal] = useState(false);
   const [showTeamModal, setShowTeamModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
-  const [showBoostModal, setShowBoostModal] = useState(false);
+  const [showSpeedModal, setShowSpeedModal] = useState(false);
 
   // Update time every second
   useEffect(() => {
@@ -194,12 +193,12 @@ export const PiHeader = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background via-muted/30 to-background relative pb-24">
-      {/* Fixed Floating Action Buttons - Right Side */}
+      {/* Fixed Floating Action Buttons - Right Side - Theme Aware Glass */}
       <div className="fixed right-4 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-3">
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-white/95 backdrop-blur-md shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-primary/20"
+          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 hover:ring-2 hover:ring-primary/50 transition-all duration-300 border border-[hsl(var(--glass-border))]"
           onClick={() => setShowChatModal(true)}
           title="Chat"
         >
@@ -209,7 +208,7 @@ export const PiHeader = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-white/95 backdrop-blur-md shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-primary/20"
+          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 hover:ring-2 hover:ring-primary/50 transition-all duration-300 border border-[hsl(var(--glass-border))]"
           onClick={() => setShowSecurityModal(true)}
           title="Security"
         >
@@ -219,7 +218,7 @@ export const PiHeader = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-white/95 backdrop-blur-md shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-primary/20 relative"
+          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 hover:ring-2 hover:ring-primary/50 transition-all duration-300 border border-[hsl(var(--glass-border))] relative"
           onClick={() => setShowTeamModal(true)}
           title="Team"
         >
@@ -232,7 +231,7 @@ export const PiHeader = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-white/95 backdrop-blur-md shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-primary/20"
+          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 hover:ring-2 hover:ring-primary/50 transition-all duration-300 border border-[hsl(var(--glass-border))]"
           title={`${miningRate.toFixed(6)} ECO/h`}
         >
           <div className="flex flex-col items-center gap-0.5">
@@ -244,7 +243,7 @@ export const PiHeader = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-white/95 backdrop-blur-md shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-primary/20"
+          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 hover:ring-2 hover:ring-primary/50 transition-all duration-300 border border-[hsl(var(--glass-border))]"
           onClick={() => setShowInviteModal(true)}
           title="Invite Friends"
         >
@@ -254,16 +253,15 @@ export const PiHeader = () => {
 
       {/* Main Content */}
       <div className="max-w-md mx-auto px-4 py-6 space-y-6">
-        {/* Top Header Bar - Sticky */}
-        <div className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg rounded-2xl px-6 py-4 shadow-lg border border-primary/10">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Clock className="w-4 h-4" />
-              <span className="font-medium">
-                {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </span>
+        {/* Top Header Bar - Reorganized */}
+        <div className="sticky top-0 z-40 bg-card backdrop-blur-xl rounded-2xl px-4 py-4 shadow-lg border border-[hsl(var(--glass-border))]">
+          <div className="flex items-center justify-between gap-4">
+            {/* Left: Logo */}
+            <div className="text-lg font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
+              ECO
             </div>
             
+            {/* Center: Balance */}
             <div className="text-center flex-1">
               <div className="text-2xl font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
                 {realBalance.toFixed(5)}
@@ -271,33 +269,48 @@ export const PiHeader = () => {
               <div className="text-xs text-muted-foreground font-medium">ECO Balance</div>
             </div>
             
-            <Button
-              variant="ghost"
-              size="icon"
-              className="w-10 h-10 rounded-full hover:bg-primary/10"
-              onClick={() => navigate('/settings')}
-            >
-              <Settings className="w-5 h-5 text-muted-foreground" />
-            </Button>
+            {/* Right: Clock, Settings, Theme */}
+            <div className="flex items-center gap-2">
+              <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground mr-2">
+                <Clock className="w-4 h-4" />
+                <span className="font-medium">
+                  {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              </div>
+              
+              <ThemeToggle />
+              
+              <Button
+                variant="ghost"
+                size="icon"
+                className="w-10 h-10 rounded-full hover:bg-primary/10"
+                onClick={() => navigate('/settings')}
+              >
+                <Settings className="w-5 h-5 text-muted-foreground" />
+              </Button>
+            </div>
           </div>
         </div>
 
-        {/* Lockup Boost Section */}
-        <div className="bg-gradient-to-r from-primary/10 via-primary-bright/10 to-primary/10 backdrop-blur-sm rounded-2xl p-4 border border-primary/20 shadow-md">
+        {/* Speed Tier Section */}
+        <div className="bg-gradient-to-r from-primary/10 via-primary-bright/10 to-primary/10 backdrop-blur-sm rounded-2xl p-5 border border-[hsl(var(--glass-border))] shadow-md">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-sm text-muted-foreground font-medium">Current Lockup Boost</div>
-              <div className="text-2xl font-bold text-primary mt-1">100.00%</div>
+              <div className="text-sm text-muted-foreground font-medium">Mining Speed</div>
+              <div className="text-2xl font-bold text-primary mt-1">Basic (1.0x)</div>
             </div>
             <Button
-              variant="hero"
+              variant="default"
               size="sm"
-              onClick={() => setShowBoostModal(true)}
-              className="shadow-lg"
+              onClick={() => setShowSpeedModal(true)}
+              className="shadow-lg bg-primary hover:bg-primary-dark"
             >
-              <TrendingUp className="w-4 h-4 mr-2" />
-              Increase
+              <Zap className="w-4 h-4 mr-2" />
+              Upgrade
             </Button>
+          </div>
+          <div className="mt-3 text-xs text-muted-foreground">
+            Upgrade to increase your mining rate and earn more ECO
           </div>
         </div>
 
@@ -333,18 +346,21 @@ export const PiHeader = () => {
                 </svg>
               )}
               
-              {/* Mining Circle Button */}
+              {/* Mining Circle Button with Theme-Aware Gradient */}
               <button
                 onClick={handleMiningToggle}
                 disabled={isLoading}
                 className={`
                   relative w-52 h-52 rounded-full flex flex-col items-center justify-center
-                  bg-gradient-to-br from-primary via-primary-bright to-primary
-                  shadow-2xl border-4 border-white/20
+                  bg-gradient-to-br from-[hsl(var(--mining-gradient-start))] to-[hsl(var(--mining-gradient-end))]
+                  shadow-2xl border-4 border-white/20 dark:border-white/10
                   transition-all duration-500 hover:scale-105
-                  ${isMining ? 'mining-active' : 'hover:shadow-3xl'}
+                  ${isMining ? 'mining-active' : 'hover:shadow-[0_0_60px_hsl(var(--mining-glow))]'}
                   disabled:opacity-50 disabled:cursor-not-allowed
                 `}
+                style={{
+                  boxShadow: isMining ? '0 0 40px hsl(var(--mining-glow)), 0 0 80px hsl(var(--mining-glow))' : undefined
+                }}
               >
                 {/* Energy Particles */}
                 {isMining && (
@@ -434,16 +450,17 @@ export const PiHeader = () => {
       </div>
 
       {/* Fixed Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-lg border-t border-primary/10 shadow-2xl z-40">
+      <div className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-xl border-t border-[hsl(var(--glass-border))] shadow-2xl z-40">
         <div className="max-w-md mx-auto px-6 py-3">
           <div className="flex items-center justify-around">
             <Button
               variant="ghost"
-              className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all"
+              className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all relative"
               onClick={() => navigate('/')}
             >
               <Home className="w-6 h-6 text-primary" />
               <span className="text-xs font-medium text-primary">Dashboard</span>
+              <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-12 h-0.5 bg-primary rounded-full" />
             </Button>
             
             <Button
@@ -555,29 +572,12 @@ export const PiHeader = () => {
         onOpenChange={setShowInviteModal}
       />
 
-      {/* Boost Modal */}
-      <Dialog open={showBoostModal} onOpenChange={setShowBoostModal}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-primary" />
-              Increase Boost
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="p-4 bg-primary/10 rounded-lg text-center">
-              <div className="text-2xl font-bold text-primary mb-2">100.00%</div>
-              <div className="text-sm text-muted-foreground">Current Boost Level</div>
-            </div>
-            <p className="text-sm text-muted-foreground text-center">
-              Lock more ECO tokens to increase your mining rate multiplier
-            </p>
-            <Button variant="hero" className="w-full">
-              Lock ECO Tokens
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Speed Tier Modal */}
+      <SpeedTierModal 
+        open={showSpeedModal} 
+        onOpenChange={setShowSpeedModal}
+        currentRate={miningRate}
+      />
 
       {/* Reward Animation */}
       <RewardAnimation 
