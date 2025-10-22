@@ -1,13 +1,10 @@
 import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'app.lovable.802ce7834ba544bbbab9ca519d457c9f',
-  appName: 'earth-buddy-app',
+  appId: 'com.eco.app',
+  appName: 'Eco App',
   webDir: 'dist',
-  server: {
-    url: 'https://802ce783-4ba5-44bb-bab9-ca519d457c9f.lovableproject.com?forceHideBadge=true',
-    cleartext: true
-  },
+  // Remove server config for production build
   plugins: {
     AdMob: {
       appId: 'ca-app-pub-8107506714333680~3605401536',
