@@ -11,27 +11,34 @@ All colors MUST be HSL for proper theming.
     /* Light Mode - Eco Green Theme */
     --background: 138 100% 97%; /* #f0fff4 */
     --background-end: 132 76% 87%; /* #c8f3d1 */
-    --foreground: 0 0% 10%; /* black for light theme text */
+    --foreground: 0 0% 0%; /* #000000 - pure black */
     --card: 0 0% 100% / 0.85;
-    --card-foreground: 0 0% 10%; /* sync with foreground */
+    --card-foreground: 0 0% 0%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 10%;
+    --popover-foreground: 0 0% 0%;
     --primary: 151 100% 35%; /* #00b45a */
     --primary-dark: 151 100% 29%; /* #009447 */
     --primary-foreground: 0 0% 100%;
     --primary-bright: 151 100% 45%;
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
-    --muted: 152 24% 41%; /* #3a5647 */
-    --muted-foreground: 152 24% 41%;
+    --muted: 0 0% 13%; /* #222222 - secondary text */
+    --muted-foreground: 0 0% 33%; /* #555555 - placeholder text */
     --accent: 151 100% 35% / 0.35;
-    --accent-foreground: 0 0% 10%;
+    --accent-foreground: 0 0% 0%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
     --ring: 151 100% 35%;
     --radius: 0.5rem;
+    
+    /* Typography Colors */
+    --text-primary: 0 0% 0%; /* #000000 */
+    --text-secondary: 0 0% 13%; /* #222222 */
+    --text-placeholder: 0 0% 33%; /* #555555 */
+    --text-link: 151 100% 27%; /* #008C3B */
+    --text-link-hover: 151 100% 35%; /* #00B45A */
     
     /* Mining button */
     --mining-gradient-start: 151 100% 35%;
@@ -56,26 +63,33 @@ All colors MUST be HSL for proper theming.
     /* Dark Mode - Eco Night Theme */
     --background: 152 55% 8%; /* #0a1b12 */
     --background-end: 152 50% 11%; /* #0e2a1a */
-    --foreground: 0 0% 98%; /* white for dark theme text */
+    --foreground: 0 0% 100%; /* #FFFFFF - pure white */
     --card: 150 15% 18%; /* Desaturated dark card for separation */
-    --card-foreground: 0 0% 98%;
+    --card-foreground: 0 0% 100%;
     --popover: 152 40% 10%;
-    --popover-foreground: 0 0% 98%;
+    --popover-foreground: 0 0% 100%;
     --primary: 151 100% 35%; /* #00b45a */
     --primary-dark: 151 100% 29%; /* #009447 */
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 0 0% 0%; /* black on bright buttons */
     --primary-bright: 151 100% 45%;
     --secondary: 152 30% 18%;
-    --secondary-foreground: 138 100% 95%;
-    --muted: 152 45% 70%; /* #b0d8c2 - brighter for labels */
-    --muted-foreground: 152 45% 70%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 88%; /* #E0E0E0 - secondary text */
+    --muted-foreground: 0 0% 75%; /* #BFBFBF - placeholder text */
     --accent: 151 100% 28% / 0.35;
-    --accent-foreground: 0 0% 98%;
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 85% 70%; /* #ff7a7a - brighter red for errors */
     --destructive-foreground: 152 55% 8%;
     --border: 151 100% 35% / 0.5;
     --input: 152 35% 15%;
     --ring: 151 100% 50%; /* #00ff7f - neon green */
+    
+    /* Typography Colors */
+    --text-primary: 0 0% 100%; /* #FFFFFF */
+    --text-secondary: 0 0% 88%; /* #E0E0E0 */
+    --text-placeholder: 0 0% 75%; /* #BFBFBF */
+    --text-link: 151 100% 61%; /* #00FF9C - mint glow */
+    --text-link-hover: 151 100% 75%; /* #80FFB2 - light mint */
     
     /* Mining button */
     --mining-gradient-start: 151 100% 35%;
@@ -103,21 +117,57 @@ All colors MUST be HSL for proper theming.
   }
 
   body {
-    @apply bg-gradient-to-b from-background to-[hsl(var(--background-end))] transition-colors duration-300;
+    @apply bg-gradient-to-b from-background to-[hsl(var(--background-end))] text-[hsl(var(--text-primary))] transition-colors duration-300;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Enhanced input styling for dark mode */
+  /* Global Typography - Theme-aware text colors */
+  h1, h2, h3, h4, h5, h6 {
+    @apply text-[hsl(var(--text-primary))];
+    font-weight: 600;
+  }
+
+  p, span, div, label, button {
+    @apply text-[hsl(var(--text-primary))];
+  }
+
+  /* Secondary text elements */
+  .text-muted, small, caption {
+    @apply text-[hsl(var(--text-secondary))];
+  }
+
+  /* Links */
+  a {
+    @apply text-[hsl(var(--text-link))] hover:text-[hsl(var(--text-link-hover))] transition-colors duration-300;
+  }
+
+  /* Enhanced input styling */
   input, textarea, select {
-    @apply transition-all duration-200;
+    @apply text-[hsl(var(--text-primary))] transition-all duration-300;
+    background: hsl(var(--input));
   }
 
   input:focus, textarea:focus, select:focus {
     @apply ring-2 ring-ring;
   }
 
-  .dark input::placeholder,
-  .dark textarea::placeholder {
-    @apply text-muted-foreground/60;
+  input::placeholder,
+  textarea::placeholder,
+  select::placeholder {
+    @apply text-[hsl(var(--text-placeholder))];
+    opacity: 0.6;
+  }
+
+  /* Dark mode text shadows for better readability on dark green surfaces */
+  .dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6,
+  .dark p, .dark span, .dark label {
+    text-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Ensure buttons inherit proper colors */
+  button {
+    @apply transition-all duration-300;
   }
 }
 
