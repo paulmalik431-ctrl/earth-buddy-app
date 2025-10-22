@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { admobService } from '@/services/admobService';
+import { notificationService } from '@/services/notificationService';
 
 type RewardCallback = (amount: number) => void;
 
@@ -101,7 +103,18 @@ export const useMiningSession = (onReward?: RewardCallback) => {
           description: "Please sign in to start mining",
           variant: "destructive",
         });
+        setIsLoading(false);
         return;
+      }
+
+      // Show AdMob rewarded ad first
+      try {
+        console.log('Showing AdMob ad before mining starts...');
+        await admobService.showRewardedAd();
+        console.log('AdMob ad completed successfully');
+      } catch (adError) {
+        console.error('AdMob ad error:', adError);
+        // Continue with mining even if ad fails
       }
 
       const authToken = (await supabase.auth.getSession()).data.session?.access_token;
@@ -134,10 +147,17 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       localStorage.setItem('mining_session_token', data.session_token);
 
       setMiningRate(data.effective_rate_per_hour || 0.011415525);
+
+      // Request notification permissions and schedule end notification
+      const hasPermission = await notificationService.requestPermissions();
+      if (hasPermission) {
+        const sessionLengthMs = data.session_length_hours * 60 * 60 * 1000;
+        await notificationService.scheduleMiningEndNotification(sessionLengthMs);
+      }
       
       toast({
         title: "⚡ Mining Started!",
-        description: `Mining at ${data.effective_rate_per_hour.toFixed(6)} ECO/hour`,
+        description: `Mining at ${data.effective_rate_per_hour.toFixed(6)} E-coin/hour`,
       });
     } catch (error: any) {
       console.error('Error starting mining:', error);
@@ -184,9 +204,12 @@ export const useMiningSession = (onReward?: RewardCallback) => {
         onReward(earnedAmount);
       }
 
+      // Cancel scheduled notification since mining ended manually
+      await notificationService.cancelAllNotifications();
+
       toast({
         title: "✨ Mining Complete!",
-        description: `Earned ${earnedAmount.toFixed(3)} ECO`,
+        description: `Earned ${earnedAmount.toFixed(3)} E-coin`,
       });
     } catch (error) {
       console.error('Error stopping mining:', error);

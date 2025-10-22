@@ -13,6 +13,11 @@ const config: CapacitorConfig = {
       appId: '',
       testingDevices: ['YOUR_TESTING_DEVICE_ID'],
       initializeForTesting: true
+    },
+    LocalNotifications: {
+      smallIcon: 'ic_stat_icon_config_sample',
+      iconColor: '#00FF9C',
+      sound: 'default'
     }
   }
 };

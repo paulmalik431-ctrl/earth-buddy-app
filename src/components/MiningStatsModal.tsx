@@ -163,7 +163,7 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
                 Current Rate
               </div>
               <div className="text-sm font-semibold text-primary">
-                {miningRate.toFixed(6)} ECO/hour
+                {miningRate.toFixed(6)} E-coin/hour
               </div>
             </div>
             <div className="text-xs text-muted-foreground">
@@ -178,7 +178,7 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
                 Earned So Far
               </div>
               <div className="text-lg font-bold text-primary animate-pulse">
-                +{liveEarnings.toFixed(6)} ECO
+                +{liveEarnings.toFixed(6)} E-coins
               </div>
             </div>
             <div className="flex items-center justify-between">
@@ -186,7 +186,7 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
                 Expected (24h)
               </div>
               <div className="text-sm font-semibold text-primary/80">
-                {expectedEarnings.toFixed(6)} ECO
+                {expectedEarnings.toFixed(6)} E-coins
               </div>
             </div>
           </div>

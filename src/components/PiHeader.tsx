@@ -31,6 +31,7 @@ const PiHeaderContent = () => {
   const navigate = useNavigate();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [realBalance, setRealBalance] = useState(0);
+  const [userName, setUserName] = useState<string>('');
   const [streakData, setStreakData] = useState({
     currentStreakDays: 365,
     streakStatus: "full" as "full" | "half_dead" | "dead",
@@ -95,6 +96,27 @@ const PiHeaderContent = () => {
     }
   };
 
+  // Fetch user profile data
+  const fetchUserProfile = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data } = await supabase
+        .from('profiles')
+        .select('full_name, first_name, last_name')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (data) {
+        const name = data.full_name || `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'User';
+        setUserName(name);
+      }
+    } catch (error) {
+      console.error('Error fetching user profile:', error);
+    }
+  };
+
   // Fetch streak data
   const fetchStreak = async () => {
     try {
@@ -121,6 +143,7 @@ const PiHeaderContent = () => {
 
   useEffect(() => {
     fetchRealBalance();
+    fetchUserProfile();
     fetchStreak();
 
     // Set up real-time subscription for balance updates
@@ -230,7 +253,7 @@ const PiHeaderContent = () => {
           variant="ghost"
           size="icon"
           className="w-14 h-14 rounded-full bg-white/8 dark:bg-white/8 backdrop-blur-xl shadow-[0_0_20px_rgba(0,255,156,0.2)] hover:shadow-[0_0_30px_rgba(0,255,156,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border border-primary/40 hover:border-primary/60 group"
-          title={`${miningRate.toFixed(6)} ECO/h`}
+          title={`${miningRate.toFixed(6)} E-coin/h`}
         >
           <div className="flex flex-col items-center gap-0.5">
             <Zap className="w-5 h-5 text-foreground group-hover:text-primary transition-colors" />
@@ -251,12 +274,21 @@ const PiHeaderContent = () => {
 
       {/* Main Content */}
       <div className="max-w-md mx-auto px-4 py-6 space-y-6">
+        {/* Welcome Message */}
+        {userName && (
+          <div className="text-center py-2">
+            <h2 className="text-2xl font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
+              Welcome, {userName}!
+            </h2>
+          </div>
+        )}
+
         {/* Top Header Bar - Reorganized */}
         <div className="sticky top-0 z-40 bg-card backdrop-blur-xl rounded-2xl px-4 py-4 shadow-lg border border-[hsl(var(--glass-border))]">
           <div className="flex items-center justify-between gap-4">
             {/* Left: Logo */}
             <div className="text-lg font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent eco-breath">
-              ECO
+              E-COIN
             </div>
             
             {/* Center: Balance */}
@@ -264,7 +296,7 @@ const PiHeaderContent = () => {
               <div className="text-2xl font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
                 {realBalance.toFixed(5)}
               </div>
-              <div className="text-xs text-muted-foreground font-medium">ECO Balance</div>
+              <div className="text-xs text-muted-foreground font-medium">E-coin Balance</div>
             </div>
             
             {/* Right: Clock, Settings, Theme */}
@@ -309,7 +341,7 @@ const PiHeaderContent = () => {
             </Button>
           </div>
           <div className="mt-3 text-xs text-muted-foreground">
-            Upgrade to increase your mining rate and earn more ECO
+            Upgrade to increase your mining rate and earn more E-coins
           </div>
         </div>
 
@@ -404,11 +436,11 @@ const PiHeaderContent = () => {
                   <div className="flex items-center justify-center gap-2 text-sm">
                     <Zap className="w-4 h-4 text-primary-bright" />
                     <span className="text-primary-bright font-semibold">
-                      {miningRate.toFixed(6)} ECO/hour
+                      {miningRate.toFixed(6)} E-coin/hour
                     </span>
                   </div>
                   <div className="text-lg font-bold text-primary animate-pulse">
-                    +{liveEarnings.toFixed(6)} ECO earned
+                    +{liveEarnings.toFixed(6)} E-coins earned
                   </div>
                 </div>
               </div>
@@ -505,7 +537,7 @@ const PiHeaderContent = () => {
           </DialogHeader>
           <div className="py-6 text-center">
             <p className="text-muted-foreground mb-4">
-              Connect with the ECO community to share tips, ask questions, and stay updated!
+              Connect with the E-coin community to share tips, ask questions, and stay updated!
             </p>
             <Button variant="hero" className="w-full">
               Open Chat

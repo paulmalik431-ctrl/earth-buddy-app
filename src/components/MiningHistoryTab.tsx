@@ -16,7 +16,7 @@ interface MiningSession {
 
 interface ChartData {
   date: string;
-  eco: number;
+  ecoin: number;
   day: number;
 }
 
@@ -57,7 +57,7 @@ export const MiningHistoryTab = () => {
         month: 'short', 
         day: 'numeric' 
       }),
-      eco: Number(session.earned_points) || 0,
+      ecoin: Number(session.earned_points) || 0,
       day: session.streak_day,
     }));
 
@@ -72,7 +72,7 @@ export const MiningHistoryTab = () => {
           <p className="text-sm font-semibold text-foreground">{payload[0].payload.date}</p>
           <p className="text-xs text-muted-foreground">Day {payload[0].payload.day}</p>
           <p className="text-sm font-bold text-primary mt-1">
-            Earned: {payload[0].value.toFixed(6)} ECO
+            Earned: {payload[0].value.toFixed(6)} E-coins
           </p>
         </div>
       );
@@ -129,7 +129,7 @@ export const MiningHistoryTab = () => {
               <span className="text-xs text-muted-foreground">Total Mined</span>
             </div>
             <div className="text-lg font-bold text-primary">
-              {totalEarned.toFixed(6)} ECO
+              {totalEarned.toFixed(6)} E-coins
             </div>
           </CardContent>
         </Card>
@@ -141,7 +141,7 @@ export const MiningHistoryTab = () => {
               <span className="text-xs text-muted-foreground">Avg Daily</span>
             </div>
             <div className="text-lg font-bold text-primary">
-              {avgDaily.toFixed(6)} ECO
+              {avgDaily.toFixed(6)} E-coins
             </div>
           </CardContent>
         </Card>
@@ -202,7 +202,7 @@ export const MiningHistoryTab = () => {
             <Tooltip content={<CustomTooltip />} />
             <Line 
               type="monotone" 
-              dataKey="eco" 
+              dataKey="ecoin" 
               stroke="hsl(var(--primary))" 
               strokeWidth={3}
               dot={{ 
