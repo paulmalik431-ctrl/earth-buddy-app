@@ -17,12 +17,12 @@ type Q = {
   options: Option[];
 };
 
-// Background images matched to each question theme
+// Background images matched to each question theme - optimized for mobile
 const BG_BY_ID: Record<string, string> = {
-  transport_miles: "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1920&q=80", // City traffic
-  flights: "https://images.unsplash.com/photo-1464037866556-6812c9d1c72e?auto=format&fit=crop&w=1920&q=80", // Airplane in sky
-  fuel: "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1920&q=80", // Solar panels and wind turbines
-  shopping: "https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?auto=format&fit=crop&w=1920&q=80", // Modern shopping mall
+  transport_miles: "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=800&q=75", // City traffic
+  flights: "https://images.unsplash.com/photo-1464037866556-6812c9d1c72e?auto=format&fit=crop&w=800&q=75", // Airplane in sky
+  fuel: "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=800&q=75", // Solar panels and wind turbines
+  shopping: "https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?auto=format&fit=crop&w=800&q=75", // Modern shopping mall
 };
 
 
@@ -164,15 +164,19 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
 
   return (
     <section className="relative min-h-screen">
-      {/* Dynamic background per question */}
+      {/* Dynamic background per question - mobile optimized */}
         <div key={q.id} className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
           <div
             className="h-full w-full bg-cover bg-center transition-opacity duration-500"
-            style={{ backgroundImage: `url('${BG_BY_ID[q.id] || BG_BY_ID.transport_miles}')` }}
+            style={{ 
+              backgroundImage: `url('${BG_BY_ID[q.id] || BG_BY_ID.transport_miles}')`,
+              backgroundPosition: 'center center',
+              backgroundSize: 'cover'
+            }}
             role="img"
             aria-label={`Background for ${q.question}`}
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/60" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 to-black/50" />
         </div>
       {/* Top HUD */}
 
@@ -199,10 +203,10 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
         </button>
       </header>
 
-      {/* Question card */}
+      {/* Question card - transparent for background visibility */}
       <main className="absolute inset-x-0 bottom-28 z-10 px-4">
-        <div className="mx-auto max-w-md rounded-3xl bg-background/90 backdrop-blur-md shadow-xl border border-white/10 p-4 sm:p-6 animate-fade-in">
-          <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-4">{q.question}</h3>
+        <div className="mx-auto max-w-md rounded-3xl bg-background/50 backdrop-blur-lg shadow-xl border border-white/20 p-4 sm:p-6 animate-fade-in">
+          <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-4 drop-shadow-md">{q.question}</h3>
           <div className="space-y-3">
             {q.options.map((opt, idx) => {
               const active = answers[current] === idx;
@@ -212,8 +216,8 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
                   onClick={() => setAnswer(idx)}
                   className={`group w-full text-left rounded-2xl border px-5 py-4 transition-all duration-200 ${
                     active 
-                      ? "border-primary bg-gradient-to-r from-primary/20 to-primary/10 shadow-lg shadow-primary/20 ring-2 ring-primary/30" 
-                      : "border-border/50 bg-background/90 hover:border-primary/40 hover:bg-primary/5 hover:shadow-md hover:scale-[1.02]"
+                      ? "border-primary bg-gradient-to-r from-primary/30 to-primary/20 backdrop-blur-md shadow-lg shadow-primary/20 ring-2 ring-primary/40" 
+                      : "border-border/40 bg-background/40 backdrop-blur-md hover:border-primary/50 hover:bg-primary/10 hover:shadow-md hover:scale-[1.02]"
                   }`}
                 >
                   <div className="flex items-center justify-between">
