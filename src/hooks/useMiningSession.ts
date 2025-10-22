@@ -161,10 +161,41 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       });
     } catch (error: any) {
       console.error('Error starting mining:', error);
+
+      // If an active session already exists, resume it so the UI shows stats and figures
+      const message = error?.message || '';
+      if (message.includes('Active session already exists')) {
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const { data: session } = await supabase
+              .from('mining_sessions')
+              .select('*')
+              .eq('user_id', user.id)
+              .eq('status', 'active')
+              .order('started_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+            if (session) {
+              setCurrentSession(session as any);
+              setIsMining(true);
+              toast({
+                title: 'Session resumed',
+                description: 'An active mining session was found. Tap the button to view stats.',
+              });
+              return; // Skip error toast since we successfully resumed
+            }
+          }
+        } catch (resumeErr) {
+          console.error('Failed to resume existing session:', resumeErr);
+        }
+      }
+
       toast({
-        title: "Failed to start mining",
-        description: error.message,
-        variant: "destructive",
+        title: 'Failed to start mining',
+        description: message || 'Unable to start mining',
+        variant: 'destructive',
       });
     } finally {
       setIsLoading(false);
