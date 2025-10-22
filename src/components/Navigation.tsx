@@ -110,13 +110,24 @@ const Navigation = () => {
 
           {/* Mobile - Profile Avatar and Menu */}
           <div className="flex md:hidden items-center gap-2">
-            <Button variant="ghost" size="icon" className="rounded-full w-8 h-8" onClick={() => navigate("/profile")}>
-              {profile ? <Avatar className="w-8 h-8">
-                  <AvatarImage src={profile.avatar_url} alt={profile.full_name} />
-                  <AvatarFallback className="bg-primary text-primary-foreground text-xs">
-                    {profile.first_name?.charAt(0)}{profile.last_name?.charAt(0)}
-                  </AvatarFallback>
-                </Avatar> : <User className="w-4 h-4" />}
+            <Button 
+              variant="ghost" 
+              className="flex items-center gap-2 px-2 py-1 h-auto" 
+              onClick={() => navigate("/profile")}
+            >
+              {profile ? (
+                <>
+                  <Avatar className="w-8 h-8">
+                    <AvatarImage src={profile.avatar_url} alt={profile.full_name} />
+                    <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                      {profile.first_name?.charAt(0)}{profile.last_name?.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-sm font-medium">{profile.first_name}</span>
+                </>
+              ) : (
+                <User className="w-4 h-4" />
+              )}
             </Button>
             
             <Button variant="ghost" size="sm" onClick={() => setIsOpen(!isOpen)} className="p-2">
