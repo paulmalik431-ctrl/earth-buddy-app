@@ -70,7 +70,45 @@ Deno.serve(async (req) => {
 
     console.log("Creating session for device:", device_key);
     
-    // Skip device management for now and just create a simple session
+    // Create or get device record
+    console.log("Fetching or creating device");
+    let deviceId: string;
+    
+    const { data: existingDevice } = await supabase
+      .from("devices")
+      .select("id")
+      .eq("user_id", uid)
+      .eq("device_key", device_key)
+      .maybeSingle();
+    
+    if (existingDevice) {
+      deviceId = existingDevice.id;
+      console.log("Using existing device:", deviceId);
+    } else {
+      const { data: newDevice, error: deviceErr } = await supabase
+        .from("devices")
+        .insert({
+          user_id: uid,
+          device_key: device_key,
+          fingerprint: fingerprint,
+          root_flag: root_flag,
+          emulator_flag: emulator_flag
+        })
+        .select("id")
+        .single();
+        
+      if (deviceErr || !newDevice) {
+        console.log("Failed to create device:", deviceErr);
+        return new Response(JSON.stringify({ error: "Failed to create device: " + (deviceErr?.message || 'Unknown error') }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      
+      deviceId = newDevice.id;
+      console.log("Created new device:", deviceId);
+    }
+    
     // Get config
     console.log("Fetching mining config");
     const { data: cfg, error: cfgErr } = await supabase
@@ -115,12 +153,13 @@ Deno.serve(async (req) => {
     const now = new Date();
     const endsAt = new Date(now.getTime() + cfg.session_length_hours * 60 * 60 * 1000);
     
-    // Create a simple session without complex device/streak logic for now
+    // Create mining session with device
     console.log("Creating mining session");
     const { data: session, error: sessErr } = await supabase
       .from("mining_sessions")
       .insert({
         user_id: uid,
+        device_id: deviceId,
         session_token_hash: tokenHash,
         started_at: now.toISOString(),
         ends_at: endsAt.toISOString(),
