@@ -12,8 +12,12 @@ export class AdMobService {
       ios: 'ca-app-pub-8107506714333680/2899015757'
     },
     reward: {
-      android: 'ca-app-pub-8107506714333680/2899015757',
+      android: 'ca-app-pub-8107506714333680/2899015757', // Rewarded for mining
       ios: 'ca-app-pub-8107506714333680/2899015757'
+    },
+    interstitial: {
+      android: 'ca-app-pub-8107506714333680/5333607405', // Interstitial for support
+      ios: 'ca-app-pub-8107506714333680/5333607405'
     }
   };
 
@@ -115,7 +119,33 @@ export class AdMobService {
     }
   }
 
-  private getAdUnitId(type: 'banner' | 'reward'): string {
+  async showInterstitialAd(): Promise<void> {
+    if (!Capacitor.isNativePlatform()) {
+      console.log('AdMob: Interstitial ad not available on web');
+      return;
+    }
+
+    await this.initialize();
+
+    const options = {
+      adId: this.getAdUnitId('interstitial'),
+    };
+
+    try {
+      console.log('Preparing interstitial ad...');
+      await AdMob.prepareInterstitial(options);
+      
+      console.log('Showing interstitial ad...');
+      await AdMob.showInterstitial();
+      
+      console.log('Interstitial ad completed successfully');
+    } catch (error) {
+      console.error('Failed to show interstitial ad:', error);
+      throw error;
+    }
+  }
+
+  private getAdUnitId(type: 'banner' | 'reward' | 'interstitial'): string {
     const platform = Capacitor.getPlatform();
     return this.AD_UNITS[type][platform as 'android' | 'ios'] || this.AD_UNITS[type].android;
   }

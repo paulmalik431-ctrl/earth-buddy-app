@@ -7,9 +7,11 @@ import { toast } from "sonner";
 import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { useTransactionLogger } from "@/hooks/useTransactionLogger";
 const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
 const ProjectsSection = () => {
   const navigate = useNavigate();
+  const { logTransaction } = useTransactionLogger();
   const [expandedProject, setExpandedProject] = useState<number | null>(null);
   const [showAdModal, setShowAdModal] = useState(false);
   const [selectedProject, setSelectedProject] = useState<any>(null);
@@ -36,10 +38,10 @@ const ProjectsSection = () => {
     setIsWatchingAd(true);
     
     try {
-      // Show AdMob rewarded ad
-      console.log('Showing AdMob ad for project support...');
-      const adResult = await admobService.showRewardedAd();
-      console.log('AdMob ad completed:', adResult);
+      // Show AdMob interstitial ad for support
+      console.log('Showing AdMob interstitial ad for project support...');
+      await admobService.showInterstitialAd();
+      console.log('Interstitial ad completed');
       
       // Process the reward after ad completion
       await processAdReward(project);
@@ -74,6 +76,11 @@ const ProjectsSection = () => {
       
       if (data.success) {
         toast.success(data.message || "✨ Reward earned! Speed boost active! 🌍");
+        
+        // Log support bonus transaction
+        if (data.earnings?.amount) {
+          await logTransaction(data.earnings.amount, 'support', `Supported project: ${project?.title || 'Climate Action'}`);
+        }
         
         // Update boost status
         if (data.boost) {

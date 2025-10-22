@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { admobService } from '@/services/admobService';
 import { notificationService } from '@/services/notificationService';
+import { useTransactionLogger } from '@/hooks/useTransactionLogger';
 
 type RewardCallback = (amount: number) => void;
 
@@ -24,6 +25,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
   const [liveEarnings, setLiveEarnings] = useState<number>(0);
   const [miningRate, setMiningRate] = useState<number>(0.011415525);
   const { toast } = useToast();
+  const { logTransaction } = useTransactionLogger();
 
   // Load existing session on mount
   useEffect(() => {
@@ -227,6 +229,11 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       const data = await response.json();
       const earnedAmount = data.added_points || 0;
       
+      // Log the mining earnings
+      if (earnedAmount > 0) {
+        await logTransaction(earnedAmount, 'mining', `Completed 24-hour mining session`);
+      }
+      
       setIsMining(false);
       setCurrentSession(null);
       setSessionToken(null);
@@ -242,7 +249,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
 
       toast({
         title: "✨ Mining Complete!",
-        description: `Earned ${earnedAmount.toFixed(3)} E-coin`,
+        description: `Earned ${earnedAmount.toFixed(6)} E-coin`,
       });
     } catch (error) {
       console.error('Error stopping mining:', error);
