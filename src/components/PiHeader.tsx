@@ -7,6 +7,7 @@ import { RewardAnimation } from "./RewardAnimation";
 import { ReferralSuccessAnimation } from "./ReferralSuccessAnimation";
 import { ReferralModal } from "./ReferralModal";
 import { SpeedTierModal } from "./SpeedTierModal";
+import { MiningStatsModal } from "./MiningStatsModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { AmbientParticles } from "./AmbientParticles";
 import { 
@@ -62,6 +63,7 @@ const PiHeaderContent = () => {
   const [showTeamModal, setShowTeamModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSpeedModal, setShowSpeedModal] = useState(false);
+  const [showMiningStats, setShowMiningStats] = useState(false);
 
   // Update time every second
   useEffect(() => {
@@ -169,7 +171,8 @@ const PiHeaderContent = () => {
 
   const handleMiningToggle = async () => {
     if (isMining) {
-      await stopMining();
+      // Show stats modal when mining is active
+      setShowMiningStats(true);
     } else {
       await startMining();
     }
@@ -417,7 +420,7 @@ const PiHeaderContent = () => {
                     <Play className="w-16 h-16 mb-2 drop-shadow-lg" />
                   )}
                   <span className="text-lg font-bold drop-shadow-md">
-                    {isLoading ? 'Loading...' : isMining ? 'Active' : 'Start Mining'}
+                    {isLoading ? 'Loading...' : isMining ? 'View Stats' : 'Start Mining'}
                   </span>
                 </div>
               </button>
@@ -608,6 +611,16 @@ const PiHeaderContent = () => {
         open={showSpeedModal} 
         onOpenChange={setShowSpeedModal}
         currentRate={miningRate}
+      />
+
+      {/* Mining Stats Modal */}
+      <MiningStatsModal 
+        open={showMiningStats}
+        onClose={() => setShowMiningStats(false)}
+        onUpgrade={() => {
+          setShowMiningStats(false);
+          setShowSpeedModal(true);
+        }}
       />
 
       {/* Reward Animation */}
