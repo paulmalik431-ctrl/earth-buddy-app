@@ -55,6 +55,33 @@ export type Database = {
           },
         ]
       }
+      boosts: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          type: string
+          user_id: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          type: string
+          user_id: string
+          value?: number
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          type?: string
+          user_id?: string
+          value?: number
+        }
+        Relationships: []
+      }
       devices: {
         Row: {
           created_at: string
@@ -443,6 +470,33 @@ export type Database = {
         }
         Relationships: []
       }
+      referrals: {
+        Row: {
+          created_at: string
+          id: string
+          invitee_id: string
+          inviter_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invitee_id: string
+          inviter_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invitee_id?: string
+          inviter_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       reviews: {
         Row: {
           comments: string | null
@@ -767,8 +821,11 @@ export type Database = {
           email: string | null
           id: string
           level: number | null
+          mining_rate: number | null
           name: string | null
           phone: string | null
+          referral_code: string | null
+          referred_by: string | null
           reputation_score: number | null
           wallet_address: string | null
         }
@@ -777,8 +834,11 @@ export type Database = {
           email?: string | null
           id?: string
           level?: number | null
+          mining_rate?: number | null
           name?: string | null
           phone?: string | null
+          referral_code?: string | null
+          referred_by?: string | null
           reputation_score?: number | null
           wallet_address?: string | null
         }
@@ -787,8 +847,11 @@ export type Database = {
           email?: string | null
           id?: string
           level?: number | null
+          mining_rate?: number | null
           name?: string | null
           phone?: string | null
+          referral_code?: string | null
+          referred_by?: string | null
           reputation_score?: number | null
           wallet_address?: string | null
         }
@@ -806,6 +869,10 @@ export type Database = {
           user_name: string
           user_phone: string
         }[]
+      }
+      calculate_mining_rate: {
+        Args: { user_id_param: string }
+        Returns: number
       }
       check_streak_decay: {
         Args: Record<PropertyKey, never>

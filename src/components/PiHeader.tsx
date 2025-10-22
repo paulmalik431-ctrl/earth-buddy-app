@@ -3,6 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "./ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useMiningSession } from "@/hooks/useMiningSession";
+import { RewardAnimation } from "./RewardAnimation";
+import { ReferralSuccessAnimation } from "./ReferralSuccessAnimation";
+import { ReferralModal } from "./ReferralModal";
 import { 
   Shield, 
   MessageCircle, 
@@ -14,17 +17,14 @@ import {
   Home,
   Wallet,
   User,
-  ChevronRight,
-  X,
-  Copy,
-  Share2,
   TrendingUp,
   Play,
-  Pause
+  Pause,
+  Copy,
+  Share2
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
-import { admobService } from "@/services/admobService";
 
 export const PiHeader = () => {
   const { toast } = useToast();
@@ -37,6 +37,17 @@ export const PiHeader = () => {
     lastAdWatchedAt: null as string | null,
   });
   
+  // Animation states
+  const [showRewardAnimation, setShowRewardAnimation] = useState(false);
+  const [rewardAmount, setRewardAmount] = useState(0);
+  const [showReferralSuccess, setShowReferralSuccess] = useState(false);
+  
+  // Handle reward callback
+  const handleReward = (amount: number) => {
+    setRewardAmount(amount);
+    setShowRewardAnimation(true);
+  };
+  
   // Use the mining session hook
   const { 
     isMining, 
@@ -46,7 +57,7 @@ export const PiHeader = () => {
     getProgress,
     startMining, 
     stopMining 
-  } = useMiningSession();
+  } = useMiningSession(handleReward);
   
   // Modal states
   const [showChatModal, setShowChatModal] = useState(false);
@@ -533,44 +544,11 @@ export const PiHeader = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Invite Modal */}
-      <Dialog open={showInviteModal} onOpenChange={setShowInviteModal}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Send className="w-5 h-5 text-primary" />
-              Invite Friends
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="p-4 bg-muted/50 rounded-lg">
-              <p className="text-sm text-center mb-3">Your Referral Link</p>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value="https://ecoapp.com/ref/YOUR-CODE"
-                  className="flex-1 px-3 py-2 bg-background border border-border rounded-md text-sm"
-                />
-                <Button
-                  size="icon"
-                  variant="outline"
-                  onClick={() => {
-                    navigator.clipboard.writeText("https://ecoapp.com/ref/YOUR-CODE");
-                    toast({ title: "Copied!", description: "Referral link copied to clipboard" });
-                  }}
-                >
-                  <Copy className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-            <Button variant="hero" className="w-full">
-              <Share2 className="w-4 h-4 mr-2" />
-              Share via Social Media
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Invite Modal - Use ReferralModal Component */}
+      <ReferralModal 
+        open={showInviteModal} 
+        onOpenChange={setShowInviteModal}
+      />
 
       {/* Boost Modal */}
       <Dialog open={showBoostModal} onOpenChange={setShowBoostModal}>
@@ -595,6 +573,22 @@ export const PiHeader = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Reward Animation */}
+      <RewardAnimation 
+        show={showRewardAnimation}
+        amount={rewardAmount}
+        onComplete={() => {
+          setShowRewardAnimation(false);
+          fetchRealBalance(); // Refresh balance after animation
+        }}
+      />
+
+      {/* Referral Success Animation */}
+      <ReferralSuccessAnimation 
+        show={showReferralSuccess}
+        onComplete={() => setShowReferralSuccess(false)}
+      />
     </div>
   );
 };

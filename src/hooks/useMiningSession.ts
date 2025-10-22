@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
+type RewardCallback = (amount: number) => void;
+
 interface MiningSession {
   id: string;
   started_at: string;
@@ -11,7 +13,7 @@ interface MiningSession {
   streak_day: number;
 }
 
-export const useMiningSession = () => {
+export const useMiningSession = (onReward?: RewardCallback) => {
   const [isMining, setIsMining] = useState(false);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [currentSession, setCurrentSession] = useState<MiningSession | null>(null);
@@ -158,20 +160,26 @@ export const useMiningSession = () => {
       );
 
       const data = await response.json();
+      const earnedAmount = data.added_points || 0;
       
       setIsMining(false);
       setCurrentSession(null);
       setSessionToken(null);
       localStorage.removeItem('mining_session_token');
 
+      // Trigger reward animation
+      if (onReward && earnedAmount > 0) {
+        onReward(earnedAmount);
+      }
+
       toast({
         title: "✨ Mining Complete!",
-        description: `Earned ${data.added_points?.toFixed(2) || 0} ECO`,
+        description: `Earned ${earnedAmount.toFixed(3)} ECO`,
       });
     } catch (error) {
       console.error('Error stopping mining:', error);
     }
-  }, [sessionToken, toast]);
+  }, [sessionToken, toast, onReward]);
 
   const formatTimeRemaining = useCallback(() => {
     if (!timeRemaining) return '00:00:00';
