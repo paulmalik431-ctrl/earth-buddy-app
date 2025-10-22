@@ -74,8 +74,8 @@ const IndexContent = () => {
         
         {/* Stats Section */}
         <section className="py-1 bg-gradient-to-r from-primary/5 to-secondary/5 mt-2">
-          <div className="container mx-auto px-4 flex justify-center">
-            <div className="grid grid-cols-3 gap-2 text-center max-w-2xl w-full">
+          <div className="container mx-auto px-4">
+            <div className="grid grid-cols-3 gap-2 text-center">
               <div className="space-y-0">
                 <div className="text-lg font-bold text-primary">125K+</div>
                 <div className="text-xs text-muted-foreground">{t('home.active_users')}</div>
