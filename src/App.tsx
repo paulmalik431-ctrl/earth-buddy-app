@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ThemeSelectionModal } from "@/components/ThemeSelectionModal";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
@@ -28,28 +29,30 @@ const App = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <LanguageProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <ThemeSelectionModal 
-            open={showThemeSelection} 
-            onComplete={() => setShowThemeSelection(false)} 
-          />
-          <BrowserRouter>
-            <Routes>
-              <Route path="/" element={<Onboarding />} />
-              <Route path="/home" element={<Index />} />
-              <Route path="/projects" element={<Projects />} />
-              <Route path="/submit-project" element={<SubmitProject />} />
-              <Route path="/climate-gigs" element={<ClimateGigs />} />
-              <Route path="/auth" element={<AuthPage />} />
-              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </BrowserRouter>
-        </TooltipProvider>
-      </LanguageProvider>
+      <ThemeProvider>
+        <LanguageProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <ThemeSelectionModal 
+              open={showThemeSelection} 
+              onComplete={() => setShowThemeSelection(false)} 
+            />
+            <BrowserRouter>
+              <Routes>
+                <Route path="/" element={<Onboarding />} />
+                <Route path="/home" element={<Index />} />
+                <Route path="/projects" element={<Projects />} />
+                <Route path="/submit-project" element={<SubmitProject />} />
+                <Route path="/climate-gigs" element={<ClimateGigs />} />
+                <Route path="/auth" element={<AuthPage />} />
+                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </BrowserRouter>
+          </TooltipProvider>
+        </LanguageProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 };

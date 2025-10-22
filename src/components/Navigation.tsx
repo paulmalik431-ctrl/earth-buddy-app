@@ -4,12 +4,14 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Menu, X, Home, Briefcase, Zap } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { MiningCountdown } from "@/components/MiningCountdown";
+import { useMining } from "@/contexts/MiningContext";
 
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useLanguage();
+  const { isMining, timeRemaining, formatTimeRemaining } = useMining();
 
   const navItems = [
     { href: "/home", label: t('navigation.home'), icon: Home },
@@ -40,7 +42,11 @@ const Navigation = () => {
 
           {/* Mining Countdown - Desktop & Tablet */}
           <div className="hidden sm:flex items-center flex-1 justify-center max-w-xs">
-            <MiningCountdown />
+            <MiningCountdown 
+              isMining={isMining}
+              timeRemaining={timeRemaining}
+              formatTimeRemaining={formatTimeRemaining}
+            />
           </div>
 
           {/* Desktop Navigation - Only Home */}
@@ -95,7 +101,11 @@ const Navigation = () => {
           <div className="md:hidden border-t border-border py-4">
             {/* Mining Countdown - Mobile */}
             <div className="flex justify-center mb-4">
-              <MiningCountdown />
+              <MiningCountdown 
+                isMining={isMining}
+                timeRemaining={timeRemaining}
+                formatTimeRemaining={formatTimeRemaining}
+              />
             </div>
             
             <div className="flex flex-col space-y-2">

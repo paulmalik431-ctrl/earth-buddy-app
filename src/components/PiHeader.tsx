@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "./ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { useMiningSession } from "@/hooks/useMiningSession";
+import { MiningProvider, useMining } from "@/contexts/MiningContext";
 import { RewardAnimation } from "./RewardAnimation";
 import { ReferralSuccessAnimation } from "./ReferralSuccessAnimation";
 import { ReferralModal } from "./ReferralModal";
@@ -26,7 +26,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
 
-export const PiHeader = () => {
+const PiHeaderContent = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -42,13 +42,7 @@ export const PiHeader = () => {
   const [rewardAmount, setRewardAmount] = useState(0);
   const [showReferralSuccess, setShowReferralSuccess] = useState(false);
   
-  // Handle reward callback
-  const handleReward = (amount: number) => {
-    setRewardAmount(amount);
-    setShowRewardAnimation(true);
-  };
-  
-  // Use the mining session hook
+  // Use the mining context
   const { 
     isMining, 
     isLoading, 
@@ -59,7 +53,7 @@ export const PiHeader = () => {
     getProgress,
     startMining, 
     stopMining 
-  } = useMiningSession(handleReward);
+  } = useMining();
   
   // Modal states
   const [showChatModal, setShowChatModal] = useState(false);
@@ -600,5 +594,22 @@ export const PiHeader = () => {
         onComplete={() => setShowReferralSuccess(false)}
       />
     </div>
+  );
+};
+
+// Wrapper component with MiningProvider
+export const PiHeader = () => {
+  const [rewardAmount, setRewardAmount] = useState(0);
+  const [showRewardAnimation, setShowRewardAnimation] = useState(false);
+
+  const handleReward = (amount: number) => {
+    setRewardAmount(amount);
+    setShowRewardAnimation(true);
+  };
+
+  return (
+    <MiningProvider onReward={handleReward}>
+      <PiHeaderContent />
+    </MiningProvider>
   );
 };

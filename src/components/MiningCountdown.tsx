@@ -1,9 +1,16 @@
-import { useMiningSession } from "@/hooks/useMiningSession";
 import { Clock } from "lucide-react";
 
-export const MiningCountdown = () => {
-  const { isMining, timeRemaining, formatTimeRemaining } = useMiningSession();
+interface MiningCountdownProps {
+  isMining: boolean;
+  timeRemaining: number;
+  formatTimeRemaining: () => string;
+}
 
+export const MiningCountdown = ({ 
+  isMining, 
+  timeRemaining, 
+  formatTimeRemaining 
+}: MiningCountdownProps) => {
   if (!isMining) {
     return (
       <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/30 border border-muted/50">
