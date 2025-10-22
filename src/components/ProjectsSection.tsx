@@ -24,17 +24,22 @@ const ProjectsSection = () => {
   // Watch ad for project support
   const watchAdForProject = async (project: any) => {
     setIsWatchingAd(true);
-    setAdCountdown(5);
-    const countdown = setInterval(() => {
-      setAdCountdown(prev => {
-        if (prev <= 1) {
-          clearInterval(countdown);
-          processAdReward(project);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    
+    try {
+      // Show AdMob rewarded ad
+      console.log('Showing AdMob ad for project support...');
+      const adResult = await admobService.showRewardedAd();
+      console.log('AdMob ad completed:', adResult);
+      
+      // Process the reward after ad completion
+      await processAdReward(project);
+      
+    } catch (error) {
+      console.error('AdMob ad error:', error);
+      toast.error("Unable to show ad. Please try again.");
+      setIsWatchingAd(false);
+      setShowAdModal(false);
+    }
   };
 
   // Process ad reward
@@ -52,12 +57,13 @@ const ProjectsSection = () => {
       });
       if (error) throw error;
       if (data.success) {
-        toast.success(data.message || "You earned $0.01!");
-        fetchUserBalance();
+        toast.success("✨ You earned $0.01 USD! Keep supporting climate action! 🌍");
+        await fetchUserBalance();
         setShowAdModal(false);
         setIsWatchingAd(false);
       } else {
         toast.error(data.error || "Failed to process ad reward");
+        setIsWatchingAd(false);
       }
     } catch (error) {
       console.error('Error processing ad reward:', error);
@@ -396,15 +402,11 @@ const ProjectsSection = () => {
                 </div>
 
                 {isWatchingAd ? <div className="text-center space-y-4">
-                    <div className="text-6xl font-bold text-primary">
-                      {adCountdown}
+                    <div className="animate-pulse">
+                      <Play className="w-16 h-16 mx-auto text-primary" />
                     </div>
-                    <p className="text-sm">Watching ad... Please wait</p>
-                    <div className="w-full bg-secondary rounded-full h-2">
-                      <div className="bg-primary h-2 rounded-full transition-all duration-1000" style={{
-                  width: `${(5 - adCountdown) / 5 * 100}%`
-                }} />
-                    </div>
+                    <p className="text-sm font-medium">Showing advertisement...</p>
+                    <p className="text-xs text-muted-foreground">Please complete the ad to earn your reward</p>
                   </div> : <div className="flex gap-2">
                     <Button variant="outline" onClick={() => setShowAdModal(false)} className="flex-1">
                       Cancel
