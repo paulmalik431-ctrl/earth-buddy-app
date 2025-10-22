@@ -8,6 +8,7 @@ import { ReferralSuccessAnimation } from "./ReferralSuccessAnimation";
 import { ReferralModal } from "./ReferralModal";
 import { SpeedTierModal } from "./SpeedTierModal";
 import { ThemeToggle } from "./ThemeToggle";
+import { AmbientParticles } from "./AmbientParticles";
 import { 
   Shield, 
   MessageCircle, 
@@ -193,12 +194,15 @@ export const PiHeader = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background via-muted/30 to-background relative pb-24">
+      {/* Ambient Eco Particles */}
+      <AmbientParticles />
+      
       {/* Fixed Floating Action Buttons - Right Side - Theme Aware Glass */}
       <div className="fixed right-4 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-3">
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 hover:ring-2 hover:ring-primary/50 transition-all duration-300 border border-[hsl(var(--glass-border))]"
+          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-[hsl(var(--glass-border))] hover:eco-glow"
           onClick={() => setShowChatModal(true)}
           title="Chat"
         >
@@ -208,7 +212,7 @@ export const PiHeader = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 hover:ring-2 hover:ring-primary/50 transition-all duration-300 border border-[hsl(var(--glass-border))]"
+          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-[hsl(var(--glass-border))] hover:eco-glow"
           onClick={() => setShowSecurityModal(true)}
           title="Security"
         >
@@ -218,7 +222,7 @@ export const PiHeader = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 hover:ring-2 hover:ring-primary/50 transition-all duration-300 border border-[hsl(var(--glass-border))] relative"
+          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-[hsl(var(--glass-border))] relative hover:eco-glow"
           onClick={() => setShowTeamModal(true)}
           title="Team"
         >
@@ -231,7 +235,7 @@ export const PiHeader = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 hover:ring-2 hover:ring-primary/50 transition-all duration-300 border border-[hsl(var(--glass-border))]"
+          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-[hsl(var(--glass-border))] hover:eco-glow"
           title={`${miningRate.toFixed(6)} ECO/h`}
         >
           <div className="flex flex-col items-center gap-0.5">
@@ -243,7 +247,7 @@ export const PiHeader = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 hover:ring-2 hover:ring-primary/50 transition-all duration-300 border border-[hsl(var(--glass-border))]"
+          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-[hsl(var(--glass-border))] hover:eco-glow"
           onClick={() => setShowInviteModal(true)}
           title="Invite Friends"
         >
@@ -257,7 +261,7 @@ export const PiHeader = () => {
         <div className="sticky top-0 z-40 bg-card backdrop-blur-xl rounded-2xl px-4 py-4 shadow-lg border border-[hsl(var(--glass-border))]">
           <div className="flex items-center justify-between gap-4">
             {/* Left: Logo */}
-            <div className="text-lg font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
+            <div className="text-lg font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent eco-breath">
               ECO
             </div>
             
@@ -303,10 +307,11 @@ export const PiHeader = () => {
               variant="default"
               size="sm"
               onClick={() => setShowSpeedModal(true)}
-              className="shadow-lg bg-primary hover:bg-primary-dark"
+              className="relative shadow-lg bg-primary hover:bg-primary-dark overflow-hidden group"
             >
-              <Zap className="w-4 h-4 mr-2" />
-              Upgrade
+              <div className="absolute inset-0 eco-shimmer opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Zap className="w-4 h-4 mr-2 relative z-10" />
+              <span className="relative z-10">Upgrade</span>
             </Button>
           </div>
           <div className="mt-3 text-xs text-muted-foreground">
@@ -355,7 +360,7 @@ export const PiHeader = () => {
                   bg-gradient-to-br from-[hsl(var(--mining-gradient-start))] to-[hsl(var(--mining-gradient-end))]
                   shadow-2xl border-4 border-white/20 dark:border-white/10
                   transition-all duration-500 hover:scale-105
-                  ${isMining ? 'mining-active' : 'hover:shadow-[0_0_60px_hsl(var(--mining-glow))]'}
+                  ${isMining ? 'mining-active eco-glow' : 'hover:shadow-[0_0_60px_hsl(var(--mining-glow))]'}
                   disabled:opacity-50 disabled:cursor-not-allowed
                 `}
                 style={{

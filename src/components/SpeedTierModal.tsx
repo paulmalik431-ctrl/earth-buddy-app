@@ -78,7 +78,7 @@ export const SpeedTierModal = ({ open, onOpenChange, currentRate }: SpeedTierMod
                 className={`
                   relative p-4 rounded-xl text-left transition-all duration-300
                   ${selectedTier === index 
-                    ? 'bg-primary/20 border-2 border-primary shadow-lg scale-105' 
+                    ? 'bg-primary/20 border-2 border-primary shadow-lg scale-105 eco-glow' 
                     : 'bg-card border border-border hover:border-primary/50 hover:scale-102'
                   }
                 `}
@@ -113,11 +113,14 @@ export const SpeedTierModal = ({ open, onOpenChange, currentRate }: SpeedTierMod
 
           {/* Action Button */}
           <Button 
-            className="w-full" 
+            className="w-full relative overflow-hidden group" 
             size="lg"
             disabled={selectedTier === 0}
           >
-            {selectedTier === 0 ? 'Current Plan' : `Upgrade to ${tiers[selectedTier].name}`}
+            <div className="absolute inset-0 eco-shimmer opacity-0 group-hover:opacity-100 transition-opacity" />
+            <span className="relative z-10">
+              {selectedTier === 0 ? 'Current Plan' : `Upgrade to ${tiers[selectedTier].name}`}
+            </span>
           </Button>
 
           <p className="text-xs text-center text-muted-foreground">

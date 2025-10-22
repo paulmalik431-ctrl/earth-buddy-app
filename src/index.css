@@ -121,6 +121,70 @@ All colors MUST be HSL for proper theming.
   }
 }
 
+/* Eco Glow Animation System */
+@keyframes ecoGlow {
+  0%, 100% {
+    box-shadow: 0 0 10px hsl(151 100% 50% / 0.2), 
+                0 0 20px hsl(151 100% 50% / 0.1);
+    filter: drop-shadow(0 0 8px hsl(151 100% 50% / 0.15));
+  }
+  50% {
+    box-shadow: 0 0 30px hsl(151 100% 50% / 0.6), 
+                0 0 50px hsl(151 100% 50% / 0.3);
+    filter: drop-shadow(0 0 20px hsl(151 100% 50% / 0.4));
+  }
+}
+
+@keyframes ecoGlowDark {
+  0%, 100% {
+    box-shadow: 0 0 15px hsl(151 100% 35% / 0.4), 
+                0 0 30px hsl(151 100% 35% / 0.2);
+    filter: drop-shadow(0 0 12px hsl(151 100% 35% / 0.3));
+  }
+  50% {
+    box-shadow: 0 0 40px hsl(151 100% 35% / 0.7), 
+                0 0 70px hsl(151 100% 35% / 0.4);
+    filter: drop-shadow(0 0 25px hsl(151 100% 35% / 0.5));
+  }
+}
+
+@keyframes ecoBreath {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+@keyframes floatParticle {
+  0% {
+    transform: translateY(100vh) translateX(0) scale(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.6;
+  }
+  90% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-100px) translateX(var(--float-x, 20px)) scale(1);
+    opacity: 0;
+  }
+}
+
 /* Mining Button Animations */
 @keyframes pulse-glow {
   0%, 100% {
@@ -170,8 +234,74 @@ All colors MUST be HSL for proper theming.
   }
 }
 
+/* Eco Glow Classes */
+.eco-glow {
+  animation: ecoGlow 6s ease-in-out infinite;
+}
+
+.dark .eco-glow {
+  animation: ecoGlowDark 6s ease-in-out infinite;
+}
+
+.eco-breath {
+  animation: ecoBreath 6s ease-in-out infinite;
+}
+
+.eco-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    hsl(151 100% 50% / 0.3) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 3s linear infinite;
+}
+
+.dark .eco-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    hsl(151 100% 35% / 0.5) 50%,
+    transparent 100%
+  );
+}
+
+.ambient-particle {
+  position: fixed;
+  width: 4px;
+  height: 4px;
+  background: hsl(151 100% 50%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  animation: floatParticle 15s ease-in-out infinite;
+  opacity: 0;
+}
+
+.dark .ambient-particle {
+  background: hsl(151 100% 35%);
+  box-shadow: 0 0 8px hsl(151 100% 35% / 0.6);
+}
+
 .mining-active {
   animation: pulse-glow 2s ease-in-out infinite, scale-pulse 3s ease-in-out infinite;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .eco-glow,
+  .eco-breath,
+  .eco-shimmer,
+  .ambient-particle,
+  .mining-active {
+    animation: none !important;
+  }
+  
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 .energy-particle {
