@@ -11,25 +11,13 @@ import { MiningStatsModal } from "./MiningStatsModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { AmbientParticles } from "./AmbientParticles";
 import { FloatingButtons } from "./FloatingButtons";
-import { 
-  Shield, 
-  MessageCircle, 
-  Users, 
-  Zap, 
-  Send, 
-  Clock, 
-  Settings, 
-  Home,
-  Wallet,
-  User,
-  Play,
-  Pause,
-} from "lucide-react";
+import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User, Play, Pause } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
-
 const PiHeaderContent = () => {
-  const { toast } = useToast();
+  const {
+    toast
+  } = useToast();
   const navigate = useNavigate();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [realBalance, setRealBalance] = useState(0);
@@ -37,27 +25,27 @@ const PiHeaderContent = () => {
   const [streakData, setStreakData] = useState({
     currentStreakDays: 365,
     streakStatus: "full" as "full" | "half_dead" | "dead",
-    lastAdWatchedAt: null as string | null,
+    lastAdWatchedAt: null as string | null
   });
-  
+
   // Animation states
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
   const [rewardAmount, setRewardAmount] = useState(0);
   const [showReferralSuccess, setShowReferralSuccess] = useState(false);
-  
+
   // Use the mining context
-  const { 
-    isMining, 
-    isLoading, 
+  const {
+    isMining,
+    isLoading,
     timeRemaining,
     liveEarnings,
     miningRate,
-    formatTimeRemaining, 
+    formatTimeRemaining,
     getProgress,
-    startMining, 
-    stopMining 
+    startMining,
+    stopMining
   } = useMining();
-  
+
   // Modal states
   const [showChatModal, setShowChatModal] = useState(false);
   const [showSecurityModal, setShowSecurityModal] = useState(false);
@@ -77,20 +65,20 @@ const PiHeaderContent = () => {
   // Fetch real balance from Supabase
   const fetchRealBalance = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: {
+          user
+        }
+      } = await supabase.auth.getUser();
       if (!user) return;
-
-      const { data, error } = await supabase
-        .from('eco_balances')
-        .select('balance_points')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
+      const {
+        data,
+        error
+      } = await supabase.from('eco_balances').select('balance_points').eq('user_id', user.id).maybeSingle();
       if (error) {
         console.error('Error fetching balance:', error);
         return;
       }
-
       if (data) {
         setRealBalance(Number(data.balance_points) || 0);
       }
@@ -102,15 +90,15 @@ const PiHeaderContent = () => {
   // Fetch user profile data
   const fetchUserProfile = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: {
+          user
+        }
+      } = await supabase.auth.getUser();
       if (!user) return;
-
-      const { data } = await supabase
-        .from('profiles')
-        .select('full_name, first_name, last_name')
-        .eq('id', user.id)
-        .maybeSingle();
-
+      const {
+        data
+      } = await supabase.from('profiles').select('full_name, first_name, last_name').eq('id', user.id).maybeSingle();
       if (data) {
         const name = data.full_name || `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'User';
         setUserName(name);
@@ -123,53 +111,43 @@ const PiHeaderContent = () => {
   // Fetch streak data
   const fetchStreak = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: {
+          user
+        }
+      } = await supabase.auth.getUser();
       if (!user) return;
-
-      const { data } = await supabase
-        .from('user_streaks')
-        .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
+      const {
+        data
+      } = await supabase.from('user_streaks').select('*').eq('user_id', user.id).maybeSingle();
       if (data) {
         setStreakData({
           currentStreakDays: data.current_streak_days || 365,
-          streakStatus: (data.streak_status as "full" | "half_dead" | "dead") || "full",
-          lastAdWatchedAt: data.last_ad_watched_at,
+          streakStatus: data.streak_status as "full" | "half_dead" | "dead" || "full",
+          lastAdWatchedAt: data.last_ad_watched_at
         });
       }
     } catch (error) {
       console.error('Error fetching streak:', error);
     }
   };
-
   useEffect(() => {
     fetchRealBalance();
     fetchUserProfile();
     fetchStreak();
 
     // Set up real-time subscription for balance updates
-    const channel = supabase
-      .channel('balance-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'eco_balances'
-        },
-        () => {
-          fetchRealBalance();
-        }
-      )
-      .subscribe();
-
+    const channel = supabase.channel('balance-changes').on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table: 'eco_balances'
+    }, () => {
+      fetchRealBalance();
+    }).subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
   }, []);
-
   const handleMiningToggle = async () => {
     if (isMining) {
       // Show stats modal when mining is active
@@ -178,64 +156,52 @@ const PiHeaderContent = () => {
       await startMining();
     }
   };
-
   const getStreakVisuals = () => {
     if (streakData.streakStatus === "full") {
       return {
         icon: "🔥",
         color: "text-primary-bright",
         bgColor: "bg-primary/10",
-        label: "Active Streak",
+        label: "Active Streak"
       };
     } else if (streakData.streakStatus === "half_dead") {
       return {
         icon: "⚠️",
         color: "text-orange-500",
         bgColor: "bg-orange-500/10",
-        label: "Streak Fading",
+        label: "Streak Fading"
       };
     } else {
       return {
         icon: "💀",
         color: "text-red-500",
         bgColor: "bg-red-500/10",
-        label: "Streak Lost",
+        label: "Streak Lost"
       };
     }
   };
-
   const streakVisuals = getStreakVisuals();
-
   const progress = getProgress();
 
   // Calculate SVG circle properties
   const radius = 90;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (progress / 100) * circumference;
-
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-muted/30 to-background relative pb-24">
+  const strokeDashoffset = circumference - progress / 100 * circumference;
+  return <div className="min-h-screen bg-gradient-to-b from-background via-muted/30 to-background relative pb-24">
       {/* Ambient Eco Particles */}
       <AmbientParticles />
       
       {/* Floating Buttons */}
-      <FloatingButtons
-        onChatClick={() => setShowChatModal(true)}
-        onSecurityClick={() => setShowSecurityModal(true)}
-        onTeamClick={() => setShowTeamModal(true)}
-        onInviteClick={() => setShowInviteModal(true)}
-      />
+      
 
       {/* Main Content */}
       <div className="max-w-md mx-auto px-4 py-6 space-y-6">
         {/* Welcome Message */}
-        {userName && (
-          <div className="text-center py-2">
+        {userName && <div className="text-center py-2">
             <h2 className="text-2xl font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
               Welcome, {userName}!
             </h2>
-          </div>
-        )}
+          </div>}
 
         {/* Top Header Bar - Reorganized */}
         <div className="sticky top-0 z-40 bg-card backdrop-blur-xl rounded-2xl px-4 py-4 shadow-lg border border-[hsl(var(--glass-border))]">
@@ -258,18 +224,16 @@ const PiHeaderContent = () => {
               <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground mr-2">
                 <Clock className="w-4 h-4" />
                 <span className="font-medium">
-                  {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {currentTime.toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })}
                 </span>
               </div>
               
               <ThemeToggle />
               
-              <Button
-                variant="ghost"
-                size="icon"
-                className="w-10 h-10 rounded-full hover:bg-primary/10"
-                onClick={() => navigate('/settings')}
-              >
+              <Button variant="ghost" size="icon" className="w-10 h-10 rounded-full hover:bg-primary/10" onClick={() => navigate('/settings')}>
                 <Settings className="w-5 h-5 text-muted-foreground" />
               </Button>
             </div>
@@ -283,12 +247,7 @@ const PiHeaderContent = () => {
               <div className="text-sm text-muted-foreground font-medium">Mining Speed</div>
               <div className="text-2xl font-bold text-primary mt-1">Basic (1.0x)</div>
             </div>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => setShowSpeedModal(true)}
-              className="relative shadow-lg bg-primary hover:bg-primary-dark overflow-hidden group"
-            >
+            <Button variant="default" size="sm" onClick={() => setShowSpeedModal(true)} className="relative shadow-lg bg-primary hover:bg-primary-dark overflow-hidden group">
               <div className="absolute inset-0 eco-shimmer opacity-0 group-hover:opacity-100 transition-opacity" />
               <Zap className="w-4 h-4 mr-2 relative z-10" />
               <span className="relative z-10">Upgrade</span>
@@ -306,70 +265,33 @@ const PiHeaderContent = () => {
             {/* Mining Button */}
             <div className="relative">
               {/* Progress Ring */}
-              {isMining && (
-                <svg className="absolute inset-0 w-full h-full -rotate-90" width="220" height="220">
-                  <circle
-                    cx="110"
-                    cy="110"
-                    r={radius}
-                    stroke="hsl(var(--muted))"
-                    strokeWidth="8"
-                    fill="none"
-                  />
-                  <circle
-                    cx="110"
-                    cy="110"
-                    r={radius}
-                    stroke="hsl(var(--primary-bright))"
-                    strokeWidth="8"
-                    fill="none"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={strokeDashoffset}
-                    strokeLinecap="round"
-                    className="transition-all duration-500"
-                  />
-                </svg>
-              )}
+              {isMining && <svg className="absolute inset-0 w-full h-full -rotate-90" width="220" height="220">
+                  <circle cx="110" cy="110" r={radius} stroke="hsl(var(--muted))" strokeWidth="8" fill="none" />
+                  <circle cx="110" cy="110" r={radius} stroke="hsl(var(--primary-bright))" strokeWidth="8" fill="none" strokeDasharray={circumference} strokeDashoffset={strokeDashoffset} strokeLinecap="round" className="transition-all duration-500" />
+                </svg>}
               
               {/* Mining Circle Button with Theme-Aware Gradient */}
-              <button
-                onClick={handleMiningToggle}
-                disabled={isLoading}
-                className={`
+              <button onClick={handleMiningToggle} disabled={isLoading} className={`
                   relative w-52 h-52 rounded-full flex flex-col items-center justify-center
                   bg-gradient-to-br from-[hsl(var(--mining-gradient-start))] to-[hsl(var(--mining-gradient-end))]
                   shadow-2xl border-4 border-white/20 dark:border-white/10
                   transition-all duration-500 hover:scale-105
                   ${isMining ? 'mining-active eco-glow' : 'hover:shadow-[0_0_60px_hsl(var(--mining-glow))]'}
                   disabled:opacity-50 disabled:cursor-not-allowed
-                `}
-                style={{
-                  boxShadow: isMining ? '0 0 40px hsl(var(--mining-glow)), 0 0 80px hsl(var(--mining-glow))' : undefined
-                }}
-              >
+                `} style={{
+              boxShadow: isMining ? '0 0 40px hsl(var(--mining-glow)), 0 0 80px hsl(var(--mining-glow))' : undefined
+            }}>
                 {/* Energy Particles */}
-                {isMining && (
-                  <>
-                    {[...Array(6)].map((_, i) => (
-                      <div
-                        key={i}
-                        className="energy-particle"
-                        style={{
-                          '--tx': `${Math.cos((i / 6) * Math.PI * 2) * 120}px`,
-                          '--ty': `${Math.sin((i / 6) * Math.PI * 2) * 120}px`,
-                          animationDelay: `${i * 0.5}s`,
-                        } as React.CSSProperties}
-                      />
-                    ))}
-                  </>
-                )}
+                {isMining && <>
+                    {[...Array(6)].map((_, i) => <div key={i} className="energy-particle" style={{
+                  '--tx': `${Math.cos(i / 6 * Math.PI * 2) * 120}px`,
+                  '--ty': `${Math.sin(i / 6 * Math.PI * 2) * 120}px`,
+                  animationDelay: `${i * 0.5}s`
+                } as React.CSSProperties} />)}
+                  </>}
 
                 <div className="relative z-10 flex flex-col items-center justify-center text-white">
-                  {isMining ? (
-                    <Zap className="w-16 h-16 mb-2 drop-shadow-lg animate-pulse" />
-                  ) : (
-                    <Play className="w-16 h-16 mb-2 drop-shadow-lg" />
-                  )}
+                  {isMining ? <Zap className="w-16 h-16 mb-2 drop-shadow-lg animate-pulse" /> : <Play className="w-16 h-16 mb-2 drop-shadow-lg" />}
                   <span className="text-lg font-bold drop-shadow-md">
                     {isLoading ? 'Loading...' : isMining ? 'View Stats' : 'Start Mining'}
                   </span>
@@ -378,8 +300,7 @@ const PiHeaderContent = () => {
             </div>
 
             {/* Timer and Status */}
-            {isMining && (
-              <div className="text-center space-y-2">
+            {isMining && <div className="text-center space-y-2">
                 <div className="text-3xl font-mono font-bold text-primary">
                   {formatTimeRemaining()}
                 </div>
@@ -397,14 +318,11 @@ const PiHeaderContent = () => {
                     +{liveEarnings.toFixed(6)} E-coins earned
                   </div>
                 </div>
-              </div>
-            )}
+              </div>}
 
-            {!isMining && (
-              <div className="text-center text-muted-foreground text-sm max-w-xs">
+            {!isMining && <div className="text-center text-muted-foreground text-sm max-w-xs">
                 Tap the button above to start your 24-hour mining session
-              </div>
-            )}
+              </div>}
           </div>
         </div>
 
@@ -426,10 +344,9 @@ const PiHeaderContent = () => {
             </div>
           </div>
           <div className="relative w-full h-3 bg-muted/50 rounded-full overflow-hidden">
-            <div
-              className="absolute left-0 top-0 h-full bg-gradient-to-r from-primary to-primary-bright rounded-full transition-all duration-500"
-              style={{ width: `${Math.min(100, (streakData.currentStreakDays / 365) * 100)}%` }}
-            />
+            <div className="absolute left-0 top-0 h-full bg-gradient-to-r from-primary to-primary-bright rounded-full transition-all duration-500" style={{
+            width: `${Math.min(100, streakData.currentStreakDays / 365 * 100)}%`
+          }} />
           </div>
         </div>
       </div>
@@ -438,39 +355,23 @@ const PiHeaderContent = () => {
       <div className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-xl border-t border-[hsl(var(--glass-border))] shadow-2xl z-40">
         <div className="max-w-md mx-auto px-6 py-3">
           <div className="flex items-center justify-around">
-            <Button
-              variant="ghost"
-              className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all relative"
-              onClick={() => navigate('/')}
-            >
+            <Button variant="ghost" className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all relative" onClick={() => navigate('/')}>
               <Home className="w-6 h-6 text-primary" />
               <span className="text-xs font-medium text-primary">Dashboard</span>
               <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-12 h-0.5 bg-primary rounded-full" />
             </Button>
             
-            <Button
-              variant="ghost"
-              className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all"
-              onClick={() => navigate('/wallet')}
-            >
+            <Button variant="ghost" className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all" onClick={() => navigate('/wallet')}>
               <Wallet className="w-6 h-6 text-muted-foreground" />
               <span className="text-xs font-medium text-muted-foreground">Wallet</span>
             </Button>
             
-            <Button
-              variant="ghost"
-              className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all"
-              onClick={() => setShowTeamModal(true)}
-            >
+            <Button variant="ghost" className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all" onClick={() => setShowTeamModal(true)}>
               <Users className="w-6 h-6 text-muted-foreground" />
               <span className="text-xs font-medium text-muted-foreground">Team</span>
             </Button>
             
-            <Button
-              variant="ghost"
-              className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all"
-              onClick={() => navigate('/settings')}
-            >
+            <Button variant="ghost" className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all" onClick={() => navigate('/settings')}>
               <User className="w-6 h-6 text-muted-foreground" />
               <span className="text-xs font-medium text-muted-foreground">Settings</span>
             </Button>
@@ -541,9 +442,9 @@ const PiHeaderContent = () => {
               <div className="text-sm text-muted-foreground">Active Team Members</div>
             </div>
             <Button variant="hero" className="w-full" onClick={() => {
-              setShowTeamModal(false);
-              setShowInviteModal(true);
-            }}>
+            setShowTeamModal(false);
+            setShowInviteModal(true);
+          }}>
               <Send className="w-4 h-4 mr-2" />
               Invite More Friends
             </Button>
@@ -552,45 +453,25 @@ const PiHeaderContent = () => {
       </Dialog>
 
       {/* Invite Modal - Use ReferralModal Component */}
-      <ReferralModal 
-        open={showInviteModal} 
-        onOpenChange={setShowInviteModal}
-      />
+      <ReferralModal open={showInviteModal} onOpenChange={setShowInviteModal} />
 
       {/* Speed Tier Modal */}
-      <SpeedTierModal 
-        open={showSpeedModal} 
-        onOpenChange={setShowSpeedModal}
-        currentRate={miningRate}
-      />
+      <SpeedTierModal open={showSpeedModal} onOpenChange={setShowSpeedModal} currentRate={miningRate} />
 
       {/* Mining Stats Modal */}
-      <MiningStatsModal 
-        open={showMiningStats}
-        onClose={() => setShowMiningStats(false)}
-        onUpgrade={() => {
-          setShowMiningStats(false);
-          setShowSpeedModal(true);
-        }}
-      />
+      <MiningStatsModal open={showMiningStats} onClose={() => setShowMiningStats(false)} onUpgrade={() => {
+      setShowMiningStats(false);
+      setShowSpeedModal(true);
+    }} />
 
       {/* Reward Animation */}
-      <RewardAnimation 
-        show={showRewardAnimation}
-        amount={rewardAmount}
-        onComplete={() => {
-          setShowRewardAnimation(false);
-          fetchRealBalance(); // Refresh balance after animation
-        }}
-      />
+      <RewardAnimation show={showRewardAnimation} amount={rewardAmount} onComplete={() => {
+      setShowRewardAnimation(false);
+      fetchRealBalance(); // Refresh balance after animation
+    }} />
 
       {/* Referral Success Animation */}
-      <ReferralSuccessAnimation 
-        show={showReferralSuccess}
-        onComplete={() => setShowReferralSuccess(false)}
-      />
-    </div>
-  );
+      <ReferralSuccessAnimation show={showReferralSuccess} onComplete={() => setShowReferralSuccess(false)} />
+    </div>;
 };
-
 export { PiHeaderContent as PiHeader };
