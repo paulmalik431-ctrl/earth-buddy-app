@@ -82,6 +82,45 @@ export type Database = {
         }
         Relationships: []
       }
+      continental_stats: {
+        Row: {
+          avg_mining_speed: number
+          continent: string
+          created_at: string
+          id: string
+          leading_country: string | null
+          season_month: string
+          total_co2_offset: number
+          total_eco_mined: number
+          total_users: number
+          updated_at: string
+        }
+        Insert: {
+          avg_mining_speed?: number
+          continent: string
+          created_at?: string
+          id?: string
+          leading_country?: string | null
+          season_month: string
+          total_co2_offset?: number
+          total_eco_mined?: number
+          total_users?: number
+          updated_at?: string
+        }
+        Update: {
+          avg_mining_speed?: number
+          continent?: string
+          created_at?: string
+          id?: string
+          leading_country?: string | null
+          season_month?: string
+          total_co2_offset?: number
+          total_eco_mined?: number
+          total_users?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       devices: {
         Row: {
           created_at: string
@@ -199,6 +238,102 @@ export type Database = {
           reward_min?: number
           slug?: string
           title?: string
+        }
+        Relationships: []
+      }
+      leaderboard_archive: {
+        Row: {
+          archived_at: string
+          badge_earned: string | null
+          co2_offset: number
+          continent: string | null
+          country: string | null
+          created_at: string
+          global_rank: number | null
+          id: string
+          mining_rate: number
+          regional_rank: number | null
+          reward_boost: number | null
+          season_month: string
+          total_mined: number
+          user_id: string
+        }
+        Insert: {
+          archived_at?: string
+          badge_earned?: string | null
+          co2_offset?: number
+          continent?: string | null
+          country?: string | null
+          created_at?: string
+          global_rank?: number | null
+          id?: string
+          mining_rate?: number
+          regional_rank?: number | null
+          reward_boost?: number | null
+          season_month: string
+          total_mined?: number
+          user_id: string
+        }
+        Update: {
+          archived_at?: string
+          badge_earned?: string | null
+          co2_offset?: number
+          continent?: string | null
+          country?: string | null
+          created_at?: string
+          global_rank?: number | null
+          id?: string
+          mining_rate?: number
+          regional_rank?: number | null
+          reward_boost?: number | null
+          season_month?: string
+          total_mined?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      leaderboard_current: {
+        Row: {
+          co2_offset: number
+          continent: string | null
+          country: string | null
+          created_at: string
+          global_rank: number | null
+          id: string
+          mining_rate: number
+          regional_rank: number | null
+          season_month: string
+          total_mined: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          co2_offset?: number
+          continent?: string | null
+          country?: string | null
+          created_at?: string
+          global_rank?: number | null
+          id?: string
+          mining_rate?: number
+          regional_rank?: number | null
+          season_month: string
+          total_mined?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          co2_offset?: number
+          continent?: string | null
+          country?: string | null
+          created_at?: string
+          global_rank?: number | null
+          id?: string
+          mining_rate?: number
+          regional_rank?: number | null
+          season_month?: string
+          total_mined?: number
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -710,6 +845,39 @@ export type Database = {
           phone?: string
           ticket_number?: string | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      user_badges: {
+        Row: {
+          badge_name: string
+          badge_type: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          season_earned: string
+          user_id: string
+        }
+        Insert: {
+          badge_name: string
+          badge_type: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          season_earned: string
+          user_id: string
+        }
+        Update: {
+          badge_name?: string
+          badge_type?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          season_earned?: string
+          user_id?: string
         }
         Relationships: []
       }
