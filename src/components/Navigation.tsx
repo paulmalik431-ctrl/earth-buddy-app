@@ -112,7 +112,7 @@ const Navigation = () => {
           <div className="flex md:hidden items-center gap-2">
             <Button 
               variant="ghost" 
-              className="flex items-center gap-2 px-2 py-1 h-auto" 
+              className="flex items-center gap-2 px-2 py-1 h-auto hover:bg-accent" 
               onClick={() => navigate("/profile")}
             >
               {profile ? (
@@ -123,7 +123,7 @@ const Navigation = () => {
                       {profile.first_name?.charAt(0)}{profile.last_name?.charAt(0)}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="text-sm font-medium">{profile.first_name}</span>
+                  <span className="text-sm font-medium text-foreground">{profile.first_name}</span>
                 </>
               ) : (
                 <User className="w-4 h-4" />
