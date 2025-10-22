@@ -597,19 +597,4 @@ const PiHeaderContent = () => {
   );
 };
 
-// Wrapper component with MiningProvider
-export const PiHeader = () => {
-  const [rewardAmount, setRewardAmount] = useState(0);
-  const [showRewardAnimation, setShowRewardAnimation] = useState(false);
-
-  const handleReward = (amount: number) => {
-    setRewardAmount(amount);
-    setShowRewardAnimation(true);
-  };
-
-  return (
-    <MiningProvider onReward={handleReward}>
-      <PiHeaderContent />
-    </MiningProvider>
-  );
-};
+export { PiHeaderContent as PiHeader };
