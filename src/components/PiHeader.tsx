@@ -10,6 +10,7 @@ import { SpeedTierModal } from "./SpeedTierModal";
 import { MiningStatsModal } from "./MiningStatsModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { AmbientParticles } from "./AmbientParticles";
+import { FloatingButtons } from "./FloatingButtons";
 import { 
   Shield, 
   MessageCircle, 
@@ -217,63 +218,13 @@ const PiHeaderContent = () => {
       {/* Ambient Eco Particles */}
       <AmbientParticles />
       
-      {/* Fixed Floating Action Buttons - Right Side - Transparent with Glow */}
-      <div className="fixed right-4 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="w-14 h-14 rounded-full bg-transparent border border-border/30 hover:bg-background/20 hover:border-border/50 hover:scale-110 active:scale-95 transition-all duration-300 group"
-          onClick={() => setShowChatModal(true)}
-          title="Chat"
-        >
-          <MessageCircle className="w-6 h-6 text-foreground group-hover:text-primary transition-colors" />
-        </Button>
-        
-        <Button
-          variant="ghost"
-          size="icon"
-          className="w-14 h-14 rounded-full bg-transparent border border-border/30 hover:bg-background/20 hover:border-border/50 hover:scale-110 active:scale-95 transition-all duration-300 group"
-          onClick={() => setShowSecurityModal(true)}
-          title="Security"
-        >
-          <Shield className="w-6 h-6 text-foreground group-hover:text-primary transition-colors" />
-        </Button>
-        
-        <Button
-          variant="ghost"
-          size="icon"
-          className="w-14 h-14 rounded-full bg-transparent border border-border/30 hover:bg-background/20 hover:border-border/50 hover:scale-110 active:scale-95 transition-all duration-300 relative group"
-          onClick={() => setShowTeamModal(true)}
-          title="Team"
-        >
-          <Users className="w-6 h-6 text-foreground group-hover:text-primary transition-colors" />
-          <span className="absolute -bottom-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full w-6 h-6 flex items-center justify-center font-bold shadow-[0_0_10px_rgba(0,255,156,0.5)]">
-            3
-          </span>
-        </Button>
-        
-        <Button
-          variant="ghost"
-          size="icon"
-          className="w-14 h-14 rounded-full bg-transparent border border-border/30 hover:bg-background/20 hover:border-border/50 hover:scale-110 active:scale-95 transition-all duration-300 group"
-          title={`${miningRate.toFixed(6)} E-coin/h`}
-        >
-          <div className="flex flex-col items-center gap-0.5">
-            <Zap className="w-5 h-5 text-foreground group-hover:text-primary transition-colors" />
-            <span className="text-[9px] font-semibold text-foreground group-hover:text-primary transition-colors">{miningRate.toFixed(6)}</span>
-          </div>
-        </Button>
-        
-        <Button
-          variant="ghost"
-          size="icon"
-          className="w-14 h-14 rounded-full bg-transparent border border-border/30 hover:bg-background/20 hover:border-border/50 hover:scale-110 active:scale-95 transition-all duration-300 group"
-          onClick={() => setShowInviteModal(true)}
-          title="Invite Friends"
-        >
-          <Send className="w-6 h-6 text-foreground group-hover:text-primary transition-colors" />
-        </Button>
-      </div>
+      {/* Floating Buttons */}
+      <FloatingButtons
+        onChatClick={() => setShowChatModal(true)}
+        onSecurityClick={() => setShowSecurityModal(true)}
+        onTeamClick={() => setShowTeamModal(true)}
+        onInviteClick={() => setShowInviteModal(true)}
+      />
 
       {/* Main Content */}
       <div className="max-w-md mx-auto px-4 py-6 space-y-6">

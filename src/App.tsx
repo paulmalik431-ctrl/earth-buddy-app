@@ -16,6 +16,10 @@ import Profile from "./pages/Profile";
 import SubmitProject from "./pages/SubmitProject";
 import Projects from "./pages/Projects";
 import ClimateGigs from "./pages/ClimateGigs";
+import Wallet from "./pages/Wallet";
+import Team from "./pages/Team";
+import Chat from "./pages/Chat";
+import Settings from "./pages/Settings";
 
 const queryClient = new QueryClient();
 
@@ -45,6 +49,10 @@ const App = () => {
                 <Routes>
                   <Route path="/" element={<Onboarding />} />
                   <Route path="/home" element={<Index />} />
+                  <Route path="/wallet" element={<Wallet />} />
+                  <Route path="/team" element={<Team />} />
+                  <Route path="/chat" element={<Chat />} />
+                  <Route path="/settings" element={<Settings />} />
                   <Route path="/projects" element={<Projects />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/submit-project" element={<SubmitProject />} />

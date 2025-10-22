@@ -6,7 +6,7 @@ import { DollarSign } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PiHeader } from "@/components/PiHeader";
-import Navigation from "@/components/Navigation";
+import { BottomNav } from "@/components/BottomNav";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { MiningProvider } from "@/contexts/MiningContext";
 
@@ -60,8 +60,7 @@ const IndexContent = () => {
     canonical.setAttribute('href', `${window.location.origin}/home`);
   }, []);
   return (
-      <div className="min-h-screen bg-background">
-        <Navigation />
+      <div className="min-h-screen bg-background pb-24">
         {/* How It Works Section */}
         <section className="py-1 bg-background">
           <div className="container mx-auto px-4">
@@ -145,6 +144,8 @@ const IndexContent = () => {
             </section>
           </div>
         </main>
+
+        <BottomNav />
       </div>
   );
 };
