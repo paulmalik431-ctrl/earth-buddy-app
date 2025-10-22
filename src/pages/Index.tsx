@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PiHeader } from "@/components/PiHeader";
 import Navigation from "@/components/Navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { MiningProvider } from "@/contexts/MiningContext";
 const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
 const Index = () => {
   const [userBalance, setUserBalance] = useState({
@@ -59,97 +60,95 @@ const Index = () => {
     }
     canonical.setAttribute('href', `${window.location.origin}/home`);
   }, []);
-  return <div className="min-h-screen bg-background">
-      <Navigation />
-      {/* How It Works Section */}
-      <section className="py-1 bg-background">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-1">
-            
-            
+  return (
+    <MiningProvider>
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        {/* How It Works Section */}
+        <section className="py-1 bg-background">
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-1"></div>
+            <div className="max-w-md mx-auto"></div>
           </div>
-          
-          <div className="max-w-md mx-auto">
-            
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <PiHeader />
-      
-      {/* Stats Section */}
-      <section className="py-1 bg-gradient-to-r from-primary/5 to-secondary/5 mt-8">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="space-y-0">
-              <div className="text-lg font-bold text-primary">125K+</div>
-              <div className="text-xs text-muted-foreground">{t('home.active_users')}</div>
-            </div>
-            <div className="space-y-0">
-              <div className="text-lg font-bold text-primary">2.3M</div>
-              <div className="text-xs text-muted-foreground">{t('home.co2_offset')}</div>
-            </div>
-            <div className="space-y-0">
-              <div className="text-lg font-bold text-primary">450+</div>
-              <div className="text-xs text-muted-foreground">{t('home.climate_projects')}</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Environmental Impact Section */}
-      <section className="py-1 bg-muted/30">
-        <div className="container mx-auto px-6 my-[3px] py-[50px]">
-          <div className="text-center mb-6">
-            <h2 className="text-lg font-bold text-foreground mb-3">
-              {t('home.environmental_impact')}
-            </h2>
-            <p className="text-xs text-muted-foreground max-w-2xl mx-auto">
-              {t('home.impact_description')}
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-3 gap-6 max-w-4xl mx-auto">
-            <div className="text-center space-y-2">
-              <div className="w-8 h-8 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-sm">🌱</span>
+        <PiHeader />
+        
+        {/* Stats Section */}
+        <section className="py-1 bg-gradient-to-r from-primary/5 to-secondary/5 mt-8">
+          <div className="container mx-auto px-4">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="space-y-0">
+                <div className="text-lg font-bold text-primary">125K+</div>
+                <div className="text-xs text-muted-foreground">{t('home.active_users')}</div>
               </div>
-              <h3 className="text-xs font-semibold">{t('home.carbon_offset')}</h3>
-              <p className="text-xs text-muted-foreground">
-                {t('home.carbon_description')}
+              <div className="space-y-0">
+                <div className="text-lg font-bold text-primary">2.3M</div>
+                <div className="text-xs text-muted-foreground">{t('home.co2_offset')}</div>
+              </div>
+              <div className="space-y-0">
+                <div className="text-lg font-bold text-primary">450+</div>
+                <div className="text-xs text-muted-foreground">{t('home.climate_projects')}</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Environmental Impact Section */}
+        <section className="py-1 bg-muted/30">
+          <div className="container mx-auto px-6 my-[3px] py-[50px]">
+            <div className="text-center mb-6">
+              <h2 className="text-lg font-bold text-foreground mb-3">
+                {t('home.environmental_impact')}
+              </h2>
+              <p className="text-xs text-muted-foreground max-w-2xl mx-auto">
+                {t('home.impact_description')}
               </p>
             </div>
             
-            <div className="text-center space-y-2">
-              <div className="w-8 h-8 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-sm">🏭</span>
+            <div className="grid grid-cols-3 gap-6 max-w-4xl mx-auto">
+              <div className="text-center space-y-2">
+                <div className="w-8 h-8 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
+                  <span className="text-sm">🌱</span>
+                </div>
+                <h3 className="text-xs font-semibold">{t('home.carbon_offset')}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {t('home.carbon_description')}
+                </p>
               </div>
-              <h3 className="text-xs font-semibold">{t('home.clean_energy')}</h3>
-              <p className="text-xs text-muted-foreground">
-                {t('home.energy_description')}
-              </p>
-            </div>
-            
-            <div className="text-center space-y-2">
-              <div className="w-8 h-8 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto">
-                <span className="text-sm">🌍</span>
+              
+              <div className="text-center space-y-2">
+                <div className="w-8 h-8 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto">
+                  <span className="text-sm">🏭</span>
+                </div>
+                <h3 className="text-xs font-semibold">{t('home.clean_energy')}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {t('home.energy_description')}
+                </p>
               </div>
-              <h3 className="text-xs font-semibold">{t('home.ecosystem_protection')}</h3>
-              <p className="text-xs text-muted-foreground">
-                {t('home.ecosystem_description')}
-              </p>
+              
+              <div className="text-center space-y-2">
+                <div className="w-8 h-8 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto">
+                  <span className="text-sm">🌍</span>
+                </div>
+                <h3 className="text-xs font-semibold">{t('home.ecosystem_protection')}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {t('home.ecosystem_description')}
+                </p>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <main className="py-1">
-        <div className="container mx-auto px-4">
-          <section aria-label="Verified Climate Projects">
-            <ProjectsSection />
-          </section>
-        </div>
-      </main>
-    </div>;
+        <main className="py-1">
+          <div className="container mx-auto px-4">
+            <section aria-label="Verified Climate Projects">
+              <ProjectsSection />
+            </section>
+          </div>
+        </main>
+      </div>
+    </MiningProvider>
+  );
 };
 export default Index;
