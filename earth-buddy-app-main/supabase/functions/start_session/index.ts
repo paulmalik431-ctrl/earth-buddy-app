@@ -1,0 +1,207 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+async function sha256Hex(input: string) {
+  const buf = new TextEncoder().encode(input);
+  const hash = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.serve(async (req) => {
+  console.log("Starting start_session function");
+  
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    console.log("Processing start_session request");
+    
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      console.log("Missing Authorization header");
+      return new Response(JSON.stringify({ error: "Missing Authorization header" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+    const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+    console.log("Environment variables loaded");
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+    if (userError || !user) {
+      console.log("Authentication failed:", userError);
+      return new Response(JSON.stringify({ error: "Not authenticated" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const uid = user.id;
+    console.log("User authenticated:", uid);
+
+    const body = await req.json().catch(() => ({}));
+    console.log("Request body:", body);
+    
+    const device_key: string | undefined = body.device_key;
+    const fingerprint: string | undefined = body.fingerprint;
+    const root_flag: boolean = Boolean(body.root_flag);
+    const emulator_flag: boolean = Boolean(body.emulator_flag);
+
+    if (!device_key) {
+      console.log("Missing device_key");
+      return new Response(JSON.stringify({ error: "device_key is required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    console.log("Creating session for device:", device_key);
+    
+    // Create or get device record
+    console.log("Fetching or creating device");
+    let deviceId: string;
+    
+    const { data: existingDevice } = await supabase
+      .from("devices")
+      .select("id")
+      .eq("user_id", uid)
+      .eq("device_key", device_key)
+      .maybeSingle();
+    
+    if (existingDevice) {
+      deviceId = existingDevice.id;
+      console.log("Using existing device:", deviceId);
+    } else {
+      const { data: newDevice, error: deviceErr } = await supabase
+        .from("devices")
+        .insert({
+          user_id: uid,
+          device_key: device_key,
+          fingerprint: fingerprint,
+          root_flag: root_flag,
+          emulator_flag: emulator_flag
+        })
+        .select("id")
+        .single();
+        
+      if (deviceErr || !newDevice) {
+        console.log("Failed to create device:", deviceErr);
+        return new Response(JSON.stringify({ error: "Failed to create device: " + (deviceErr?.message || 'Unknown error') }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      
+      deviceId = newDevice.id;
+      console.log("Created new device:", deviceId);
+    }
+    
+    // Get config
+    console.log("Fetching mining config");
+    const { data: cfg, error: cfgErr } = await supabase
+      .from("mining_configs")
+      .select("base_rate_per_hour, session_length_hours, streak_step_pct, streak_cap_pct, seasonal_multiplier")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+      
+    console.log("Config result:", { cfg, cfgErr });
+    
+    if (cfgErr || !cfg) {
+      // Create default config if none exists
+      console.log("Creating default mining config");
+      const { data: newCfg, error: newCfgErr } = await supabase
+        .from("mining_configs")
+        .insert({
+          base_rate_per_hour: 0.011415525,
+          session_length_hours: 24,
+          streak_step_pct: 0.05,
+          streak_cap_pct: 0.50,
+          seasonal_multiplier: 1.0
+        })
+        .select("base_rate_per_hour, session_length_hours, streak_step_pct, streak_cap_pct, seasonal_multiplier")
+        .single();
+        
+      if (newCfgErr) {
+        console.log("Failed to create config:", newCfgErr);
+        return new Response(JSON.stringify({ error: "Failed to create config: " + newCfgErr.message }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      cfg = newCfg;
+    }
+
+    // Prepare session token and hash
+    const token = crypto.randomUUID() + "_" + crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
+    const tokenHash = await sha256Hex(token);
+    console.log("Generated token hash");
+
+    const now = new Date();
+    const endsAt = new Date(now.getTime() + cfg.session_length_hours * 60 * 60 * 1000);
+    
+    // Create mining session with device
+    console.log("Creating mining session");
+    const { data: session, error: sessErr } = await supabase
+      .from("mining_sessions")
+      .insert({
+        user_id: uid,
+        device_id: deviceId,
+        session_token_hash: tokenHash,
+        started_at: now.toISOString(),
+        ends_at: endsAt.toISOString(),
+        streak_day: 1,
+        boost_multiplier: 1,
+        status: 'active'
+      })
+      .select("id, started_at, ends_at, streak_day, boost_multiplier")
+      .single();
+      
+    console.log("Session creation result:", { session, sessErr });
+    
+    if (sessErr) {
+      console.log("Session creation failed:", sessErr);
+      return new Response(JSON.stringify({ error: sessErr.message }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const streakMult = 1 + Math.min(1 * Number(cfg.streak_step_pct), Number(cfg.streak_cap_pct));
+    const effectiveMultiplier = streakMult * Number(cfg.seasonal_multiplier);
+    const effectiveRatePerHour = Number(cfg.base_rate_per_hour) * effectiveMultiplier;
+
+    console.log("Session created successfully:", session.id);
+    
+    return new Response(
+      JSON.stringify({
+        session_token: token,
+        session: session,
+        base_rate_per_hour: Number(cfg.base_rate_per_hour),
+        effective_multiplier: effectiveMultiplier,
+        effective_rate_per_hour: effectiveRatePerHour,
+        session_length_hours: Number(cfg.session_length_hours),
+      }),
+      { status: 201, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  } catch (e) {
+    console.log("Error in start_session:", e);
+    return new Response(JSON.stringify({ error: String(e) }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});

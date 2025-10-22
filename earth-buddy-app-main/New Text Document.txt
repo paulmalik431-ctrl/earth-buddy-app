@@ -1,0 +1,31 @@
+workflows:
+  ecoapp-android-release:
+    name: Eco App Android Release Build
+    max_build_duration: 60
+    environment:
+      node: 20
+      npm: 10
+      vars:
+        APP_ID: "com.eco.app"
+        BUILD_TYPE: "release"
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm install
+      - name: Build the web app
+        script: |
+          npm run build || npm run build:web
+      - name: Sync Capacitor Android
+        script: |
+          npx cap add android || echo "Android platform already added"
+          npx cap sync android
+      - name: Build Android App Bundle
+        script: |
+          cd android
+          ./gradlew bundleRelease
+    artifacts:
+      - android/app/build/outputs/**/*.aab
+    publishing:
+      email:
+        recipients:
+          - your-guyamiskel@gmail.com
