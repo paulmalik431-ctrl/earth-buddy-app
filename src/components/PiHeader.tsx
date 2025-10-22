@@ -339,8 +339,8 @@ const PiHeaderContent = () => {
               </div>
             </div>
             <div className="text-right">
-              <div className="text-xs text-muted-foreground">Target</div>
-              <div className="text-lg font-bold text-primary">365 Days</div>
+              <div className="text-xs text-muted-foreground">Progress</div>
+              <div className="text-lg font-bold text-primary">{streakData.currentStreakDays}/365</div>
             </div>
           </div>
           <div className="relative w-full h-3 bg-muted/50 rounded-full overflow-hidden">
