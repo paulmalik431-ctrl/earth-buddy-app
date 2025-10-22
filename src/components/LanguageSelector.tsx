@@ -23,7 +23,7 @@ const LanguageSelector = () => {
           <Button
             variant="glass"
             size="sm"
-            className="flex items-center gap-2 px-3 py-2 rounded-full bg-white/5 backdrop-blur-md border border-white/10 text-white hover:bg-white/10 shadow-lg"
+            className="flex items-center gap-2 px-3 py-2 rounded-full backdrop-blur-md border border-white/5 text-white hover:bg-white/5 shadow-sm"
           >
             <Globe className="w-4 h-4" />
             <span className="text-sm font-medium">{currentLanguage.code.toUpperCase()}</span>
