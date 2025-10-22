@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DollarSign } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import PiHeader from "@/components/PiHeader";
+import { PiHeader } from "@/components/PiHeader";
 import Navigation from "@/components/Navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";

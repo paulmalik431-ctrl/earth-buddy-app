@@ -1,0 +1,208 @@
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+interface MiningSession {
+  id: string;
+  started_at: string;
+  ends_at: string;
+  status: 'active' | 'ended' | 'expired';
+  earned_points: number;
+  streak_day: number;
+}
+
+export const useMiningSession = () => {
+  const [isMining, setIsMining] = useState(false);
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [currentSession, setCurrentSession] = useState<MiningSession | null>(null);
+  const [timeRemaining, setTimeRemaining] = useState<number>(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  // Load existing session on mount
+  useEffect(() => {
+    const loadSession = async () => {
+      const token = localStorage.getItem('mining_session_token');
+      if (!token) return;
+
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        const { data: sessions } = await supabase
+          .from('mining_sessions')
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('status', 'active')
+          .order('started_at', { ascending: false })
+          .limit(1);
+
+        if (sessions && sessions.length > 0) {
+          const session = sessions[0];
+          setCurrentSession(session);
+          setSessionToken(token);
+          setIsMining(true);
+        } else {
+          localStorage.removeItem('mining_session_token');
+        }
+      } catch (error) {
+        console.error('Error loading session:', error);
+      }
+    };
+
+    loadSession();
+  }, []);
+
+  // Update countdown timer
+  useEffect(() => {
+    if (!currentSession || !isMining) {
+      setTimeRemaining(0);
+      return;
+    }
+
+    const updateTimer = () => {
+      const now = new Date().getTime();
+      const endsAt = new Date(currentSession.ends_at).getTime();
+      const remaining = Math.max(0, endsAt - now);
+      
+      setTimeRemaining(remaining);
+
+      // Auto-stop when timer reaches 0
+      if (remaining === 0) {
+        handleStopMining();
+      }
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+
+    return () => clearInterval(interval);
+  }, [currentSession, isMining]);
+
+  const startMining = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast({
+          title: "Authentication required",
+          description: "Please sign in to start mining",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const authToken = (await supabase.auth.getSession()).data.session?.access_token;
+      
+      const response = await fetch(
+        'https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/start_session',
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${authToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            device_key: 'web_dashboard',
+            fingerprint: navigator.userAgent,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to start session');
+      }
+
+      const data = await response.json();
+      
+      setSessionToken(data.session_token);
+      setCurrentSession(data.session);
+      setIsMining(true);
+      localStorage.setItem('mining_session_token', data.session_token);
+
+      toast({
+        title: "⚡ Mining Started!",
+        description: `Mining at ${data.effective_rate_per_hour.toFixed(2)} ECO/hour`,
+      });
+    } catch (error: any) {
+      console.error('Error starting mining:', error);
+      toast({
+        title: "Failed to start mining",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [toast]);
+
+  const handleStopMining = useCallback(async () => {
+    if (!sessionToken) return;
+
+    try {
+      const authToken = (await supabase.auth.getSession()).data.session?.access_token;
+      
+      const response = await fetch(
+        'https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/end_session',
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${authToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            session_token: sessionToken,
+          }),
+        }
+      );
+
+      const data = await response.json();
+      
+      setIsMining(false);
+      setCurrentSession(null);
+      setSessionToken(null);
+      localStorage.removeItem('mining_session_token');
+
+      toast({
+        title: "✨ Mining Complete!",
+        description: `Earned ${data.added_points?.toFixed(2) || 0} ECO`,
+      });
+    } catch (error) {
+      console.error('Error stopping mining:', error);
+    }
+  }, [sessionToken, toast]);
+
+  const formatTimeRemaining = useCallback(() => {
+    if (!timeRemaining) return '00:00:00';
+    
+    const hours = Math.floor(timeRemaining / (1000 * 60 * 60));
+    const minutes = Math.floor((timeRemaining % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((timeRemaining % (1000 * 60)) / 1000);
+    
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }, [timeRemaining]);
+
+  const getProgress = useCallback(() => {
+    if (!currentSession) return 0;
+    
+    const startTime = new Date(currentSession.started_at).getTime();
+    const endTime = new Date(currentSession.ends_at).getTime();
+    const now = new Date().getTime();
+    const total = endTime - startTime;
+    const elapsed = now - startTime;
+    
+    return Math.min(100, Math.max(0, (elapsed / total) * 100));
+  }, [currentSession]);
+
+  return {
+    isMining,
+    isLoading,
+    currentSession,
+    timeRemaining,
+    formatTimeRemaining,
+    getProgress,
+    startMining,
+    stopMining: handleStopMining,
+  };
+};
