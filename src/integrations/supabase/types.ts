@@ -363,27 +363,36 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
+          first_name: string | null
           full_name: string | null
           id: string
+          last_name: string | null
           preferences: Json | null
+          recovery_phone: string | null
           updated_at: string
           username: string | null
         }
         Insert: {
           avatar_url?: string | null
           created_at?: string
+          first_name?: string | null
           full_name?: string | null
           id: string
+          last_name?: string | null
           preferences?: Json | null
+          recovery_phone?: string | null
           updated_at?: string
           username?: string | null
         }
         Update: {
           avatar_url?: string | null
           created_at?: string
+          first_name?: string | null
           full_name?: string | null
           id?: string
+          last_name?: string | null
           preferences?: Json | null
+          recovery_phone?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -443,7 +452,7 @@ export type Database = {
           created_at: string
           endpoint: string | null
           id: string
-          ip_address: unknown | null
+          ip_address: unknown
           requests_count: number | null
           user_id: string | null
           window_start: string
@@ -453,7 +462,7 @@ export type Database = {
           created_at?: string
           endpoint?: string | null
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           requests_count?: number | null
           user_id?: string | null
           window_start?: string
@@ -463,7 +472,7 @@ export type Database = {
           created_at?: string
           endpoint?: string | null
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           requests_count?: number | null
           user_id?: string | null
           window_start?: string
@@ -537,7 +546,7 @@ export type Database = {
           action: string
           created_at: string
           id: string
-          ip_address: unknown | null
+          ip_address: unknown
           new_values: Json | null
           old_values: Json | null
           record_id: string | null
@@ -549,7 +558,7 @@ export type Database = {
           action: string
           created_at?: string
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           new_values?: Json | null
           old_values?: Json | null
           record_id?: string | null
@@ -561,7 +570,7 @@ export type Database = {
           action?: string
           created_at?: string
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           new_values?: Json | null
           old_values?: Json | null
           record_id?: string | null
@@ -874,10 +883,7 @@ export type Database = {
         Args: { user_id_param: string }
         Returns: number
       }
-      check_streak_decay: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
+      check_streak_decay: { Args: never; Returns: undefined }
       register_user: {
         Args: {
           name_input?: string

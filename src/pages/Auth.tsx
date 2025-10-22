@@ -20,7 +20,9 @@ const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max
 const AuthPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [recoveryPhone, setRecoveryPhone] = useState("");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [mode, setMode] = useState<"signin" | "signup">("signup");
@@ -77,10 +79,15 @@ const AuthPage = () => {
       }
 
       if (mode === "signup") {
-        // Validate full name for signup
-        const nameValidation = nameSchema.safeParse(fullName);
-        if (!nameValidation.success) {
-          throw new Error(nameValidation.error.errors[0].message);
+        // Validate first name and last name for signup
+        const firstNameValidation = nameSchema.safeParse(firstName);
+        if (!firstNameValidation.success) {
+          throw new Error("First name: " + firstNameValidation.error.errors[0].message);
+        }
+        
+        const lastNameValidation = nameSchema.safeParse(lastName);
+        if (!lastNameValidation.success) {
+          throw new Error("Last name: " + lastNameValidation.error.errors[0].message);
         }
 
         const { data, error } = await supabase.auth.signUp({
@@ -89,7 +96,10 @@ const AuthPage = () => {
           options: { 
             emailRedirectTo: `${window.location.origin}/`,
             data: {
-              full_name: fullName,
+              first_name: firstName,
+              last_name: lastName,
+              full_name: `${firstName} ${lastName}`,
+              recovery_phone: recoveryPhone || null,
             }
           },
         });
@@ -262,19 +272,49 @@ const AuthPage = () => {
           <TabsContent value="email">
             <form onSubmit={handleEmailSubmit} className="space-y-4">
               {mode === "signup" && (
-                <div>
-                  <Label htmlFor="fullName" className="text-sm">Full Name</Label>
-                  <Input 
-                    id="fullName"
-                    type="text" 
-                    value={fullName} 
-                    onChange={(e) => setFullName(e.target.value)} 
-                    required 
-                    placeholder="John Doe"
-                    maxLength={100}
-                    disabled={loading}
-                  />
-                </div>
+                <>
+                  <div>
+                    <Label htmlFor="firstName" className="text-sm">First Name</Label>
+                    <Input 
+                      id="firstName"
+                      type="text" 
+                      value={firstName} 
+                      onChange={(e) => setFirstName(e.target.value)} 
+                      required 
+                      placeholder="John"
+                      maxLength={100}
+                      disabled={loading}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="lastName" className="text-sm">Last Name</Label>
+                    <Input 
+                      id="lastName"
+                      type="text" 
+                      value={lastName} 
+                      onChange={(e) => setLastName(e.target.value)} 
+                      required 
+                      placeholder="Doe"
+                      maxLength={100}
+                      disabled={loading}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="recoveryPhone" className="text-sm">Recovery Phone (Optional)</Label>
+                    <Input 
+                      id="recoveryPhone"
+                      type="tel" 
+                      value={recoveryPhone} 
+                      onChange={(e) => setRecoveryPhone(e.target.value)} 
+                      placeholder="+1234567890"
+                      maxLength={20}
+                      disabled={loading}
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Include country code for account recovery
+                    </p>
+                  </div>
+                </>
               )}
               <div>
                 <Label htmlFor="email" className="text-sm">Email</Label>

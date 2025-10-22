@@ -12,6 +12,7 @@ import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Onboarding from "./pages/Onboarding";
 import AuthPage from "./pages/Auth";
+import Profile from "./pages/Profile";
 import SubmitProject from "./pages/SubmitProject";
 import Projects from "./pages/Projects";
 import ClimateGigs from "./pages/ClimateGigs";
@@ -45,6 +46,7 @@ const App = () => {
                   <Route path="/" element={<Onboarding />} />
                   <Route path="/home" element={<Index />} />
                   <Route path="/projects" element={<Projects />} />
+                  <Route path="/profile" element={<Profile />} />
                   <Route path="/submit-project" element={<SubmitProject />} />
                   <Route path="/climate-gigs" element={<ClimateGigs />} />
                   <Route path="/auth" element={<AuthPage />} />

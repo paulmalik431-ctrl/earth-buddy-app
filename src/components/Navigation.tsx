@@ -1,21 +1,47 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Menu, X, Home, Briefcase, Zap } from "lucide-react";
+import { Menu, X, Home, Briefcase, Zap, User } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { MiningCountdown } from "@/components/MiningCountdown";
 import { MiningStatsModal } from "@/components/MiningStatsModal";
 import { SpeedTierModal } from "@/components/SpeedTierModal";
 import { useMining } from "@/contexts/MiningContext";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { supabase } from "@/integrations/supabase/client";
 
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [showMiningStats, setShowMiningStats] = useState(false);
   const [showSpeedModal, setShowSpeedModal] = useState(false);
+  const [profile, setProfile] = useState<any>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useLanguage();
   const { isMining, timeRemaining, formatTimeRemaining } = useMining();
+
+  useEffect(() => {
+    fetchProfile();
+  }, []);
+
+  const fetchProfile = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+      if (data) {
+        setProfile(data);
+      }
+    } catch (error) {
+      console.error("Error fetching profile:", error);
+    }
+  };
 
   const navItems = [
     { href: "/home", label: t('navigation.home'), icon: Home },
@@ -71,7 +97,27 @@ const Navigation = () => {
             currentRate={0.011415525}
           />
 
-          {/* Desktop Navigation - Only Home */}
+          {/* Desktop Navigation - Profile Avatar */}
+          <div className="hidden md:flex items-center space-x-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full"
+              onClick={() => navigate("/profile")}
+            >
+              {profile ? (
+                <Avatar className="w-8 h-8">
+                  <AvatarImage src={profile.avatar_url} alt={profile.full_name} />
+                  <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                    {profile.first_name?.charAt(0)}{profile.last_name?.charAt(0)}
+                  </AvatarFallback>
+                </Avatar>
+              ) : (
+                <User className="w-5 h-5" />
+              )}
+            </Button>
+          </div>
+          
           <div className="hidden md:flex items-center space-x-8">
             {navItems.filter(item => item.href === '/home').map((item) => {
               const IconComponent = item.icon;
@@ -94,8 +140,26 @@ const Navigation = () => {
             })}
           </div>
 
-          {/* Mobile Navigation Toggle */}
-          <div className="md:hidden">
+          {/* Mobile - Profile Avatar and Menu */}
+          <div className="flex md:hidden items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full w-8 h-8"
+              onClick={() => navigate("/profile")}
+            >
+              {profile ? (
+                <Avatar className="w-8 h-8">
+                  <AvatarImage src={profile.avatar_url} alt={profile.full_name} />
+                  <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                    {profile.first_name?.charAt(0)}{profile.last_name?.charAt(0)}
+                  </AvatarFallback>
+                </Avatar>
+              ) : (
+                <User className="w-4 h-4" />
+              )}
+            </Button>
+            
             <Button
               variant="ghost"
               size="sm"
