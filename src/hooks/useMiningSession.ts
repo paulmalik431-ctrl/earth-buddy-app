@@ -107,7 +107,38 @@ export const useMiningSession = (onReward?: RewardCallback) => {
         return;
       }
 
-      // Show AdMob rewarded ad first
+      // Check for existing active session first
+      const { data: existingSessions } = await supabase
+        .from('mining_sessions')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('status', 'active')
+        .order('started_at', { ascending: false })
+        .limit(1);
+
+      if (existingSessions && existingSessions.length > 0) {
+        const session = existingSessions[0];
+        const endsAt = new Date(session.ends_at).getTime();
+        const now = new Date().getTime();
+        
+        // Only resume if session hasn't expired
+        if (endsAt > now) {
+          setCurrentSession(session);
+          setIsMining(true);
+          const storedToken = localStorage.getItem('mining_session_token');
+          if (storedToken) {
+            setSessionToken(storedToken);
+          }
+          toast({
+            title: '⚡ Session Resumed',
+            description: 'Your mining session is continuing in the background',
+          });
+          setIsLoading(false);
+          return;
+        }
+      }
+
+      // Show AdMob rewarded ad first for new sessions
       try {
         console.log('Showing AdMob ad before mining starts...');
         await admobService.showRewardedAd();
@@ -161,37 +192,8 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       });
     } catch (error: any) {
       console.error('Error starting mining:', error);
-
-      // If an active session already exists, resume it so the UI shows stats and figures
       const message = error?.message || '';
-      if (message.includes('Active session already exists')) {
-        try {
-          const { data: { user } } = await supabase.auth.getUser();
-          if (user) {
-            const { data: session } = await supabase
-              .from('mining_sessions')
-              .select('*')
-              .eq('user_id', user.id)
-              .eq('status', 'active')
-              .order('started_at', { ascending: false })
-              .limit(1)
-              .maybeSingle();
-
-            if (session) {
-              setCurrentSession(session as any);
-              setIsMining(true);
-              toast({
-                title: 'Session resumed',
-                description: 'An active mining session was found. Tap the button to view stats.',
-              });
-              return; // Skip error toast since we successfully resumed
-            }
-          }
-        } catch (resumeErr) {
-          console.error('Failed to resume existing session:', resumeErr);
-        }
-      }
-
+      
       toast({
         title: 'Failed to start mining',
         description: message || 'Unable to start mining',
