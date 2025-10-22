@@ -13,8 +13,6 @@ const ProjectsSection = () => {
   const navigate = useNavigate();
   const { logTransaction } = useTransactionLogger();
   const [expandedProject, setExpandedProject] = useState<number | null>(null);
-  const [showAdModal, setShowAdModal] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<any>(null);
   const [isWatchingAd, setIsWatchingAd] = useState(false);
   const [adCountdown, setAdCountdown] = useState(5);
   const [userBalance, setUserBalance] = useState({
@@ -50,7 +48,6 @@ const ProjectsSection = () => {
       console.error('AdMob ad error:', error);
       toast.error("Unable to show ad. Please try again.");
       setIsWatchingAd(false);
-      setShowAdModal(false);
     }
   };
 
@@ -62,7 +59,6 @@ const ProjectsSection = () => {
       if (!session) {
         toast.error("Please sign in to earn rewards");
         setIsWatchingAd(false);
-        setShowAdModal(false);
         return;
       }
 
@@ -101,7 +97,6 @@ const ProjectsSection = () => {
         }
         
         await fetchUserBalance();
-        setShowAdModal(false);
         setIsWatchingAd(false);
       } else if (data.cooldown?.active) {
         // Cooldown active
@@ -112,7 +107,6 @@ const ProjectsSection = () => {
         });
         toast.error(data.error || "Please wait before watching another ad");
         setIsWatchingAd(false);
-        setShowAdModal(false);
       } else {
         toast.error(data.error || "Failed to process ad reward");
         setIsWatchingAd(false);
@@ -148,11 +142,6 @@ const ProjectsSection = () => {
     }
   };
 
-  // Support project with ad
-  const supportProject = (project: any) => {
-    setSelectedProject(project);
-    setShowAdModal(true);
-  };
 
   // Initialize balance and cooldown on component mount
   useEffect(() => {
@@ -474,12 +463,12 @@ const ProjectsSection = () => {
                     <div className="flex flex-col items-end gap-1">
                       <Button 
                         size="sm" 
-                        onClick={() => supportProject(project)} 
-                        disabled={cooldownStatus.active}
+                        onClick={() => watchAdForProject(project)} 
+                        disabled={cooldownStatus.active || isWatchingAd}
                         className="bg-primary hover:bg-primary/90 disabled:opacity-50"
                       >
                         <Play className="w-4 h-4 mr-1" />
-                        Support
+                        {isWatchingAd ? 'Loading...' : 'Support'}
                       </Button>
                       {cooldownStatus.active && <div className="flex items-center gap-1 text-xs text-muted-foreground">
                           <Clock className="w-3 h-3" />
@@ -538,64 +527,6 @@ const ProjectsSection = () => {
               </Card>;
         })}
         </div>
-
-        {/* Ad Modal */}
-        {showAdModal && selectedProject && <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <Card className="w-full max-w-md">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Play className="w-5 h-5" />
-                  Support {selectedProject.title}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Watch a short ad to support this climate project and earn rewards:
-                </p>
-                
-                <div className="bg-primary/10 border border-primary/20 rounded-lg p-3 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">E-coin Bonus</span>
-                    <span className="text-primary font-bold">+0.01</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">USD Reward</span>
-                    <span className="text-primary font-bold">$0.01</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">Speed Boost</span>
-                    <span className="text-primary font-bold">+10% for 30 min</span>
-                  </div>
-                </div>
-                
-                <div className="text-center">
-                  <p className="text-lg font-semibold mb-2">Your Current Balance</p>
-                  <p className="text-2xl font-bold text-primary">
-                    ${userBalance.available.toFixed(2)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Total earned: ${userBalance.totalEarned.toFixed(2)}
-                  </p>
-                </div>
-
-                {isWatchingAd ? <div className="text-center space-y-4">
-                    <div className="animate-pulse">
-                      <Play className="w-16 h-16 mx-auto text-primary" />
-                    </div>
-                    <p className="text-sm font-medium">Showing advertisement...</p>
-                    <p className="text-xs text-muted-foreground">Please complete the ad to earn your reward</p>
-                  </div> : <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => setShowAdModal(false)} className="flex-1">
-                      Cancel
-                    </Button>
-                    <Button onClick={() => watchAdForProject(selectedProject)} className="flex-1 bg-primary hover:bg-primary/90">
-                      <Play className="w-4 h-4 mr-1" />
-                      Watch Ad
-                    </Button>
-                  </div>}
-              </CardContent>
-            </Card>
-          </div>}
       </div>
     </section>;
 };
