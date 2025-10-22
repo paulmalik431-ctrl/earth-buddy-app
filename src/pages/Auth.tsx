@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CountrySelector } from "@/components/CountrySelector";
 import { z } from "zod";
 import { Session, User } from "@supabase/supabase-js";
 
@@ -16,12 +17,14 @@ const passwordSchema = z.string().min(8, { message: "Password must be at least 8
 const phoneSchema = z.string().regex(/^\+[1-9]\d{1,14}$/, { message: "Phone must be in E.164 format (e.g., +1234567890)" });
 const otpSchema = z.string().length(6, { message: "OTP must be 6 digits" }).regex(/^\d+$/, { message: "OTP must be numeric" });
 const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max(100);
+const countrySchema = z.string().length(2, { message: "Please select a country" });
 
 const AuthPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [country, setCountry] = useState("");
   const [recoveryPhone, setRecoveryPhone] = useState("");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -90,6 +93,12 @@ const AuthPage = () => {
           throw new Error("Last name: " + lastNameValidation.error.errors[0].message);
         }
 
+        // Validate country for signup
+        const countryValidation = countrySchema.safeParse(country);
+        if (!countryValidation.success) {
+          throw new Error(countryValidation.error.errors[0].message);
+        }
+
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -99,6 +108,7 @@ const AuthPage = () => {
               first_name: firstName,
               last_name: lastName,
               full_name: `${firstName} ${lastName}`,
+              country: country,
               recovery_phone: recoveryPhone || null,
             }
           },
@@ -304,6 +314,14 @@ const AuthPage = () => {
                       onChange={(e) => setLastName(e.target.value)} 
                       required 
                       maxLength={100}
+                      disabled={loading}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="country" className="text-sm">Country</Label>
+                    <CountrySelector
+                      value={country}
+                      onChange={setCountry}
                       disabled={loading}
                     />
                   </div>
