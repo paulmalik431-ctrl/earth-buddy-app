@@ -281,7 +281,6 @@ const AuthPage = () => {
                       value={firstName} 
                       onChange={(e) => setFirstName(e.target.value)} 
                       required 
-                      placeholder="John"
                       maxLength={100}
                       disabled={loading}
                     />
@@ -294,7 +293,6 @@ const AuthPage = () => {
                       value={lastName} 
                       onChange={(e) => setLastName(e.target.value)} 
                       required 
-                      placeholder="Doe"
                       maxLength={100}
                       disabled={loading}
                     />
@@ -306,7 +304,6 @@ const AuthPage = () => {
                       type="tel" 
                       value={recoveryPhone} 
                       onChange={(e) => setRecoveryPhone(e.target.value)} 
-                      placeholder="+1234567890"
                       maxLength={20}
                       disabled={loading}
                     />
@@ -324,7 +321,6 @@ const AuthPage = () => {
                   value={email} 
                   onChange={(e) => setEmail(e.target.value)} 
                   required 
-                  placeholder="you@example.com"
                   maxLength={255}
                   disabled={loading}
                 />
@@ -337,7 +333,6 @@ const AuthPage = () => {
                   value={password} 
                   onChange={(e) => setPassword(e.target.value)} 
                   required 
-                  placeholder="••••••••"
                   minLength={8}
                   maxLength={72}
                   disabled={loading}
@@ -364,7 +359,6 @@ const AuthPage = () => {
                   value={phone} 
                   onChange={(e) => setPhone(e.target.value)} 
                   required 
-                  placeholder="+1234567890"
                   disabled={otpSent || loading}
                 />
                 <p className="text-xs text-muted-foreground mt-1">
@@ -381,7 +375,6 @@ const AuthPage = () => {
                     value={otp} 
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} 
                     required 
-                    placeholder="Enter 6-digit code"
                     maxLength={6}
                     disabled={loading}
                   />
