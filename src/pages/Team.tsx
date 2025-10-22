@@ -2,10 +2,15 @@ import { useState, useEffect } from "react";
 import { BottomNav } from "@/components/BottomNav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, Copy, UserPlus, Zap, Calendar } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Users, Copy, UserPlus, Zap, Calendar, Trophy, Globe, Map, Archive } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { LeaderboardGlobal } from "@/components/leaderboard/LeaderboardGlobal";
+import { LeaderboardRegional } from "@/components/leaderboard/LeaderboardRegional";
+import { LeaderboardContinental } from "@/components/leaderboard/LeaderboardContinental";
+import { LeaderboardArchive } from "@/components/leaderboard/LeaderboardArchive";
 
 const Team = () => {
   const navigate = useNavigate();
@@ -72,16 +77,31 @@ const Team = () => {
       {/* Header */}
       <div className="sticky top-0 z-40 bg-card/95 backdrop-blur-sm border-b border-border px-4 py-4">
         <div className="max-w-md mx-auto">
-          <h1 className="text-2xl font-bold text-center bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
-            My Team
+          <h1 className="text-2xl font-bold text-center bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent flex items-center justify-center gap-2">
+            <Trophy className="w-6 h-6 text-primary" />
+            Team & Leaderboard
           </h1>
         </div>
       </div>
 
       {/* Content */}
       <div className="max-w-md mx-auto px-4 py-6 space-y-6">
-        {/* Team Stats */}
-        <div className="grid grid-cols-2 gap-4">
+        <Tabs defaultValue="my-team" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-6">
+            <TabsTrigger value="my-team" className="flex items-center gap-2">
+              <Users className="w-4 h-4" />
+              My Team
+            </TabsTrigger>
+            <TabsTrigger value="leaderboard" className="flex items-center gap-2">
+              <Trophy className="w-4 h-4" />
+              Leaderboard
+            </TabsTrigger>
+          </TabsList>
+
+          {/* My Team Tab */}
+          <TabsContent value="my-team" className="space-y-6">
+            {/* Team Stats */}
+            <div className="grid grid-cols-2 gap-4">
           <Card className="bg-gradient-to-br from-primary/10 to-card border-primary/30">
             <CardContent className="pt-6 text-center">
               <Users className="w-10 h-10 text-primary mx-auto mb-2" />
@@ -187,6 +207,47 @@ const Team = () => {
             )}
           </CardContent>
         </Card>
+          </TabsContent>
+
+          {/* Leaderboard Tab */}
+          <TabsContent value="leaderboard" className="space-y-6">
+            <Tabs defaultValue="global" className="w-full">
+              <TabsList className="grid w-full grid-cols-4 mb-4">
+                <TabsTrigger value="global">
+                  <Globe className="w-4 h-4 mr-1" />
+                  Global
+                </TabsTrigger>
+                <TabsTrigger value="regional">
+                  <Map className="w-4 h-4 mr-1" />
+                  Regional
+                </TabsTrigger>
+                <TabsTrigger value="continental">
+                  🌍
+                </TabsTrigger>
+                <TabsTrigger value="archive">
+                  <Archive className="w-4 h-4 mr-1" />
+                  Archive
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="global">
+                <LeaderboardGlobal />
+              </TabsContent>
+
+              <TabsContent value="regional">
+                <LeaderboardRegional />
+              </TabsContent>
+
+              <TabsContent value="continental">
+                <LeaderboardContinental />
+              </TabsContent>
+
+              <TabsContent value="archive">
+                <LeaderboardArchive />
+              </TabsContent>
+            </Tabs>
+          </TabsContent>
+        </Tabs>
       </div>
 
       <BottomNav />
