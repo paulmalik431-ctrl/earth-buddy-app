@@ -42,8 +42,8 @@ export const MiningEarthButton = ({ onClick, isLoading }: MiningEarthButtonProps
     return () => clearInterval(interval);
   }, []);
 
-  // Calculate fill height based on progress
-  const fillHeight = `${progress}%`;
+  // Calculate fill height based on progress (inverted - starts full, empties over time)
+  const fillHeight = `${100 - progress}%`;
 
   return (
     <div className="relative w-52 h-52">
