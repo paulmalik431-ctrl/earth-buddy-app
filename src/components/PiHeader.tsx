@@ -197,37 +197,37 @@ export const PiHeader = () => {
       {/* Ambient Eco Particles */}
       <AmbientParticles />
       
-      {/* Fixed Floating Action Buttons - Right Side - Theme Aware Glass */}
+      {/* Fixed Floating Action Buttons - Right Side - Transparent with Glow */}
       <div className="fixed right-4 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-3">
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-[hsl(var(--glass-border))] hover:eco-glow"
+          className="w-14 h-14 rounded-full bg-white/8 dark:bg-white/8 backdrop-blur-xl shadow-[0_0_20px_rgba(0,255,156,0.2)] hover:shadow-[0_0_30px_rgba(0,255,156,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border border-primary/40 hover:border-primary/60 group"
           onClick={() => setShowChatModal(true)}
           title="Chat"
         >
-          <MessageCircle className="w-6 h-6 text-primary" />
+          <MessageCircle className="w-6 h-6 text-foreground group-hover:text-primary transition-colors" />
         </Button>
         
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-[hsl(var(--glass-border))] hover:eco-glow"
+          className="w-14 h-14 rounded-full bg-white/8 dark:bg-white/8 backdrop-blur-xl shadow-[0_0_20px_rgba(0,255,156,0.2)] hover:shadow-[0_0_30px_rgba(0,255,156,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border border-primary/40 hover:border-primary/60 group"
           onClick={() => setShowSecurityModal(true)}
           title="Security"
         >
-          <Shield className="w-6 h-6 text-primary" />
+          <Shield className="w-6 h-6 text-foreground group-hover:text-primary transition-colors" />
         </Button>
         
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-[hsl(var(--glass-border))] relative hover:eco-glow"
+          className="w-14 h-14 rounded-full bg-white/8 dark:bg-white/8 backdrop-blur-xl shadow-[0_0_20px_rgba(0,255,156,0.2)] hover:shadow-[0_0_30px_rgba(0,255,156,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border border-primary/40 hover:border-primary/60 relative group"
           onClick={() => setShowTeamModal(true)}
           title="Team"
         >
-          <Users className="w-6 h-6 text-primary" />
-          <span className="absolute -bottom-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full w-6 h-6 flex items-center justify-center font-bold shadow-md">
+          <Users className="w-6 h-6 text-foreground group-hover:text-primary transition-colors" />
+          <span className="absolute -bottom-1 -right-1 bg-primary text-primary-foreground text-xs rounded-full w-6 h-6 flex items-center justify-center font-bold shadow-[0_0_10px_rgba(0,255,156,0.5)]">
             3
           </span>
         </Button>
@@ -235,23 +235,23 @@ export const PiHeader = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-[hsl(var(--glass-border))] hover:eco-glow"
+          className="w-14 h-14 rounded-full bg-white/8 dark:bg-white/8 backdrop-blur-xl shadow-[0_0_20px_rgba(0,255,156,0.2)] hover:shadow-[0_0_30px_rgba(0,255,156,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border border-primary/40 hover:border-primary/60 group"
           title={`${miningRate.toFixed(6)} ECO/h`}
         >
           <div className="flex flex-col items-center gap-0.5">
-            <Zap className="w-5 h-5 text-primary" />
-            <span className="text-[9px] font-semibold text-primary">{miningRate.toFixed(6)}</span>
+            <Zap className="w-5 h-5 text-foreground group-hover:text-primary transition-colors" />
+            <span className="text-[9px] font-semibold text-foreground group-hover:text-primary transition-colors">{miningRate.toFixed(6)}</span>
           </div>
         </Button>
         
         <Button
           variant="ghost"
           size="icon"
-          className="w-14 h-14 rounded-full bg-[hsl(var(--glass-surface))] backdrop-blur-xl shadow-lg hover:shadow-2xl hover:scale-110 transition-all duration-300 border border-[hsl(var(--glass-border))] hover:eco-glow"
+          className="w-14 h-14 rounded-full bg-white/8 dark:bg-white/8 backdrop-blur-xl shadow-[0_0_20px_rgba(0,255,156,0.2)] hover:shadow-[0_0_30px_rgba(0,255,156,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border border-primary/40 hover:border-primary/60 group"
           onClick={() => setShowInviteModal(true)}
           title="Invite Friends"
         >
-          <Send className="w-6 h-6 text-primary" />
+          <Send className="w-6 h-6 text-foreground group-hover:text-primary transition-colors" />
         </Button>
       </div>
 

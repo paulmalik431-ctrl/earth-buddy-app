@@ -12,8 +12,8 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('system');
-  const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('light');
+  const [theme, setThemeState] = useState<Theme>('dark'); // Default to dark
+  const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('dark');
   const [mounted, setMounted] = useState(false);
 
   // Load theme preference
@@ -36,10 +36,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         }
       }
       
-      // Fallback to localStorage
+      // Fallback to localStorage, default to dark if not found
       const stored = localStorage.getItem('theme') as Theme;
       if (stored) {
         setThemeState(stored);
+      } else {
+        setThemeState('dark');
       }
       setMounted(true);
     };

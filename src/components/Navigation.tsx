@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Menu, X, Home, Briefcase, Zap } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { MiningCountdown } from "@/components/MiningCountdown";
 
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -22,9 +23,9 @@ const Navigation = () => {
   };
 
   return (
-    <nav className="bg-card/95 backdrop-blur-sm border-b border-border sticky top-0 z-50 transition-colors duration-300">
+    <nav className="bg-card/95 backdrop-blur-sm border-b border-border sticky top-0 z-50 transition-colors duration-300 shadow-sm">
       <div className="container mx-auto px-4">
-        <div className="flex justify-between items-center py-4">
+        <div className="flex justify-between items-center py-4 gap-4">
           {/* Logo */}
           <div className="flex items-center space-x-2">
             <img
@@ -35,6 +36,11 @@ const Navigation = () => {
               height={32}
             />
             <span className="text-xl font-bold text-foreground">{t('app.title')}</span>
+          </div>
+
+          {/* Mining Countdown - Desktop & Tablet */}
+          <div className="hidden sm:flex items-center flex-1 justify-center max-w-xs">
+            <MiningCountdown />
           </div>
 
           {/* Desktop Navigation - Only Home */}
@@ -87,6 +93,11 @@ const Navigation = () => {
         {/* Mobile Navigation Menu */}
         {isOpen && (
           <div className="md:hidden border-t border-border py-4">
+            {/* Mining Countdown - Mobile */}
+            <div className="flex justify-center mb-4">
+              <MiningCountdown />
+            </div>
+            
             <div className="flex flex-col space-y-2">
               {navItems.map((item) => {
                 const IconComponent = item.icon;
