@@ -9,7 +9,12 @@ workflows:
       vars:
         PACKAGE_NAME: "com.eco.app"
         APP_NAME: "Eco App"
+        # Add your environment variables here if needed
+        # SUPABASE_URL: "your-supabase-url"
+        # SUPABASE_ANON_KEY: "your-supabase-anon-key"
       android_signing:
+        # Upload your keystore in Codemagic: Settings > Code signing identities > Android
+        # Reference it here with the name you gave it (e.g., eco_app_keystore)
         - eco_app_keystore
     scripts:
       - name: Install dependencies
@@ -34,7 +39,8 @@ workflows:
       email:
         recipients:
           - guyamiskel@gmail.com
-      google_play:
-        credentials: Encrypted(...)
-        track: internal
-        submit_as_draft: true
+      # Uncomment and configure Google Play publishing after setting up service account in Codemagic
+      # google_play:
+      #   credentials: YOUR_SERVICE_ACCOUNT_CREDENTIALS_REFERENCE
+      #   track: internal
+      #   submit_as_draft: true
