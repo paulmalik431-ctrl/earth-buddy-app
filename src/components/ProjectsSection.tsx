@@ -45,14 +45,19 @@ const ProjectsSection = () => {
   // Process ad reward
   const processAdReward = async (project?: any) => {
     try {
-      const {
-        data,
-        error
-      } = await supabase.functions.invoke('process-ad-reward', {
+      // Get the current session to ensure we have a valid auth token
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Please sign in to earn rewards");
+        setIsWatchingAd(false);
+        setShowAdModal(false);
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke('process-ad-reward', {
         body: {
           action: 'watch_ad',
-          userId: DEMO_USER_ID,
-          projectId: project?.id.toString()
+          projectId: project?.id?.toString()
         }
       });
       if (error) throw error;
@@ -68,19 +73,23 @@ const ProjectsSection = () => {
     } catch (error) {
       console.error('Error processing ad reward:', error);
       toast.error("Failed to process ad reward");
+      setIsWatchingAd(false);
     }
   };
 
   // Fetch user balance
   const fetchUserBalance = async () => {
     try {
-      const {
-        data,
-        error
-      } = await supabase.functions.invoke('process-ad-reward', {
+      // Get the current session
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        console.log('No active session, skipping balance fetch');
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke('process-ad-reward', {
         body: {
-          action: 'get_balance',
-          userId: DEMO_USER_ID
+          action: 'get_balance'
         }
       });
       if (error) throw error;

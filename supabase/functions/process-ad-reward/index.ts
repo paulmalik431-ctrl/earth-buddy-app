@@ -40,21 +40,27 @@ Deno.serve(async (req) => {
     // Verify authentication
     const authHeader = req.headers.get('Authorization')
     if (!authHeader) {
+      console.error('Missing Authorization header')
       return new Response(
         JSON.stringify({ success: false, error: 'Unauthorized - Authentication required' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    // Get authenticated user
-    const { data: { user }, error: authError } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''))
+    // Extract token properly
+    const token = authHeader.startsWith('Bearer ') ? authHeader.substring(7) : authHeader
+    
+    // Get authenticated user using the token
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token)
     if (authError || !user) {
       console.error('Authentication error:', authError)
       return new Response(
-        JSON.stringify({ success: false, error: 'Invalid authentication' }),
+        JSON.stringify({ success: false, error: 'Invalid authentication token' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+    
+    console.log(`Processing request for authenticated user: ${user.id}`)
 
     const userId = user.id
     const { action, projectId, withdrawalMethod, withdrawalDetails }: AdRewardRequest = await req.json()
