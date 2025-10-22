@@ -1,0 +1,1361 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "12.2.12 (cd3cf9e)"
+  }
+  public: {
+    Tables: {
+      ad_support_history: {
+        Row: {
+          boost_created: boolean | null
+          created_at: string
+          id: string
+          project_id: string | null
+          reward_amount_ecoin: number | null
+          user_id: string
+          watched_at: string
+        }
+        Insert: {
+          boost_created?: boolean | null
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          reward_amount_ecoin?: number | null
+          user_id: string
+          watched_at?: string
+        }
+        Update: {
+          boost_created?: boolean | null
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          reward_amount_ecoin?: number | null
+          user_id?: string
+          watched_at?: string
+        }
+        Relationships: []
+      }
+      admin_actions: {
+        Row: {
+          action_type: string
+          created_at: string
+          details: Json | null
+          id: string
+          performed_by: string
+          target_user: string | null
+        }
+        Insert: {
+          action_type: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          performed_by: string
+          target_user?: string | null
+        }
+        Update: {
+          action_type?: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          performed_by?: string
+          target_user?: string | null
+        }
+        Relationships: []
+      }
+      assets: {
+        Row: {
+          created_at: string | null
+          exif_json: Json | null
+          height: number | null
+          id: string
+          submission_id: string
+          type: string
+          uri: string
+          width: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          exif_json?: Json | null
+          height?: number | null
+          id?: string
+          submission_id: string
+          type: string
+          uri: string
+          width?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          exif_json?: Json | null
+          height?: number | null
+          id?: string
+          submission_id?: string
+          type?: string
+          uri?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assets_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      boosts: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          type: string
+          user_id: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          type: string
+          user_id: string
+          value?: number
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          type?: string
+          user_id?: string
+          value?: number
+        }
+        Relationships: []
+      }
+      continental_stats: {
+        Row: {
+          avg_mining_speed: number
+          continent: string
+          created_at: string
+          id: string
+          leading_country: string | null
+          season_month: string
+          total_co2_offset: number
+          total_eco_mined: number
+          total_users: number
+          updated_at: string
+        }
+        Insert: {
+          avg_mining_speed?: number
+          continent: string
+          created_at?: string
+          id?: string
+          leading_country?: string | null
+          season_month: string
+          total_co2_offset?: number
+          total_eco_mined?: number
+          total_users?: number
+          updated_at?: string
+        }
+        Update: {
+          avg_mining_speed?: number
+          continent?: string
+          created_at?: string
+          id?: string
+          leading_country?: string | null
+          season_month?: string
+          total_co2_offset?: number
+          total_eco_mined?: number
+          total_users?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      devices: {
+        Row: {
+          created_at: string
+          device_key: string
+          emulator_flag: boolean | null
+          fingerprint: string | null
+          id: string
+          root_flag: boolean | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          device_key: string
+          emulator_flag?: boolean | null
+          fingerprint?: string | null
+          id?: string
+          root_flag?: boolean | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_key?: string
+          emulator_flag?: boolean | null
+          fingerprint?: string | null
+          id?: string
+          root_flag?: boolean | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      eco_balances: {
+        Row: {
+          balance_points: number
+          created_at: string
+          lifetime_points: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance_points?: number
+          created_at?: string
+          lifetime_points?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance_points?: number
+          created_at?: string
+          lifetime_points?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      eco_ledger: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          meta: Json | null
+          session_id: string | null
+          type: Database["public"]["Enums"]["ledger_type"]
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          meta?: Json | null
+          session_id?: string | null
+          type: Database["public"]["Enums"]["ledger_type"]
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          meta?: Json | null
+          session_id?: string | null
+          type?: Database["public"]["Enums"]["ledger_type"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      gigs: {
+        Row: {
+          active: boolean | null
+          created_at: string | null
+          description: string
+          id: string
+          reward_max: number
+          reward_min: number
+          slug: string
+          title: string
+        }
+        Insert: {
+          active?: boolean | null
+          created_at?: string | null
+          description: string
+          id?: string
+          reward_max: number
+          reward_min: number
+          slug: string
+          title: string
+        }
+        Update: {
+          active?: boolean | null
+          created_at?: string | null
+          description?: string
+          id?: string
+          reward_max?: number
+          reward_min?: number
+          slug?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      leaderboard_archive: {
+        Row: {
+          archived_at: string
+          badge_earned: string | null
+          co2_offset: number
+          continent: string | null
+          country: string | null
+          created_at: string
+          global_rank: number | null
+          id: string
+          mining_rate: number
+          regional_rank: number | null
+          reward_boost: number | null
+          season_month: string
+          total_mined: number
+          user_id: string
+        }
+        Insert: {
+          archived_at?: string
+          badge_earned?: string | null
+          co2_offset?: number
+          continent?: string | null
+          country?: string | null
+          created_at?: string
+          global_rank?: number | null
+          id?: string
+          mining_rate?: number
+          regional_rank?: number | null
+          reward_boost?: number | null
+          season_month: string
+          total_mined?: number
+          user_id: string
+        }
+        Update: {
+          archived_at?: string
+          badge_earned?: string | null
+          co2_offset?: number
+          continent?: string | null
+          country?: string | null
+          created_at?: string
+          global_rank?: number | null
+          id?: string
+          mining_rate?: number
+          regional_rank?: number | null
+          reward_boost?: number | null
+          season_month?: string
+          total_mined?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      leaderboard_current: {
+        Row: {
+          co2_offset: number
+          continent: string | null
+          country: string | null
+          created_at: string
+          global_rank: number | null
+          id: string
+          mining_rate: number
+          regional_rank: number | null
+          season_month: string
+          total_mined: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          co2_offset?: number
+          continent?: string | null
+          country?: string | null
+          created_at?: string
+          global_rank?: number | null
+          id?: string
+          mining_rate?: number
+          regional_rank?: number | null
+          season_month: string
+          total_mined?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          co2_offset?: number
+          continent?: string | null
+          country?: string | null
+          created_at?: string
+          global_rank?: number | null
+          id?: string
+          mining_rate?: number
+          regional_rank?: number | null
+          season_month?: string
+          total_mined?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mining_configs: {
+        Row: {
+          base_rate_per_hour: number
+          boost_duration_minutes: number
+          boost_multiplier: number
+          created_at: string
+          daily_cap_points: number
+          id: string
+          interstitial_freq_end: number
+          interstitial_freq_start: number
+          lifetime_cap_points: number | null
+          max_boosts_per_session: number
+          min_withdraw_points: number
+          rewarded_cooldown_minutes: number
+          seasonal_multiplier: number
+          session_length_hours: number
+          streak_cap_pct: number
+          streak_step_pct: number
+          updated_at: string
+        }
+        Insert: {
+          base_rate_per_hour?: number
+          boost_duration_minutes?: number
+          boost_multiplier?: number
+          created_at?: string
+          daily_cap_points?: number
+          id?: string
+          interstitial_freq_end?: number
+          interstitial_freq_start?: number
+          lifetime_cap_points?: number | null
+          max_boosts_per_session?: number
+          min_withdraw_points?: number
+          rewarded_cooldown_minutes?: number
+          seasonal_multiplier?: number
+          session_length_hours?: number
+          streak_cap_pct?: number
+          streak_step_pct?: number
+          updated_at?: string
+        }
+        Update: {
+          base_rate_per_hour?: number
+          boost_duration_minutes?: number
+          boost_multiplier?: number
+          created_at?: string
+          daily_cap_points?: number
+          id?: string
+          interstitial_freq_end?: number
+          interstitial_freq_start?: number
+          lifetime_cap_points?: number | null
+          max_boosts_per_session?: number
+          min_withdraw_points?: number
+          rewarded_cooldown_minutes?: number
+          seasonal_multiplier?: number
+          session_length_hours?: number
+          streak_cap_pct?: number
+          streak_step_pct?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      mining_sessions: {
+        Row: {
+          boost_multiplier: number
+          created_at: string
+          device_id: string
+          earned_points: number
+          ends_at: string
+          finished_at: string | null
+          id: string
+          last_heartbeat: string
+          session_token_hash: string
+          started_at: string
+          status: Database["public"]["Enums"]["session_status"]
+          streak_day: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          boost_multiplier?: number
+          created_at?: string
+          device_id: string
+          earned_points?: number
+          ends_at: string
+          finished_at?: string | null
+          id?: string
+          last_heartbeat?: string
+          session_token_hash: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["session_status"]
+          streak_day?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          boost_multiplier?: number
+          created_at?: string
+          device_id?: string
+          earned_points?: number
+          ends_at?: string
+          finished_at?: string | null
+          id?: string
+          last_heartbeat?: string
+          session_token_hash?: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["session_status"]
+          streak_day?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mining_sessions_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payouts: {
+        Row: {
+          amount: number
+          created_at: string | null
+          id: string
+          status: string
+          submission_id: string
+          tx_hash: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          id?: string
+          status?: string
+          submission_id: string
+          tx_hash?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          id?: string
+          status?: string
+          submission_id?: string
+          tx_hash?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payouts_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          country: string | null
+          created_at: string
+          first_name: string | null
+          full_name: string | null
+          id: string
+          last_name: string | null
+          preferences: Json | null
+          recovery_phone: string | null
+          updated_at: string
+          username: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          country?: string | null
+          created_at?: string
+          first_name?: string | null
+          full_name?: string | null
+          id: string
+          last_name?: string | null
+          preferences?: Json | null
+          recovery_phone?: string | null
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          country?: string | null
+          created_at?: string
+          first_name?: string | null
+          full_name?: string | null
+          id?: string
+          last_name?: string | null
+          preferences?: Json | null
+          recovery_phone?: string | null
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
+      purchase_orders: {
+        Row: {
+          amount_usd: number
+          bonus_tokens: number
+          created_at: string
+          eco_tokens: number
+          email: string
+          ethereum_address: string
+          id: string
+          payment_confirmed: boolean | null
+          payment_method: string
+          tokens_allocated: boolean | null
+          transaction_hash: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          amount_usd: number
+          bonus_tokens?: number
+          created_at?: string
+          eco_tokens: number
+          email: string
+          ethereum_address: string
+          id?: string
+          payment_confirmed?: boolean | null
+          payment_method: string
+          tokens_allocated?: boolean | null
+          transaction_hash?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount_usd?: number
+          bonus_tokens?: number
+          created_at?: string
+          eco_tokens?: number
+          email?: string
+          ethereum_address?: string
+          id?: string
+          payment_confirmed?: boolean | null
+          payment_method?: string
+          tokens_allocated?: boolean | null
+          transaction_hash?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      rate_limit_log: {
+        Row: {
+          action: string
+          created_at: string
+          endpoint: string | null
+          id: string
+          ip_address: unknown
+          requests_count: number | null
+          user_id: string | null
+          window_start: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          endpoint?: string | null
+          id?: string
+          ip_address?: unknown
+          requests_count?: number | null
+          user_id?: string | null
+          window_start?: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          endpoint?: string | null
+          id?: string
+          ip_address?: unknown
+          requests_count?: number | null
+          user_id?: string | null
+          window_start?: string
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          id: string
+          invitee_id: string
+          inviter_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invitee_id: string
+          inviter_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invitee_id?: string
+          inviter_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          comments: string | null
+          created_at: string | null
+          decision: string
+          editor_id: string
+          id: string
+          submission_id: string
+        }
+        Insert: {
+          comments?: string | null
+          created_at?: string | null
+          decision: string
+          editor_id: string
+          id?: string
+          submission_id: string
+        }
+        Update: {
+          comments?: string | null
+          created_at?: string | null
+          decision?: string
+          editor_id?: string
+          id?: string
+          submission_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      security_audit_log: {
+        Row: {
+          action: string
+          created_at: string
+          id: string
+          ip_address: unknown
+          new_values: Json | null
+          old_values: Json | null
+          record_id: string | null
+          table_name: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          id?: string
+          ip_address?: unknown
+          new_values?: Json | null
+          old_values?: Json | null
+          record_id?: string | null
+          table_name?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: string
+          ip_address?: unknown
+          new_values?: Json | null
+          old_values?: Json | null
+          record_id?: string | null
+          table_name?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      sensors: {
+        Row: {
+          id: string
+          reading_type: string
+          recorded_at: string | null
+          source: string
+          submission_id: string
+          unit: string
+          value: number
+        }
+        Insert: {
+          id?: string
+          reading_type: string
+          recorded_at?: string | null
+          source: string
+          submission_id: string
+          unit: string
+          value: number
+        }
+        Update: {
+          id?: string
+          reading_type?: string
+          recorded_at?: string | null
+          source?: string
+          submission_id?: string
+          unit?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sensors_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      submissions: {
+        Row: {
+          created_at: string | null
+          gig_id: string
+          id: string
+          impact_value: number | null
+          location_geojson: Json | null
+          metadata: Json | null
+          notes_editor: string | null
+          notes_user: string | null
+          quality_score: number | null
+          reward_assigned: number | null
+          started_at: string | null
+          status: string
+          submitted_at: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          gig_id: string
+          id?: string
+          impact_value?: number | null
+          location_geojson?: Json | null
+          metadata?: Json | null
+          notes_editor?: string | null
+          notes_user?: string | null
+          quality_score?: number | null
+          reward_assigned?: number | null
+          started_at?: string | null
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          gig_id?: string
+          id?: string
+          impact_value?: number | null
+          location_geojson?: Json | null
+          metadata?: Json | null
+          notes_editor?: string | null
+          notes_user?: string | null
+          quality_score?: number | null
+          reward_assigned?: number | null
+          started_at?: string | null
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submissions_gig_id_fkey"
+            columns: ["gig_id"]
+            isOneToOne: false
+            referencedRelation: "gigs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string | null
+          id: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_accounts: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string | null
+          password_hash: string
+          phone: string
+          ticket_number: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string | null
+          password_hash: string
+          phone: string
+          ticket_number?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string | null
+          password_hash?: string
+          phone?: string
+          ticket_number?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      user_badges: {
+        Row: {
+          badge_name: string
+          badge_type: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          season_earned: string
+          user_id: string
+        }
+        Insert: {
+          badge_name: string
+          badge_type: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          season_earned: string
+          user_id: string
+        }
+        Update: {
+          badge_name?: string
+          badge_type?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          season_earned?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_earnings: {
+        Row: {
+          amount_usd: number
+          created_at: string
+          id: string
+          project_id: string | null
+          source: string
+          status: string
+          transaction_type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_usd?: number
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          source?: string
+          status?: string
+          transaction_type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_usd?: number
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          source?: string
+          status?: string
+          transaction_type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_streaks: {
+        Row: {
+          created_at: string
+          current_streak_days: number
+          id: string
+          last_activity_at: string
+          last_ad_watched_at: string | null
+          last_session_ended_at: string | null
+          streak_started_at: string
+          streak_status: string
+          total_restorations: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_streak_days?: number
+          id?: string
+          last_activity_at?: string
+          last_ad_watched_at?: string | null
+          last_session_ended_at?: string | null
+          streak_started_at?: string
+          streak_status?: string
+          total_restorations?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_streak_days?: number
+          id?: string
+          last_activity_at?: string
+          last_ad_watched_at?: string | null
+          last_session_ended_at?: string | null
+          streak_started_at?: string
+          streak_status?: string
+          total_restorations?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_usd_balances: {
+        Row: {
+          available_balance: number
+          created_at: string
+          total_earned: number
+          total_withdrawn: number
+          updated_at: string
+          user_id: string
+          withdrawal_details: Json | null
+          withdrawal_method: string | null
+        }
+        Insert: {
+          available_balance?: number
+          created_at?: string
+          total_earned?: number
+          total_withdrawn?: number
+          updated_at?: string
+          user_id: string
+          withdrawal_details?: Json | null
+          withdrawal_method?: string | null
+        }
+        Update: {
+          available_balance?: number
+          created_at?: string
+          total_earned?: number
+          total_withdrawn?: number
+          updated_at?: string
+          user_id?: string
+          withdrawal_details?: Json | null
+          withdrawal_method?: string | null
+        }
+        Relationships: []
+      }
+      users: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          id: string
+          level: number | null
+          mining_rate: number | null
+          name: string | null
+          phone: string | null
+          referral_code: string | null
+          referred_by: string | null
+          reputation_score: number | null
+          wallet_address: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          level?: number | null
+          mining_rate?: number | null
+          name?: string | null
+          phone?: string | null
+          referral_code?: string | null
+          referred_by?: string | null
+          reputation_score?: number | null
+          wallet_address?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          level?: number | null
+          mining_rate?: number | null
+          name?: string | null
+          phone?: string | null
+          referral_code?: string | null
+          referred_by?: string | null
+          reputation_score?: number | null
+          wallet_address?: string | null
+        }
+        Relationships: []
+      }
+      withdrawals: {
+        Row: {
+          amount: number
+          created_at: string
+          destination_wallet: string
+          id: string
+          notes: string | null
+          processed_at: string | null
+          requested_at: string
+          status: string
+          transaction_hash: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          destination_wallet: string
+          id?: string
+          notes?: string | null
+          processed_at?: string | null
+          requested_at?: string
+          status?: string
+          transaction_hash?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          destination_wallet?: string
+          id?: string
+          notes?: string | null
+          processed_at?: string | null
+          requested_at?: string
+          status?: string
+          transaction_hash?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      authenticate_user: {
+        Args: { password_input: string; phone_input: string }
+        Returns: {
+          user_id: string
+          user_name: string
+          user_phone: string
+        }[]
+      }
+      calculate_mining_rate: {
+        Args: { user_id_param: string }
+        Returns: number
+      }
+      check_streak_decay: { Args: never; Returns: undefined }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      register_user: {
+        Args: {
+          name_input?: string
+          password_input: string
+          phone_input: string
+        }
+        Returns: {
+          message: string
+          success: boolean
+          user_id: string
+        }[]
+      }
+    }
+    Enums: {
+      app_role: "admin" | "moderator" | "user"
+      ledger_type: "earn" | "boost" | "adjust" | "convert" | "revoke"
+      session_status: "active" | "ended" | "expired"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+      ledger_type: ["earn", "boost", "adjust", "convert", "revoke"],
+      session_status: ["active", "ended", "expired"],
+    },
+  },
+} as const
