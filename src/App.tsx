@@ -21,6 +21,8 @@ import Team from "./pages/Team";
 import Chat from "./pages/Chat";
 import Settings from "./pages/Settings";
 import ClimateDashboard from "./pages/ClimateDashboard";
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminControls from "./pages/AdminControls";
 
 const queryClient = new QueryClient();
 
@@ -60,6 +62,8 @@ const App = () => {
                   <Route path="/climate-gigs" element={<ClimateGigs />} />
                   <Route path="/climate-dashboard" element={<ClimateDashboard />} />
                   <Route path="/auth" element={<AuthPage />} />
+                  <Route path="/admin" element={<AdminDashboard />} />
+                  <Route path="/admin-controls" element={<AdminControls />} />
                   {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                   <Route path="*" element={<NotFound />} />
                 </Routes>

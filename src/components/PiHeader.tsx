@@ -15,11 +15,11 @@ import { MiningEarthButton } from "./mining/MiningEarthButton";
 import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 const PiHeaderContent = () => {
-  const {
-    toast
-  } = useToast();
+  const { toast } = useToast();
   const navigate = useNavigate();
+  const { isAdmin } = useAdminCheck();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [realBalance, setRealBalance] = useState(0);
   const [userName, setUserName] = useState<string>('');
@@ -216,6 +216,18 @@ const PiHeaderContent = () => {
             
             {/* Right: Clock, Settings, Theme */}
             <div className="flex items-center gap-2">
+              {isAdmin && (
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="w-10 h-10 rounded-full hover:bg-primary/10 relative" 
+                  onClick={() => navigate('/admin')}
+                  title="Admin Dashboard"
+                >
+                  <Shield className="w-5 h-5 text-primary animate-pulse" />
+                </Button>
+              )}
+              
               <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground mr-2">
                 <Clock className="w-4 h-4" />
                 <span className="font-medium">

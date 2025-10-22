@@ -44,6 +44,33 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_actions: {
+        Row: {
+          action_type: string
+          created_at: string
+          details: Json | null
+          id: string
+          performed_by: string
+          target_user: string | null
+        }
+        Insert: {
+          action_type: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          performed_by: string
+          target_user?: string | null
+        }
+        Update: {
+          action_type?: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          performed_by?: string
+          target_user?: string | null
+        }
+        Relationships: []
+      }
       assets: {
         Row: {
           created_at: string | null
@@ -977,6 +1004,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_streaks: {
         Row: {
           created_at: string
@@ -1154,6 +1202,13 @@ export type Database = {
         Returns: number
       }
       check_streak_decay: { Args: never; Returns: undefined }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       register_user: {
         Args: {
           name_input?: string
@@ -1168,6 +1223,7 @@ export type Database = {
       }
     }
     Enums: {
+      app_role: "admin" | "moderator" | "user"
       ledger_type: "earn" | "boost" | "adjust" | "convert" | "revoke"
       session_status: "active" | "ended" | "expired"
     }
@@ -1297,6 +1353,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "moderator", "user"],
       ledger_type: ["earn", "boost", "adjust", "convert", "revoke"],
       session_status: ["active", "ended", "expired"],
     },

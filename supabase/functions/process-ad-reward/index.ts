@@ -180,6 +180,16 @@ Deno.serve(async (req) => {
           console.error('Error recording ad history:', adHistoryError)
         }
 
+        // Log transaction
+        await supabase
+          .from('transactions')
+          .insert({
+            user_id: userId,
+            amount: ecoinBonus,
+            type: 'support',
+            description: projectId ? `Supported project ${projectId}` : 'Support ad watched'
+          })
+
         // Also award $0.01 USD (keep existing USD reward system)
         await supabase
           .from('user_earnings')
