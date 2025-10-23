@@ -18,8 +18,30 @@ android {
         }
     }
     
+    signingConfigs {
+        release {
+            // Codemagic signing (uses environment variables from keystore reference)
+            if (System.getenv("CM_KEYSTORE_PATH")) {
+                storeFile file(System.getenv("CM_KEYSTORE_PATH"))
+                storePassword System.getenv("CM_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("CM_KEY_ALIAS")
+                keyPassword System.getenv("CM_KEY_PASSWORD")
+            }
+            // Local signing (if keystore exists in project)
+            else if (file("eco-app-release.keystore").exists()) {
+                storeFile file("eco-app-release.keystore")
+                storePassword "Mrg2002030"
+                keyAlias "eco-app"
+                keyPassword "Mrg2002030"
+            }
+        }
+    }
+    
     buildTypes {
         release {
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

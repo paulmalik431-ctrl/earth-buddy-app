@@ -1,0 +1,10 @@
+# Keystore files - NEVER commit these!
+*.keystore
+*.jks
+
+# Build outputs
+build/
+release/
+
+# Local configuration
+local.properties
