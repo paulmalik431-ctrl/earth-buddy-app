@@ -1,249 +1,193 @@
-# Eco App - Build Instructions for Play Store Release
+# Eco App - Production Build Instructions
 
-## ✅ What Has Been Done
+## Build Environment
 
-### 1. Project Cleanup
-- ✅ Removed duplicate `earth-buddy-app-main/` directory
-- ✅ Cleaned up old configuration files
-- ✅ Updated package name from `com.eco.app` to `com.ecoapp.app`
+### Prerequisites
+- **Java**: OpenJDK 17
+- **Gradle**: 8.13 (via wrapper)
+- **Android Gradle Plugin**: 8.7.3
+- **Kotlin**: 2.2.0
+- **Node.js**: 18.x
+- **Target SDK**: 35
+- **Min SDK**: 24
 
-### 2. Gradle Configuration
-- ✅ Updated to Gradle 8.13
-- ✅ Updated to Android Gradle Plugin 8.7.3
-- ✅ Updated to Kotlin 2.2.0
-- ✅ Set compileSdk, targetSdk to 35
-- ✅ Configured Java 17 paths for Windows and CI
-- ✅ Updated all dependency versions
-
-### 3. Build Configuration
-- ✅ Configured release signing with your keystore
-- ✅ Enabled ProGuard minification and resource shrinking
-- ✅ Set up version code/name from environment variables
-- ✅ Created proper AAB/APK build tasks
-
-### 4. CI/CD Setup
-- ✅ Created production-ready `codemagic.yaml`
-- ✅ Configured for automatic Play Store deployment
-- ✅ Added debug build workflow
-- ✅ Set up proper artifact collection
-
-### 5. Documentation
-- ✅ Created comprehensive README.md
-- ✅ Created permissions documentation for store review
-- ✅ Created store metadata templates
-- ✅ Added troubleshooting guides
-
-## 🚀 Next Steps - Local Build
-
-### Step 1: Verify Java 17
+### Environment Variables
 ```bash
-java -version
-```
-Should show: `openjdk version "17.x.x"`
-
-If not, install Java 17:
-- **Windows**: Comes with Android Studio at `C:\Program Files\Android\Android Studio\jbr`
-- **Mac**: `brew install openjdk@17`
-- **Linux**: `sudo apt install openjdk-17-jdk`
-
-### Step 2: Set JAVA_HOME (if needed)
-**Windows (Command Prompt):**
-```cmd
-set JAVA_HOME=C:\Program Files\Android\Android Studio\jbr
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64  # Linux/CI
+ANDROID_SDK_ROOT=/opt/android-sdk              # CI only
+GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx4g -Dfile.encoding=UTF-8'"
 ```
 
-**Windows (PowerShell):**
-```powershell
-$env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
-```
+## Local Build Steps
 
-**Mac/Linux:**
+### 1. Clean Previous Builds
 ```bash
-export JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home
+# Remove old artifacts
+rm -rf android/build android/app/build android/.gradle
+cd android
+./gradlew clean
+cd ..
 ```
 
-### Step 3: Install Dependencies
+### 2. Install Dependencies
 ```bash
 npm install
 ```
 
-### Step 4: Build Web Assets
+### 3. Build Web Assets
 ```bash
 npm run build
 ```
 
-### Step 5: Sync Capacitor
+### 4. Sync Capacitor
 ```bash
 npx cap sync android
 ```
 
-### Step 6: Verify Keystore
-Ensure your keystore exists at:
-```
-C:\Users\MISKEL GUYA\eco-app-release.keystore
-```
-
-Details:
-- **Alias**: eco-app
-- **Password**: Mrg2002030
-
-### Step 7: Build Release AAB
+### 5. Build Release Bundle
 ```bash
 cd android
-gradlew clean
-gradlew :app:bundleRelease
+./gradlew :app:bundleRelease --stacktrace
 ```
 
-Or build both AAB and APK:
-```bash
-gradlew clean bundleRelease assembleRelease
-```
-
-### Step 8: Find Your Outputs
-- **AAB** (for Play Store): `android/app/build/outputs/bundle/release/app-release.aab`
-- **APK** (for testing): `android/app/build/outputs/apk/release/app-release.apk`
+### Output Location
+- **AAB**: `android/app/build/outputs/bundle/release/app-release.aab`
+- **APK**: `android/app/build/outputs/apk/release/app-release.apk`
 - **ProGuard mapping**: `android/app/build/outputs/mapping/release/mapping.txt`
 
-## 🏗️ Using Android Studio (Alternative)
+## Codemagic CI/CD
 
-1. Open `android/` folder in Android Studio
-2. Wait for Gradle sync to complete
-3. Go to **Build > Generate Signed Bundle / APK**
-4. Select **Android App Bundle**
-5. Choose your keystore file
-6. Enter alias and passwords
-7. Select **release** build variant
-8. Click **Finish**
+The project includes a `codemagic.yaml` configuration that:
+1. Cleans workspace (removes .gradle, .idea, build folders)
+2. Verifies Java 17 and Gradle 8.13 environment
+3. Installs Node dependencies
+4. Builds web assets
+5. Syncs Capacitor
+6. Builds signed AAB and APK
+7. Emails artifacts to guyamiskel@gmail.com
 
-The AAB will be at: `android/app/build/outputs/bundle/release/app-release.aab`
+### Signing Configuration
+The keystore is configured via Codemagic environment:
+- Variable name: `eco_app_keystore`
+- Keystore details read from CI environment
 
-## 📤 Upload to Play Store
+## Play Store Upload
 
-### First Time Setup
-1. Go to [Google Play Console](https://play.google.com/console)
-2. Create new app if not exists
-3. Fill in store listing from `store/android/` templates:
-   - App title
-   - Short description
-   - Full description
-   - Screenshots
-   - Feature graphic
+### Manual Upload Steps
+1. Build completes successfully on Codemagic
+2. Download `app-release.aab` from artifacts
+3. Go to [Google Play Console](https://play.google.com/console)
+4. Navigate to: **Eco App → Release → Production**
+5. Click **Create new release**
+6. Upload `app-release.aab`
+7. Upload `mapping.txt` (for crash reporting)
+8. Fill in release notes from `store/android/release-notes.txt`
+9. Review and rollout
 
-### Upload Release
-1. Go to **Production** > **Create new release**
-2. Upload `app-release.aab`
-3. Add release notes from `store/android/release-notes.txt`
-4. Review and rollout
+### First Release Checklist
+- [ ] App title matches `store/android/title.txt`
+- [ ] Short description matches `store/android/short-description.txt`
+- [ ] Full description matches `store/android/full-description.txt`
+- [ ] Screenshots uploaded
+- [ ] Privacy policy URL added
+- [ ] App icon and feature graphic uploaded
+- [ ] All permissions justified in `docs/permissions.md`
 
-### Upload Mapping File (Important!)
-1. In the same release, upload `mapping.txt`
-2. This allows crash reports to be deobfuscated
+## Troubleshooting
 
-## 🤖 Automated Builds via Codemagic
-
-### Setup
-1. Connect repository to Codemagic
-2. Add Android signing keystore as **eco_app_keystore**
-3. Set environment variables (optional):
-   - `GCLOUD_SERVICE_ACCOUNT_JSON` (for auto-publish)
-
-### Workflow
-- **Push to main** → Triggers release build
-- **Artifacts** automatically uploaded
-- **Optional**: Auto-deploy to Play Store internal track
-
-## 🧪 Testing Before Release
-
-### Build Debug APK
+### Build Fails with "Invalid JAVA_HOME"
+Ensure JAVA_HOME points to JDK 17:
 ```bash
-cd android
-gradlew :app:assembleDebug
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+java -version  # Should show openjdk 17
 ```
 
-Install on device:
+### Gradle Daemon Issues
+Disable daemon for CI builds:
 ```bash
-adb install app/build/outputs/apk/debug/app-debug.apk
+./gradlew --no-daemon clean bundleRelease
 ```
 
-### Test Release AAB Locally
-Use [bundletool](https://github.com/google/bundletool):
+### Out of Memory
+Increase heap size:
 ```bash
-# Generate APKs from AAB
-bundletool build-apks --bundle=app-release.aab --output=app-release.apks --mode=universal
-
-# Extract and install
-unzip app-release.apks -d apks
-adb install apks/universal.apk
+export GRADLE_OPTS="-Xmx4g -Dfile.encoding=UTF-8"
 ```
 
-## 🐛 Troubleshooting
-
-### "Could not find or load main class org.gradle.wrapper.GradleWrapperMain"
+### Capacitor Sync Fails
 ```bash
-cd android
-gradlew wrapper --gradle-version 8.13
+npx cap sync android --force
 ```
 
-### "Gradle sync failed: Could not find com.android.tools.build:gradle:8.7.3"
-Update Android Studio to latest version (Koala or later)
-
-### "Keystore not found"
-- Check path in `android/app/build.gradle` line 44
-- Verify keystore file exists
-- Try absolute path instead of relative
-
-### "JAVA_HOME is not set"
-Edit `android/gradle.properties` and set:
-```
-org.gradle.java.home=C:\\Program Files\\Android\\Android Studio\\jbr
-```
-
-### Build succeeds but crashes on device
-1. Check `logcat` for errors
-2. Ensure ProGuard rules are correct in `android/app/proguard-rules.pro`
-3. Test with debug build first
-
-## 📝 Checklist Before Play Store Submission
-
-- [ ] App builds successfully with `bundleRelease`
-- [ ] AAB file is under 150MB
-- [ ] App runs on Android 7.0 (API 24) and higher
-- [ ] All screens tested on multiple device sizes
-- [ ] Privacy policy link added to Play Console
-- [ ] Permissions explained in store listing
-- [ ] Screenshots uploaded (phone and tablet)
-- [ ] Feature graphic created
-- [ ] Store listing in all required languages
-- [ ] Target audience set correctly (13+)
-- [ ] Content rating questionnaire completed
-- [ ] Mapping file uploaded for crash reporting
-
-## 🎉 You're Ready!
-
-Your Android project is now fully configured for:
-- ✅ Local builds in Android Studio
-- ✅ Command-line release builds
-- ✅ Automated CI/CD via Codemagic
-- ✅ Play Store deployment
-
-**Current Configuration:**
-- **Package**: com.ecoapp.app
-- **Compile SDK**: 35 (Android 15)
-- **Min SDK**: 24 (Android 7.0)
-- **Target SDK**: 35
-- **Gradle**: 8.13
-- **AGP**: 8.7.3
-- **Kotlin**: 2.2.0
-- **Java**: 17
-
-Build command:
+### Workspace Cleanup
+If builds keep failing, manually clean:
 ```bash
-cd android && gradlew clean bundleRelease
+rm -rf .gradle .idea build android/build android/app/build android/.gradle
+cd android && ./gradlew clean
 ```
 
-Output:
+## Project Structure
+
 ```
-android/app/build/outputs/bundle/release/app-release.aab
+eco-app/
+├── android/                     # Native Android project
+│   ├── app/
+│   │   ├── src/main/
+│   │   │   ├── java/com/ecoapp/app/
+│   │   │   │   └── MainActivity.java
+│   │   │   ├── res/
+│   │   │   └── AndroidManifest.xml
+│   │   ├── build.gradle         # App module config
+│   │   └── proguard-rules.pro
+│   ├── build.gradle             # Root build config
+│   ├── settings.gradle
+│   ├── gradle.properties
+│   └── variables.gradle
+├── src/                         # React web app source
+├── store/android/               # Play Store metadata
+├── docs/permissions.md          # Permission justifications
+├── codemagic.yaml              # CI/CD configuration
+└── BUILD_INSTRUCTIONS.md       # This file
 ```
 
-Good luck with your Play Store launch! 🚀🌍
+## Version Management
+
+Versions are controlled by Codemagic build number:
+- `versionCode`: `$CM_BUILD_NUMBER`
+- `versionName`: `1.0.$CM_BUILD_NUMBER`
+
+For local builds, these default to `1` and `1.0.0` respectively.
+
+## Key Configuration Files
+
+### gradle-wrapper.properties
+```
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.13-bin.zip
+```
+
+### android/gradle.properties
+```
+org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8
+org.gradle.daemon=true
+org.gradle.parallel=true
+android.useAndroidX=true
+android.enableJetifier=true
+```
+
+### android/build.gradle
+- Android Gradle Plugin: 8.7.3
+- Kotlin: 2.2.0
+- Google Services: 4.4.2
+
+### android/app/build.gradle
+- Namespace: com.ecoapp.app
+- Compile SDK: 35
+- Target SDK: 35
+- Min SDK: 24
+- ViewBinding: enabled
+- Minify (release): enabled
+- Shrink resources (release): enabled
+
+## Support
+
+For issues, contact: guyamiskel@gmail.com

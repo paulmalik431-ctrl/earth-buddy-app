@@ -2,12 +2,13 @@ workflows:
   ecoapp-android:
     name: Eco App Android Build
     max_build_duration: 60
+    instance_type: linux_x2
     environment:
       node: 18
       java: 17
       vars:
-        JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
         ANDROID_SDK_ROOT: /opt/android-sdk
+        JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
         GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx4g -Dfile.encoding=UTF-8'"
         PACKAGE_NAME: "com.ecoapp.app"
         VERSION_CODE: $CM_BUILD_NUMBER
@@ -22,32 +23,41 @@ workflows:
         - android/.gradle
         - node_modules
     scripts:
-      - name: Verify environment
+      - name: Clean workspace
+        script: |
+          echo "🧹 Cleaning old build caches..."
+          rm -rf .gradle .idea build android/build android/app/build fastlane tmp logs crash-reports || true
+          echo "✅ Clean complete"
+
+      - name: Verify Java and Gradle environment
         script: |
           echo "JAVA_HOME is $JAVA_HOME"
           java -version
-          ./android/gradlew --version
-      - name: Install dependencies
+          cd android
+          ./gradlew --version
+
+      - name: Install Node dependencies
         script: npm install
+
       - name: Build web assets
         script: npm run build
+
       - name: Sync Capacitor
         script: |
           npx cap sync android
           echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
-      - name: Clean project
+
+      - name: Build Android App Bundle
         script: |
           cd android
           chmod +x gradlew
-          ./gradlew clean --no-daemon
-      - name: Assemble release bundle
-        script: |
-          cd android
-          ./gradlew :app:bundleRelease :app:assembleRelease --no-daemon --stacktrace
+          ./gradlew clean :app:bundleRelease :app:assembleRelease --no-daemon --stacktrace --warning-mode all
+
     artifacts:
       - android/app/build/outputs/**/*.aab
       - android/app/build/outputs/**/*.apk
       - android/app/build/outputs/mapping/release/mapping.txt
+
     publishing:
       email:
         recipients:
