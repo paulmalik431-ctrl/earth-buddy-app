@@ -1,109 +1,100 @@
 plugins {
     id "com.android.application"
-    id "org.jetbrains.kotlin.android"
+    id "org.jetbrains.kotlin.android" version "2.2.0"
+    id "kotlin-kapt"
 }
 
 android {
     namespace "com.ecoapp.app"
     compileSdk 35
-    
+
     defaultConfig {
         applicationId "com.ecoapp.app"
         minSdk 24
         targetSdk 35
         versionCode System.getenv("VERSION_CODE")?.toInteger() ?: 1
         versionName System.getenv("VERSION_NAME") ?: "1.0.0"
+
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        
-        aaptOptions {
-            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
-        }
     }
-    
-    signingConfigs {
-        release {
-            // Environment variables for CI/CD
-            if (System.getenv("CM_KEYSTORE_PATH")) {
-                storeFile file(System.getenv("CM_KEYSTORE_PATH"))
-                storePassword System.getenv("CM_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("CM_KEY_ALIAS")
-                keyPassword System.getenv("CM_KEY_PASSWORD")
-            }
-            // Local Windows absolute path
-            else if (file("C:\\Users\\MISKEL GUYA\\eco-app-release.keystore").exists()) {
-                storeFile file("C:\\Users\\MISKEL GUYA\\eco-app-release.keystore")
-                storePassword "Mrg2002030"
-                keyAlias "eco-app"
-                keyPassword "Mrg2002030"
-            }
-            // Local relative path
-            else if (file("eco-app-release.keystore").exists()) {
-                storeFile file("eco-app-release.keystore")
-                storePassword "Mrg2002030"
-                keyAlias "eco-app"
-                keyPassword "Mrg2002030"
-            }
-        }
-    }
-    
+
     buildTypes {
         release {
-            if (signingConfigs.release.storeFile != null) {
-                signingConfig signingConfigs.release
-            }
             minifyEnabled true
             shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            signingConfig signingConfigs.release
         }
         debug {
             debuggable true
-            signingConfig signingConfigs.debug
         }
     }
-    
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("STORE_FILE") ?: "keystore.jks")
+            storePassword System.getenv("STORE_PASSWORD") ?: ""
+            keyAlias System.getenv("KEY_ALIAS") ?: ""
+            keyPassword System.getenv("KEY_PASSWORD") ?: ""
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    
+
     kotlinOptions {
         jvmTarget = "17"
     }
-    
+
     buildFeatures {
         viewBinding true
     }
-}
 
-repositories {
-    flatDir {
-        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    packaging {
+        resources {
+            excludes += [
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*"
+            ]
+        }
     }
 }
 
 dependencies {
-    implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation platform("org.jetbrains.kotlin:kotlin-bom:2.2.0")
-    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
-    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
-    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
-    implementation "com.google.android.gms:play-services-ads:$playServicesAdsVersion"
-    
-    testImplementation "junit:junit:$junitVersion"
-    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
-    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
-    
-    implementation project(':capacitor-android')
-    implementation project(':capacitor-cordova-android-plugins')
-}
 
-apply from: 'capacitor.build.gradle'
+    // AndroidX Core
+    implementation "androidx.core:core-ktx:1.13.1"
+    implementation "androidx.appcompat:appcompat:1.7.0"
+    implementation "com.google.android.material:material:1.12.0"
 
-try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.exists() && servicesJSON.text) {
-        apply plugin: 'com.google.gms.google-services'
-    }
-} catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied")
+    // Lifecycle & ViewModel
+    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.8.4"
+    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.4"
+
+    // Coroutines
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0"
+
+    // Networking
+    implementation "com.squareup.retrofit2:retrofit:2.11.0"
+    implementation "com.squareup.retrofit2:converter-gson:2.11.0"
+    implementation "com.squareup.okhttp3:logging-interceptor:5.0.0-alpha.14"
+
+    // Image loading
+    implementation "io.coil-kt:coil:2.6.0"
+
+    // JSON
+    implementation "com.google.code.gson:gson:2.11.0"
+
+    // UI and Navigation
+    implementation "androidx.constraintlayout:constraintlayout:2.2.0"
+    implementation "androidx.navigation:navigation-fragment-ktx:2.8.0"
+    implementation "androidx.navigation:navigation-ui-ktx:2.8.0"
+
+    // Testing
+    testImplementation "junit:junit:4.13.2"
+    androidTestImplementation "androidx.test.ext:junit:1.2.1"
+    androidTestImplementation "androidx.test.espresso:espresso-core:3.6.1"
 }
