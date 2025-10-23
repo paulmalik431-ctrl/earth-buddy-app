@@ -1,7 +1,7 @@
 import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.eco.app',
+  appId: 'com.ecoapp.app',
   appName: 'Eco App',
   webDir: 'dist',
   // Remove server config for production build

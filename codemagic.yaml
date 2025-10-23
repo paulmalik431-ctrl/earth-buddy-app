@@ -1,6 +1,6 @@
 workflows:
-  eco_android_release:
-    name: Eco App - Android Release
+  ecoapp-android-release:
+    name: Eco App Android Release
     max_build_duration: 60
     triggering:
       events:
@@ -13,8 +13,13 @@ workflows:
       node: 18
       java: 17
       vars:
-        PACKAGE_NAME: "com.eco.app"
+        PACKAGE_NAME: "com.ecoapp.app"
         APP_NAME: "Eco App"
+        ANDROID_SDK_ROOT: /opt/android-sdk
+        JAVA_HOME: /usr/lib/jvm/temurin-17-jdk
+        GRADLE_OPTS: "-Dorg.gradle.daemon=true -Dorg.gradle.jvmargs='-Xmx4g -Dfile.encoding=UTF-8' -Dorg.gradle.java.home=$JAVA_HOME"
+        VERSION_CODE: $CM_BUILD_NUMBER
+        VERSION_NAME: "1.0.$CM_BUILD_NUMBER"
       android_signing:
         - eco_app_keystore
     cache:
@@ -25,6 +30,13 @@ workflows:
         - android/.gradle
         - node_modules
     scripts:
+      - name: Print environment
+        script: |
+          echo "Java version:"
+          java -version
+          echo "Gradle version:"
+          ./android/gradlew -v
+          echo "Android SDK: $ANDROID_SDK_ROOT"
       - name: Install dependencies
         script: npm install
       - name: Build web assets
@@ -33,16 +45,48 @@ workflows:
         script: |
           npx cap sync android
           echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
-      - name: Build Android App Bundle & APK
+      - name: Clean Gradle
         script: |
           cd android
           chmod +x gradlew
-          export GRADLE_OPTS="-Dorg.gradle.java.home=$JAVA_HOME"
-          ./gradlew clean bundleRelease assembleRelease --warning-mode all --stacktrace
+          ./gradlew clean --no-daemon --warning-mode all
+      - name: Build Android Release
+        script: |
+          cd android
+          ./gradlew :app:bundleRelease :app:assembleRelease --no-daemon --stacktrace --warning-mode all
     artifacts:
       - android/app/build/outputs/**/*.aab
       - android/app/build/outputs/**/*.apk
+      - android/app/build/outputs/mapping/release/mapping.txt
     publishing:
       email:
         recipients:
           - "guyamiskel@gmail.com"
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_JSON
+        track: internal
+        submit_as_draft: true
+
+  ecoapp-android-debug:
+    name: Eco App Android Debug
+    max_build_duration: 30
+    environment:
+      node: 18
+      java: 17
+      vars:
+        JAVA_HOME: /usr/lib/jvm/temurin-17-jdk
+        GRADLE_OPTS: "-Dorg.gradle.daemon=true -Dorg.gradle.jvmargs='-Xmx4g' -Dorg.gradle.java.home=$JAVA_HOME"
+    scripts:
+      - name: Install dependencies
+        script: npm install
+      - name: Build web
+        script: npm run build
+      - name: Sync Capacitor
+        script: npx cap sync android
+      - name: Build debug APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+    artifacts:
+      - android/app/build/outputs/**/*.apk

@@ -1,4 +1,0 @@
-project_id = "wihlzxhvqjjacictzzjb"
-
-[functions.award-referral-boost]
-verify_jwt = false
