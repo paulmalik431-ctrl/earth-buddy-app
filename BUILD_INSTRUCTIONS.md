@@ -5,7 +5,7 @@
 ### Prerequisites
 - **Java**: OpenJDK 17
 - **Gradle**: 8.13 (via wrapper)
-- **Android Gradle Plugin**: 8.7.3
+- **Android Gradle Plugin**: 8.13.0
 - **Kotlin**: 2.2.0
 - **Node.js**: 18.x
 - **Target SDK**: 35
@@ -15,7 +15,7 @@
 ```bash
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64  # Linux/CI
 ANDROID_SDK_ROOT=/opt/android-sdk              # CI only
-GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx4g -Dfile.encoding=UTF-8'"
+GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx3g -Dfile.encoding=UTF-8'"
 ```
 
 ## Local Build Steps
@@ -109,9 +109,9 @@ Disable daemon for CI builds:
 ```
 
 ### Out of Memory
-Increase heap size:
+Increase heap size (use 3g for Codemagic free plan):
 ```bash
-export GRADLE_OPTS="-Xmx4g -Dfile.encoding=UTF-8"
+export GRADLE_OPTS="-Xmx3g -Dfile.encoding=UTF-8"
 ```
 
 ### Capacitor Sync Fails
@@ -168,14 +168,12 @@ distributionUrl=https\://services.gradle.org/distributions/gradle-8.13-bin.zip
 ### android/gradle.properties
 ```
 org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8
-org.gradle.daemon=true
-org.gradle.parallel=true
 android.useAndroidX=true
 android.enableJetifier=true
 ```
 
 ### android/build.gradle
-- Android Gradle Plugin: 8.7.3
+- Android Gradle Plugin: 8.13.0
 - Kotlin: 2.2.0
 - Google Services: 4.4.2
 

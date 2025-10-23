@@ -2,14 +2,13 @@ workflows:
   ecoapp-android:
     name: Eco App Android Build
     max_build_duration: 60
-    instance_type: linux_x2
     environment:
       node: 18
       java: 17
       vars:
         ANDROID_SDK_ROOT: /opt/android-sdk
         JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
-        GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx4g -Dfile.encoding=UTF-8'"
+        GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx3g -Dfile.encoding=UTF-8'"
         PACKAGE_NAME: "com.ecoapp.app"
         VERSION_CODE: $CM_BUILD_NUMBER
         VERSION_NAME: "1.0.$CM_BUILD_NUMBER"
@@ -25,7 +24,7 @@ workflows:
     scripts:
       - name: Clean workspace
         script: |
-          echo "🧹 Cleaning old build caches..."
+          echo "🧹 Cleaning old build artifacts..."
           rm -rf .gradle .idea build android/build android/app/build fastlane tmp logs crash-reports || true
           echo "✅ Clean complete"
 
@@ -37,7 +36,7 @@ workflows:
           ./gradlew --version
 
       - name: Install Node dependencies
-        script: npm install
+        script: npm ci
 
       - name: Build web assets
         script: npm run build
