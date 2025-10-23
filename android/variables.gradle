@@ -14,4 +14,9 @@ ext {
     androidxEspressoCoreVersion = '3.5.1'
     cordovaAndroidVersion = '10.1.1'
     playServicesAdsVersion = '23.0.0'
+    
+    // Capacitor plugin versions
+    capacitorVersion = '7.4.2'
+    admobVersion = '7.0.3'
+    localNotificationsVersion = '7.0.3'
 }

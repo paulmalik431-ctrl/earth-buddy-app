@@ -16,3 +16,9 @@ project(':capacitor-status-bar').projectDir = new File('../node_modules/@capacit
 
 include ':capacitor-local-notifications'
 project(':capacitor-local-notifications').projectDir = new File('../node_modules/@capacitor/local-notifications/android')
+
+// Conditionally include AdMob if installed
+if (new File('../node_modules/@capacitor-community/admob/android').exists()) {
+  include ':capacitor-community-admob'
+  project(':capacitor-community-admob').projectDir = new File('../node_modules/@capacitor-community/admob/android')
+}

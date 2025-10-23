@@ -28,13 +28,14 @@ workflows:
         script: |
           npx cap sync android
           echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
-      - name: Build Android App Bundle
+      - name: Build Android App Bundle & APK
         script: |
           cd android
           chmod +x gradlew
-          ./gradlew bundleRelease || ./gradlew bundleRelease --stacktrace
+          ./gradlew bundleRelease assembleRelease || ./gradlew bundleRelease assembleRelease --stacktrace
     artifacts:
       - android/app/build/outputs/**/*.aab
+      - android/app/build/outputs/**/*.apk
     cache:
       cache_paths:
         - ~/.gradle/caches
