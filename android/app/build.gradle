@@ -40,6 +40,13 @@ android {
                 keyAlias System.getenv("CM_KEY_ALIAS")
                 keyPassword System.getenv("CM_KEY_PASSWORD")
             }
+            // Windows absolute path (for local development)
+            else if (file("C:\\Users\\MISKEL GUYA\\eco-app-release.keystore").exists()) {
+                storeFile file("C:\\Users\\MISKEL GUYA\\eco-app-release.keystore")
+                storePassword "Mrg2002030"
+                keyAlias "eco-app"
+                keyPassword "Mrg2002030"
+            }
             // Local signing (if keystore exists in project)
             else if (file("eco-app-release.keystore").exists()) {
                 storeFile file("eco-app-release.keystore")
