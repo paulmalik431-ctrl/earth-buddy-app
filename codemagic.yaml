@@ -37,6 +37,7 @@ workflows:
         script: |
           cd android
           chmod +x gradlew
+          export GRADLE_OPTS="-Dorg.gradle.java.home=$JAVA_HOME"
           ./gradlew bundleRelease assembleRelease --stacktrace
     artifacts:
       - android/app/build/outputs/**/*.aab

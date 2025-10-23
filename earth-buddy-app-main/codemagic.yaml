@@ -18,6 +18,8 @@ workflows:
           npm run build || echo "Build script skipped"
           npx cap sync android
           cd android
+          chmod +x gradlew
+          export GRADLE_OPTS="-Dorg.gradle.java.home=$JAVA_HOME"
           ./gradlew bundleRelease
     artifacts:
       - android/app/build/outputs/**/*.aab

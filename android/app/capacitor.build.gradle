@@ -7,7 +7,7 @@ android {
   }
 }
 
-def cordovaVars = file("../capacitor-cordova-android-plugins/cordova.variables.gradle")
+def cordovaVars = new File('../capacitor-cordova-android-plugins/cordova.variables.gradle')
 if (cordovaVars.exists()) {
     apply from: cordovaVars
 } else {
