@@ -11,6 +11,7 @@ import { ThemeSelectionModal } from "@/components/ThemeSelectionModal";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Onboarding from "./pages/Onboarding";
+import ProfileCompletion from "./pages/ProfileCompletion";
 import AuthPage from "./pages/Auth";
 import Profile from "./pages/Profile";
 import SubmitProject from "./pages/SubmitProject";
@@ -62,6 +63,7 @@ const App = () => {
                   <Route path="/climate-gigs" element={<ClimateGigs />} />
                   <Route path="/climate-dashboard" element={<ClimateDashboard />} />
                   <Route path="/auth" element={<AuthPage />} />
+                  <Route path="/profile-completion" element={<ProfileCompletion />} />
                   <Route path="/admin" element={<AdminDashboard />} />
                   <Route path="/admin-controls" element={<AdminControls />} />
                   {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

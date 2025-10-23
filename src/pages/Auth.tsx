@@ -49,7 +49,10 @@ const AuthPage = () => {
       setUser(currentSession?.user ?? null);
       
       if (currentSession?.user) {
-        navigate("/home");
+        // Check if profile completion is needed
+        setTimeout(() => {
+          checkProfileCompletion(currentSession.user.id);
+        }, 0);
       }
     });
     
@@ -58,12 +61,35 @@ const AuthPage = () => {
       setUser(currentSession?.user ?? null);
       
       if (currentSession?.user) {
-        navigate("/home");
+        // Check if profile completion is needed
+        setTimeout(() => {
+          checkProfileCompletion(currentSession.user.id);
+        }, 0);
       }
     });
     
     return () => subscription.unsubscribe();
   }, [navigate]);
+
+  const checkProfileCompletion = async (userId: string) => {
+    try {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('first_name, last_name, country')
+        .eq('id', userId)
+        .single();
+
+      // If any required field is missing, redirect to profile completion
+      if (!profile?.first_name || !profile?.last_name || !profile?.country) {
+        navigate("/profile-completion");
+      } else {
+        navigate("/home");
+      }
+    } catch (error) {
+      console.error("Error checking profile:", error);
+      navigate("/home");
+    }
+  };
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,13 +147,13 @@ const AuthPage = () => {
           throw error;
         }
         
-        // If user is immediately confirmed (email confirmation disabled), redirect to home
+        // If user is immediately confirmed (email confirmation disabled)
         if (data.session) {
           toast({ 
             title: "Account created successfully!", 
             description: "Welcome to Eco App" 
           });
-          navigate("/home");
+          // Profile will be checked by auth state listener
         } else {
           // Email confirmation is required
           toast({ 
@@ -146,7 +172,7 @@ const AuthPage = () => {
         }
         
         toast({ title: "Welcome back!" });
-        navigate("/home");
+        // Profile check will be handled by auth state listener
       }
     } catch (err: any) {
       toast({ 
@@ -213,7 +239,7 @@ const AuthPage = () => {
         }
         
         toast({ title: "Welcome!" });
-        navigate("/home");
+        // Profile check will be handled by auth state listener
       }
     } catch (err: any) {
       toast({ 
