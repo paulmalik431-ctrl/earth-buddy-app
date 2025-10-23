@@ -1,23 +1,15 @@
 workflows:
-  ecoapp-android-release:
-    name: Eco App Android Release
+  ecoapp-android:
+    name: Eco App Android Build
     max_build_duration: 60
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: 'main'
-          include: true
-          source: true
     environment:
       node: 18
       java: 17
       vars:
-        PACKAGE_NAME: "com.ecoapp.app"
-        APP_NAME: "Eco App"
+        JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
         ANDROID_SDK_ROOT: /opt/android-sdk
-        JAVA_HOME: /usr/lib/jvm/temurin-17-jdk
-        GRADLE_OPTS: "-Dorg.gradle.daemon=true -Dorg.gradle.jvmargs='-Xmx4g -Dfile.encoding=UTF-8' -Dorg.gradle.java.home=$JAVA_HOME"
+        GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx4g -Dfile.encoding=UTF-8'"
+        PACKAGE_NAME: "com.ecoapp.app"
         VERSION_CODE: $CM_BUILD_NUMBER
         VERSION_NAME: "1.0.$CM_BUILD_NUMBER"
       android_signing:
@@ -30,30 +22,28 @@ workflows:
         - android/.gradle
         - node_modules
     scripts:
-      - name: Print environment
+      - name: Verify environment
         script: |
-          echo "Java version:"
+          echo "JAVA_HOME is $JAVA_HOME"
           java -version
-          echo "Gradle version:"
-          ./android/gradlew -v
-          echo "Android SDK: $ANDROID_SDK_ROOT"
+          ./android/gradlew --version
       - name: Install dependencies
         script: npm install
       - name: Build web assets
-        script: npm run build || echo "Build skipped if prebuilt"
+        script: npm run build
       - name: Sync Capacitor
         script: |
           npx cap sync android
           echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
-      - name: Clean Gradle
+      - name: Clean project
         script: |
           cd android
           chmod +x gradlew
-          ./gradlew clean --no-daemon --warning-mode all
-      - name: Build Android Release
+          ./gradlew clean --no-daemon
+      - name: Assemble release bundle
         script: |
           cd android
-          ./gradlew :app:bundleRelease :app:assembleRelease --no-daemon --stacktrace --warning-mode all
+          ./gradlew :app:bundleRelease :app:assembleRelease --no-daemon --stacktrace
     artifacts:
       - android/app/build/outputs/**/*.aab
       - android/app/build/outputs/**/*.apk
@@ -62,27 +52,3 @@ workflows:
       email:
         recipients:
           - "guyamiskel@gmail.com"
-
-  ecoapp-android-debug:
-    name: Eco App Android Debug
-    max_build_duration: 30
-    environment:
-      node: 18
-      java: 17
-      vars:
-        JAVA_HOME: /usr/lib/jvm/temurin-17-jdk
-        GRADLE_OPTS: "-Dorg.gradle.daemon=true -Dorg.gradle.jvmargs='-Xmx4g' -Dorg.gradle.java.home=$JAVA_HOME"
-    scripts:
-      - name: Install dependencies
-        script: npm install
-      - name: Build web
-        script: npm run build
-      - name: Sync Capacitor
-        script: npx cap sync android
-      - name: Build debug APK
-        script: |
-          cd android
-          chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon
-    artifacts:
-      - android/app/build/outputs/**/*.apk
