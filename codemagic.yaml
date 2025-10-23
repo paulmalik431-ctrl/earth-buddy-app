@@ -1,6 +1,8 @@
 workflows:
   ecoapp-android-release:
     name: Eco App Android Release Build
+    max_build_duration: 60
+    instance_type: linux_x2
     environment:
       vars:
         ANDROID_SDK_ROOT: /opt/android-sdk
@@ -13,23 +15,31 @@ workflows:
       - name: Clean workspace
         script: |
           echo "🧹 Cleaning old build caches..."
-          rm -rf .gradle .idea build */build fastlane tmp logs crash-reports || true
+          rm -rf .gradle .idea build android/build android/app/build */build fastlane tmp logs crash-reports || true
           echo "✅ Clean complete"
       - name: Verify environment
         script: |
           echo "JAVA_HOME is $JAVA_HOME"
           java -version
+          cd android
           ./gradlew --version
+      - name: Configure Android SDK
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
       - name: Build Android App Bundle
         script: |
-          ./gradlew clean :app:bundleRelease --no-daemon --stacktrace
+          cd android
+          chmod +x gradlew
+          ./gradlew clean :app:bundleRelease :app:assembleRelease --no-daemon --stacktrace --warning-mode all
     artifacts:
-      - app/build/outputs/**/*.aab
-      - app/build/outputs/**/*.apk
-      - app/build/outputs/**/*.mapping.txt
+      - android/app/build/outputs/**/*.aab
+      - android/app/build/outputs/**/*.apk
+      - android/app/build/outputs/mapping/release/mapping.txt
 
   ecoapp-android-debug:
     name: Eco App Android Debug Build
+    max_build_duration: 60
+    instance_type: linux_x2
     environment:
       vars:
         ANDROID_SDK_ROOT: /opt/android-sdk
@@ -38,10 +48,15 @@ workflows:
     scripts:
       - name: Clean workspace
         script: |
-          rm -rf .gradle .idea build */build tmp logs crash-reports || true
+          rm -rf .gradle .idea build android/build android/app/build */build tmp logs crash-reports || true
           echo "✅ Workspace cleaned"
+      - name: Configure Android SDK
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
       - name: Build Debug APK
         script: |
+          cd android
+          chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
     artifacts:
-      - app/build/outputs/**/*.apk
+      - android/app/build/outputs/**/*.apk
