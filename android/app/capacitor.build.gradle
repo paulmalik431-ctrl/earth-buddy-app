@@ -7,8 +7,11 @@ android {
   }
 }
 
-if (file("../capacitor-cordova-android-plugins/cordova.variables.gradle").exists()) {
-    apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
+def cordovaVars = file("../capacitor-cordova-android-plugins/cordova.variables.gradle")
+if (cordovaVars.exists()) {
+    apply from: cordovaVars
+} else {
+    println("⚠️ Skipping cordova.variables.gradle (not present)")
 }
 dependencies {
     implementation project(':capacitor-app')

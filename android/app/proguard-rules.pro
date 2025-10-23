@@ -25,6 +25,7 @@
 -keep interface com.google.android.gms.** { *; }
 -keep class com.google.ads.** { *; }
 -keep interface com.google.ads.** { *; }
+-dontwarn com.google.android.gms.**
 
 # Keep Capacitor classes
 -keep class com.getcapacitor.** { *; }

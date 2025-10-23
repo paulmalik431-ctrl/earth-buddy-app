@@ -17,25 +17,6 @@ workflows:
         APP_NAME: "Eco App"
       android_signing:
         - eco_app_keystore
-    scripts:
-      - name: Install dependencies
-        script: |
-          npm install
-      - name: Build web assets
-        script: |
-          npm run build || echo "Build skipped"
-      - name: Sync Capacitor Android
-        script: |
-          npx cap sync android
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
-      - name: Build Android App Bundle & APK
-        script: |
-          cd android
-          chmod +x gradlew
-          ./gradlew bundleRelease assembleRelease || ./gradlew bundleRelease assembleRelease --stacktrace
-    artifacts:
-      - android/app/build/outputs/**/*.aab
-      - android/app/build/outputs/**/*.apk
     cache:
       cache_paths:
         - ~/.gradle/caches
@@ -43,6 +24,23 @@ workflows:
         - ~/.npm
         - android/.gradle
         - node_modules
+    scripts:
+      - name: Install dependencies
+        script: npm install
+      - name: Build web assets
+        script: npm run build || echo "Build skipped if prebuilt"
+      - name: Sync Capacitor
+        script: |
+          npx cap sync android
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+      - name: Build Android App Bundle & APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease assembleRelease --stacktrace
+    artifacts:
+      - android/app/build/outputs/**/*.aab
+      - android/app/build/outputs/**/*.apk
     publishing:
       email:
         recipients:
