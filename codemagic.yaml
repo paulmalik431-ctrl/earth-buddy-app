@@ -1,6 +1,6 @@
 workflows:
-  ecoapp-android:
-    name: Eco App Android Build
+  ecoapp-android-release:
+    name: Eco App Android Release Build
     environment:
       vars:
         ANDROID_SDK_ROOT: /opt/android-sdk
@@ -9,25 +9,39 @@ workflows:
         PACKAGE_NAME: com.ecoapp.app
         VERSION_CODE: $CM_BUILD_NUMBER
         VERSION_NAME: 1.0.$CM_BUILD_NUMBER
-
     scripts:
       - name: Clean workspace
         script: |
           echo "🧹 Cleaning old build caches..."
           rm -rf .gradle .idea build */build fastlane tmp logs crash-reports || true
           echo "✅ Clean complete"
-
       - name: Verify environment
         script: |
           echo "JAVA_HOME is $JAVA_HOME"
           java -version
           ./gradlew --version
-
       - name: Build Android App Bundle
         script: |
           ./gradlew clean :app:bundleRelease --no-daemon --stacktrace
-
     artifacts:
       - app/build/outputs/**/*.aab
       - app/build/outputs/**/*.apk
       - app/build/outputs/**/*.mapping.txt
+
+  ecoapp-android-debug:
+    name: Eco App Android Debug Build
+    environment:
+      vars:
+        ANDROID_SDK_ROOT: /opt/android-sdk
+        JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+        GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx4g -Dfile.encoding=UTF-8'"
+    scripts:
+      - name: Clean workspace
+        script: |
+          rm -rf .gradle .idea build */build tmp logs crash-reports || true
+          echo "✅ Workspace cleaned"
+      - name: Build Debug APK
+        script: |
+          ./gradlew assembleDebug --no-daemon --stacktrace
+    artifacts:
+      - app/build/outputs/**/*.apk

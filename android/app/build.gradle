@@ -27,6 +27,8 @@ android {
         }
         debug {
             debuggable true
+            minifyEnabled false
+            shrinkResources false
         }
     }
 
