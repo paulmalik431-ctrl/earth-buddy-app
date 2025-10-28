@@ -15,8 +15,6 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
-
 interface Gig {
   id: string;
   slug: string;
@@ -42,6 +40,7 @@ const ClimateGigs = () => {
     pendingSubmissions: 0
   });
   const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
 
   const gigIcons = {
     'climate-story': FileText,
@@ -58,8 +57,25 @@ const ClimateGigs = () => {
   };
 
   useEffect(() => {
-    fetchGigs();
-    fetchEarnings();
+    // Get authenticated user first
+    const getUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast.error('Please sign in to view climate gigs');
+        navigate('/auth');
+        return;
+      }
+      setUserId(user.id);
+    };
+    
+    getUser();
+  }, [navigate]);
+
+  useEffect(() => {
+    if (userId) {
+      fetchGigs();
+      fetchEarnings();
+    }
     
     // SEO
     document.title = "Climate Gigs - Earn Ecoin for Climate Action | Eco App";
@@ -71,7 +87,7 @@ const ClimateGigs = () => {
       document.head.appendChild(meta);
     }
     meta.setAttribute('content', desc);
-  }, []);
+  }, [userId]);
 
   const fetchGigs = async () => {
     try {
@@ -90,12 +106,14 @@ const ClimateGigs = () => {
   };
 
   const fetchEarnings = async () => {
+    if (!userId) return;
+
     try {
       // Fetch submissions with rewards
       const { data: submissions, error: submissionsError } = await supabase
         .from('submissions')
         .select('status, reward_assigned')
-        .eq('user_id', DEMO_USER_ID);
+        .eq('user_id', userId);
 
       if (submissionsError) throw submissionsError;
 
@@ -103,7 +121,7 @@ const ClimateGigs = () => {
       const { data: payouts, error: payoutsError } = await supabase
         .from('payouts')
         .select('amount')
-        .eq('user_id', DEMO_USER_ID)
+        .eq('user_id', userId)
         .eq('status', 'Sent');
 
       if (payoutsError) throw payoutsError;

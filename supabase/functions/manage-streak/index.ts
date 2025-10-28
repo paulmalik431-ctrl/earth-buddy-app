@@ -3,14 +3,14 @@ import { corsHeaders } from '../_shared/cors.ts'
 
 console.log("Starting manage-streak function")
 
-const supabase = createClient(
-  Deno.env.get('SUPABASE_URL') ?? '',
-  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-)
+// Zod for input validation
+const StreakRequestSchema = {
+  action: (value: any) => ['watch_ad', 'restore_streak', 'get_status', 'complete_session', 'check_penalty'].includes(value),
+  sessionId: (value: any) => !value || (typeof value === 'string' && value.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i))
+}
 
 interface StreakRequest {
   action: 'watch_ad' | 'restore_streak' | 'get_status' | 'complete_session' | 'check_penalty'
-  userId: string
   sessionId?: string
 }
 
@@ -33,11 +33,64 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { action, userId, sessionId }: StreakRequest = await req.json()
-    console.log(`Processing ${action} for user ${userId}`)
+    // SECURITY: Authenticate user from JWT token
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Unauthorized - Missing Authorization header' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
+    const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+    
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: authHeader } }
+    })
+
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) {
+      console.error('Authentication failed:', authError)
+      return new Response(
+        JSON.stringify({ success: false, error: 'Unauthorized - Invalid token' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // SECURITY: Use authenticated user ID, not from request body
+    const userId = user.id
+    console.log(`Authenticated user: ${userId}`)
+
+    // Parse and validate request body
+    const body = await req.json().catch(() => ({}))
+    const { action, sessionId } = body
+
+    // SECURITY: Validate input
+    if (!StreakRequestSchema.action(action)) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Invalid action parameter' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    if (sessionId && !StreakRequestSchema.sessionId(sessionId)) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Invalid sessionId format - must be UUID' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    console.log(`Processing ${action} for authenticated user ${userId}`)
+
+    // Use service role key for database operations
+    const supabaseAdmin = createClient(
+      SUPABASE_URL,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    )
 
     // First check if user has a streak record
-    let { data: streakData, error: fetchError } = await supabase
+    let { data: streakData, error: fetchError } = await supabaseAdmin
       .from('user_streaks')
       .select('*')
       .eq('user_id', userId)
@@ -54,7 +107,7 @@ Deno.serve(async (req) => {
     // Create initial streak record if doesn't exist
     if (!streakData) {
       console.log('Creating initial streak record for user')
-      const { data: newStreak, error: createError } = await supabase
+      const { data: newStreak, error: createError } = await supabaseAdmin
         .from('user_streaks')
         .insert({
           user_id: userId,
@@ -98,7 +151,7 @@ Deno.serve(async (req) => {
         }
         // If already full, stay full
 
-        const { data: updatedStreak, error: updateError } = await supabase
+        const { data: updatedStreak, error: updateError } = await supabaseAdmin
           .from('user_streaks')
           .update({
             last_ad_watched_at: now,
@@ -116,7 +169,7 @@ Deno.serve(async (req) => {
           // Check if user reached 0 days and unlock seed capital
           if (updatedStreak.current_streak_days <= 0) {
             // Give $1,000 seed capital reward
-            const { error: rewardError } = await supabase
+            const { error: rewardError } = await supabaseAdmin
               .from('user_earnings')
               .insert({
                 user_id: userId,
@@ -190,7 +243,7 @@ Deno.serve(async (req) => {
         // Add penalty days but cap at 365 maximum
         const newStreakDays = Math.min(365, streakData.current_streak_days + penaltyDays)
         
-        const { data: restoredStreak, error: restoreError } = await supabase
+        const { data: restoredStreak, error: restoreError } = await supabaseAdmin
           .from('user_streaks')
           .update({
             current_streak_days: newStreakDays,
@@ -227,7 +280,7 @@ Deno.serve(async (req) => {
         }
 
         // Verify the session belongs to the user and check if it was successful (24+ hours)
-        const { data: sessionData, error: sessionError } = await supabase
+        const { data: sessionData, error: sessionError } = await supabaseAdmin
           .from('mining_sessions')
           .select('*')
           .eq('id', sessionId)
@@ -249,7 +302,7 @@ Deno.serve(async (req) => {
           // Successful 24-hour session - deduct 1 day from countdown
           const newDays = Math.max(0, streakData.current_streak_days - 1)
           
-          const { data: updatedStreak, error: updateError } = await supabase
+          const { data: updatedStreak, error: updateError } = await supabaseAdmin
             .from('user_streaks')
             .update({
               current_streak_days: newDays,
@@ -266,7 +319,7 @@ Deno.serve(async (req) => {
           } else {
             // Check if user reached 0 days and unlock seed capital
             if (newDays <= 0) {
-              const { error: rewardError } = await supabase
+              const { error: rewardError } = await supabaseAdmin
                 .from('user_earnings')
                 .insert({
                   user_id: userId,
@@ -302,7 +355,7 @@ Deno.serve(async (req) => {
               }
             } else {
               // Update last_session_ended_at for penalty tracking
-              await supabase
+              await supabaseAdmin
                 .from('user_streaks')
                 .update({
                   last_session_ended_at: new Date().toISOString()
@@ -342,7 +395,7 @@ Deno.serve(async (req) => {
             const penaltyDays = 3
             const newDays = Math.min(365, streakData.current_streak_days + penaltyDays)
             
-            const { data: penalizedStreak, error: penaltyError } = await supabase
+            const { data: penalizedStreak, error: penaltyError } = await supabaseAdmin
               .from('user_streaks')
               .update({
                 current_streak_days: newDays,
@@ -397,10 +450,10 @@ Deno.serve(async (req) => {
       case 'get_status':
         console.log('Getting streak status')
         // Run streak decay check first
-        await supabase.rpc('check_streak_decay')
+        await supabaseAdmin.rpc('check_streak_decay')
         
         // Fetch updated status
-        const { data: currentStreak, error: statusError } = await supabase
+        const { data: currentStreak, error: statusError } = await supabaseAdmin
           .from('user_streaks')
           .select('*')
           .eq('user_id', userId)
