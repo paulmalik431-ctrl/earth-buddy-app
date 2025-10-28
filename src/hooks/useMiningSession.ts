@@ -61,6 +61,56 @@ export const useMiningSession = (onReward?: RewardCallback) => {
     loadSession();
   }, []);
 
+  const handleStopMining = useCallback(async () => {
+    if (!sessionToken) return;
+
+    try {
+      const authToken = (await supabase.auth.getSession()).data.session?.access_token;
+      
+      const response = await fetch(
+        'https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/end_session',
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${authToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            session_token: sessionToken,
+          }),
+        }
+      );
+
+      const data = await response.json();
+      const earnedAmount = data.added_points || 0;
+      
+      // Log the mining earnings
+      if (earnedAmount > 0) {
+        await logTransaction(earnedAmount, 'mining', `Completed 24-hour mining session`);
+      }
+      
+      setIsMining(false);
+      setCurrentSession(null);
+      setSessionToken(null);
+      localStorage.removeItem('mining_session_token');
+
+      // Trigger reward animation
+      if (onReward && earnedAmount > 0) {
+        onReward(earnedAmount);
+      }
+
+      // Cancel scheduled notification since mining ended manually
+      await notificationService.cancelAllNotifications();
+
+      toast({
+        title: "✨ Mining Complete!",
+        description: `Earned ${earnedAmount.toFixed(6)} E-coin`,
+      });
+    } catch (error) {
+      console.error('Error stopping mining:', error);
+    }
+  }, [sessionToken, toast, onReward, logTransaction]);
+
   // Update countdown timer and live earnings
   useEffect(() => {
     if (!currentSession || !isMining) {
@@ -93,7 +143,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
     const interval = setInterval(updateTimer, 1000);
 
     return () => clearInterval(interval);
-  }, [currentSession, isMining, miningRate]);
+  }, [currentSession, isMining, miningRate, handleStopMining]);
 
   const startMining = useCallback(async () => {
     setIsLoading(true);
@@ -204,57 +254,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
     } finally {
       setIsLoading(false);
     }
-  }, [toast]);
-
-  const handleStopMining = useCallback(async () => {
-    if (!sessionToken) return;
-
-    try {
-      const authToken = (await supabase.auth.getSession()).data.session?.access_token;
-      
-      const response = await fetch(
-        'https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/end_session',
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${authToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            session_token: sessionToken,
-          }),
-        }
-      );
-
-      const data = await response.json();
-      const earnedAmount = data.added_points || 0;
-      
-      // Log the mining earnings
-      if (earnedAmount > 0) {
-        await logTransaction(earnedAmount, 'mining', `Completed 24-hour mining session`);
-      }
-      
-      setIsMining(false);
-      setCurrentSession(null);
-      setSessionToken(null);
-      localStorage.removeItem('mining_session_token');
-
-      // Trigger reward animation
-      if (onReward && earnedAmount > 0) {
-        onReward(earnedAmount);
-      }
-
-      // Cancel scheduled notification since mining ended manually
-      await notificationService.cancelAllNotifications();
-
-      toast({
-        title: "✨ Mining Complete!",
-        description: `Earned ${earnedAmount.toFixed(6)} E-coin`,
-      });
-    } catch (error) {
-      console.error('Error stopping mining:', error);
-    }
-  }, [sessionToken, toast, onReward]);
+  }, [toast, logTransaction]);
 
   const formatTimeRemaining = useCallback(() => {
     if (!timeRemaining) return '00:00:00';

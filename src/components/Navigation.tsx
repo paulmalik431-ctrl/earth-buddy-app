@@ -26,7 +26,24 @@ const Navigation = () => {
   } = useMining();
   useEffect(() => {
     fetchProfile();
+    
+    // Set up realtime subscription for profile updates
+    const channel = supabase
+      .channel('profile-changes')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'profiles'
+      }, () => {
+        fetchProfile();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
+  
   const fetchProfile = async () => {
     try {
       const {
