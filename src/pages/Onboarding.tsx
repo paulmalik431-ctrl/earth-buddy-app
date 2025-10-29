@@ -6,6 +6,7 @@ import LanguageSelector from "@/components/LanguageSelector";
 import LanguageSelectionModal from "@/components/LanguageSelectionModal";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
+import ecoEarthLogo from "@/assets/eco-earth-logo.png";
 
 const Onboarding = () => {
   const [started, setStarted] = useState(false);
@@ -46,14 +47,17 @@ const Onboarding = () => {
         <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center">
           <LanguageSelector />
           <div className="animate-fade-in">
-            <img
-              src="/lovable-uploads/10a9573e-1a4e-4367-864a-2241f11e7dc1.png"
-              alt="Eco App logo"
-              className="mx-auto h-16 w-16 rounded-lg shadow-lg"
-              width={64}
-              height={64}
-            />
-            <h1 className="mt-4 text-4xl font-bold text-white">{t('app.title')}</h1>
+            <div className="relative inline-block">
+              <div className="absolute inset-0 bg-blue-500/30 blur-2xl rounded-full animate-pulse"></div>
+              <img
+                src={ecoEarthLogo}
+                alt="Eco App logo"
+                className="relative mx-auto h-24 w-24 rounded-full shadow-2xl ring-2 ring-white/20 transition-transform duration-500 hover:scale-110"
+                width={96}
+                height={96}
+              />
+            </div>
+            <h1 className="mt-6 text-4xl font-bold text-white drop-shadow-lg">{t('app.title')}</h1>
           </div>
           <div className="absolute bottom-16 w-full px-6">
             <Button
