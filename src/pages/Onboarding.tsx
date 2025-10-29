@@ -52,7 +52,8 @@ const Onboarding = () => {
               <img
                 src={ecoEarthLogo}
                 alt="Eco App logo"
-                className="relative mx-auto h-24 w-24 rounded-full shadow-2xl ring-2 ring-white/20 transition-transform duration-500 hover:scale-110"
+                className="relative mx-auto h-24 w-24 drop-shadow-2xl transition-transform duration-500 hover:scale-110"
+                style={{ filter: 'drop-shadow(0 0 20px rgba(59, 130, 246, 0.5))' }}
                 width={96}
                 height={96}
               />
