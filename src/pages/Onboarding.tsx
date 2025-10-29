@@ -55,10 +55,10 @@ const Onboarding = () => {
               <img
                 src={ecoEarthLogo}
                 alt="Eco App logo"
-                className="relative mx-auto h-24 w-24 drop-shadow-2xl transition-transform duration-500 hover:scale-110"
+                className="relative mx-auto h-40 w-40 drop-shadow-2xl transition-transform duration-500 hover:scale-110"
                 style={{ filter: 'drop-shadow(0 0 20px rgba(59, 130, 246, 0.5))' }}
-                width={96}
-                height={96}
+                width={160}
+                height={160}
               />
             </div>
             <h1 className="mt-6 text-4xl font-bold text-white drop-shadow-lg">{t('app.title')}</h1>
