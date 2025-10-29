@@ -32,7 +32,7 @@ const FullscreenVideo: React.FC<FullscreenVideoProps> = ({ src, poster, classNam
           <source src={src.replace('.mp4', '.webm')} type="video/webm" />
         </video>
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/20" />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/20 pointer-events-none" />
     </div>
   );
 };

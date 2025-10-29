@@ -42,7 +42,7 @@ const Onboarding = () => {
       {(!started || result !== null) && (
         <FullscreenVideo 
           src="/videos/tropical-mountains.mp4" 
-          poster="/videos/tropical-mountains-poster.jpg"
+          poster="/videos/tropical-mountains-poster-new.jpg"
         />
       )}
 
