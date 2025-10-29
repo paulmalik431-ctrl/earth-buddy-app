@@ -10,7 +10,6 @@ import { BottomNav } from "@/components/BottomNav";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { MiningProvider } from "@/contexts/MiningContext";
 
-const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
 const IndexContent = () => {
   const [userBalance, setUserBalance] = useState({
     available: 0,
@@ -22,13 +21,16 @@ const IndexContent = () => {
   // Fetch user balance
   const fetchUserBalance = async () => {
     try {
-      const {
-        data,
-        error
-      } = await supabase.functions.invoke('process-ad-reward', {
+      // Check for active session before calling edge function
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        console.log('No active session, skipping balance fetch');
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke('process-ad-reward', {
         body: {
-          action: 'get_balance',
-          userId: DEMO_USER_ID
+          action: 'get_balance'
         }
       });
       if (error) throw error;
