@@ -51,12 +51,16 @@ const Onboarding = () => {
           <LanguageSelector />
           <div className="animate-fade-in">
             <div className="relative inline-block">
-              <div className="absolute inset-0 bg-blue-500/30 blur-2xl rounded-full animate-pulse"></div>
+              <div className="absolute inset-0 bg-blue-500/20 blur-3xl rounded-full animate-pulse"></div>
+              <div className="absolute inset-0 bg-cyan-400/10 blur-2xl rounded-full animate-[pulse_4s_ease-in-out_infinite]"></div>
               <img
                 src={ecoEarthLogo}
                 alt="Eco App logo"
-                className="relative mx-auto h-40 w-40 drop-shadow-2xl transition-transform duration-500 hover:scale-110"
-                style={{ filter: 'drop-shadow(0 0 20px rgba(59, 130, 246, 0.5))' }}
+                className="relative mx-auto h-40 w-40 drop-shadow-2xl transition-all duration-700 hover:scale-110 animate-[float_6s_ease-in-out_infinite]"
+                style={{ 
+                  filter: 'drop-shadow(0 0 40px rgba(59, 130, 246, 0.6)) drop-shadow(0 0 80px rgba(59, 130, 246, 0.4))',
+                  animation: 'float 6s ease-in-out infinite'
+                }}
                 width={160}
                 height={160}
               />
