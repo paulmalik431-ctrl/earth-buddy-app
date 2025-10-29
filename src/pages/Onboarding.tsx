@@ -40,7 +40,10 @@ const Onboarding = () => {
       />
       
       {(!started || result !== null) && (
-        <FullscreenVideo src="/videos/forest-loop.mp4" />
+        <FullscreenVideo 
+          src="/videos/tropical-mountains.mp4" 
+          poster="/videos/tropical-mountains-poster.jpg"
+        />
       )}
 
       {!started && result === null && (
