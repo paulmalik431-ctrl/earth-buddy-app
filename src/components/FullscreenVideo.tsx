@@ -16,6 +16,7 @@ const FullscreenVideo: React.FC<FullscreenVideoProps> = ({ src, poster, classNam
             src={poster} 
             alt="" 
             className="h-full w-full object-cover"
+            style={{ filter: 'contrast(1.15) saturate(1.3) hue-rotate(-5deg)' }}
           />
         </div>
       ) : (
