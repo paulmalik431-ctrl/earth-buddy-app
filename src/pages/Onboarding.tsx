@@ -47,41 +47,8 @@ const Onboarding = () => {
       )}
 
       {!started && result === null && (
-        <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center">
-          <LanguageSelector />
-          <div className="animate-fade-in">
-            <div className="relative inline-block">
-              <div className="absolute inset-0 bg-blue-500/30 blur-2xl rounded-full animate-pulse"></div>
-              <img
-                src={ecoEarthLogo}
-                alt="Eco App logo"
-                className="relative mx-auto h-40 w-40 drop-shadow-2xl transition-transform duration-500 hover:scale-110"
-                style={{ filter: 'drop-shadow(0 0 20px rgba(59, 130, 246, 0.5))' }}
-                width={160}
-                height={160}
-              />
-            </div>
-            <h1 className="mt-6 text-4xl font-bold text-white drop-shadow-lg">{t('app.title')}</h1>
-          </div>
-          <div className="absolute bottom-16 w-full px-6">
-            <Button
-              onClick={() => setStarted(true)}
-              className="mx-auto block w-full max-w-md rounded-full h-12 text-base bg-primary-bright text-primary-bright-foreground hover:bg-primary-bright/90"
-            >
-              {t('onboarding.calculate')}
-            </Button>
-            <p className="mt-4 text-white/80">
-              {t('onboarding.member')}
-              <Button
-                onClick={() => navigate("/auth")}
-                variant="ghost"
-                size="sm"
-                className="ml-2 h-auto p-2 text-white font-semibold underline hover:bg-white/10 hover:no-underline"
-              >
-                {t('onboarding.login')}
-              </Button>
-            </p>
-          </div>
+        <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center opacity-0 pointer-events-none">
+          {/* UI hidden - fullscreen background only */}
         </section>
       )}
 
