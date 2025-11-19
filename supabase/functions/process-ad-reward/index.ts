@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
+import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts'
 
 console.log("Starting process-ad-reward function")
 
@@ -7,6 +8,14 @@ const supabase = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 )
+
+// Input validation schema
+const AdRewardRequestSchema = z.object({
+  action: z.enum(['watch_ad', 'get_balance', 'withdraw']),
+  projectId: z.string().uuid().optional(),
+  withdrawalMethod: z.string().max(50).optional(),
+  withdrawalDetails: z.any().optional()
+})
 
 interface AdRewardRequest {
   action: 'watch_ad' | 'get_balance' | 'withdraw'
@@ -73,7 +82,28 @@ Deno.serve(async (req) => {
     console.log(`Processing request for authenticated user: ${user.id}`)
 
     const userId = user.id
-    const { action, projectId, withdrawalMethod, withdrawalDetails }: AdRewardRequest = await req.json()
+    
+    // Validate input
+    let requestBody
+    try {
+      const rawBody = await req.json()
+      requestBody = AdRewardRequestSchema.parse(rawBody)
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        console.error('Validation error:', error.errors)
+        return new Response(
+          JSON.stringify({ 
+            success: false, 
+            error: 'Invalid request parameters',
+            details: error.errors 
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+      throw error
+    }
+    
+    const { action, projectId, withdrawalMethod, withdrawalDetails } = requestBody
     console.log(`Processing ${action} for authenticated user ${userId}`)
 
     let response: AdRewardResponse = { success: true }

@@ -1,9 +1,18 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts'
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+// Input validation schema
+const StartSessionSchema = z.object({
+  device_key: z.string().min(1).max(255),
+  fingerprint: z.string().max(1000).optional(),
+  root_flag: z.boolean().optional(),
+  emulator_flag: z.boolean().optional()
+})
 
 async function sha256Hex(input: string) {
   const buf = new TextEncoder().encode(input);
@@ -52,21 +61,31 @@ Deno.serve(async (req) => {
     const uid = user.id;
     console.log("User authenticated:", uid);
 
-    const body = await req.json().catch(() => ({}));
-    console.log("Request body:", body);
-    
-    const device_key: string | undefined = body.device_key;
-    const fingerprint: string | undefined = body.fingerprint;
-    const root_flag: boolean = Boolean(body.root_flag);
-    const emulator_flag: boolean = Boolean(body.emulator_flag);
-
-    if (!device_key) {
-      console.log("Missing device_key");
-      return new Response(JSON.stringify({ error: "device_key is required" }), {
+    // Validate input
+    let validatedInput
+    try {
+      const body = await req.json().catch(() => ({}));
+      console.log("Request body:", body);
+      validatedInput = StartSessionSchema.parse(body)
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        console.error('Validation error:', error.errors)
+        return new Response(
+          JSON.stringify({ 
+            error: 'Invalid request parameters',
+            details: error.errors 
+          }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        )
+      }
+      console.error("Failed to parse request body:", error)
+      return new Response(JSON.stringify({ error: "Invalid request body" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    
+    const { device_key, fingerprint, root_flag = false, emulator_flag = false } = validatedInput
 
     console.log("Creating session for device:", device_key);
     

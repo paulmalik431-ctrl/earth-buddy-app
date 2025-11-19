@@ -1,9 +1,21 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
+
+// Input validation schema with range checks
+const CarbonCalculationSchema = z.object({
+  transport_miles: z.number().min(0).max(3),
+  flights: z.number().min(0).max(3),
+  fuel: z.number().min(0).max(2),
+  diet: z.number().min(0).max(3),
+  shopping: z.number().min(0).max(3),
+  household: z.number().min(0).max(3),
+  renewables: z.number().min(0).max(1)
+})
 
 interface CarbonCalculationRequest {
   transport_miles: number;
@@ -22,7 +34,25 @@ serve(async (req) => {
   }
 
   try {
-    const { transport_miles, flights, fuel, diet, shopping, household, renewables }: CarbonCalculationRequest = await req.json()
+    // Validate input
+    let validatedInput
+    try {
+      const rawBody = await req.json()
+      validatedInput = CarbonCalculationSchema.parse(rawBody)
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Invalid request parameters',
+            details: error.errors 
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+      throw error
+    }
+    
+    const { transport_miles, flights, fuel, diet, shopping, household, renewables } = validatedInput
 
     // Enhanced carbon footprint calculation based on EPA and IPCC guidelines
     let carbonFootprint = 0;

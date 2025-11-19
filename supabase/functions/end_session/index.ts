@@ -1,9 +1,15 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts'
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+// Input validation schema
+const SessionTokenSchema = z.object({
+  session_token: z.string().min(10).max(500)
+})
 
 async function sha256Hex(input: string) {
   const buf = new TextEncoder().encode(input);
@@ -32,14 +38,28 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: authHeader } },
     });
 
-    const body = await req.json().catch(() => ({}));
-    const token: string | undefined = body.session_token;
-    if (!token) {
-      return new Response(JSON.stringify({ error: "session_token is required" }), {
+    // Validate input
+    let validatedInput
+    try {
+      const body = await req.json().catch(() => ({}));
+      validatedInput = SessionTokenSchema.parse(body)
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Invalid request parameters',
+            details: error.errors 
+          }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        )
+      }
+      return new Response(JSON.stringify({ error: "Invalid request body" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    
+    const { session_token: token } = validatedInput
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
