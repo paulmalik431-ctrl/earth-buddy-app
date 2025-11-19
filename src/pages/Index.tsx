@@ -24,7 +24,7 @@ const IndexContent = () => {
       // Check for active session before calling edge function
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        console.log('No active session, skipping balance fetch');
+        // No active session, skip balance fetch
         return;
       }
 

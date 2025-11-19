@@ -37,9 +37,8 @@ const ProjectsSection = () => {
     
     try {
       // Show AdMob interstitial ad for support
-      console.log('Showing AdMob interstitial ad for project support...');
+      // Show interstitial ad for project support
       await admobService.showInterstitialAd();
-      console.log('Interstitial ad completed');
       
       // Process the reward after ad completion
       await processAdReward(project);
@@ -124,7 +123,7 @@ const ProjectsSection = () => {
       // Get the current session
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        console.log('No active session, skipping balance fetch');
+        // No active session, skip balance fetch
         return;
       }
 
