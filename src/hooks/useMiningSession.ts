@@ -192,9 +192,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
 
       // Show AdMob rewarded ad first for new sessions
       try {
-        console.log('Showing AdMob ad before mining starts...');
         await admobService.showRewardedAd();
-        console.log('AdMob ad completed successfully');
       } catch (adError) {
         console.error('AdMob ad error:', adError);
         // Continue with mining even if ad fails
