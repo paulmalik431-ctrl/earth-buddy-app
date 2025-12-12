@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import FullscreenVideo from "@/components/FullscreenVideo";
 import OnboardingQuiz from "@/components/OnboardingQuiz";
-import LanguageSelector from "@/components/LanguageSelector";
-import LanguageSelectionModal from "@/components/LanguageSelectionModal";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import ecoEarthLogo from "@/assets/eco-earth-logo.png";
@@ -11,18 +9,11 @@ import ecoEarthLogo from "@/assets/eco-earth-logo.png";
 const Onboarding = () => {
   const [started, setStarted] = useState(false);
   const [result, setResult] = useState<number | null>(null);
-  const [showLanguageModal, setShowLanguageModal] = useState(false);
   const navigate = useNavigate();
   const { t, currentLanguage } = useLanguage();
 
   useEffect(() => {
     document.title = "Eco App – Calculate your footprint";
-    
-    // Check if user has already selected a language
-    const hasSelectedLanguage = localStorage.getItem('hasSelectedLanguage');
-    if (!hasSelectedLanguage) {
-      setShowLanguageModal(true);
-    }
   }, []);
 
   // Force re-render when language changes
@@ -34,11 +25,6 @@ const Onboarding = () => {
 
   return (
     <div className="relative min-h-screen">
-      <LanguageSelectionModal 
-        isOpen={showLanguageModal} 
-        onClose={() => setShowLanguageModal(false)} 
-      />
-      
       {(!started || result !== null) && (
         <FullscreenVideo 
           src="/videos/forest-loop.mp4" 
@@ -48,7 +34,6 @@ const Onboarding = () => {
 
       {!started && result === null && (
         <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center">
-          <LanguageSelector />
           <div className="animate-fade-in">
             <div className="relative inline-block">
               <div className="absolute inset-0 bg-blue-500/30 blur-2xl rounded-full animate-pulse"></div>
