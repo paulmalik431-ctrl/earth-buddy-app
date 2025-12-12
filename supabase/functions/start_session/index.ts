@@ -172,8 +172,53 @@ Deno.serve(async (req) => {
     const now = new Date();
     const endsAt = new Date(now.getTime() + cfg.session_length_hours * 60 * 60 * 1000);
     
-    // Create mining session with device
-    console.log("Creating mining session");
+    // Check for existing active session first
+    console.log("Checking for existing active session");
+    const { data: existingSession, error: existingErr } = await supabase
+      .from("mining_sessions")
+      .select("id, started_at, ends_at, streak_day, boost_multiplier, status")
+      .eq("user_id", uid)
+      .eq("status", "active")
+      .order("started_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    
+    if (existingSession) {
+      const sessionEndsAt = new Date(existingSession.ends_at).getTime();
+      const nowTime = now.getTime();
+      
+      // If session is still valid, return it with a new token
+      if (sessionEndsAt > nowTime) {
+        console.log("Returning existing active session:", existingSession.id);
+        
+        const streakMult = 1 + Math.min(existingSession.streak_day * Number(cfg.streak_step_pct), Number(cfg.streak_cap_pct));
+        const effectiveMultiplier = streakMult * Number(cfg.seasonal_multiplier);
+        const effectiveRatePerHour = Number(cfg.base_rate_per_hour) * effectiveMultiplier;
+        
+        return new Response(
+          JSON.stringify({
+            session_token: token,
+            session: existingSession,
+            base_rate_per_hour: Number(cfg.base_rate_per_hour),
+            effective_multiplier: effectiveMultiplier,
+            effective_rate_per_hour: effectiveRatePerHour,
+            session_length_hours: Number(cfg.session_length_hours),
+            resumed: true,
+          }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      } else {
+        // Session expired, update status
+        console.log("Expiring old session:", existingSession.id);
+        await supabase
+          .from("mining_sessions")
+          .update({ status: "expired", finished_at: now.toISOString() })
+          .eq("id", existingSession.id);
+      }
+    }
+    
+    // Create new mining session
+    console.log("Creating new mining session");
     const { data: session, error: sessErr } = await supabase
       .from("mining_sessions")
       .insert({
