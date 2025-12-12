@@ -1,55 +1,39 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CountrySelector } from "@/components/CountrySelector";
 import { z } from "zod";
 import { Session, User } from "@supabase/supabase-js";
+import { Leaf } from "lucide-react";
 
 // Validation schemas
 const emailSchema = z.string().email({ message: "Invalid email address" }).max(255);
 const passwordSchema = z.string().min(8, { message: "Password must be at least 8 characters" }).max(72);
-const phoneSchema = z.string().regex(/^\+[1-9]\d{1,14}$/, { message: "Phone must be in E.164 format (e.g., +1234567890)" });
-const otpSchema = z.string().length(6, { message: "OTP must be 6 digits" }).regex(/^\d+$/, { message: "OTP must be numeric" });
 const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max(100);
-const countrySchema = z.string().length(2, { message: "Please select a country" });
 
 const AuthPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [country, setCountry] = useState("");
-  const [recoveryPhone, setRecoveryPhone] = useState("");
-  const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
-  const [mode, setMode] = useState<"signin" | "signup">("signup");
-  const [authMethod, setAuthMethod] = useState<"email" | "phone">("email");
-  const [otpSent, setOtpSent] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [loading, setLoading] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
-  const location = useLocation() as any;
 
   useEffect(() => {
-    document.title = mode === "signup" ? "Create account – Eco App" : "Log in – Eco App";
+    document.title = mode === "signup" ? "Sign up – Eco App" : "Log in – Eco App";
   }, [mode]);
 
-  // Auth state management with session and user
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, currentSession) => {
       setSession(currentSession);
       setUser(currentSession?.user ?? null);
       
       if (currentSession?.user) {
-        // Check if profile completion is needed
         setTimeout(() => {
           checkProfileCompletion(currentSession.user.id);
         }, 0);
@@ -61,7 +45,6 @@ const AuthPage = () => {
       setUser(currentSession?.user ?? null);
       
       if (currentSession?.user) {
-        // Check if profile completion is needed
         setTimeout(() => {
           checkProfileCompletion(currentSession.user.id);
         }, 0);
@@ -79,7 +62,6 @@ const AuthPage = () => {
         .eq('id', userId)
         .single();
 
-      // If any required field is missing, redirect to profile completion
       if (!profile?.first_name || !profile?.last_name || !profile?.country) {
         navigate("/profile-completion");
       } else {
@@ -91,12 +73,11 @@ const AuthPage = () => {
     }
   };
 
-  const handleEmailSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      // Validate inputs
       const emailValidation = emailSchema.safeParse(email);
       if (!emailValidation.success) {
         throw new Error(emailValidation.error.errors[0].message);
@@ -108,22 +89,14 @@ const AuthPage = () => {
       }
 
       if (mode === "signup") {
-        // Validate first name and last name for signup
-        const firstNameValidation = nameSchema.safeParse(firstName);
-        if (!firstNameValidation.success) {
-          throw new Error("First name: " + firstNameValidation.error.errors[0].message);
-        }
-        
-        const lastNameValidation = nameSchema.safeParse(lastName);
-        if (!lastNameValidation.success) {
-          throw new Error("Last name: " + lastNameValidation.error.errors[0].message);
+        const nameValidation = nameSchema.safeParse(fullName);
+        if (!nameValidation.success) {
+          throw new Error(nameValidation.error.errors[0].message);
         }
 
-        // Validate country for signup
-        const countryValidation = countrySchema.safeParse(country);
-        if (!countryValidation.success) {
-          throw new Error(countryValidation.error.errors[0].message);
-        }
+        const nameParts = fullName.trim().split(" ");
+        const firstName = nameParts[0] || "";
+        const lastName = nameParts.slice(1).join(" ") || "";
 
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -133,9 +106,7 @@ const AuthPage = () => {
             data: {
               first_name: firstName,
               last_name: lastName,
-              full_name: `${firstName} ${lastName}`,
-              country: country,
-              recovery_phone: recoveryPhone || null,
+              full_name: fullName.trim(),
             }
           },
         });
@@ -147,104 +118,30 @@ const AuthPage = () => {
           throw error;
         }
         
-        // If user is immediately confirmed (email confirmation disabled)
         if (data.session) {
-          toast({ 
-            title: "Account created successfully!", 
-            description: "Welcome to Eco App" 
-          });
-          // Profile will be checked by auth state listener
+          toast({ title: "Welcome to Eco App!" });
         } else {
-          // Email confirmation is required
           toast({ 
-            title: "Verify your email", 
-            description: "We sent you a confirmation link. Check your inbox." 
+            title: "Check your email", 
+            description: "We sent you a confirmation link." 
           });
         }
       } else {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
         
         if (error) {
           if (error.message.includes("Invalid login credentials")) {
-            throw new Error("Invalid email or password. Please try again.");
+            throw new Error("Invalid email or password.");
           }
           throw error;
         }
         
         toast({ title: "Welcome back!" });
-        // Profile check will be handled by auth state listener
       }
     } catch (err: any) {
       toast({ 
-        title: "Authentication error", 
-        description: err.message || "An unexpected error occurred", 
-        variant: "destructive" 
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePhoneSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
-    try {
-      if (!otpSent) {
-        // Validate phone number
-        const phoneValidation = phoneSchema.safeParse(phone);
-        if (!phoneValidation.success) {
-          throw new Error(phoneValidation.error.errors[0].message);
-        }
-
-        // Send OTP to phone number
-        const { error } = await supabase.auth.signInWithOtp({
-          phone: phone,
-        });
-        
-        if (error) {
-          if (error.message.includes("Twilio") || error.message.includes("SMS")) {
-            throw new Error("SMS service not configured. Please contact support or use email authentication.");
-          }
-          throw error;
-        }
-        
-        setOtpSent(true);
-        toast({ 
-          title: "OTP Sent", 
-          description: "Check your phone for the 6-digit verification code." 
-        });
-      } else {
-        // Validate OTP
-        const otpValidation = otpSchema.safeParse(otp);
-        if (!otpValidation.success) {
-          throw new Error(otpValidation.error.errors[0].message);
-        }
-
-        // Verify OTP
-        const { error } = await supabase.auth.verifyOtp({
-          phone: phone,
-          token: otp,
-          type: 'sms',
-        });
-        
-        if (error) {
-          if (error.message.includes("expired")) {
-            throw new Error("OTP has expired. Please request a new code.");
-          }
-          if (error.message.includes("invalid")) {
-            throw new Error("Invalid verification code. Please try again.");
-          }
-          throw error;
-        }
-        
-        toast({ title: "Welcome!" });
-        // Profile check will be handled by auth state listener
-      }
-    } catch (err: any) {
-      toast({ 
-        title: "Phone authentication error", 
-        description: err.message || "An unexpected error occurred", 
+        title: "Error", 
+        description: err.message || "Something went wrong", 
         variant: "destructive" 
       });
     } finally {
@@ -268,217 +165,122 @@ const AuthPage = () => {
       
       if (error) {
         if (error.message.includes("not enabled")) {
-          throw new Error("Google sign-in is not configured. Please contact support or use email authentication.");
+          throw new Error("Google sign-in is not available.");
         }
         throw error;
       }
     } catch (err: any) {
       toast({ 
-        title: 'Google sign-in failed', 
-        description: err.message || "An unexpected error occurred", 
+        title: 'Sign in failed', 
+        description: err.message, 
         variant: 'destructive' 
       });
-    } finally {
       setLoading(false);
     }
   };
 
-  const resetPhoneFlow = () => {
-    setOtpSent(false);
-    setOtp("");
-  };
-
   return (
-    <main className="min-h-screen bg-background flex items-center justify-center px-4">
-      <section className="w-full max-w-md rounded-2xl border bg-card p-6 shadow">
-        <h1 className="text-2xl font-bold text-foreground mb-1">
-          {mode === "signup" ? "Create your account" : "Welcome back"}
-        </h1>
-        <p className="text-muted-foreground mb-6">
-          {location?.state?.result ? `Your footprint estimate: ${location.state.result} Tons CO₂e` : ""}
-        </p>
-        
-        {/* Google Sign In */}
-        <Button type="button" variant="outline" className="w-full mb-4" onClick={handleGoogleSignIn} disabled={loading}>
-          Continue with Google
-        </Button>
-        
-        <Separator className="my-4" />
-        
-        {/* Email/Phone Tabs */}
-        <Tabs value={authMethod} onValueChange={(value: "email" | "phone") => {
-          setAuthMethod(value);
-          resetPhoneFlow();
-        }}>
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="email">Email</TabsTrigger>
-            <TabsTrigger value="phone">Phone</TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="email">
-            <form onSubmit={handleEmailSubmit} className="space-y-4">
-              {mode === "signup" && (
-                <>
-                  <div>
-                    <Label htmlFor="firstName" className="text-sm">First Name</Label>
-                    <Input 
-                      id="firstName"
-                      type="text" 
-                      value={firstName} 
-                      onChange={(e) => setFirstName(e.target.value)} 
-                      required 
-                      maxLength={100}
-                      disabled={loading}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="lastName" className="text-sm">Last Name</Label>
-                    <Input 
-                      id="lastName"
-                      type="text" 
-                      value={lastName} 
-                      onChange={(e) => setLastName(e.target.value)} 
-                      required 
-                      maxLength={100}
-                      disabled={loading}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="country" className="text-sm">Country</Label>
-                    <CountrySelector
-                      value={country}
-                      onChange={setCountry}
-                      disabled={loading}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="recoveryPhone" className="text-sm">Recovery Phone (Optional)</Label>
-                    <Input 
-                      id="recoveryPhone"
-                      type="tel" 
-                      value={recoveryPhone} 
-                      onChange={(e) => setRecoveryPhone(e.target.value)} 
-                      maxLength={20}
-                      disabled={loading}
-                    />
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Include country code for account recovery
-                    </p>
-                  </div>
-                </>
-              )}
-              <div>
-                <Label htmlFor="email" className="text-sm">Email</Label>
-                <Input 
-                  id="email"
-                  type="email" 
-                  value={email} 
-                  onChange={(e) => setEmail(e.target.value)} 
-                  required 
-                  maxLength={255}
-                  disabled={loading}
-                />
-              </div>
-              <div>
-                <Label htmlFor="password" className="text-sm">Password</Label>
-                <Input 
-                  id="password"
-                  type="password" 
-                  value={password} 
-                  onChange={(e) => setPassword(e.target.value)} 
-                  required 
-                  minLength={8}
-                  maxLength={72}
-                  disabled={loading}
-                />
-                {mode === "signup" && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Minimum 8 characters
-                  </p>
-                )}
-              </div>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Please wait..." : mode === "signup" ? "Sign up" : "Log in"}
-              </Button>
-            </form>
-          </TabsContent>
-          
-          <TabsContent value="phone">
-            <form onSubmit={handlePhoneSubmit} className="space-y-4">
-              <div>
-                <Label htmlFor="phone" className="text-sm">Phone Number</Label>
-                <Input 
-                  id="phone"
-                  type="tel" 
-                  value={phone} 
-                  onChange={(e) => setPhone(e.target.value)} 
-                  required 
-                  disabled={otpSent || loading}
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Include country code (e.g., +1 for US)
-                </p>
-              </div>
-              
-              {otpSent && (
-                <div>
-                  <Label htmlFor="otp" className="text-sm">Verification Code</Label>
-                  <Input 
-                    id="otp"
-                    type="text" 
-                    value={otp} 
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} 
-                    required 
-                    maxLength={6}
-                    disabled={loading}
-                  />
-                </div>
-              )}
-              
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Please wait..." : otpSent ? "Verify Code" : "Send Code"}
-              </Button>
-              
-              {otpSent && (
-                <Button 
-                  type="button" 
-                  variant="ghost" 
-                  className="w-full" 
-                  onClick={resetPhoneFlow}
-                  disabled={loading}
-                >
-                  Change Phone Number
-                </Button>
-              )}
-            </form>
-          </TabsContent>
-        </Tabs>
-        
-        <div className="mt-4 text-center text-sm">
-          {mode === "signup" ? (
-            <span>
-              Already have an account?{" "}
+    <main className="min-h-screen bg-background flex flex-col items-center justify-center px-4">
+      {/* Logo */}
+      <div className="mb-8 flex flex-col items-center">
+        <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mb-3">
+          <Leaf className="w-9 h-9 text-primary-foreground" />
+        </div>
+        <h1 className="text-2xl font-semibold text-foreground">Eco App</h1>
+      </div>
+
+      {/* Auth Card */}
+      <section className="w-full max-w-sm">
+        <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+          <form onSubmit={handleSubmit} className="space-y-3">
+            {mode === "signup" && (
+              <Input 
+                type="text"
+                placeholder="Full name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+                maxLength={100}
+                disabled={loading}
+                className="h-11"
+              />
+            )}
+            <Input 
+              type="email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              maxLength={255}
+              disabled={loading}
+              className="h-11"
+            />
+            <Input 
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={8}
+              maxLength={72}
+              disabled={loading}
+              className="h-11"
+            />
+            <Button 
+              type="submit" 
+              className="w-full h-11 font-semibold" 
+              disabled={loading}
+            >
+              {loading ? "Please wait..." : mode === "signup" ? "Sign up" : "Log in"}
+            </Button>
+          </form>
+
+          <div className="relative my-5">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-border" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">or</span>
+            </div>
+          </div>
+
+          <Button 
+            type="button" 
+            variant="outline" 
+            className="w-full h-11 font-medium" 
+            onClick={handleGoogleSignIn} 
+            disabled={loading}
+          >
+            <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            Continue with Google
+          </Button>
+        </div>
+
+        {/* Switch mode */}
+        <div className="mt-4 rounded-xl border border-border bg-card p-4 text-center">
+          {mode === "signin" ? (
+            <span className="text-sm text-foreground">
+              Don't have an account?{" "}
               <button 
-                className="text-primary underline-offset-4 hover:underline" 
-                onClick={() => {
-                  setMode("signin");
-                  resetPhoneFlow();
-                }}
+                className="text-primary font-semibold hover:opacity-80 transition-opacity" 
+                onClick={() => setMode("signup")}
               >
-                Log in
+                Sign up
               </button>
             </span>
           ) : (
-            <span>
-              New here?{" "}
+            <span className="text-sm text-foreground">
+              Have an account?{" "}
               <button 
-                className="text-primary underline-offset-4 hover:underline" 
-                onClick={() => {
-                  setMode("signup");
-                  resetPhoneFlow();
-                }}
+                className="text-primary font-semibold hover:opacity-80 transition-opacity" 
+                onClick={() => setMode("signin")}
               >
-                Create account
+                Log in
               </button>
             </span>
           )}
