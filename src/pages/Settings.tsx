@@ -3,13 +3,8 @@ import { BottomNav } from "@/components/BottomNav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Globe,
   HelpCircle,
@@ -18,8 +13,10 @@ import {
   Moon,
   Sun,
   Monitor,
+  Search,
+  Check,
 } from "lucide-react";
-import { useLanguage } from "@/contexts/LanguageContext";
+import { useLanguage, languages } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -109,35 +106,10 @@ const Settings = () => {
         </Card>
 
         {/* Language */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Globe className="w-5 h-5 text-primary" />
-              Language
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Select value={currentLanguage.code} onValueChange={(code) => {
-              const lang = [
-                { code: "en", name: "English", nativeName: "English" },
-                { code: "fr", name: "French", nativeName: "Français" },
-                { code: "es", name: "Spanish", nativeName: "Español" },
-                { code: "de", name: "German", nativeName: "Deutsch" },
-              ].find((l) => l.code === code);
-              if (lang) changeLanguage(lang);
-            }}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select language" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="en">English</SelectItem>
-                <SelectItem value="fr">Français</SelectItem>
-                <SelectItem value="es">Español</SelectItem>
-                <SelectItem value="de">Deutsch</SelectItem>
-              </SelectContent>
-            </Select>
-          </CardContent>
-        </Card>
+        <LanguageCard 
+          currentLanguage={currentLanguage} 
+          changeLanguage={changeLanguage} 
+        />
 
         {/* Help & Resources */}
         <Card>
@@ -189,6 +161,99 @@ const Settings = () => {
 
       <BottomNav />
     </div>
+  );
+};
+
+// Language Card Component with search
+const LanguageCard = ({ 
+  currentLanguage, 
+  changeLanguage 
+}: { 
+  currentLanguage: { code: string; name: string; nativeName: string };
+  changeLanguage: (lang: { code: string; name: string; nativeName: string }) => void;
+}) => {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const filteredLanguages = languages.filter(
+    (lang) =>
+      lang.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      lang.nativeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      lang.code.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <Globe className="w-5 h-5 text-primary" />
+          Language
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {/* Current Language Display */}
+        <Button
+          variant="outline"
+          className="w-full justify-between"
+          onClick={() => setIsExpanded(!isExpanded)}
+        >
+          <span className="flex items-center gap-2">
+            <span className="font-medium">{currentLanguage.name}</span>
+            <span className="text-muted-foreground text-sm">({currentLanguage.nativeName})</span>
+          </span>
+          <Check className="w-4 h-4 text-primary" />
+        </Button>
+
+        {isExpanded && (
+          <div className="space-y-3 animate-fade-in">
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search languages..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+
+            {/* Language List */}
+            <ScrollArea className="h-64 rounded-md border bg-background">
+              <div className="p-2 space-y-1">
+                {filteredLanguages.map((lang) => (
+                  <Button
+                    key={lang.code}
+                    variant={currentLanguage.code === lang.code ? "secondary" : "ghost"}
+                    size="sm"
+                    className="w-full justify-between h-auto py-2"
+                    onClick={() => {
+                      changeLanguage(lang);
+                      setIsExpanded(false);
+                      setSearchTerm("");
+                    }}
+                  >
+                    <span className="text-left">
+                      <span className="font-medium">{lang.name}</span>
+                      <span className="text-muted-foreground text-xs ml-2">
+                        {lang.nativeName}
+                      </span>
+                    </span>
+                    {currentLanguage.code === lang.code && (
+                      <Check className="w-4 h-4 text-primary flex-shrink-0" />
+                    )}
+                  </Button>
+                ))}
+                {filteredLanguages.length === 0 && (
+                  <p className="text-center text-muted-foreground text-sm py-4">
+                    No languages found
+                  </p>
+                )}
+              </div>
+            </ScrollArea>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 };
 
