@@ -11,6 +11,7 @@ import { LeaderboardGlobal } from "@/components/leaderboard/LeaderboardGlobal";
 import { LeaderboardRegional } from "@/components/leaderboard/LeaderboardRegional";
 import { LeaderboardContinental } from "@/components/leaderboard/LeaderboardContinental";
 import { LeaderboardArchive } from "@/components/leaderboard/LeaderboardArchive";
+import { LeaderboardReferral } from "@/components/leaderboard/LeaderboardReferral";
 import { ReferralStats } from "@/components/ReferralStats";
 
 const Team = () => {
@@ -221,24 +222,32 @@ const Team = () => {
 
           {/* Leaderboard Tab */}
           <TabsContent value="leaderboard" className="space-y-6">
-            <Tabs defaultValue="global" className="w-full">
-              <TabsList className="grid w-full grid-cols-4 mb-4">
-                <TabsTrigger value="global">
-                  <Globe className="w-4 h-4 mr-1" />
+            <Tabs defaultValue="referrals" className="w-full">
+              <TabsList className="grid w-full grid-cols-5 mb-4">
+                <TabsTrigger value="referrals" className="text-xs px-1">
+                  <Users className="w-3 h-3 mr-0.5" />
+                  Refs
+                </TabsTrigger>
+                <TabsTrigger value="global" className="text-xs px-1">
+                  <Globe className="w-3 h-3 mr-0.5" />
                   Global
                 </TabsTrigger>
-                <TabsTrigger value="regional">
-                  <Map className="w-4 h-4 mr-1" />
-                  Regional
+                <TabsTrigger value="regional" className="text-xs px-1">
+                  <Map className="w-3 h-3 mr-0.5" />
+                  Region
                 </TabsTrigger>
-                <TabsTrigger value="continental">
+                <TabsTrigger value="continental" className="text-xs px-1">
                   🌍
                 </TabsTrigger>
-                <TabsTrigger value="archive">
-                  <Archive className="w-4 h-4 mr-1" />
-                  Archive
+                <TabsTrigger value="archive" className="text-xs px-1">
+                  <Archive className="w-3 h-3 mr-0.5" />
+                  Past
                 </TabsTrigger>
               </TabsList>
+
+              <TabsContent value="referrals">
+                <LeaderboardReferral />
+              </TabsContent>
 
               <TabsContent value="global">
                 <LeaderboardGlobal />
