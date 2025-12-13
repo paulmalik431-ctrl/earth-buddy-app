@@ -12,11 +12,11 @@ import { ThemeToggle } from "./ThemeToggle";
 import { AmbientParticles } from "./AmbientParticles";
 import { FloatingButtons } from "./FloatingButtons";
 import { MiningEarthButton } from "./mining/MiningEarthButton";
-import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User } from "lucide-react";
+import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User, Heart } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
-import { admobService } from "@/services/admobService";
+import { medianAdService } from "@/services/medianAdService";
 const PiHeaderContent = () => {
   const {
     toast
@@ -142,10 +142,8 @@ const PiHeaderContent = () => {
     fetchUserProfile();
     fetchStreak();
 
-    // Show banner ad
-    admobService.showBannerAd().catch(err => {
-      console.error('Failed to show banner ad:', err);
-    });
+    // Enable Median banner ad
+    medianAdService.enableBanner();
 
     // Set up real-time subscription for balance updates
     const channel = supabase.channel('balance-changes').on('postgres_changes', {
@@ -157,10 +155,8 @@ const PiHeaderContent = () => {
     }).subscribe();
     return () => {
       supabase.removeChannel(channel);
-      // Hide banner ad on unmount
-      admobService.hideBannerAd().catch(err => {
-        console.error('Failed to hide banner ad:', err);
-      });
+      // Disable banner ad on unmount
+      medianAdService.disableBanner();
     };
   }, []);
   const handleMiningToggle = async () => {
@@ -168,8 +164,19 @@ const PiHeaderContent = () => {
       // Show stats modal when mining is active
       setShowMiningStats(true);
     } else {
+      // Show interstitial ad before starting mining
+      medianAdService.showInterstitial();
       await startMining();
     }
+  };
+
+  const handleSupportClick = () => {
+    // Show interstitial ad when clicking support
+    medianAdService.showInterstitial();
+    toast({
+      title: "Thank you for your support! 💚",
+      description: "Your support helps us build a sustainable future.",
+    });
   };
   const getStreakVisuals = () => {
     if (streakData.streakStatus === "full") {
@@ -318,10 +325,29 @@ const PiHeaderContent = () => {
           </div>
         </div>
 
-        {/* AdMob Banner Ad Placeholder */}
+        {/* Support Button with Ad */}
+        <div className="bg-gradient-to-r from-primary/10 via-primary-bright/10 to-primary/10 backdrop-blur-sm rounded-xl p-4 border border-[hsl(var(--glass-border))] shadow-md">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-sm font-medium text-foreground">Support the Project</div>
+              <div className="text-xs text-muted-foreground mt-1">Help us grow by watching an ad</div>
+            </div>
+            <Button 
+              variant="default" 
+              size="sm" 
+              onClick={handleSupportClick}
+              className="bg-primary hover:bg-primary-dark shadow-lg"
+            >
+              <Heart className="w-4 h-4 mr-2" />
+              Support
+            </Button>
+          </div>
+        </div>
+
+        {/* Median AdMob Banner Ad Space */}
         <div className="w-full flex justify-center mt-[15px]">
-          <div id="admob-banner-container" className="w-full h-[80px] bg-transparent rounded-lg flex items-center justify-center">
-            <span className="text-xs text-muted-foreground/50">Ad space</span>
+          <div id="median-banner-container" className="w-full h-[60px] bg-muted/20 rounded-lg flex items-center justify-center border border-border/30">
+            <span className="text-xs text-muted-foreground/50">Ad space (Median)</span>
           </div>
         </div>
       </div>
