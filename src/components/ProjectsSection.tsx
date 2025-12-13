@@ -2,9 +2,9 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Play, DollarSign, Clock } from "lucide-react";
+import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Play, DollarSign, Clock, Leaf } from "lucide-react";
 import { toast } from "sonner";
-import { admobService } from "@/services/admobService";
+import { medianAdService } from "@/services/medianAdService";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useTransactionLogger } from "@/hooks/useTransactionLogger";
@@ -36,15 +36,14 @@ const ProjectsSection = () => {
     setIsWatchingAd(true);
     
     try {
-      // Show AdMob interstitial ad for support
-      // Show interstitial ad for project support
-      await admobService.showInterstitialAd();
+      // Show Median interstitial ad for project support
+      medianAdService.showInterstitial();
       
-      // Process the reward after ad completion
+      // Process the reward after ad
       await processAdReward(project);
       
     } catch (error) {
-      console.error('AdMob ad error:', error);
+      console.error('Ad error:', error);
       toast.error("Unable to show ad. Please try again.");
       setIsWatchingAd(false);
     }
@@ -466,8 +465,8 @@ const ProjectsSection = () => {
                         disabled={cooldownStatus.active || isWatchingAd}
                         className="bg-primary hover:bg-primary/90 disabled:opacity-50"
                       >
-                        <Play className="w-4 h-4 mr-1" />
-                        {isWatchingAd ? 'Loading...' : 'Support'}
+                        <Leaf className="w-4 h-4 mr-1" />
+                        {isWatchingAd ? 'Loading...' : 'Fund Project'}
                       </Button>
                       {cooldownStatus.active && <div className="flex items-center gap-1 text-xs text-muted-foreground">
                           <Clock className="w-3 h-3" />

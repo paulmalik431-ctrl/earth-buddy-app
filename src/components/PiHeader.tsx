@@ -325,12 +325,17 @@ const PiHeaderContent = () => {
           </div>
         </div>
 
-        {/* Support Button with Ad */}
-        <div className="bg-gradient-to-r from-primary/10 via-primary-bright/10 to-primary/10 backdrop-blur-sm rounded-xl p-4 border border-[hsl(var(--glass-border))] shadow-md">
+        {/* Support Climate Action Button with Ad */}
+        <div className="bg-gradient-to-r from-green-500/10 via-emerald-500/10 to-green-500/10 backdrop-blur-sm rounded-xl p-4 border border-primary/20 shadow-md">
           <div className="flex items-center justify-between">
-            <div>
-              <div className="text-sm font-medium text-foreground">Support the Project</div>
-              <div className="text-xs text-muted-foreground mt-1">Help us grow by watching an ad</div>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                <span className="text-lg">🌍</span>
+              </div>
+              <div>
+                <div className="text-sm font-medium text-foreground">Fund Climate Action</div>
+                <div className="text-xs text-muted-foreground mt-0.5">Watch an ad to offset carbon emissions</div>
+              </div>
             </div>
             <Button 
               variant="default" 

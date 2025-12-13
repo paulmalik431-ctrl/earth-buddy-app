@@ -10,6 +10,7 @@ declare global {
       admob?: {
         showInterstitialIfReady: () => void;
         showInterstitialOnNextPageLoadIfReady: () => void;
+        showRewardedAdIfReady: (options?: { callback?: (result: { success: boolean; reward?: { type: string; amount: number } }) => void }) => void;
         banner: {
           enable: () => void;
           disable: () => void;
@@ -21,6 +22,14 @@ declare global {
       };
     };
   }
+}
+
+export interface RewardResult {
+  success: boolean;
+  reward?: {
+    type: string;
+    amount: number;
+  };
 }
 
 class MedianAdService {
@@ -73,6 +82,35 @@ class MedianAdService {
       console.error('Failed to show interstitial ad:', error);
       return false;
     }
+  }
+
+  /**
+   * Show rewarded video ad
+   * Returns a promise that resolves when the ad is completed
+   */
+  public showRewardedAd(): Promise<RewardResult> {
+    return new Promise((resolve) => {
+      if (!this.isAvailable()) {
+        console.log('Median not available, simulating rewarded ad');
+        // Simulate reward for web testing
+        setTimeout(() => {
+          resolve({ success: true, reward: { type: 'ecoin', amount: 1 } });
+        }, 100);
+        return;
+      }
+
+      try {
+        window.median?.admob?.showRewardedAdIfReady({
+          callback: (result) => {
+            console.log('Rewarded ad result:', result);
+            resolve(result);
+          }
+        });
+      } catch (error) {
+        console.error('Failed to show rewarded ad:', error);
+        resolve({ success: false });
+      }
+    });
   }
 
   /**
