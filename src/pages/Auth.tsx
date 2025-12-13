@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { Session, User } from "@supabase/supabase-js";
-import { Leaf } from "lucide-react";
+import ecoLogo from "@/assets/eco-logo.png";
 
 // Validation schemas
 const emailSchema = z.string().email({ message: "Invalid email address" }).max(255);
@@ -183,9 +183,11 @@ const AuthPage = () => {
     <main className="min-h-screen bg-background flex flex-col items-center justify-center px-4">
       {/* Logo */}
       <div className="mb-8 flex flex-col items-center">
-        <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mb-3">
-          <Leaf className="w-9 h-9 text-primary-foreground" />
-        </div>
+        <img 
+          src={ecoLogo} 
+          alt="Eco App Logo" 
+          className="w-24 h-24 object-contain mb-3"
+        />
         <h1 className="text-2xl font-semibold text-foreground">Eco App</h1>
       </div>
 
