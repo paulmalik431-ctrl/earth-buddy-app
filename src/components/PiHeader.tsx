@@ -46,6 +46,7 @@ const PiHeaderContent = () => {
     timeRemaining,
     liveEarnings,
     miningRate,
+    boostMultiplier,
     formatTimeRemaining,
     getProgress,
     startMining,
@@ -170,13 +171,37 @@ const PiHeaderContent = () => {
     }
   };
 
-  const handleSupportClick = () => {
-    // Show interstitial ad when clicking support
-    medianAdService.showInterstitial();
-    toast({
-      title: "Thank you for your support! 💚",
-      description: "Your support helps us build a sustainable future.",
-    });
+  const handleSupportClick = async () => {
+    // Show rewarded ad and give boost when completed
+    try {
+      const result = await medianAdService.showRewardedAd();
+      if (result.success) {
+        // Create boost in database
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const boostExpiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes from now
+          
+          await supabase.from('boosts').insert({
+            user_id: user.id,
+            type: 'ad_reward',
+            value: 1.5,
+            expires_at: boostExpiresAt.toISOString(),
+          });
+
+          toast({
+            title: "🚀 1.5x Mining Boost Activated!",
+            description: "Your mining rate is boosted for 30 minutes. Thank you for supporting climate action!",
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error with rewarded ad:', error);
+      toast({
+        title: "Ad not available",
+        description: "Please try again later.",
+        variant: "destructive",
+      });
+    }
   };
   const getStreakVisuals = () => {
     if (streakData.streakStatus === "full") {
@@ -255,7 +280,16 @@ const PiHeaderContent = () => {
           <div className="flex items-center justify-between">
             <div>
               <div className="text-sm text-muted-foreground font-medium">Mining Speed</div>
-              <div className="text-2xl font-bold text-primary mt-1">Basic (1.0x)</div>
+              <div className="text-2xl font-bold text-primary mt-1">
+                {boostMultiplier > 1 ? (
+                  <span className="flex items-center gap-2">
+                    <span className="text-primary-bright animate-pulse">Boosted ({boostMultiplier}x)</span>
+                    <Zap className="w-5 h-5 text-primary-bright" />
+                  </span>
+                ) : (
+                  'Basic (1.0x)'
+                )}
+              </div>
             </div>
             <Button variant="default" size="sm" onClick={() => setShowSpeedModal(true)} className="relative shadow-lg bg-primary hover:bg-primary-dark overflow-hidden group">
               <div className="absolute inset-0 eco-shimmer opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -264,7 +298,9 @@ const PiHeaderContent = () => {
             </Button>
           </div>
           <div className="mt-3 text-xs text-muted-foreground">
-            Upgrade to increase your mining rate and earn more E-coins
+            {boostMultiplier > 1 
+              ? 'Your mining rate is boosted! Watch more ads to extend the boost.' 
+              : 'Watch an ad below to boost your mining rate by 1.5x for 30 minutes'}
           </div>
         </div>
 

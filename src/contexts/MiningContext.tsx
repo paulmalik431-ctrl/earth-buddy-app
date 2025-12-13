@@ -7,6 +7,7 @@ interface MiningContextType {
   timeRemaining: number;
   liveEarnings: number;
   miningRate: number;
+  boostMultiplier: number;
   formatTimeRemaining: () => string;
   getProgress: () => number;
   startMining: () => Promise<void>;

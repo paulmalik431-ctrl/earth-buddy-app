@@ -23,9 +23,45 @@ export const useMiningSession = (onReward?: RewardCallback) => {
   const [timeRemaining, setTimeRemaining] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(false);
   const [liveEarnings, setLiveEarnings] = useState<number>(0);
-  const [miningRate, setMiningRate] = useState<number>(0.011415525);
+  const [baseMiningRate, setBaseMiningRate] = useState<number>(0.011415525);
+  const [boostMultiplier, setBoostMultiplier] = useState<number>(1);
   const { toast } = useToast();
   const { logTransaction } = useTransactionLogger();
+
+  // Calculate effective mining rate with boost
+  const miningRate = baseMiningRate * boostMultiplier;
+
+  // Fetch active boosts
+  const fetchActiveBoosts = useCallback(async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const now = new Date().toISOString();
+      const { data: boosts } = await supabase
+        .from('boosts')
+        .select('*')
+        .eq('user_id', user.id)
+        .gt('expires_at', now)
+        .order('value', { ascending: false })
+        .limit(1);
+
+      if (boosts && boosts.length > 0) {
+        setBoostMultiplier(boosts[0].value);
+      } else {
+        setBoostMultiplier(1);
+      }
+    } catch (error) {
+      console.error('Error fetching boosts:', error);
+    }
+  }, []);
+
+  // Check for boosts periodically
+  useEffect(() => {
+    fetchActiveBoosts();
+    const interval = setInterval(fetchActiveBoosts, 30000); // Check every 30 seconds
+    return () => clearInterval(interval);
+  }, [fetchActiveBoosts]);
 
   // Load existing session on mount
   useEffect(() => {
@@ -228,7 +264,9 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       setIsMining(true);
       localStorage.setItem('mining_session_token', data.session_token);
 
-      setMiningRate(data.effective_rate_per_hour || 0.011415525);
+      setBaseMiningRate(data.effective_rate_per_hour || 0.011415525);
+      // Refresh boosts after starting session
+      fetchActiveBoosts();
 
       // Request notification permissions and schedule end notification
       const hasPermission = await notificationService.requestPermissions();
@@ -253,7 +291,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
     } finally {
       setIsLoading(false);
     }
-  }, [toast, logTransaction]);
+  }, [toast, logTransaction, fetchActiveBoosts]);
 
   const formatTimeRemaining = useCallback(() => {
     if (!timeRemaining) return '00:00:00';
@@ -284,6 +322,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
     timeRemaining,
     liveEarnings,
     miningRate,
+    boostMultiplier,
     formatTimeRemaining,
     getProgress,
     startMining,
