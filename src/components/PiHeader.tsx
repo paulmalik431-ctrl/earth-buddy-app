@@ -180,6 +180,7 @@ const PiHeaderContent = () => {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
           const boostDurationMs = 30 * 60 * 1000; // 30 minutes
+          const maxBoostDurationMs = 3 * 60 * 60 * 1000; // 3 hours cap
           const now = new Date();
           
           // Check for existing active boost to stack
@@ -197,7 +198,22 @@ const PiHeaderContent = () => {
           if (existingBoosts && existingBoosts.length > 0) {
             // Stack: extend from current expiration
             const currentExpiry = new Date(existingBoosts[0].expires_at);
-            newExpiresAt = new Date(currentExpiry.getTime() + boostDurationMs);
+            const proposedExpiry = new Date(currentExpiry.getTime() + boostDurationMs);
+            const maxExpiry = new Date(now.getTime() + maxBoostDurationMs);
+            
+            // Cap at maximum 3 hours from now
+            newExpiresAt = proposedExpiry > maxExpiry ? maxExpiry : proposedExpiry;
+            
+            const currentRemainingMs = currentExpiry.getTime() - now.getTime();
+            const atMax = currentRemainingMs >= maxBoostDurationMs - 60000; // Within 1 min of max
+            
+            if (atMax) {
+              toast({
+                title: "⏰ Maximum Boost Reached!",
+                description: "You've reached the 3-hour boost cap. Use your boosted rate while it lasts!",
+              });
+              return;
+            }
             
             // Update existing boost with extended time
             await supabase
@@ -206,9 +222,10 @@ const PiHeaderContent = () => {
               .eq('id', existingBoosts[0].id);
 
             const totalMinutes = Math.round((newExpiresAt.getTime() - now.getTime()) / 60000);
+            const addedMinutes = Math.round((newExpiresAt.getTime() - currentExpiry.getTime()) / 60000);
             toast({
               title: "🚀 Boost Extended!",
-              description: `+30 minutes added! Total boost time: ${totalMinutes} minutes`,
+              description: `+${addedMinutes} minutes added! Total: ${totalMinutes} min (max 180 min)`,
             });
           } else {
             // Create new boost
