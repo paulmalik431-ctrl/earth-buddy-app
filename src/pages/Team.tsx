@@ -11,6 +11,7 @@ import { LeaderboardGlobal } from "@/components/leaderboard/LeaderboardGlobal";
 import { LeaderboardRegional } from "@/components/leaderboard/LeaderboardRegional";
 import { LeaderboardContinental } from "@/components/leaderboard/LeaderboardContinental";
 import { LeaderboardArchive } from "@/components/leaderboard/LeaderboardArchive";
+import { ReferralStats } from "@/components/ReferralStats";
 
 const Team = () => {
   const navigate = useNavigate();
@@ -106,24 +107,27 @@ const Team = () => {
 
           {/* My Team Tab */}
           <TabsContent value="my-team" className="space-y-6">
+            {/* Referral Stats Dashboard */}
+            <ReferralStats />
+
             {/* Team Stats */}
             <div className="grid grid-cols-2 gap-4">
-          <Card className="bg-gradient-to-br from-primary/10 to-card border-primary/30">
-            <CardContent className="pt-6 text-center">
-              <Users className="w-10 h-10 text-primary mx-auto mb-2" />
-              <div className="text-3xl font-bold text-foreground">{teamCount}</div>
-              <div className="text-xs text-muted-foreground mt-1">Team Members</div>
-            </CardContent>
-          </Card>
+              <Card className="bg-gradient-to-br from-primary/10 to-card border-primary/30">
+                <CardContent className="pt-6 text-center">
+                  <Users className="w-10 h-10 text-primary mx-auto mb-2" />
+                  <div className="text-3xl font-bold text-foreground">{teamCount}</div>
+                  <div className="text-xs text-muted-foreground mt-1">Team Members</div>
+                </CardContent>
+              </Card>
 
-          <Card className="bg-gradient-to-br from-primary/10 to-card border-primary/30">
-            <CardContent className="pt-6 text-center">
-              <Zap className="w-10 h-10 text-primary mx-auto mb-2" />
-              <div className="text-3xl font-bold text-foreground">+{bonusRate}x</div>
-              <div className="text-xs text-muted-foreground mt-1">Bonus Rate</div>
-            </CardContent>
-          </Card>
-        </div>
+              <Card className="bg-gradient-to-br from-primary/10 to-card border-primary/30">
+                <CardContent className="pt-6 text-center">
+                  <Zap className="w-10 h-10 text-primary mx-auto mb-2" />
+                  <div className="text-3xl font-bold text-foreground">+{bonusRate}x</div>
+                  <div className="text-xs text-muted-foreground mt-1">Bonus Rate</div>
+                </CardContent>
+              </Card>
+            </div>
 
         {/* Referral Link Card */}
         <Card className="border-primary/30">

@@ -72,6 +72,36 @@ export class NotificationService {
     }
   }
 
+  async sendReferralBoostNotification(inviteeName: string, boostMinutes: number): Promise<void> {
+    if (!Capacitor.isNativePlatform()) {
+      console.log('Notifications: Not available on web, skipping referral notification');
+      return;
+    }
+
+    try {
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: 2,
+            title: '🎉 Referral Bonus!',
+            body: `${inviteeName} joined using your code! You earned ${boostMinutes} min boost time!`,
+            schedule: { at: new Date(Date.now() + 1000) }, // 1 second delay
+            actionTypeId: 'REFERRAL_BONUS',
+            extra: {
+              type: 'referral_bonus',
+              invitee_name: inviteeName,
+              boost_minutes: boostMinutes
+            }
+          }
+        ]
+      });
+
+      console.log('Referral boost notification sent for:', inviteeName);
+    } catch (error) {
+      console.error('Failed to send referral notification:', error);
+    }
+  }
+
   async isAvailable(): Promise<boolean> {
     return Capacitor.isNativePlatform();
   }
