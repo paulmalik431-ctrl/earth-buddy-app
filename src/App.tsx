@@ -4,11 +4,13 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MiningProvider } from "@/contexts/MiningContext";
 import { ThemeSelectionModal } from "@/components/ThemeSelectionModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import SplashScreen from "@/components/SplashScreen";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Onboarding from "./pages/Onboarding";
@@ -30,6 +32,7 @@ const queryClient = new QueryClient();
 
 const App = () => {
   const [showThemeSelection, setShowThemeSelection] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
     const hasCompletedThemeSelection = localStorage.getItem("theme-selection-completed");
@@ -47,8 +50,13 @@ const App = () => {
               <TooltipProvider>
                 <Toaster />
                 <Sonner />
+                <AnimatePresence mode="wait">
+                  {showSplash && (
+                    <SplashScreen onComplete={() => setShowSplash(false)} />
+                  )}
+                </AnimatePresence>
                 <ThemeSelectionModal 
-                  open={showThemeSelection} 
+                  open={showThemeSelection && !showSplash} 
                   onComplete={() => setShowThemeSelection(false)} 
                 />
                 <BrowserRouter>
