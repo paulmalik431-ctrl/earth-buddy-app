@@ -133,14 +133,15 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       const earnings = elapsedHours * miningRate;
       setLiveEarnings(earnings);
 
-      // Auto-stop when timer reaches 0
-      if (remaining === 0) {
+      // Auto-stop when timer reaches 0 - notification already scheduled
+      if (remaining === 0 && isMining) {
         handleStopMining();
       }
     };
 
     updateTimer();
-    const interval = setInterval(updateTimer, 1000);
+    // Update every 5 seconds instead of 1 second for better performance
+    const interval = setInterval(updateTimer, 5000);
 
     return () => clearInterval(interval);
   }, [currentSession, isMining, miningRate, handleStopMining]);
