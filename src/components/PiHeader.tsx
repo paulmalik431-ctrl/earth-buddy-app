@@ -13,6 +13,7 @@ import { AmbientParticles } from "./AmbientParticles";
 import { FloatingButtons } from "./FloatingButtons";
 import { MiningEarthButton } from "./mining/MiningEarthButton";
 import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User, Heart } from "lucide-react";
+import { BoostCountdown } from "./BoostCountdown";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
@@ -172,26 +173,59 @@ const PiHeaderContent = () => {
   };
 
   const handleSupportClick = async () => {
-    // Show rewarded ad and give boost when completed
+    // Show rewarded ad and give stackable boost when completed
     try {
       const result = await medianAdService.showRewardedAd();
       if (result.success) {
-        // Create boost in database
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          const boostExpiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes from now
+          const boostDurationMs = 30 * 60 * 1000; // 30 minutes
+          const now = new Date();
           
-          await supabase.from('boosts').insert({
-            user_id: user.id,
-            type: 'ad_reward',
-            value: 1.5,
-            expires_at: boostExpiresAt.toISOString(),
-          });
+          // Check for existing active boost to stack
+          const { data: existingBoosts } = await supabase
+            .from('boosts')
+            .select('*')
+            .eq('user_id', user.id)
+            .eq('type', 'ad_reward')
+            .gt('expires_at', now.toISOString())
+            .order('expires_at', { ascending: false })
+            .limit(1);
 
-          toast({
-            title: "🚀 1.5x Mining Boost Activated!",
-            description: "Your mining rate is boosted for 30 minutes. Thank you for supporting climate action!",
-          });
+          let newExpiresAt: Date;
+          
+          if (existingBoosts && existingBoosts.length > 0) {
+            // Stack: extend from current expiration
+            const currentExpiry = new Date(existingBoosts[0].expires_at);
+            newExpiresAt = new Date(currentExpiry.getTime() + boostDurationMs);
+            
+            // Update existing boost with extended time
+            await supabase
+              .from('boosts')
+              .update({ expires_at: newExpiresAt.toISOString() })
+              .eq('id', existingBoosts[0].id);
+
+            const totalMinutes = Math.round((newExpiresAt.getTime() - now.getTime()) / 60000);
+            toast({
+              title: "🚀 Boost Extended!",
+              description: `+30 minutes added! Total boost time: ${totalMinutes} minutes`,
+            });
+          } else {
+            // Create new boost
+            newExpiresAt = new Date(now.getTime() + boostDurationMs);
+            
+            await supabase.from('boosts').insert({
+              user_id: user.id,
+              type: 'ad_reward',
+              value: 1.5,
+              expires_at: newExpiresAt.toISOString(),
+            });
+
+            toast({
+              title: "🚀 1.5x Mining Boost Activated!",
+              description: "Your mining rate is boosted for 30 minutes!",
+            });
+          }
         }
       }
     } catch (error) {
@@ -297,6 +331,10 @@ const PiHeaderContent = () => {
               <span className="relative z-10">Upgrade</span>
             </Button>
           </div>
+          
+          {/* Boost Countdown Timer */}
+          <BoostCountdown boostMultiplier={boostMultiplier} />
+          
           <div className="mt-3 text-xs text-muted-foreground">
             {boostMultiplier > 1 
               ? 'Your mining rate is boosted! Watch more ads to extend the boost.' 
