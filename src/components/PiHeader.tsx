@@ -172,77 +172,114 @@ const PiHeaderContent = () => {
     }
   };
 
+  const DAILY_AD_LIMIT = 6; // 6 ads = max 3 hours of boost per day
+
+  const checkDailyAdLimit = async (userId: string): Promise<{ canWatch: boolean; watchedToday: number }> => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const { count } = await supabase
+      .from('ad_support_history')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .gte('watched_at', today.toISOString());
+    
+    const watchedToday = count || 0;
+    return { canWatch: watchedToday < DAILY_AD_LIMIT, watchedToday };
+  };
+
   const handleSupportClick = async () => {
-    // Show rewarded ad and give stackable boost when completed
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast({
+          title: "Sign in required",
+          description: "Please sign in to watch ads and earn boosts.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Check daily limit before showing ad
+      const { canWatch, watchedToday } = await checkDailyAdLimit(user.id);
+      
+      if (!canWatch) {
+        toast({
+          title: "Daily Limit Reached",
+          description: `You've watched ${DAILY_AD_LIMIT} ads today. Come back tomorrow for more boosts!`,
+        });
+        return;
+      }
+
+      // Show rewarded ad
       const result = await medianAdService.showRewardedAd();
       if (result.success) {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const boostDurationMs = 30 * 60 * 1000; // 30 minutes
-          const maxBoostDurationMs = 3 * 60 * 60 * 1000; // 3 hours cap
-          const now = new Date();
+        const boostDurationMs = 30 * 60 * 1000; // 30 minutes
+        const maxBoostDurationMs = 3 * 60 * 60 * 1000; // 3 hours cap
+        const now = new Date();
+        
+        // Log the ad watch
+        await supabase.from('ad_support_history').insert({
+          user_id: user.id,
+          reward_amount_ecoin: 0.01,
+          boost_created: true,
+        });
+        
+        // Check for existing active boost to stack
+        const { data: existingBoosts } = await supabase
+          .from('boosts')
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('type', 'ad_reward')
+          .gt('expires_at', now.toISOString())
+          .order('expires_at', { ascending: false })
+          .limit(1);
+
+        let newExpiresAt: Date;
+        const remainingAds = DAILY_AD_LIMIT - watchedToday - 1;
+        
+        if (existingBoosts && existingBoosts.length > 0) {
+          const currentExpiry = new Date(existingBoosts[0].expires_at);
+          const proposedExpiry = new Date(currentExpiry.getTime() + boostDurationMs);
+          const maxExpiry = new Date(now.getTime() + maxBoostDurationMs);
           
-          // Check for existing active boost to stack
-          const { data: existingBoosts } = await supabase
-            .from('boosts')
-            .select('*')
-            .eq('user_id', user.id)
-            .eq('type', 'ad_reward')
-            .gt('expires_at', now.toISOString())
-            .order('expires_at', { ascending: false })
-            .limit(1);
-
-          let newExpiresAt: Date;
+          newExpiresAt = proposedExpiry > maxExpiry ? maxExpiry : proposedExpiry;
           
-          if (existingBoosts && existingBoosts.length > 0) {
-            // Stack: extend from current expiration
-            const currentExpiry = new Date(existingBoosts[0].expires_at);
-            const proposedExpiry = new Date(currentExpiry.getTime() + boostDurationMs);
-            const maxExpiry = new Date(now.getTime() + maxBoostDurationMs);
-            
-            // Cap at maximum 3 hours from now
-            newExpiresAt = proposedExpiry > maxExpiry ? maxExpiry : proposedExpiry;
-            
-            const currentRemainingMs = currentExpiry.getTime() - now.getTime();
-            const atMax = currentRemainingMs >= maxBoostDurationMs - 60000; // Within 1 min of max
-            
-            if (atMax) {
-              toast({
-                title: "⏰ Maximum Boost Reached!",
-                description: "You've reached the 3-hour boost cap. Use your boosted rate while it lasts!",
-              });
-              return;
-            }
-            
-            // Update existing boost with extended time
-            await supabase
-              .from('boosts')
-              .update({ expires_at: newExpiresAt.toISOString() })
-              .eq('id', existingBoosts[0].id);
-
-            const totalMinutes = Math.round((newExpiresAt.getTime() - now.getTime()) / 60000);
-            const addedMinutes = Math.round((newExpiresAt.getTime() - currentExpiry.getTime()) / 60000);
+          const currentRemainingMs = currentExpiry.getTime() - now.getTime();
+          const atMax = currentRemainingMs >= maxBoostDurationMs - 60000;
+          
+          if (atMax) {
             toast({
-              title: "🚀 Boost Extended!",
-              description: `+${addedMinutes} minutes added! Total: ${totalMinutes} min (max 180 min)`,
+              title: "⏰ Maximum Boost Reached!",
+              description: `You've reached the 3-hour boost cap. ${remainingAds} ads remaining today.`,
             });
-          } else {
-            // Create new boost
-            newExpiresAt = new Date(now.getTime() + boostDurationMs);
-            
-            await supabase.from('boosts').insert({
-              user_id: user.id,
-              type: 'ad_reward',
-              value: 1.5,
-              expires_at: newExpiresAt.toISOString(),
-            });
-
-            toast({
-              title: "🚀 1.5x Mining Boost Activated!",
-              description: "Your mining rate is boosted for 30 minutes!",
-            });
+            return;
           }
+          
+          await supabase
+            .from('boosts')
+            .update({ expires_at: newExpiresAt.toISOString() })
+            .eq('id', existingBoosts[0].id);
+
+          const totalMinutes = Math.round((newExpiresAt.getTime() - now.getTime()) / 60000);
+          toast({
+            title: "🚀 Boost Extended!",
+            description: `+30 min added! Total: ${totalMinutes} min • ${remainingAds} ads left today`,
+          });
+        } else {
+          newExpiresAt = new Date(now.getTime() + boostDurationMs);
+          
+          await supabase.from('boosts').insert({
+            user_id: user.id,
+            type: 'ad_reward',
+            value: 1.5,
+            expires_at: newExpiresAt.toISOString(),
+          });
+
+          toast({
+            title: "🚀 1.5x Mining Boost Activated!",
+            description: `Boosted for 30 minutes! ${remainingAds} ads remaining today.`,
+          });
         }
       }
     } catch (error) {
