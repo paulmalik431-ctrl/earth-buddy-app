@@ -113,7 +113,7 @@ All colors MUST be HSL for proper theming.
 
 @layer base {
   * {
-    @apply border-border transition-colors duration-300;
+    @apply border-border;
   }
 
   body {

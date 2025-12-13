@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, memo } from "react";
 
 interface Particle {
   id: number;
@@ -8,7 +8,7 @@ interface Particle {
   floatX: string;
 }
 
-export const AmbientParticles = () => {
+export const AmbientParticles = memo(() => {
   const [particles, setParticles] = useState<Particle[]>([]);
 
   useEffect(() => {
@@ -16,17 +16,19 @@ export const AmbientParticles = () => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
-    // Generate 15 ambient particles
-    const newParticles: Particle[] = Array.from({ length: 15 }, (_, i) => ({
+    // Reduce to 6 particles for better performance
+    const newParticles: Particle[] = Array.from({ length: 6 }, (_, i) => ({
       id: i,
       left: `${Math.random() * 100}%`,
       delay: `${Math.random() * 15}s`,
-      duration: `${15 + Math.random() * 10}s`,
-      floatX: `${(Math.random() - 0.5) * 100}px`,
+      duration: `${20 + Math.random() * 10}s`,
+      floatX: `${(Math.random() - 0.5) * 80}px`,
     }));
 
     setParticles(newParticles);
   }, []);
+
+  if (particles.length === 0) return null;
 
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 0 }}>
@@ -39,9 +41,10 @@ export const AmbientParticles = () => {
             animationDelay: particle.delay,
             animationDuration: particle.duration,
             '--float-x': particle.floatX,
+            willChange: 'transform, opacity',
           } as React.CSSProperties}
         />
       ))}
     </div>
   );
-};
+});
