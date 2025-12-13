@@ -1,14 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Zap, Clock } from 'lucide-react';
+import { Zap, Clock, AlertTriangle } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface BoostCountdownProps {
   boostMultiplier: number;
 }
 
+const FIVE_MINUTES_MS = 5 * 60 * 1000;
+
 export function BoostCountdown({ boostMultiplier }: BoostCountdownProps) {
   const [timeRemaining, setTimeRemaining] = useState<number>(0);
   const [expiresAt, setExpiresAt] = useState<Date | null>(null);
+  const hasNotified = useRef(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchBoostExpiry = async () => {
@@ -26,9 +31,15 @@ export function BoostCountdown({ boostMultiplier }: BoostCountdownProps) {
           .limit(1);
 
         if (boosts && boosts.length > 0) {
-          setExpiresAt(new Date(boosts[0].expires_at));
+          const newExpiry = new Date(boosts[0].expires_at);
+          // Reset notification flag if expiry changed (user extended boost)
+          if (!expiresAt || newExpiry.getTime() !== expiresAt.getTime()) {
+            hasNotified.current = false;
+          }
+          setExpiresAt(newExpiry);
         } else {
           setExpiresAt(null);
+          hasNotified.current = false;
         }
       } catch (error) {
         console.error('Error fetching boost expiry:', error);
@@ -36,10 +47,9 @@ export function BoostCountdown({ boostMultiplier }: BoostCountdownProps) {
     };
 
     fetchBoostExpiry();
-    // Refresh expiry every 10 seconds
     const interval = setInterval(fetchBoostExpiry, 10000);
     return () => clearInterval(interval);
-  }, [boostMultiplier]);
+  }, [boostMultiplier, expiresAt]);
 
   useEffect(() => {
     if (!expiresAt) {
@@ -51,12 +61,21 @@ export function BoostCountdown({ boostMultiplier }: BoostCountdownProps) {
       const now = new Date().getTime();
       const remaining = Math.max(0, expiresAt.getTime() - now);
       setTimeRemaining(remaining);
+
+      // Show notification at 5 minutes remaining
+      if (remaining <= FIVE_MINUTES_MS && remaining > 0 && !hasNotified.current) {
+        hasNotified.current = true;
+        toast({
+          title: "⚡ Boost Expiring Soon!",
+          description: "Your 1.5x mining boost expires in 5 minutes. Watch an ad to extend it!",
+        });
+      }
     };
 
     updateTimer();
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
-  }, [expiresAt]);
+  }, [expiresAt, toast]);
 
   if (boostMultiplier <= 1 || timeRemaining === 0) {
     return null;
@@ -73,16 +92,29 @@ export function BoostCountdown({ boostMultiplier }: BoostCountdownProps) {
     return `${minutes}m ${seconds}s`;
   };
 
+  const isExpiringSoon = timeRemaining <= FIVE_MINUTES_MS;
+
   return (
-    <div className="flex items-center gap-2 mt-2 px-3 py-2 bg-primary/20 rounded-lg border border-primary/30">
-      <div className="flex items-center gap-1 text-primary-bright">
-        <Zap className="w-4 h-4 animate-pulse" />
+    <div className={`flex items-center gap-2 mt-2 px-3 py-2 rounded-lg border ${
+      isExpiringSoon 
+        ? 'bg-orange-500/20 border-orange-500/30 animate-pulse' 
+        : 'bg-primary/20 border-primary/30'
+    }`}>
+      <div className={`flex items-center gap-1 ${isExpiringSoon ? 'text-orange-400' : 'text-primary-bright'}`}>
+        {isExpiringSoon ? (
+          <AlertTriangle className="w-4 h-4" />
+        ) : (
+          <Zap className="w-4 h-4 animate-pulse" />
+        )}
         <span className="text-sm font-bold">{boostMultiplier}x Boost</span>
       </div>
-      <div className="flex items-center gap-1 text-muted-foreground">
+      <div className={`flex items-center gap-1 ${isExpiringSoon ? 'text-orange-300' : 'text-muted-foreground'}`}>
         <Clock className="w-3 h-3" />
         <span className="text-xs font-mono">{formatTime()}</span>
       </div>
+      {isExpiringSoon && (
+        <span className="text-xs text-orange-400 font-medium">Expiring soon!</span>
+      )}
     </div>
   );
 }
