@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ecoLogo from "@/assets/eco-logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "./ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -364,8 +365,15 @@ const PiHeaderContent = () => {
         <div className="sticky top-0 z-40 bg-card backdrop-blur-xl rounded-2xl px-4 py-4 shadow-lg border border-[hsl(var(--glass-border))]">
           <div className="flex items-center justify-between gap-4">
             {/* Left: Logo */}
-            <div className="text-lg font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent eco-breath">
-              E-COIN
+            <div className="flex items-center gap-2">
+              <img 
+                src={ecoLogo} 
+                alt="E-Coin Logo" 
+                className="w-8 h-8 object-contain"
+              />
+              <span className="text-lg font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
+                E-COIN
+              </span>
             </div>
             
             {/* Center: Balance */}
