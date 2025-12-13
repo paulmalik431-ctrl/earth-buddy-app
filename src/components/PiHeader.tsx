@@ -12,7 +12,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { AmbientParticles } from "./AmbientParticles";
 import { FloatingButtons } from "./FloatingButtons";
 import { MiningEarthButton } from "./mining/MiningEarthButton";
-import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User, Heart } from "lucide-react";
+import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User, Heart, Film } from "lucide-react";
 import { BoostCountdown } from "./BoostCountdown";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
@@ -61,6 +61,10 @@ const PiHeaderContent = () => {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSpeedModal, setShowSpeedModal] = useState(false);
   const [showMiningStats, setShowMiningStats] = useState(false);
+  
+  // Daily ad tracking
+  const [remainingAdsToday, setRemainingAdsToday] = useState<number>(6);
+  const DAILY_AD_LIMIT = 6;
 
   // Update time every second
   useEffect(() => {
@@ -139,10 +143,33 @@ const PiHeaderContent = () => {
       console.error('Error fetching streak:', error);
     }
   };
+
+  // Fetch remaining daily ads
+  const fetchRemainingAds = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const { count } = await supabase
+        .from('ad_support_history')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .gte('watched_at', today.toISOString());
+      
+      setRemainingAdsToday(DAILY_AD_LIMIT - (count || 0));
+    } catch (error) {
+      console.error('Error fetching remaining ads:', error);
+    }
+  };
+
   useEffect(() => {
     fetchRealBalance();
     fetchUserProfile();
     fetchStreak();
+    fetchRemainingAds();
 
     // Enable Median banner ad
     medianAdService.enableBanner();
@@ -171,8 +198,6 @@ const PiHeaderContent = () => {
       await startMining();
     }
   };
-
-  const DAILY_AD_LIMIT = 6; // 6 ads = max 3 hours of boost per day
 
   const checkDailyAdLimit = async (userId: string): Promise<{ canWatch: boolean; watchedToday: number }> => {
     const today = new Date();
@@ -281,6 +306,9 @@ const PiHeaderContent = () => {
             description: `Boosted for 30 minutes! ${remainingAds} ads remaining today.`,
           });
         }
+        
+        // Update remaining ads count
+        setRemainingAdsToday(remainingAds);
       }
     } catch (error) {
       console.error('Error with rewarded ad:', error);
@@ -389,10 +417,21 @@ const PiHeaderContent = () => {
           {/* Boost Countdown Timer */}
           <BoostCountdown boostMultiplier={boostMultiplier} />
           
-          <div className="mt-3 text-xs text-muted-foreground">
-            {boostMultiplier > 1 
-              ? 'Your mining rate is boosted! Watch more ads to extend the boost.' 
-              : 'Watch an ad below to boost your mining rate by 1.5x for 30 minutes'}
+          {/* Remaining Ads Indicator */}
+          <div className="flex items-center justify-between mt-3">
+            <div className="text-xs text-muted-foreground">
+              {boostMultiplier > 1 
+                ? 'Watch more ads to extend the boost' 
+                : 'Watch an ad below for 1.5x boost'}
+            </div>
+            <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
+              remainingAdsToday > 0 
+                ? 'bg-primary/20 text-primary' 
+                : 'bg-muted text-muted-foreground'
+            }`}>
+              <Film className="w-3 h-3" />
+              <span>{remainingAdsToday}/{DAILY_AD_LIMIT} ads left</span>
+            </div>
           </div>
         </div>
 
