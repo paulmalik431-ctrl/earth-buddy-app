@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,17 +12,26 @@ import ecoLogo from "@/assets/eco-logo.png";
 const emailSchema = z.string().email({ message: "Invalid email address" }).max(255);
 const passwordSchema = z.string().min(8, { message: "Password must be at least 8 characters" }).max(72);
 const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max(100);
+const phoneSchema = z.string()
+  .min(10, { message: "Phone number must be at least 10 digits" })
+  .max(15, { message: "Phone number too long" })
+  .regex(/^\+?[0-9]+$/, { message: "Invalid phone number format" });
 
 const AuthPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [loading, setLoading] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  
+  // Get referral code from URL if present
+  const referralCode = searchParams.get("ref");
 
   useEffect(() => {
     document.title = mode === "signup" ? "Sign up – Eco App" : "Log in – Eco App";
@@ -35,7 +44,7 @@ const AuthPage = () => {
       
       if (currentSession?.user) {
         setTimeout(() => {
-          checkProfileCompletion(currentSession.user.id);
+          handlePostSignup(currentSession.user);
         }, 0);
       }
     });
@@ -53,6 +62,49 @@ const AuthPage = () => {
     
     return () => subscription.unsubscribe();
   }, [navigate]);
+
+  const handlePostSignup = async (signedInUser: User) => {
+    // Check if this is a new signup with a referral code
+    const storedReferralCode = localStorage.getItem("referral_code");
+    
+    if (storedReferralCode) {
+      try {
+        // Find the inviter by referral code
+        const { data: inviter } = await supabase
+          .from("users")
+          .select("id")
+          .eq("referral_code", storedReferralCode)
+          .maybeSingle();
+
+        if (inviter) {
+          // Award boost time to both users
+          const authToken = (await supabase.auth.getSession()).data.session?.access_token;
+          
+          await fetch(
+            'https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/award-referral-boost',
+            {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${authToken}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                inviter_id: inviter.id,
+                invitee_id: signedInUser.id,
+                action: 'record_signup',
+              }),
+            }
+          );
+        }
+        
+        localStorage.removeItem("referral_code");
+      } catch (error) {
+        console.error("Error processing referral:", error);
+      }
+    }
+    
+    checkProfileCompletion(signedInUser.id);
+  };
 
   const checkProfileCompletion = async (userId: string) => {
     try {
@@ -94,6 +146,16 @@ const AuthPage = () => {
           throw new Error(nameValidation.error.errors[0].message);
         }
 
+        const phoneValidation = phoneSchema.safeParse(phone);
+        if (!phoneValidation.success) {
+          throw new Error(phoneValidation.error.errors[0].message);
+        }
+
+        // Store referral code before signup
+        if (referralCode) {
+          localStorage.setItem("referral_code", referralCode);
+        }
+
         const nameParts = fullName.trim().split(" ");
         const firstName = nameParts[0] || "";
         const lastName = nameParts.slice(1).join(" ") || "";
@@ -107,6 +169,7 @@ const AuthPage = () => {
               first_name: firstName,
               last_name: lastName,
               full_name: fullName.trim(),
+              phone: phone,
             }
           },
         });
@@ -118,8 +181,19 @@ const AuthPage = () => {
           throw error;
         }
         
+        // Update profile with phone number
+        if (data.user) {
+          await supabase
+            .from('profiles')
+            .update({ recovery_phone: phone })
+            .eq('id', data.user.id);
+        }
+        
         if (data.session) {
-          toast({ title: "Welcome to Eco App!" });
+          toast({ 
+            title: "Welcome to Eco App!",
+            description: referralCode ? "You've been referred! You'll both get bonus boost time." : undefined
+          });
         } else {
           toast({ 
             title: "Check your email", 
@@ -203,6 +277,18 @@ const AuthPage = () => {
                 onChange={(e) => setFullName(e.target.value)}
                 required
                 maxLength={100}
+                disabled={loading}
+                className="h-11"
+              />
+            )}
+            {mode === "signup" && (
+              <Input 
+                type="tel"
+                placeholder="Phone number (e.g. +1234567890)"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+                maxLength={15}
                 disabled={loading}
                 className="h-11"
               />

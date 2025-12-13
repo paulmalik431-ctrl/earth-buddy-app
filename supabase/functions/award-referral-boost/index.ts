@@ -171,25 +171,80 @@ Deno.serve(async (req) => {
         .update({ status: "first_session_complete", updated_at: new Date().toISOString() })
         .eq("id", referral.id);
 
-      // Check if inviter already has a referral boost from this invitee
-      const { data: existingBoost } = await supabaseAdmin
+      const now = new Date();
+      const boostDurationMs = 30 * 60 * 1000; // 30 minutes boost time
+
+      // Check if inviter has an existing ad_reward boost to extend
+      const { data: inviterBoost } = await supabaseAdmin
         .from("boosts")
         .select("*")
         .eq("user_id", inviter_id)
-        .eq("type", "referral")
+        .eq("type", "ad_reward")
+        .gt("expires_at", now.toISOString())
+        .order("expires_at", { ascending: false })
+        .limit(1)
         .maybeSingle();
 
-      // Award 5% referral boost to inviter
-      const boostValue = 0.05;
+      if (inviterBoost) {
+        // Extend existing boost
+        const currentExpiry = new Date(inviterBoost.expires_at);
+        const newExpiry = new Date(currentExpiry.getTime() + boostDurationMs);
+        await supabaseAdmin
+          .from("boosts")
+          .update({ expires_at: newExpiry.toISOString() })
+          .eq("id", inviterBoost.id);
+      } else {
+        // Create new boost for inviter
+        await supabaseAdmin
+          .from("boosts")
+          .insert({
+            user_id: inviter_id,
+            type: "ad_reward",
+            value: 1.5,
+            expires_at: new Date(now.getTime() + boostDurationMs).toISOString(),
+          });
+      }
+
+      // Check if invitee has an existing ad_reward boost to extend
+      const { data: inviteeBoost } = await supabaseAdmin
+        .from("boosts")
+        .select("*")
+        .eq("user_id", invitee_id)
+        .eq("type", "ad_reward")
+        .gt("expires_at", now.toISOString())
+        .order("expires_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (inviteeBoost) {
+        // Extend existing boost
+        const currentExpiry = new Date(inviteeBoost.expires_at);
+        const newExpiry = new Date(currentExpiry.getTime() + boostDurationMs);
+        await supabaseAdmin
+          .from("boosts")
+          .update({ expires_at: newExpiry.toISOString() })
+          .eq("id", inviteeBoost.id);
+      } else {
+        // Create new boost for invitee
+        await supabaseAdmin
+          .from("boosts")
+          .insert({
+            user_id: invitee_id,
+            type: "ad_reward",
+            value: 1.5,
+            expires_at: new Date(now.getTime() + boostDurationMs).toISOString(),
+          });
+      }
+
+      // Also award permanent referral rate boost
       await supabaseAdmin
         .from("boosts")
         .insert({
           user_id: inviter_id,
           type: "referral",
-          value: boostValue,
+          value: 0.05,
         });
 
-      // Award 2% welcome boost to invitee
       await supabaseAdmin
         .from("boosts")
         .insert({
@@ -198,38 +253,13 @@ Deno.serve(async (req) => {
           value: 0.02,
         });
 
-      // Recalculate mining rates
-      const { data: inviterRate } = await supabaseAdmin.rpc("calculate_mining_rate", {
-        user_id_param: inviter_id,
-      });
-
-      const { data: inviteeRate } = await supabaseAdmin.rpc("calculate_mining_rate", {
-        user_id_param: invitee_id,
-      });
-
-      // Update users table with new rates
-      if (inviterRate !== null) {
-        await supabaseAdmin
-          .from("users")
-          .update({ mining_rate: inviterRate })
-          .eq("id", inviter_id);
-      }
-
-      if (inviteeRate !== null) {
-        await supabaseAdmin
-          .from("users")
-          .update({ mining_rate: inviteeRate })
-          .eq("id", invitee_id);
-      }
-
-      console.log("Referral boost awarded successfully");
+      console.log("Referral boost awarded successfully - 30 min boost time + permanent rate boost");
 
       return new Response(
         JSON.stringify({
           success: true,
-          message: "+5% referral boost unlocked!",
-          inviter_rate: inviterRate,
-          invitee_rate: inviteeRate,
+          message: "Referral bonus awarded! +30 min boost time for both users!",
+          boost_minutes: 30,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
