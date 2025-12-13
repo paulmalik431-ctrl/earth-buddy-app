@@ -253,6 +253,21 @@ Deno.serve(async (req) => {
           value: 0.02,
         });
 
+      // Get invitee name for notification
+      const { data: inviteeProfile } = await supabaseAdmin
+        .from("profiles")
+        .select("first_name, full_name")
+        .eq("id", invitee_id)
+        .maybeSingle();
+
+      const inviteeName = inviteeProfile?.first_name || inviteeProfile?.full_name || "Someone";
+
+      // Update referral to completed status
+      await supabaseAdmin
+        .from("referrals")
+        .update({ status: "completed", updated_at: new Date().toISOString() })
+        .eq("id", referral.id);
+
       console.log("Referral boost awarded successfully - 30 min boost time + permanent rate boost");
 
       return new Response(
@@ -260,6 +275,9 @@ Deno.serve(async (req) => {
           success: true,
           message: "Referral bonus awarded! +30 min boost time for both users!",
           boost_minutes: 30,
+          inviter_id,
+          invitee_name: inviteeName,
+          notify_inviter: true,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );

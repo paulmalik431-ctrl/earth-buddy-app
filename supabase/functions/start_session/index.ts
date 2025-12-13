@@ -217,6 +217,15 @@ Deno.serve(async (req) => {
       }
     }
     
+    // Check if this is user's first session (for referral bonus)
+    const { count: sessionCount } = await supabase
+      .from("mining_sessions")
+      .select("id", { count: 'exact', head: true })
+      .eq("user_id", uid);
+    
+    const isFirstSession = (sessionCount || 0) === 0;
+    console.log("Is first session:", isFirstSession);
+
     // Create new mining session
     console.log("Creating new mining session");
     const { data: session, error: sessErr } = await supabase
@@ -258,6 +267,7 @@ Deno.serve(async (req) => {
         effective_multiplier: effectiveMultiplier,
         effective_rate_per_hour: effectiveRatePerHour,
         session_length_hours: Number(cfg.session_length_hours),
+        is_first_session: isFirstSession,
       }),
       { status: 201, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

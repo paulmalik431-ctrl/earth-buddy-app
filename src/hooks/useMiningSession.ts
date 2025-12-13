@@ -274,6 +274,56 @@ export const useMiningSession = (onReward?: RewardCallback) => {
         const sessionLengthMs = data.session_length_hours * 60 * 60 * 1000;
         await notificationService.scheduleMiningEndNotification(sessionLengthMs);
       }
+
+      // Check if this is user's first session and they were referred
+      if (data.is_first_session) {
+        try {
+          const { data: userData } = await supabase
+            .from('users')
+            .select('referred_by')
+            .eq('id', user.id)
+            .maybeSingle();
+
+          if (userData?.referred_by) {
+            // Award boost to both inviter and invitee
+            const boostResponse = await fetch(
+              'https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/award-referral-boost',
+              {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${authToken}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  inviter_id: userData.referred_by,
+                  invitee_id: user.id,
+                  action: 'award_boost',
+                }),
+              }
+            );
+
+            const boostData = await boostResponse.json();
+            
+            if (boostData.success) {
+              toast({
+                title: "🎉 Referral Bonus!",
+                description: `You both earned ${boostData.boost_minutes} min boost time!`,
+              });
+
+              // Send push notification to inviter (if they have the app open on their device)
+              if (boostData.notify_inviter) {
+                // The notification will be sent to the inviter's device
+                await notificationService.sendReferralBoostNotification(
+                  'Your friend', // We don't expose the invitee name to themselves
+                  boostData.boost_minutes
+                );
+              }
+            }
+          }
+        } catch (refError) {
+          console.error('Error processing referral boost:', refError);
+        }
+      }
       
       toast({
         title: "⚡ Mining Started!",
