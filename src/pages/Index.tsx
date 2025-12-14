@@ -74,7 +74,7 @@ const IndexContent = () => {
         <PiHeader />
         
         {/* Stats Section */}
-        <section className="py-1 bg-gradient-to-r from-primary/5 to-secondary/5 mt-2">
+        <section className="py-4 bg-gradient-to-b from-background via-primary/5 to-muted/20">
           <div className="container mx-auto px-4 flex justify-center">
             <div className="grid grid-cols-3 gap-2 text-center max-w-2xl w-full">
               <div className="space-y-0">
@@ -93,9 +93,9 @@ const IndexContent = () => {
           </div>
         </section>
 
-        {/* Environmental Impact Section */}
-        <section className="py-1 bg-muted/30">
-          <div className="container mx-auto px-6 my-[3px] py-[50px]">
+        {/* Environmental Impact Section - seamless gradient transition */}
+        <section className="bg-gradient-to-b from-muted/20 via-muted/30 to-background">
+          <div className="container mx-auto px-6 py-8">
             <div className="text-center mb-6">
               <h2 className="text-lg font-bold text-foreground mb-3">
                 {t('home.environmental_impact')}
@@ -139,7 +139,8 @@ const IndexContent = () => {
           </div>
         </section>
 
-        <main className="py-1">
+        {/* Projects Section - seamless continuation */}
+        <main className="bg-background">
           <div className="container mx-auto px-4">
             <section aria-label="Verified Climate Projects">
               <ProjectsSection />
