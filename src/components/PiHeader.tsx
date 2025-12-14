@@ -15,7 +15,7 @@ import { FloatingButtons } from "./FloatingButtons";
 import { MiningEarthButton } from "./mining/MiningEarthButton";
 import { AdBoostButton } from "./AdBoostButton";
 import { StreakRestoreButton } from "./StreakRestoreButton";
-import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User, Film } from "lucide-react";
+import { Shield, MessageCircle, Users, Zap, Send, Home, Wallet, User } from "lucide-react";
 import { NotificationPermissionPrompt } from "./NotificationPermissionPrompt";
 import { BoostCountdown } from "./BoostCountdown";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
@@ -407,47 +407,24 @@ const PiHeaderContent = () => {
         </div>
 
         {/* Speed Tier Section */}
-        <div className="bg-gradient-to-r from-primary/10 via-primary-bright/10 to-primary/10 backdrop-blur-sm rounded-xl p-3 border border-[hsl(var(--glass-border))] shadow-md">
+        <div className="bg-primary/5 rounded-lg px-3 py-2 border border-primary/20">
           <div className="flex items-center justify-between">
-            <div>
-              <div className="text-sm text-muted-foreground font-medium">Mining Speed</div>
-              <div className="text-2xl font-bold text-primary mt-1">
+            <div className="flex items-center gap-2">
+              <Zap className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium text-foreground">
                 {boostMultiplier > 1 ? (
-                  <span className="flex items-center gap-2">
-                    <span className="text-primary-bright animate-pulse">Boosted ({boostMultiplier}x)</span>
-                    <Zap className="w-5 h-5 text-primary-bright" />
-                  </span>
+                  <span className="text-primary-bright">{boostMultiplier}x Boosted</span>
                 ) : (
-                  'Basic (1.0x)'
+                  '1.0x Speed'
                 )}
-              </div>
+              </span>
             </div>
-            <Button variant="default" size="sm" onClick={() => setShowSpeedModal(true)} className="relative shadow-lg bg-primary hover:bg-primary-dark overflow-hidden group">
-              <div className="absolute inset-0 eco-shimmer opacity-0 group-hover:opacity-100 transition-opacity" />
-              <Zap className="w-4 h-4 mr-2 relative z-10" />
-              <span className="relative z-10">Upgrade</span>
+            <Button variant="outline" size="sm" onClick={() => setShowSpeedModal(true)} className="h-7 text-xs px-3">
+              <Zap className="w-3 h-3 mr-1" />
+              Upgrade
             </Button>
           </div>
-          
-          {/* Boost Countdown Timer */}
-          <BoostCountdown boostMultiplier={boostMultiplier} />
-          
-          {/* Remaining Ads Indicator */}
-          <div className="flex items-center justify-between mt-3">
-            <div className="text-xs text-muted-foreground">
-              {boostMultiplier > 1 
-                ? 'Watch more ads to extend the boost' 
-                : 'Watch an ad below for 1.5x boost'}
-            </div>
-            <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
-              remainingAdsToday > 0 
-                ? 'bg-primary/20 text-primary' 
-                : 'bg-muted text-muted-foreground'
-            }`}>
-              <Film className="w-3 h-3" />
-              <span>{remainingAdsToday}/{DAILY_AD_LIMIT} ads left</span>
-            </div>
-          </div>
+          {boostMultiplier > 1 && <BoostCountdown boostMultiplier={boostMultiplier} />}
         </div>
 
         {/* Mining Section */}
