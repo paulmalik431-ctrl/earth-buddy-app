@@ -87,15 +87,23 @@ export const SpeedTierModal = ({ open, onOpenChange, currentRate }: SpeedTierMod
           <button
             onClick={handleWatchAd}
             disabled={isWatchingAd}
-            className="w-full p-4 rounded-xl bg-primary/10 border border-primary/30 hover:bg-primary/20 transition-all text-left"
+            className="w-full p-4 rounded-xl bg-primary/10 border border-primary/30 hover:bg-primary/20 transition-all text-left disabled:opacity-50"
           >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                <Play className="w-5 h-5 text-primary" />
+                {isWatchingAd ? (
+                  <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <Play className="w-5 h-5 text-primary" />
+                )}
               </div>
               <div className="flex-1">
-                <div className="font-semibold text-foreground">Watch Ad</div>
-                <div className="text-xs text-muted-foreground">Free 1.5x boost for 30 min</div>
+                <div className="font-semibold text-foreground">
+                  {isWatchingAd ? 'Playing Ad...' : 'Watch Ad'}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {isWatchingAd ? 'Complete the ad to get your boost' : 'Free 1.5x boost for 30 min'}
+                </div>
               </div>
               <div className="text-primary font-bold">FREE</div>
             </div>
