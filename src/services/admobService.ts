@@ -40,7 +40,7 @@ export interface AdMobRewardItem {
 const AD_UNITS = {
   // Android Ad Units
   android: {
-    rewarded: 'ca-app-pub-8107506714333680/XXXXXXXXXX', // Replace with your Rewarded Ad Unit ID
+    rewarded: 'ca-app-pub-8107506714333680/2899015757',
     interstitial: 'ca-app-pub-8107506714333680/2899015757',
     banner: 'ca-app-pub-8107506714333680/5489659690',
   },
