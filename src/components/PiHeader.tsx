@@ -13,6 +13,8 @@ import { ThemeToggle } from "./ThemeToggle";
 import { AmbientParticles } from "./AmbientParticles";
 import { FloatingButtons } from "./FloatingButtons";
 import { MiningEarthButton } from "./mining/MiningEarthButton";
+import { AdBoostButton } from "./AdBoostButton";
+import { StreakRestoreButton } from "./StreakRestoreButton";
 import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User, Heart, Film } from "lucide-react";
 import { BoostCountdown } from "./BoostCountdown";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
@@ -468,6 +470,15 @@ const PiHeaderContent = () => {
                     +{liveEarnings.toFixed(6)} E-coins earned
                   </div>
                 </div>
+                {/* Ad Boost Button during mining */}
+                <div className="mt-4">
+                  <AdBoostButton 
+                    onBoostActivated={() => {
+                      fetchRealBalance();
+                      fetchStreak();
+                    }}
+                  />
+                </div>
               </div>}
 
             {!isMining && <div className="text-center text-muted-foreground text-sm max-w-xs">
@@ -488,9 +499,17 @@ const PiHeaderContent = () => {
                 </div>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-xs text-muted-foreground">Progress</div>
-              <div className="text-lg font-bold text-primary">{streakData.currentStreakDays}/365</div>
+            <div className="flex items-center gap-3">
+              {/* Streak Restore Button */}
+              <StreakRestoreButton 
+                streakStatus={streakData.streakStatus}
+                currentStreak={streakData.currentStreakDays}
+                onRestore={fetchStreak}
+              />
+              <div className="text-right">
+                <div className="text-xs text-muted-foreground">Progress</div>
+                <div className="text-lg font-bold text-primary">{streakData.currentStreakDays}/365</div>
+              </div>
             </div>
           </div>
           <div className="relative w-full h-3 bg-muted/50 rounded-full overflow-hidden">
