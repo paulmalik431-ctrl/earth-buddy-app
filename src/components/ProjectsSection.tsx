@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Play, DollarSign, Clock, Leaf, Tv } from "lucide-react";
+import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, DollarSign, Leaf } from "lucide-react";
 import { toast } from "sonner";
 import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,19 +20,20 @@ const ProjectsSection = () => {
     totalEarned: 0,
     totalWithdrawn: 0
   });
-  const [cooldownStatus, setCooldownStatus] = useState({
-    active: false,
-    remainingSeconds: 0,
-    nextAvailableAt: null as string | null
-  });
+  const [hasFundedToday, setHasFundedToday] = useState(false);
   const [activeBoost, setActiveBoost] = useState({
     active: false,
     multiplier: 0,
     expiresAt: null as string | null
   });
 
-  // Watch ad for project support
+  // Watch ad for project support - once per day, gives 1.5x boost
   const watchAdForProject = async (project: any) => {
+    if (hasFundedToday) {
+      toast.error("You can only fund a project once per day. Come back tomorrow!");
+      return;
+    }
+    
     setIsWatchingAd(true);
     
     try {
@@ -45,7 +46,7 @@ const ProjectsSection = () => {
         return;
       }
       
-      // Process the reward after ad
+      // Process the reward after ad - gives 1.5x boost
       await processAdReward(project);
       
     } catch (error) {
@@ -55,10 +56,9 @@ const ProjectsSection = () => {
     }
   };
 
-  // Process ad reward
+  // Process ad reward - gives 1.5x mining boost for the day
   const processAdReward = async (project?: any) => {
     try {
-      // Get the current session to ensure we have a valid auth token
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         toast.error("Please sign in to earn rewards");
@@ -66,55 +66,38 @@ const ProjectsSection = () => {
         return;
       }
 
-      const { data, error } = await supabase.functions.invoke('process-ad-reward', {
-        body: {
-          action: 'watch_ad',
-          projectId: project?.id?.toString()
-        }
-      });
-      if (error) throw error;
+      // Create a 1.5x boost for 24 hours
+      const boostExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
       
-      if (data.success) {
-        toast.success(data.message || "✨ Reward earned! Speed boost active! 🌍");
-        
-        // Log support bonus transaction
-        if (data.earnings?.amount) {
-          await logTransaction(data.earnings.amount, 'support', `Supported project: ${project?.title || 'Climate Action'}`);
-        }
-        
-        // Update boost status
-        if (data.boost) {
-          setActiveBoost({
-            active: true,
-            multiplier: data.boost.multiplier,
-            expiresAt: data.boost.expiresAt
-          });
-        }
-        
-        // Update cooldown status
-        if (data.cooldown) {
-          setCooldownStatus({
-            active: true,
-            remainingSeconds: 600, // 10 minutes
-            nextAvailableAt: data.cooldown.nextAvailableAt
-          });
-        }
-        
-        await fetchUserBalance();
-        setIsWatchingAd(false);
-      } else if (data.cooldown?.active) {
-        // Cooldown active
-        setCooldownStatus({
-          active: true,
-          remainingSeconds: data.cooldown.remainingSeconds,
-          nextAvailableAt: data.cooldown.nextAvailableAt
-        });
-        toast.error(data.error || "Please wait before watching another ad");
-        setIsWatchingAd(false);
-      } else {
-        toast.error(data.error || "Failed to process ad reward");
-        setIsWatchingAd(false);
-      }
+      await supabase.from('boosts').insert({
+        user_id: session.user.id,
+        type: 'project_fund',
+        value: 1.5,
+        expires_at: boostExpiresAt,
+      });
+      
+      // Log the ad support history
+      await supabase.from('ad_support_history').insert({
+        user_id: session.user.id,
+        reward_amount_ecoin: 0.01,
+        boost_created: true,
+        project_id: project?.id?.toString() || null,
+      });
+      
+      // Log transaction
+      await logTransaction(0.01, 'support', `Funded project: ${project?.title || 'Climate Project'}`);
+      
+      setHasFundedToday(true);
+      setActiveBoost({
+        active: true,
+        multiplier: 1.5,
+        expiresAt: boostExpiresAt
+      });
+      
+      toast.success("🚀 1.5x Mining Boost Activated for 24 hours! Thank you for supporting climate action!");
+      
+      await fetchUserBalance();
+      setIsWatchingAd(false);
     } catch (error) {
       console.error('Error processing ad reward:', error);
       toast.error("Failed to process ad reward");
@@ -147,28 +130,33 @@ const ProjectsSection = () => {
   };
 
 
-  // Initialize balance and cooldown on component mount
+  // Check if user has funded today
+  const checkFundedToday = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const { count } = await supabase
+        .from('ad_support_history')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', session.user.id)
+        .gte('watched_at', today.toISOString());
+
+      setHasFundedToday((count || 0) > 0);
+    } catch (error) {
+      console.error('Error checking funded status:', error);
+    }
+  };
+
+  // Initialize balance on component mount
   useEffect(() => {
     fetchUserBalance();
-    checkCooldownStatus();
+    checkFundedToday();
   }, []);
 
-  // Cooldown timer
-  useEffect(() => {
-    if (!cooldownStatus.active || cooldownStatus.remainingSeconds <= 0) return;
-
-    const interval = setInterval(() => {
-      setCooldownStatus(prev => {
-        const newRemaining = prev.remainingSeconds - 1;
-        if (newRemaining <= 0) {
-          return { active: false, remainingSeconds: 0, nextAvailableAt: null };
-        }
-        return { ...prev, remainingSeconds: newRemaining };
-      });
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [cooldownStatus.active, cooldownStatus.remainingSeconds]);
 
   // Boost timer
   useEffect(() => {
@@ -188,47 +176,6 @@ const ProjectsSection = () => {
     return () => clearInterval(interval);
   }, [activeBoost.active, activeBoost.expiresAt]);
 
-  // Check cooldown status
-  const checkCooldownStatus = async () => {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const { data } = await supabase
-        .from('ad_support_history')
-        .select('watched_at')
-        .eq('user_id', session.user.id)
-        .order('watched_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (data) {
-        const lastWatchTime = new Date(data.watched_at).getTime();
-        const now = Date.now();
-        const cooldownMs = 10 * 60 * 1000;
-        const timeSinceLastAd = now - lastWatchTime;
-
-        if (timeSinceLastAd < cooldownMs) {
-          const remainingSeconds = Math.ceil((cooldownMs - timeSinceLastAd) / 1000);
-          const nextAvailableAt = new Date(lastWatchTime + cooldownMs).toISOString();
-          setCooldownStatus({
-            active: true,
-            remainingSeconds,
-            nextAvailableAt
-          });
-        }
-      }
-    } catch (error) {
-      console.error('Error checking cooldown:', error);
-    }
-  };
-
-  // Format cooldown time
-  const formatCooldownTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
   const projects = [{
     id: 1,
     title: "Amazon Rainforest Conservation",
@@ -468,15 +415,15 @@ const ProjectsSection = () => {
                       <Button 
                         size="sm" 
                         onClick={() => watchAdForProject(project)} 
-                        disabled={cooldownStatus.active || isWatchingAd}
+                        disabled={hasFundedToday || isWatchingAd}
                         className="bg-primary hover:bg-primary/90 disabled:opacity-50"
                       >
                         <Leaf className="w-4 h-4 mr-1" />
-                        {isWatchingAd ? 'Loading...' : 'Fund Project'}
+                        {isWatchingAd ? 'Loading...' : hasFundedToday ? 'Funded Today' : 'Fund Project'}
                       </Button>
-                      {cooldownStatus.active && <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <Clock className="w-3 h-3" />
-                          <span>{formatCooldownTime(cooldownStatus.remainingSeconds)}</span>
+                      {hasFundedToday && <div className="flex items-center gap-1 text-xs text-primary">
+                          <Zap className="w-3 h-3" />
+                          <span>1.5x Boost Active</span>
                         </div>}
                     </div>
                   </div>
@@ -532,47 +479,6 @@ const ProjectsSection = () => {
         })}
         </div>
 
-        {/* Banner Ad Section - Fund Climate Action */}
-        <div className="mt-8 max-w-4xl mx-auto">
-          <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-secondary/10 border border-primary/20 rounded-xl p-6 text-center">
-            <div className="flex items-center justify-center gap-2 mb-3">
-              <Tv className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-semibold text-foreground">Fund Climate Action</h3>
-            </div>
-            <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
-              Watch a short ad to support climate projects and earn rewards. Every view helps fund verified environmental initiatives.
-            </p>
-            <Button
-              onClick={() => watchAdForProject({ id: 'general', title: 'Climate Action' })}
-              disabled={cooldownStatus.active || isWatchingAd}
-              className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
-              size="lg"
-            >
-              {isWatchingAd ? (
-                <>
-                  <Play className="w-4 h-4 mr-2 animate-pulse" />
-                  Loading Ad...
-                </>
-              ) : cooldownStatus.active ? (
-                <>
-                  <Clock className="w-4 h-4 mr-2" />
-                  {formatCooldownTime(cooldownStatus.remainingSeconds)}
-                </>
-              ) : (
-                <>
-                  <Play className="w-4 h-4 mr-2" />
-                  Watch Ad & Earn $0.01
-                </>
-              )}
-            </Button>
-            {activeBoost.active && (
-              <div className="mt-3 inline-flex items-center gap-2 text-sm text-primary">
-                <Zap className="w-4 h-4" />
-                <span>+{(activeBoost.multiplier * 100).toFixed(0)}% Speed Boost Active!</span>
-              </div>
-            )}
-          </div>
-        </div>
       </div>
     </section>;
 };
