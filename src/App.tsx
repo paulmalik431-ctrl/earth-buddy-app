@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -11,25 +11,36 @@ import { MiningProvider } from "@/contexts/MiningContext";
 import { ThemeSelectionModal } from "@/components/ThemeSelectionModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import SplashScreen from "@/components/SplashScreen";
-import Index from "./pages/Index";
-import NotFound from "./pages/NotFound";
-import Onboarding from "./pages/Onboarding";
-import ProfileCompletion from "./pages/ProfileCompletion";
-import AuthPage from "./pages/Auth";
-import Profile from "./pages/Profile";
-import SubmitProject from "./pages/SubmitProject";
-import Projects from "./pages/Projects";
-import ClimateGigs from "./pages/ClimateGigs";
-import Wallet from "./pages/Wallet";
-import Team from "./pages/Team";
-import Chat from "./pages/Chat";
-import Settings from "./pages/Settings";
-import ClimateDashboard from "./pages/ClimateDashboard";
-import AdminDashboard from "./pages/AdminDashboard";
-import AdminControls from "./pages/AdminControls";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
+import { PageSkeleton } from "@/components/skeletons/PageSkeleton";
 
-const queryClient = new QueryClient();
+// Lazy load all pages for code splitting
+const Index = lazy(() => import("./pages/Index"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Onboarding = lazy(() => import("./pages/Onboarding"));
+const ProfileCompletion = lazy(() => import("./pages/ProfileCompletion"));
+const AuthPage = lazy(() => import("./pages/Auth"));
+const Profile = lazy(() => import("./pages/Profile"));
+const SubmitProject = lazy(() => import("./pages/SubmitProject"));
+const Projects = lazy(() => import("./pages/Projects"));
+const ClimateGigs = lazy(() => import("./pages/ClimateGigs"));
+const Wallet = lazy(() => import("./pages/Wallet"));
+const Team = lazy(() => import("./pages/Team"));
+const Chat = lazy(() => import("./pages/Chat"));
+const Settings = lazy(() => import("./pages/Settings"));
+const ClimateDashboard = lazy(() => import("./pages/ClimateDashboard"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AdminControls = lazy(() => import("./pages/AdminControls"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60000, // 1 minute
+      gcTime: 300000, // 5 minutes (formerly cacheTime)
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 const App = () => {
   const [showThemeSelection, setShowThemeSelection] = useState(false);
@@ -61,26 +72,28 @@ const App = () => {
                   onComplete={() => setShowThemeSelection(false)} 
                 />
                 <BrowserRouter>
-                  <Routes>
-                    <Route path="/" element={<Onboarding />} />
-                    <Route path="/home" element={<Index />} />
-                    <Route path="/wallet" element={<Wallet />} />
-                    <Route path="/team" element={<Team />} />
-                    <Route path="/chat" element={<Chat />} />
-                    <Route path="/settings" element={<Settings />} />
-                    <Route path="/projects" element={<Projects />} />
-                    <Route path="/profile" element={<Profile />} />
-                    <Route path="/submit-project" element={<SubmitProject />} />
-                    <Route path="/climate-gigs" element={<ClimateGigs />} />
-                    <Route path="/climate-dashboard" element={<ClimateDashboard />} />
-                    <Route path="/auth" element={<AuthPage />} />
-                    <Route path="/profile-completion" element={<ProfileCompletion />} />
-                    <Route path="/admin" element={<AdminDashboard />} />
-                    <Route path="/admin-controls" element={<AdminControls />} />
-                    <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-                    {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
+                  <Suspense fallback={<PageSkeleton />}>
+                    <Routes>
+                      <Route path="/" element={<Onboarding />} />
+                      <Route path="/home" element={<Index />} />
+                      <Route path="/wallet" element={<Wallet />} />
+                      <Route path="/team" element={<Team />} />
+                      <Route path="/chat" element={<Chat />} />
+                      <Route path="/settings" element={<Settings />} />
+                      <Route path="/projects" element={<Projects />} />
+                      <Route path="/profile" element={<Profile />} />
+                      <Route path="/submit-project" element={<SubmitProject />} />
+                      <Route path="/climate-gigs" element={<ClimateGigs />} />
+                      <Route path="/climate-dashboard" element={<ClimateDashboard />} />
+                      <Route path="/auth" element={<AuthPage />} />
+                      <Route path="/profile-completion" element={<ProfileCompletion />} />
+                      <Route path="/admin" element={<AdminDashboard />} />
+                      <Route path="/admin-controls" element={<AdminControls />} />
+                      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+                      {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
                 </BrowserRouter>
               </TooltipProvider>
             </LanguageProvider>

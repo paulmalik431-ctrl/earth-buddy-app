@@ -31,7 +31,8 @@ const PiHeaderContent = () => {
     isAdmin
   } = useAdminCheck();
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [realBalance, setRealBalance] = useState(0);
+  const [realBalance, setRealBalance] = useState<number | null>(null);
+  const [isBalanceLoading, setIsBalanceLoading] = useState(true);
   const [userName, setUserName] = useState<string>('');
   const [streakData, setStreakData] = useState({
     currentStreakDays: 365,
@@ -86,20 +87,28 @@ const PiHeaderContent = () => {
           user
         }
       } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        setIsBalanceLoading(false);
+        return;
+      }
       const {
         data,
         error
       } = await supabase.from('eco_balances').select('balance_points').eq('user_id', user.id).maybeSingle();
       if (error) {
         console.error('Error fetching balance:', error);
+        setIsBalanceLoading(false);
         return;
       }
       if (data) {
         setRealBalance(Number(data.balance_points) || 0);
+      } else {
+        setRealBalance(0);
       }
     } catch (error) {
       console.error('Error in fetchRealBalance:', error);
+    } finally {
+      setIsBalanceLoading(false);
     }
   };
 
@@ -385,10 +394,19 @@ const PiHeaderContent = () => {
             
             {/* Center: Balance */}
             <div className="text-center flex-1">
-              <div className="text-2xl font-bold text-primary">
-                {realBalance.toFixed(5)}
-              </div>
-              <div className="text-xs text-muted-foreground font-medium">E-COIN Balance</div>
+              {isBalanceLoading ? (
+                <div className="animate-pulse">
+                  <div className="h-7 w-24 bg-muted rounded mx-auto mb-1" />
+                  <div className="h-3 w-20 bg-muted rounded mx-auto" />
+                </div>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold text-primary">
+                    {(realBalance ?? 0).toFixed(5)}
+                  </div>
+                  <div className="text-xs text-muted-foreground font-medium">E-COIN Balance</div>
+                </>
+              )}
             </div>
             
             {/* Right: Clock, Settings, Theme */}
