@@ -70,11 +70,11 @@ const PiHeaderContent = () => {
   const [remainingAdsToday, setRemainingAdsToday] = useState<number>(6);
   const DAILY_AD_LIMIT = 6;
 
-  // Update time every second
+  // Update time every 60 seconds (not needed for display, reduce re-renders)
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentTime(new Date());
-    }, 1000);
+    }, 60000);
     return () => clearInterval(timer);
   }, []);
 

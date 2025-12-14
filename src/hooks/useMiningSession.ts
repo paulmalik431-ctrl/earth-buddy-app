@@ -56,10 +56,10 @@ export const useMiningSession = (onReward?: RewardCallback) => {
     }
   }, []);
 
-  // Check for boosts periodically
+  // Check for boosts periodically - reduced frequency for performance
   useEffect(() => {
     fetchActiveBoosts();
-    const interval = setInterval(fetchActiveBoosts, 30000); // Check every 30 seconds
+    const interval = setInterval(fetchActiveBoosts, 120000); // Check every 2 minutes
     return () => clearInterval(interval);
   }, [fetchActiveBoosts]);
 
@@ -176,8 +176,8 @@ export const useMiningSession = (onReward?: RewardCallback) => {
     };
 
     updateTimer();
-    // Update every 5 seconds instead of 1 second for better performance
-    const interval = setInterval(updateTimer, 5000);
+    // Update every 10 seconds for better performance (was 5 seconds)
+    const interval = setInterval(updateTimer, 10000);
 
     return () => clearInterval(interval);
   }, [currentSession, isMining, miningRate, handleStopMining]);
