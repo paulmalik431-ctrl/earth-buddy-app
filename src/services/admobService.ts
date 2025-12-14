@@ -1,10 +1,21 @@
 /**
  * Universal Ad Service
- * Safe wrapper for Median.co JS Bridge AdMob integration
- * Uses Interstitial ads (Median only supports Banner + Interstitial, not Rewarded)
+ * Uses Capacitor AdMob plugin for native rewarded ads
+ * Falls back to Median.co JS Bridge for interstitial ads
  */
 
-// Check for Median JS Bridge
+import { Capacitor } from '@capacitor/core';
+
+// Capacitor AdMob types
+interface AdMobPlugin {
+  initialize: (options: { testingDevices?: string[]; initializeForTesting?: boolean }) => Promise<void>;
+  showRewardVideoAd: (options: { adId: string }) => Promise<{ type: string; amount: number }>;
+  prepareRewardVideoAd: (options: { adId: string }) => Promise<void>;
+  showInterstitial: (options: { adId: string }) => Promise<void>;
+  prepareInterstitial: (options: { adId: string }) => Promise<void>;
+}
+
+// Check for Median JS Bridge (fallback)
 declare global {
   interface Window {
     median?: {
@@ -25,9 +36,34 @@ export interface AdMobRewardItem {
   amount: number;
 }
 
+// AdMob Ad Unit IDs - Replace with your actual IDs
+const AD_UNITS = {
+  // Android Ad Units
+  android: {
+    rewarded: 'ca-app-pub-8107506714333680/XXXXXXXXXX', // Replace with your Rewarded Ad Unit ID
+    interstitial: 'ca-app-pub-8107506714333680/2899015757',
+    banner: 'ca-app-pub-8107506714333680/5489659690',
+  },
+  // iOS Ad Units (if you have them)
+  ios: {
+    rewarded: 'ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY',
+    interstitial: 'ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY',
+    banner: 'ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY',
+  },
+  // Test Ad Units (for development)
+  test: {
+    rewarded: 'ca-app-pub-3940256099942544/5224354917',
+    interstitial: 'ca-app-pub-3940256099942544/1033173712',
+    banner: 'ca-app-pub-3940256099942544/6300978111',
+  }
+};
+
 class AdMobService {
   private static instance: AdMobService | null = null;
   private initialized = false;
+  private admob: AdMobPlugin | null = null;
+  private isNative = false;
+  private rewardedAdReady = false;
 
   private constructor() {}
 
@@ -36,6 +72,23 @@ class AdMobService {
       AdMobService.instance = new AdMobService();
     }
     return AdMobService.instance;
+  }
+
+  private getAdUnitId(type: 'rewarded' | 'interstitial' | 'banner'): string {
+    const platform = Capacitor.getPlatform();
+    
+    // Use test ads in development
+    if (import.meta.env.DEV) {
+      return AD_UNITS.test[type];
+    }
+    
+    if (platform === 'android') {
+      return AD_UNITS.android[type];
+    } else if (platform === 'ios') {
+      return AD_UNITS.ios[type];
+    }
+    
+    return AD_UNITS.test[type];
   }
 
   private safeGetMedian() {
@@ -53,15 +106,50 @@ class AdMobService {
     if (this.initialized) return;
     
     try {
-      const median = this.safeGetMedian();
-      if (median) {
-        console.log('AdMob: Median.co JS Bridge detected');
+      // Check if running on native platform
+      this.isNative = Capacitor.isNativePlatform();
+      
+      if (this.isNative) {
+        // Dynamically import Capacitor AdMob
+        const { AdMob } = await import('@capacitor-community/admob');
+        this.admob = AdMob as unknown as AdMobPlugin;
+        
+        await this.admob.initialize({
+          initializeForTesting: import.meta.env.DEV,
+        });
+        
+        console.log('AdMob: Capacitor AdMob initialized');
+        
+        // Pre-load rewarded ad
+        await this.prepareRewardedAd();
+        
         this.initialized = true;
       } else {
-        console.log('AdMob: Running in web mode (no ads)');
+        // Check for Median fallback
+        const median = this.safeGetMedian();
+        if (median) {
+          console.log('AdMob: Median.co JS Bridge detected (fallback mode)');
+          this.initialized = true;
+        } else {
+          console.log('AdMob: Running in web mode (no ads)');
+        }
       }
     } catch (error) {
-      console.log('AdMob: Initialization skipped', error);
+      console.log('AdMob: Initialization error', error);
+    }
+  }
+
+  private async prepareRewardedAd(): Promise<void> {
+    if (!this.admob) return;
+    
+    try {
+      const adId = this.getAdUnitId('rewarded');
+      await this.admob.prepareRewardVideoAd({ adId });
+      this.rewardedAdReady = true;
+      console.log('AdMob: Rewarded ad prepared');
+    } catch (error) {
+      console.log('AdMob: Failed to prepare rewarded ad', error);
+      this.rewardedAdReady = false;
     }
   }
 
@@ -89,49 +177,86 @@ class AdMobService {
   }
 
   /**
-   * Shows an interstitial ad and returns a mock reward
-   * Median.co doesn't support rewarded ads, so we use interstitial instead
-   * The reward is granted after the interstitial is shown
+   * Shows a rewarded ad and returns the reward after completion
+   * Uses Capacitor AdMob on native, falls back to Median interstitial on web
    */
   async showRewardedAd(): Promise<AdMobRewardItem | null> {
     try {
-      const median = this.safeGetMedian();
+      // Native Capacitor AdMob - True rewarded ads
+      if (this.isNative && this.admob) {
+        const adId = this.getAdUnitId('rewarded');
+        
+        // Prepare ad if not ready
+        if (!this.rewardedAdReady) {
+          await this.prepareRewardedAd();
+        }
+        
+        // Show the rewarded ad - this waits for completion
+        const result = await this.admob.showRewardVideoAd({ adId });
+        
+        // Prepare next ad in background
+        this.prepareRewardedAd();
+        
+        console.log('AdMob: Rewarded ad completed', result);
+        return {
+          type: result.type || 'coins',
+          amount: result.amount || 1
+        };
+      }
       
-      if (!median) {
-        // Return mock reward for testing in web/dev
-        console.log('AdMob: Returning mock reward for testing');
+      // Median fallback - Interstitial (can be skipped)
+      const median = this.safeGetMedian();
+      if (median) {
+        median.showInterstitialIfReady();
+        await new Promise(resolve => setTimeout(resolve, 500));
+        console.log('AdMob: Interstitial shown via Median (fallback)');
         return { type: 'coins', amount: 1 };
       }
-
-      // Show interstitial ad (Median doesn't support rewarded ads)
-      median.showInterstitialIfReady();
       
-      // Since interstitials don't have a callback, we assume success
-      // and return the reward after a brief delay
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      console.log('AdMob: Interstitial shown, granting reward');
+      // Web/dev mode - Mock reward
+      console.log('AdMob: Returning mock reward for testing');
       return { type: 'coins', amount: 1 };
-    } catch (error) {
+      
+    } catch (error: any) {
       console.log('AdMob: Ad error', error);
-      // Still return reward on error in development
-      return { type: 'coins', amount: 1 };
+      
+      // User cancelled or ad failed - no reward
+      if (error?.message?.includes('cancel') || error?.code === 'AD_NOT_READY') {
+        return null;
+      }
+      
+      // Return mock reward in development
+      if (import.meta.env.DEV) {
+        return { type: 'coins', amount: 1 };
+      }
+      
+      return null;
     }
   }
 
+  /**
+   * Shows an interstitial ad (no reward verification)
+   */
   async showInterstitialAd(): Promise<void> {
     try {
+      if (this.isNative && this.admob) {
+        const adId = this.getAdUnitId('interstitial');
+        await this.admob.prepareInterstitial({ adId });
+        await this.admob.showInterstitial({ adId });
+        return;
+      }
+      
       const median = this.safeGetMedian();
       if (median) {
         median.showInterstitialIfReady();
       }
     } catch (error) {
-      // Silently fail
+      console.log('AdMob: Interstitial error', error);
     }
   }
 
   async isAvailable(): Promise<boolean> {
-    return !!this.safeGetMedian();
+    return this.isNative || !!this.safeGetMedian();
   }
 }
 

@@ -227,7 +227,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
         }
       }
 
-      // Show AdMob interstitial ad before starting new sessions
+      // Show interstitial ad before starting (optional - doesn't block mining)
       try {
         await admobService.showInterstitialAd();
       } catch (adError) {
