@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Play, DollarSign, Clock, Leaf } from "lucide-react";
+import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Play, DollarSign, Clock, Leaf, Tv } from "lucide-react";
 import { toast } from "sonner";
 import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,8 +36,14 @@ const ProjectsSection = () => {
     setIsWatchingAd(true);
     
     try {
-      // Show interstitial ad for project support
-      admobService.showInterstitialAd();
+      // Show rewarded ad for project support
+      const reward = await admobService.showRewardedAd();
+      
+      if (!reward) {
+        toast.error("Ad not available. Please try again.");
+        setIsWatchingAd(false);
+        return;
+      }
       
       // Process the reward after ad
       await processAdReward(project);
@@ -524,6 +530,48 @@ const ProjectsSection = () => {
                 </CardContent>
               </Card>;
         })}
+        </div>
+
+        {/* Banner Ad Section - Fund Climate Action */}
+        <div className="mt-8 max-w-4xl mx-auto">
+          <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-secondary/10 border border-primary/20 rounded-xl p-6 text-center">
+            <div className="flex items-center justify-center gap-2 mb-3">
+              <Tv className="w-5 h-5 text-primary" />
+              <h3 className="text-lg font-semibold text-foreground">Fund Climate Action</h3>
+            </div>
+            <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
+              Watch a short ad to support climate projects and earn rewards. Every view helps fund verified environmental initiatives.
+            </p>
+            <Button
+              onClick={() => watchAdForProject({ id: 'general', title: 'Climate Action' })}
+              disabled={cooldownStatus.active || isWatchingAd}
+              className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
+              size="lg"
+            >
+              {isWatchingAd ? (
+                <>
+                  <Play className="w-4 h-4 mr-2 animate-pulse" />
+                  Loading Ad...
+                </>
+              ) : cooldownStatus.active ? (
+                <>
+                  <Clock className="w-4 h-4 mr-2" />
+                  {formatCooldownTime(cooldownStatus.remainingSeconds)}
+                </>
+              ) : (
+                <>
+                  <Play className="w-4 h-4 mr-2" />
+                  Watch Ad & Earn $0.01
+                </>
+              )}
+            </Button>
+            {activeBoost.active && (
+              <div className="mt-3 inline-flex items-center gap-2 text-sm text-primary">
+                <Zap className="w-4 h-4" />
+                <span>+{(activeBoost.multiplier * 100).toFixed(0)}% Speed Boost Active!</span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>;
