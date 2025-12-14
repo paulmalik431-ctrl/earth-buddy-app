@@ -325,31 +325,6 @@ const ProjectsSection = () => {
   return <section id="projects" className="py-1 bg-muted/30">
       <div className="container mx-auto px-4 py-[20px]">
 
-        {/* Section Header */}
-        <div className="text-center mb-4">
-          <h2 className="text-lg font-bold text-foreground mb-2">
-            Verified Climate Projects
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-3xl mx-auto">
-            Support high-quality, certified projects by tapping support. Earn $0.01 USD per session that you can withdraw.
-          </p>
-
-          {/* Active Boost Banner */}
-          {activeBoost.active && <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-full px-4 py-2 mt-3 animate-pulse">
-              <Zap className="w-4 h-4 text-primary" />
-              <span className="text-sm font-semibold text-primary">
-                +{(activeBoost.multiplier * 100).toFixed(0)}% Speed Boost Active!
-              </span>
-            </div>}
-
-          {/* Balance Display */}
-          <div className="inline-flex items-center gap-2 bg-card border rounded-lg px-4 py-2 mt-2">
-            <DollarSign className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium">
-              Balance: <span className="text-primary">${userBalance.available.toFixed(2)}</span>
-            </span>
-          </div>
-        </div>
 
         {/* Submit Your Project Section */}
         <div className="mb-4 max-w-4xl mx-auto text-center">
