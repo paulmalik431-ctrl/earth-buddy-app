@@ -18,7 +18,7 @@ import { BoostCountdown } from "./BoostCountdown";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
-import { medianAdService } from "@/services/medianAdService";
+import { admobService } from "@/services/admobService";
 const PiHeaderContent = () => {
   const {
     toast
@@ -172,8 +172,8 @@ const PiHeaderContent = () => {
     fetchStreak();
     fetchRemainingAds();
 
-    // Enable Median banner ad
-    medianAdService.enableBanner();
+    // Enable banner ad
+    admobService.showBannerAd();
 
     // Set up real-time subscription for balance updates
     const channel = supabase.channel('balance-changes').on('postgres_changes', {
@@ -186,7 +186,7 @@ const PiHeaderContent = () => {
     return () => {
       supabase.removeChannel(channel);
       // Disable banner ad on unmount
-      medianAdService.disableBanner();
+      admobService.hideBannerAd();
     };
   }, []);
   const handleMiningToggle = async () => {
@@ -195,7 +195,7 @@ const PiHeaderContent = () => {
       setShowMiningStats(true);
     } else {
       // Show interstitial ad before starting mining
-      medianAdService.showInterstitial();
+      admobService.showInterstitialAd();
       await startMining();
     }
   };
@@ -238,8 +238,8 @@ const PiHeaderContent = () => {
       }
 
       // Show rewarded ad
-      const result = await medianAdService.showRewardedAd();
-      if (result.success) {
+      const result = await admobService.showRewardedAd();
+      if (result) {
         const boostDurationMs = 30 * 60 * 1000; // 30 minutes
         const maxBoostDurationMs = 3 * 60 * 60 * 1000; // 3 hours cap
         const now = new Date();

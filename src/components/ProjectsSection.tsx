@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Play, DollarSign, Clock, Leaf } from "lucide-react";
 import { toast } from "sonner";
-import { medianAdService } from "@/services/medianAdService";
+import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useTransactionLogger } from "@/hooks/useTransactionLogger";
@@ -36,8 +36,8 @@ const ProjectsSection = () => {
     setIsWatchingAd(true);
     
     try {
-      // Show Median interstitial ad for project support
-      medianAdService.showInterstitial();
+      // Show interstitial ad for project support
+      admobService.showInterstitialAd();
       
       // Process the reward after ad
       await processAdReward(project);

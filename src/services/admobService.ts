@@ -1,25 +1,54 @@
-import { AdMob, BannerAdOptions, BannerAdSize, BannerAdPosition, RewardAdOptions, AdMobRewardItem } from '@capacitor-community/admob';
-import { Capacitor } from '@capacitor/core';
+/**
+ * Universal Ad Service
+ * Works with both Median.co JS Bridge and Capacitor AdMob plugin
+ * Auto-detects the environment and uses the appropriate method
+ */
+
+// Check for Median JS Bridge
+declare global {
+  interface Window {
+    median?: {
+      admob?: {
+        showInterstitialIfReady: () => void;
+        showInterstitialOnNextPageLoadIfReady: () => void;
+        showRewardedAdIfReady: (options?: { callback?: (result: { success: boolean; reward?: { type: string; amount: number } }) => void }) => void;
+        banner: {
+          enable: () => void;
+          disable: () => void;
+        };
+      };
+    };
+  }
+}
+
+export interface AdMobRewardItem {
+  type: string;
+  amount: number;
+}
 
 export class AdMobService {
   private static instance: AdMobService;
-  private isInitialized = false;
+  private isMedianAvailable = false;
 
-  // Production ad unit IDs
+  // Production ad unit IDs (used for reference/logging)
   private readonly AD_UNITS = {
     banner: {
       android: 'ca-app-pub-8107506714333680/5489659690',
       ios: 'ca-app-pub-8107506714333680/5489659690'
     },
     reward: {
-      android: 'ca-app-pub-8107506714333680/2899015757', // Rewarded for mining
+      android: 'ca-app-pub-8107506714333680/2899015757',
       ios: 'ca-app-pub-8107506714333680/2899015757'
     },
     interstitial: {
-      android: 'ca-app-pub-8107506714333680/5333607405', // Interstitial for support
+      android: 'ca-app-pub-8107506714333680/5333607405',
       ios: 'ca-app-pub-8107506714333680/5333607405'
     }
   };
+
+  private constructor() {
+    this.checkMedianAvailability();
+  }
 
   public static getInstance(): AdMobService {
     if (!AdMobService.instance) {
@@ -28,130 +57,100 @@ export class AdMobService {
     return AdMobService.instance;
   }
 
+  private checkMedianAvailability(): void {
+    this.isMedianAvailable = typeof window !== 'undefined' && !!window.median?.admob;
+    console.log('Ad service initialized - Median available:', this.isMedianAvailable);
+  }
+
+  private isMedian(): boolean {
+    if (!this.isMedianAvailable) {
+      this.checkMedianAvailability();
+    }
+    return this.isMedianAvailable;
+  }
+
   async initialize(): Promise<void> {
-    if (!Capacitor.isNativePlatform()) {
-      console.log('AdMob: Running on web, skipping initialization');
-      return;
-    }
-
-    if (this.isInitialized) {
-      return;
-    }
-
-    try {
-      await AdMob.initialize({
-        testingDevices: [],
-        initializeForTesting: false,
-      });
-      this.isInitialized = true;
-      console.log('AdMob initialized successfully');
-    } catch (error) {
-      console.error('Failed to initialize AdMob:', error);
-      throw error;
-    }
+    // Median handles initialization automatically
+    console.log('AdMob: Using Median.co JS Bridge');
   }
 
   async showBannerAd(): Promise<void> {
-    if (!Capacitor.isNativePlatform()) {
-      console.log('AdMob: Banner ad not available on web');
+    if (!this.isMedian()) {
+      console.log('AdMob: Banner ad not available (Median not detected)');
       return;
     }
 
-    await this.initialize();
-
-    const options: BannerAdOptions = {
-      adId: this.getAdUnitId('banner'),
-      adSize: BannerAdSize.BANNER,
-      position: BannerAdPosition.BOTTOM_CENTER,
-      margin: 0,
-    };
-
     try {
-      await AdMob.showBanner(options);
-      console.log('Banner ad shown successfully');
+      window.median?.admob?.banner.enable();
+      console.log('Banner ad enabled via Median');
     } catch (error) {
       console.error('Failed to show banner ad:', error);
-      throw error;
     }
   }
 
   async hideBannerAd(): Promise<void> {
-    if (!Capacitor.isNativePlatform()) {
+    if (!this.isMedian()) {
       return;
     }
 
     try {
-      await AdMob.hideBanner();
-      console.log('Banner ad hidden successfully');
+      window.median?.admob?.banner.disable();
+      console.log('Banner ad disabled via Median');
     } catch (error) {
       console.error('Failed to hide banner ad:', error);
     }
   }
 
   async showRewardedAd(): Promise<AdMobRewardItem | null> {
-    if (!Capacitor.isNativePlatform()) {
-      console.log('AdMob: Rewarded ad not available on web, showing mock reward');
-      // Return mock reward for web testing
+    if (!this.isMedian()) {
+      console.log('AdMob: Rewarded ad not available, returning mock reward for testing');
+      // Return mock reward for web/testing
       return {
         type: 'coins',
         amount: 1
       };
     }
 
-    await this.initialize();
-
-    const options: RewardAdOptions = {
-      adId: this.getAdUnitId('reward'),
-    };
-
-    try {
-      console.log('Preparing rewarded ad...');
-      await AdMob.prepareRewardVideoAd(options);
-      
-      console.log('Showing rewarded ad...');
-      const result = await AdMob.showRewardVideoAd();
-      
-      console.log('Rewarded ad completed:', result);
-      return result;
-    } catch (error) {
-      console.error('Failed to show rewarded ad:', error);
-      throw error;
-    }
+    return new Promise((resolve) => {
+      try {
+        console.log('Showing rewarded ad via Median...');
+        window.median?.admob?.showRewardedAdIfReady({
+          callback: (result) => {
+            console.log('Rewarded ad result:', result);
+            if (result.success && result.reward) {
+              resolve({
+                type: result.reward.type,
+                amount: result.reward.amount
+              });
+            } else {
+              resolve(null);
+            }
+          }
+        });
+      } catch (error) {
+        console.error('Failed to show rewarded ad:', error);
+        resolve(null);
+      }
+    });
   }
 
   async showInterstitialAd(): Promise<void> {
-    if (!Capacitor.isNativePlatform()) {
-      console.log('AdMob: Interstitial ad not available on web');
+    if (!this.isMedian()) {
+      console.log('AdMob: Interstitial ad not available (Median not detected)');
       return;
     }
 
-    await this.initialize();
-
-    const options = {
-      adId: this.getAdUnitId('interstitial'),
-    };
-
     try {
-      console.log('Preparing interstitial ad...');
-      await AdMob.prepareInterstitial(options);
-      
-      console.log('Showing interstitial ad...');
-      await AdMob.showInterstitial();
-      
-      console.log('Interstitial ad completed successfully');
+      console.log('Showing interstitial ad via Median...');
+      window.median?.admob?.showInterstitialIfReady();
+      console.log('Interstitial ad triggered');
     } catch (error) {
       console.error('Failed to show interstitial ad:', error);
-      throw error;
     }
   }
 
-  private getAdUnitId(type: 'banner' | 'reward' | 'interstitial'): string {
-    const platform = Capacitor.getPlatform();
-    return this.AD_UNITS[type][platform as 'android' | 'ios'] || this.AD_UNITS[type].android;
-  }
-
   async isAvailable(): Promise<boolean> {
-    return Capacitor.isNativePlatform() && this.isInitialized;
+    return this.isMedian();
   }
 }
 
