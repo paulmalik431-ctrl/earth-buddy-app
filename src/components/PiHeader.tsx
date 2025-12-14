@@ -15,7 +15,8 @@ import { FloatingButtons } from "./FloatingButtons";
 import { MiningEarthButton } from "./mining/MiningEarthButton";
 import { AdBoostButton } from "./AdBoostButton";
 import { StreakRestoreButton } from "./StreakRestoreButton";
-import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User, Heart, Film } from "lucide-react";
+import { Shield, MessageCircle, Users, Zap, Send, Clock, Settings, Home, Wallet, User, Film } from "lucide-react";
+import { NotificationPermissionPrompt } from "./NotificationPermissionPrompt";
 import { BoostCountdown } from "./BoostCountdown";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
@@ -646,6 +647,9 @@ const PiHeaderContent = () => {
 
       {/* Referral Success Animation */}
       <ReferralSuccessAnimation show={showReferralSuccess} onComplete={() => setShowReferralSuccess(false)} />
+
+      {/* Notification Permission Prompt */}
+      <NotificationPermissionPrompt />
     </div>;
 };
 export { PiHeaderContent as PiHeader };
