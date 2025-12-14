@@ -27,6 +27,7 @@ import Settings from "./pages/Settings";
 import ClimateDashboard from "./pages/ClimateDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminControls from "./pages/AdminControls";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
 
 const queryClient = new QueryClient();
 
@@ -76,6 +77,7 @@ const App = () => {
                     <Route path="/profile-completion" element={<ProfileCompletion />} />
                     <Route path="/admin" element={<AdminDashboard />} />
                     <Route path="/admin-controls" element={<AdminControls />} />
+                    <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                     <Route path="*" element={<NotFound />} />
                   </Routes>
