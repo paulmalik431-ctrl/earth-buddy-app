@@ -227,9 +227,9 @@ export const useMiningSession = (onReward?: RewardCallback) => {
         }
       }
 
-      // Show AdMob rewarded ad first for new sessions
+      // Show AdMob interstitial ad before starting new sessions
       try {
-        await admobService.showRewardedAd();
+        await admobService.showInterstitialAd();
       } catch (adError) {
         console.error('AdMob ad error:', adError);
         // Continue with mining even if ad fails
