@@ -140,28 +140,11 @@ Deno.serve(async (req) => {
     console.log("Config result:", { cfg, cfgErr });
     
     if (cfgErr || !cfg) {
-      // Create default config if none exists
-      console.log("Creating default mining config");
-      const { data: newCfg, error: newCfgErr } = await supabase
-        .from("mining_configs")
-        .insert({
-          base_rate_per_hour: 0.011415525,
-          session_length_hours: 24,
-          streak_step_pct: 0.05,
-          streak_cap_pct: 0.50,
-          seasonal_multiplier: 1.0
-        })
-        .select("base_rate_per_hour, session_length_hours, streak_step_pct, streak_cap_pct, seasonal_multiplier")
-        .single();
-        
-      if (newCfgErr) {
-        console.log("Failed to create config:", newCfgErr);
-        return new Response(JSON.stringify({ error: "Failed to create config: " + newCfgErr.message }), {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      cfg = newCfg;
+      console.log("No mining config found");
+      return new Response(JSON.stringify({ error: "Mining configuration not found. Please contact support." }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // Prepare session token and hash
