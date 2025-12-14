@@ -196,8 +196,12 @@ const PiHeaderContent = () => {
       // Show stats modal when mining is active
       setShowMiningStats(true);
     } else {
-      // Show interstitial ad before starting mining
-      admobService.showInterstitialAd();
+      // Show rewarded ad before starting mining (cannot be skipped)
+      try {
+        await admobService.showRewardedAd();
+      } catch (e) {
+        console.log('Ad not available, continuing with mining');
+      }
       await startMining();
     }
   };
@@ -358,7 +362,7 @@ const PiHeaderContent = () => {
       <div className="max-w-md mx-auto px-4 py-6 space-y-6">
         {/* Welcome Message */}
         {userName && <div className="text-center py-2">
-            <h2 className="text-2xl font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
+            <h2 className="text-2xl font-bold text-foreground">
               Welcome, {userName}!
             </h2>
           </div>}
@@ -373,17 +377,17 @@ const PiHeaderContent = () => {
                 alt="E-Coin Logo" 
                 className="w-8 h-8 object-contain"
               />
-              <span className="text-lg font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
+              <span className="text-lg font-bold text-primary">
                 E-COIN
               </span>
             </div>
             
             {/* Center: Balance */}
             <div className="text-center flex-1">
-              <div className="text-2xl font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
+              <div className="text-2xl font-bold text-primary">
                 {realBalance.toFixed(5)}
               </div>
-              <div className="text-xs text-muted-foreground font-medium">E-coin Balance</div>
+              <div className="text-xs text-muted-foreground font-medium">E-COIN Balance</div>
             </div>
             
             {/* Right: Clock, Settings, Theme */}
@@ -519,36 +523,6 @@ const PiHeaderContent = () => {
           </div>
         </div>
 
-        {/* Support Climate Action Button with Ad */}
-        <div className="bg-gradient-to-r from-green-500/10 via-emerald-500/10 to-green-500/10 backdrop-blur-sm rounded-xl p-4 border border-primary/20 shadow-md">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                <span className="text-lg">🌍</span>
-              </div>
-              <div>
-                <div className="text-sm font-medium text-foreground">Fund Climate Action</div>
-                <div className="text-xs text-muted-foreground mt-0.5">Watch an ad to offset carbon emissions</div>
-              </div>
-            </div>
-            <Button 
-              variant="default" 
-              size="sm" 
-              onClick={handleSupportClick}
-              className="bg-primary hover:bg-primary-dark shadow-lg"
-            >
-              <Heart className="w-4 h-4 mr-2" />
-              Support
-            </Button>
-          </div>
-        </div>
-
-        {/* Median AdMob Banner Ad Space */}
-        <div className="w-full flex justify-center mt-[15px]">
-          <div id="median-banner-container" className="w-full h-[60px] bg-muted/20 rounded-lg flex items-center justify-center border border-border/30">
-            <span className="text-xs text-muted-foreground/50">Ad space (Median)</span>
-          </div>
-        </div>
       </div>
 
       {/* Fixed Bottom Navigation */}
