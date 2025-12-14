@@ -30,29 +30,41 @@ export const SpeedTierModal = ({ open, onOpenChange, currentRate }: SpeedTierMod
         return;
       }
 
+      // Show rewarded ad - user must complete it to get reward
       const result = await admobService.showRewardedAd();
-      if (result) {
-        const boostExpiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString(); // 30 min boost
-
-        await supabase.from('boosts').insert({
-          user_id: user.id,
-          type: 'ad_reward',
-          value: 1.5,
-          expires_at: boostExpiresAt,
-        });
-
-        await supabase.from('ad_support_history').insert({
-          user_id: user.id,
-          reward_amount_ecoin: 0.01,
-          boost_created: true,
-        });
-
+      
+      if (!result) {
+        // User cancelled or closed the ad early
         toast({
-          title: "🚀 1.5x Boost Activated!",
-          description: "Mining speed boosted for 30 minutes.",
+          title: "Ad not completed",
+          description: "Watch the full ad to earn your boost.",
+          variant: "destructive",
         });
-        onOpenChange(false);
+        setIsWatchingAd(false);
+        return;
       }
+
+      // Ad completed successfully - grant the boost
+      const boostExpiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString(); // 30 min boost
+
+      await supabase.from('boosts').insert({
+        user_id: user.id,
+        type: 'ad_reward',
+        value: 1.5,
+        expires_at: boostExpiresAt,
+      });
+
+      await supabase.from('ad_support_history').insert({
+        user_id: user.id,
+        reward_amount_ecoin: 0.01,
+        boost_created: true,
+      });
+
+      toast({
+        title: "🚀 1.5x Boost Activated!",
+        description: "Mining speed boosted for 30 minutes.",
+      });
+      onOpenChange(false);
     } catch (error) {
       console.error('Ad error:', error);
       toast({

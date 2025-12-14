@@ -37,11 +37,14 @@ const ProjectsSection = () => {
     setIsWatchingAd(true);
     
     try {
-      // Show interstitial ad for project support
-      await admobService.showInterstitialAd();
+      // Show rewarded ad - user must complete it
+      const reward = await admobService.showRewardedAd();
       
-      // Brief delay to allow ad to display
-      await new Promise(resolve => setTimeout(resolve, 500));
+      if (!reward) {
+        toast.error("Watch the full ad to fund this project.");
+        setIsWatchingAd(false);
+        return;
+      }
       
       // Process the reward after ad - gives 1.5x boost
       await processAdReward(project);
