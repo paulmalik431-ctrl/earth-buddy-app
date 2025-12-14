@@ -1,7 +1,7 @@
 /**
  * Universal Ad Service
- * Works with both Median.co JS Bridge and Capacitor AdMob plugin
- * Auto-detects the environment and uses the appropriate method
+ * Safe wrapper for Median.co JS Bridge AdMob integration
+ * Gracefully handles missing bridge or initialization errors
  */
 
 // Check for Median JS Bridge
@@ -26,28 +26,12 @@ export interface AdMobRewardItem {
   amount: number;
 }
 
-export class AdMobService {
-  private static instance: AdMobService;
-  private isMedianAvailable = false;
-
-  // Production ad unit IDs (used for reference/logging)
-  private readonly AD_UNITS = {
-    banner: {
-      android: 'ca-app-pub-8107506714333680/5489659690',
-      ios: 'ca-app-pub-8107506714333680/5489659690'
-    },
-    reward: {
-      android: 'ca-app-pub-8107506714333680/2899015757',
-      ios: 'ca-app-pub-8107506714333680/2899015757'
-    },
-    interstitial: {
-      android: 'ca-app-pub-8107506714333680/5333607405',
-      ios: 'ca-app-pub-8107506714333680/5333607405'
-    }
-  };
+class AdMobService {
+  private static instance: AdMobService | null = null;
+  private initialized = false;
 
   private constructor() {
-    this.checkMedianAvailability();
+    // Don't check availability in constructor - wait for explicit init
   }
 
   public static getInstance(): AdMobService {
@@ -57,101 +41,133 @@ export class AdMobService {
     return AdMobService.instance;
   }
 
-  private checkMedianAvailability(): void {
-    this.isMedianAvailable = typeof window !== 'undefined' && !!window.median?.admob;
-    console.log('Ad service initialized - Median available:', this.isMedianAvailable);
-  }
-
-  private isMedian(): boolean {
-    if (!this.isMedianAvailable) {
-      this.checkMedianAvailability();
+  private safeGetMedian() {
+    try {
+      if (typeof window !== 'undefined' && window.median?.admob) {
+        return window.median.admob;
+      }
+    } catch (e) {
+      console.log('AdMob: Median bridge not available');
     }
-    return this.isMedianAvailable;
+    return null;
   }
 
   async initialize(): Promise<void> {
-    // Median handles initialization automatically
-    console.log('AdMob: Using Median.co JS Bridge');
+    if (this.initialized) return;
+    
+    try {
+      const median = this.safeGetMedian();
+      if (median) {
+        console.log('AdMob: Median.co JS Bridge detected');
+        this.initialized = true;
+      } else {
+        console.log('AdMob: Running in web mode (no ads)');
+      }
+    } catch (error) {
+      console.log('AdMob: Initialization skipped', error);
+    }
   }
 
   async showBannerAd(): Promise<void> {
-    if (!this.isMedian()) {
-      console.log('AdMob: Banner ad not available (Median not detected)');
-      return;
-    }
-
     try {
-      window.median?.admob?.banner.enable();
-      console.log('Banner ad enabled via Median');
+      const median = this.safeGetMedian();
+      if (median?.banner) {
+        median.banner.enable();
+        console.log('Banner ad enabled');
+      }
     } catch (error) {
-      console.error('Failed to show banner ad:', error);
+      // Silently fail - ads are optional
     }
   }
 
   async hideBannerAd(): Promise<void> {
-    if (!this.isMedian()) {
-      return;
-    }
-
     try {
-      window.median?.admob?.banner.disable();
-      console.log('Banner ad disabled via Median');
+      const median = this.safeGetMedian();
+      if (median?.banner) {
+        median.banner.disable();
+      }
     } catch (error) {
-      console.error('Failed to hide banner ad:', error);
+      // Silently fail
     }
   }
 
   async showRewardedAd(): Promise<AdMobRewardItem | null> {
-    if (!this.isMedian()) {
-      console.log('AdMob: Rewarded ad not available, returning mock reward for testing');
-      // Return mock reward for web/testing
-      return {
-        type: 'coins',
-        amount: 1
-      };
-    }
-
-    return new Promise((resolve) => {
-      try {
-        console.log('Showing rewarded ad via Median...');
-        window.median?.admob?.showRewardedAdIfReady({
-          callback: (result) => {
-            console.log('Rewarded ad result:', result);
-            if (result.success && result.reward) {
-              resolve({
-                type: result.reward.type,
-                amount: result.reward.amount
-              });
-            } else {
-              resolve(null);
-            }
-          }
-        });
-      } catch (error) {
-        console.error('Failed to show rewarded ad:', error);
-        resolve(null);
+    try {
+      const median = this.safeGetMedian();
+      
+      if (!median) {
+        // Return mock reward for testing in web/dev
+        console.log('AdMob: Returning mock reward for testing');
+        return { type: 'coins', amount: 1 };
       }
-    });
+
+      return new Promise((resolve) => {
+        try {
+          median.showRewardedAdIfReady({
+            callback: (result) => {
+              if (result?.success && result?.reward) {
+                resolve({
+                  type: result.reward.type,
+                  amount: result.reward.amount
+                });
+              } else {
+                resolve(null);
+              }
+            }
+          });
+        } catch (e) {
+          console.log('AdMob: Rewarded ad failed', e);
+          resolve(null);
+        }
+      });
+    } catch (error) {
+      console.log('AdMob: Rewarded ad error', error);
+      return null;
+    }
   }
 
   async showInterstitialAd(): Promise<void> {
-    if (!this.isMedian()) {
-      console.log('AdMob: Interstitial ad not available (Median not detected)');
-      return;
-    }
-
     try {
-      console.log('Showing interstitial ad via Median...');
-      window.median?.admob?.showInterstitialIfReady();
-      console.log('Interstitial ad triggered');
+      const median = this.safeGetMedian();
+      if (median) {
+        median.showInterstitialIfReady();
+      }
     } catch (error) {
-      console.error('Failed to show interstitial ad:', error);
+      // Silently fail
     }
   }
 
   async isAvailable(): Promise<boolean> {
-    return this.isMedian();
+    return !!this.safeGetMedian();
   }
 }
 
-export const admobService = AdMobService.getInstance();
+// Lazy initialization - don't create instance until first use
+let _instance: AdMobService | null = null;
+
+export const admobService = {
+  initialize: () => {
+    if (!_instance) _instance = AdMobService.getInstance();
+    return _instance.initialize();
+  },
+  showBannerAd: () => {
+    if (!_instance) _instance = AdMobService.getInstance();
+    return _instance.showBannerAd();
+  },
+  hideBannerAd: () => {
+    if (!_instance) _instance = AdMobService.getInstance();
+    return _instance.hideBannerAd();
+  },
+  showRewardedAd: () => {
+    if (!_instance) _instance = AdMobService.getInstance();
+    return _instance.showRewardedAd();
+  },
+  showInterstitialAd: () => {
+    if (!_instance) _instance = AdMobService.getInstance();
+    return _instance.showInterstitialAd();
+  },
+  isAvailable: () => {
+    if (!_instance) _instance = AdMobService.getInstance();
+    return _instance.isAvailable();
+  }
+};
