@@ -20,20 +20,14 @@ const ProjectsSection = () => {
     totalEarned: 0,
     totalWithdrawn: 0
   });
-  const [hasFundedToday, setHasFundedToday] = useState(false);
   const [activeBoost, setActiveBoost] = useState({
     active: false,
     multiplier: 0,
     expiresAt: null as string | null
   });
 
-  // Watch ad for project support - once per day, gives 1.5x boost
+  // Watch ad for project support - unlimited, gives 1.5x boost
   const watchAdForProject = async (project: any) => {
-    if (hasFundedToday) {
-      toast.error("You can only fund a project once per day. Come back tomorrow!");
-      return;
-    }
-    
     setIsWatchingAd(true);
     
     try {
@@ -87,7 +81,6 @@ const ProjectsSection = () => {
       // Log transaction
       await logTransaction(0.01, 'support', `Funded project: ${project?.title || 'Climate Project'}`);
       
-      setHasFundedToday(true);
       setActiveBoost({
         active: true,
         multiplier: 1.5,
@@ -130,31 +123,9 @@ const ProjectsSection = () => {
   };
 
 
-  // Check if user has funded today
-  const checkFundedToday = async () => {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      const { count } = await supabase
-        .from('ad_support_history')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', session.user.id)
-        .gte('watched_at', today.toISOString());
-
-      setHasFundedToday((count || 0) > 0);
-    } catch (error) {
-      console.error('Error checking funded status:', error);
-    }
-  };
-
   // Initialize balance on component mount
   useEffect(() => {
     fetchUserBalance();
-    checkFundedToday();
   }, []);
 
 
@@ -390,13 +361,13 @@ const ProjectsSection = () => {
                       <Button 
                         size="sm" 
                         onClick={() => watchAdForProject(project)} 
-                        disabled={hasFundedToday || isWatchingAd}
+                        disabled={isWatchingAd}
                         className="bg-primary hover:bg-primary/90 disabled:opacity-50"
                       >
                         <Leaf className="w-4 h-4 mr-1" />
-                        {isWatchingAd ? 'Loading...' : hasFundedToday ? 'Funded Today' : 'Fund Project'}
+                        {isWatchingAd ? 'Loading...' : 'Fund Project'}
                       </Button>
-                      {hasFundedToday && <div className="flex items-center gap-1 text-xs text-primary">
+                      {activeBoost.active && <div className="flex items-center gap-1 text-xs text-primary">
                           <Zap className="w-3 h-3" />
                           <span>1.5x Boost Active</span>
                         </div>}
