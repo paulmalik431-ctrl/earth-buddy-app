@@ -446,6 +446,10 @@ const PiHeaderContent = () => {
             <Button variant="outline" size="sm" onClick={async () => {
               try {
                 await admobService.showInterstitialAd();
+                toast({
+                  title: "Thank You for Your Climate Action! 🌍",
+                  description: "Your support helps fund decarbonization projects worldwide.",
+                });
               } catch (e) {
                 console.log('Interstitial ad not available');
               }
