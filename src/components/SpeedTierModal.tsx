@@ -16,16 +16,8 @@ export const SpeedTierModal = ({ open, onOpenChange, currentRate }: SpeedTierMod
   const { toast } = useToast();
 
   const handleWatchAd = async () => {
-    console.log('[SpeedTierModal] Watch Ad button clicked!');
-    
-    toast({
-      title: "🔍 Debug: Button Clicked",
-      description: "handleWatchAd started executing",
-    });
-    
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      console.log('[SpeedTierModal] User check:', !!user);
       
       if (!user) {
         toast({
@@ -37,20 +29,6 @@ export const SpeedTierModal = ({ open, onOpenChange, currentRate }: SpeedTierMod
       }
 
       setIsWatchingAd(true);
-      
-      // Debug bridge status first
-      await admobService.debugBridgeStatus();
-      
-      // Check if ad bridge is available
-      const isAvailable = await admobService.isAvailable();
-      console.log('[SpeedTierModal] Ad bridge available:', isAvailable);
-      
-      toast({
-        title: isAvailable ? "📺 Requesting Ad..." : "⚠️ Ad Bridge Not Found",
-        description: isAvailable 
-          ? "Attempting to show interstitial ad" 
-          : "Median bridge not detected. Are you in the native app?",
-      });
       
       // Show the interstitial ad
       await admobService.showInterstitialAd();
