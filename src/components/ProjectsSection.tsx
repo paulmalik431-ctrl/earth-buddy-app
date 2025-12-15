@@ -7,30 +7,62 @@ import { toast } from "sonner";
 import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 
 const ProjectsSection = () => {
   const navigate = useNavigate();
   const [expandedProject, setExpandedProject] = useState<number | null>(null);
   const [isWatchingAd, setIsWatchingAd] = useState(false);
+  const { toast: toastHook } = useToast();
 
   // Watch ad for project support - shows interstitial and thanks user
   const watchAdForProject = async (project: any) => {
-    setIsWatchingAd(true);
+    console.log('[ProjectsSection] Get Involved button clicked!');
+    
+    toastHook({
+      title: "🔍 Debug: Button Clicked",
+      description: "watchAdForProject started executing",
+    });
     
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      console.log('[ProjectsSection] User check:', !!user);
+      
+      if (!user) {
+        toastHook({
+          title: "Sign in required",
+          description: "Please sign in to support climate action.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setIsWatchingAd(true);
+      
+      // Debug bridge status first
+      await admobService.debugBridgeStatus();
+      
+      // Check if ad bridge is available
+      const isAvailable = await admobService.isAvailable();
+      console.log('[ProjectsSection] Ad bridge available:', isAvailable);
+      
+      toastHook({
+        title: isAvailable ? "📺 Requesting Ad..." : "⚠️ Ad Bridge Not Found",
+        description: isAvailable 
+          ? "Attempting to show interstitial ad" 
+          : "Median bridge not detected. Are you in the native app?",
+      });
+      
       // Show interstitial ad
       await admobService.showInterstitialAd();
       
       // Log the ad support for climate action
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        await supabase.from('ad_support_history').insert({
-          user_id: session.user.id,
-          reward_amount_ecoin: 0,
-          boost_created: false,
-          project_id: project?.id?.toString() || null,
-        });
-      }
+      await supabase.from('ad_support_history').insert({
+        user_id: user.id,
+        reward_amount_ecoin: 0,
+        boost_created: false,
+        project_id: project?.id?.toString() || null,
+      });
       
       // Thank the user for their climate action
       toast.success(
@@ -40,8 +72,12 @@ const ProjectsSection = () => {
       
       setIsWatchingAd(false);
     } catch (error) {
-      console.error('Ad error:', error);
-      toast.error("Unable to show ad. Please try again.");
+      console.error('[ProjectsSection] Ad error:', error);
+      toastHook({
+        title: "Ad Error",
+        description: String(error),
+        variant: "destructive",
+      });
       setIsWatchingAd(false);
     }
   };
@@ -264,7 +300,7 @@ const ProjectsSection = () => {
                         className="bg-primary hover:bg-primary/90 disabled:opacity-50"
                       >
                         <Leaf className="w-4 h-4 mr-1" />
-                        {isWatchingAd ? 'Loading...' : 'Fund Project'}
+                        {isWatchingAd ? 'Loading...' : 'Get Involved'}
                       </Button>
                     </div>
                   </div>
