@@ -1,151 +1,50 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, DollarSign, Leaf } from "lucide-react";
+import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Leaf } from "lucide-react";
 import { toast } from "sonner";
 import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import { useTransactionLogger } from "@/hooks/useTransactionLogger";
-const DEMO_USER_ID = "00000000-0000-0000-0000-000000000001";
+
 const ProjectsSection = () => {
   const navigate = useNavigate();
-  const { logTransaction } = useTransactionLogger();
   const [expandedProject, setExpandedProject] = useState<number | null>(null);
   const [isWatchingAd, setIsWatchingAd] = useState(false);
-  const [adCountdown, setAdCountdown] = useState(5);
-  const [userBalance, setUserBalance] = useState({
-    available: 0,
-    totalEarned: 0,
-    totalWithdrawn: 0
-  });
-  const [activeBoost, setActiveBoost] = useState({
-    active: false,
-    multiplier: 0,
-    expiresAt: null as string | null
-  });
 
-  // Watch ad for project support - unlimited, gives 1.5x boost
+  // Watch ad for project support - shows interstitial and thanks user
   const watchAdForProject = async (project: any) => {
     setIsWatchingAd(true);
     
     try {
-      // Show rewarded ad - user must complete it
-      const reward = await admobService.showRewardedAd();
+      // Show interstitial ad
+      await admobService.showInterstitialAd();
       
-      if (!reward) {
-        toast.error("Watch the full ad to fund this project.");
-        setIsWatchingAd(false);
-        return;
+      // Log the ad support for climate action
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        await supabase.from('ad_support_history').insert({
+          user_id: session.user.id,
+          reward_amount_ecoin: 0,
+          boost_created: false,
+          project_id: project?.id?.toString() || null,
+        });
       }
       
-      // Process the reward after ad - gives 1.5x boost
-      await processAdReward(project);
+      // Thank the user for their climate action
+      toast.success(
+        `🌍 Thank you for supporting climate action! Your contribution helps ${project?.title || 'climate projects'} fight against carbon emissions and supports global decarbonization efforts.`,
+        { duration: 5000 }
+      );
       
+      setIsWatchingAd(false);
     } catch (error) {
       console.error('Ad error:', error);
       toast.error("Unable to show ad. Please try again.");
       setIsWatchingAd(false);
     }
   };
-
-  // Process ad reward - gives 1.5x mining boost for the day
-  const processAdReward = async (project?: any) => {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        toast.error("Please sign in to earn rewards");
-        setIsWatchingAd(false);
-        return;
-      }
-
-      // Create a 1.5x boost for 24 hours
-      const boostExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-      
-      await supabase.from('boosts').insert({
-        user_id: session.user.id,
-        type: 'project_fund',
-        value: 1.5,
-        expires_at: boostExpiresAt,
-      });
-      
-      // Log the ad support history
-      await supabase.from('ad_support_history').insert({
-        user_id: session.user.id,
-        reward_amount_ecoin: 0.01,
-        boost_created: true,
-        project_id: project?.id?.toString() || null,
-      });
-      
-      // Log transaction
-      await logTransaction(0.01, 'support', `Funded project: ${project?.title || 'Climate Project'}`);
-      
-      setActiveBoost({
-        active: true,
-        multiplier: 1.5,
-        expiresAt: boostExpiresAt
-      });
-      
-      toast.success("🚀 1.5x Mining Boost Activated for 24 hours! Thank you for supporting climate action!");
-      
-      await fetchUserBalance();
-      setIsWatchingAd(false);
-    } catch (error) {
-      console.error('Error processing ad reward:', error);
-      toast.error("Failed to process ad reward");
-      setIsWatchingAd(false);
-    }
-  };
-
-  // Fetch user balance
-  const fetchUserBalance = async () => {
-    try {
-      // Get the current session
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        // No active session, skip balance fetch
-        return;
-      }
-
-      const { data, error } = await supabase.functions.invoke('process-ad-reward', {
-        body: {
-          action: 'get_balance'
-        }
-      });
-      if (error) throw error;
-      if (data.success && data.balance) {
-        setUserBalance(data.balance);
-      }
-    } catch (error) {
-      console.error('Error fetching balance:', error);
-    }
-  };
-
-
-  // Initialize balance on component mount
-  useEffect(() => {
-    fetchUserBalance();
-  }, []);
-
-
-  // Boost timer
-  useEffect(() => {
-    if (!activeBoost.active || !activeBoost.expiresAt) return;
-
-    const checkBoostExpiry = () => {
-      const now = Date.now();
-      const expiresAt = new Date(activeBoost.expiresAt!).getTime();
-      if (now >= expiresAt) {
-        setActiveBoost({ active: false, multiplier: 0, expiresAt: null });
-      }
-    };
-
-    checkBoostExpiry();
-    const interval = setInterval(checkBoostExpiry, 1000);
-
-    return () => clearInterval(interval);
-  }, [activeBoost.active, activeBoost.expiresAt]);
 
   const projects = [{
     id: 1,
@@ -274,6 +173,7 @@ const ProjectsSection = () => {
       research: "Marine research station"
     }
   }];
+
   const getTypeColor = (type: string) => {
     switch (type) {
       case "Reforestation":
@@ -288,15 +188,10 @@ const ProjectsSection = () => {
         return "bg-gray-100 text-gray-800 border-gray-200";
     }
   };
-  const scrollTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({
-      behavior: "smooth"
-    });
-  };
-  return <section id="projects" className="py-1 bg-muted/30">
+
+  return (
+    <section id="projects" className="py-1 bg-muted/30">
       <div className="container mx-auto px-4 py-[20px]">
-
-
         {/* Submit Your Project Section */}
         <div className="mb-4 max-w-4xl mx-auto text-center">
           <Button size="sm" variant="outline" onClick={() => navigate('/submit-project')} className="bg-primary/5 hover:bg-primary/10 border-primary/20">
@@ -308,13 +203,16 @@ const ProjectsSection = () => {
         {/* Projects Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
           {projects.map(project => {
-          const IconComponent = project.icon;
-          return <Card key={project.id} className="group hover:shadow-lg transition-all duration-300 border-border/50">
+            const IconComponent = project.icon;
+            return (
+              <Card key={project.id} className="group hover:shadow-lg transition-all duration-300 border-border/50">
                 <div className="relative">
                   <img src={project.image} alt={project.title} className="w-full h-48 object-cover rounded-t-lg" />
-                  {project.verified && <Badge className="absolute top-3 right-3 bg-green-600 text-white">
+                  {project.verified && (
+                    <Badge className="absolute top-3 right-3 bg-green-600 text-white">
                       Verified
-                    </Badge>}
+                    </Badge>
+                  )}
                 </div>
                 
                 <CardHeader className="pb-3">
@@ -346,9 +244,10 @@ const ProjectsSection = () => {
                       <span className="font-medium">{project.progress}%</span>
                     </div>
                     <div className="w-full bg-secondary rounded-full h-2">
-                      <div className="bg-primary h-2 rounded-full transition-all duration-300" style={{
-                    width: `${project.progress}%`
-                  }} />
+                      <div 
+                        className="bg-primary h-2 rounded-full transition-all duration-300" 
+                        style={{ width: `${project.progress}%` }} 
+                      />
                     </div>
                   </div>
 
@@ -367,14 +266,11 @@ const ProjectsSection = () => {
                         <Leaf className="w-4 h-4 mr-1" />
                         {isWatchingAd ? 'Loading...' : 'Fund Project'}
                       </Button>
-                      {activeBoost.active && <div className="flex items-center gap-1 text-xs text-primary">
-                          <Zap className="w-3 h-3" />
-                          <span>1.5x Boost Active</span>
-                        </div>}
                     </div>
                   </div>
 
-                  {expandedProject === project.id && <div className="mt-4 pt-4 border-t border-border space-y-3">
+                  {expandedProject === project.id && (
+                    <div className="mt-4 pt-4 border-t border-border space-y-3">
                       <p className="text-sm text-muted-foreground">
                         {project.fullDescription}
                       </p>
@@ -393,39 +289,55 @@ const ProjectsSection = () => {
                       <div className="space-y-2">
                         <p className="text-sm font-medium">Certifications:</p>
                         <div className="flex flex-wrap gap-1">
-                          {project.certifications.map((cert, index) => <Badge key={index} variant="outline" className="text-xs">
+                          {project.certifications.map((cert, index) => (
+                            <Badge key={index} variant="outline" className="text-xs">
                               <Award className="w-3 h-3 mr-1" />
                               {cert}
-                            </Badge>)}
+                            </Badge>
+                          ))}
                         </div>
                       </div>
 
                       <div className="space-y-2">
                         <p className="text-sm font-medium">Project Details:</p>
                         <div className="grid grid-cols-1 gap-1 text-xs text-muted-foreground">
-                          {Object.entries(project.details).map(([key, value], index) => <div key={index} className="flex justify-between">
+                          {Object.entries(project.details).map(([key, value], index) => (
+                            <div key={index} className="flex justify-between">
                               <span className="capitalize">{key.replace(/([A-Z])/g, ' $1')}:</span>
                               <span>{value}</span>
-                            </div>)}
+                            </div>
+                          ))}
                         </div>
                       </div>
-                    </div>}
+                    </div>
+                  )}
 
-                  <Button variant="ghost" size="sm" onClick={() => setExpandedProject(expandedProject === project.id ? null : project.id)} className="w-full mt-2">
-                    {expandedProject === project.id ? <>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => setExpandedProject(expandedProject === project.id ? null : project.id)} 
+                    className="w-full mt-2"
+                  >
+                    {expandedProject === project.id ? (
+                      <>
                         <ChevronUp className="w-4 h-4 mr-1" />
                         Show Less
-                      </> : <>
+                      </>
+                    ) : (
+                      <>
                         <ChevronDown className="w-4 h-4 mr-1" />
                         Learn More
-                      </>}
+                      </>
+                    )}
                   </Button>
                 </CardContent>
-              </Card>;
-        })}
+              </Card>
+            );
+          })}
         </div>
-
       </div>
-    </section>;
+    </section>
+  );
 };
+
 export default ProjectsSection;
