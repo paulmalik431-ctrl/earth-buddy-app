@@ -41,11 +41,16 @@ Deno.serve(async (req) => {
 
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     console.log("Environment variables loaded");
 
+    // User client for auth
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
     });
+    
+    // Service role client for operations that need to bypass RLS
+    const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
     const {
       data: { user },
@@ -93,8 +98,8 @@ Deno.serve(async (req) => {
     console.log("Upserting device record for device_key:", device_key);
     let deviceId: string;
     
-    // Use upsert to handle the unique constraint on device_key
-    const { data: upsertedDevice, error: deviceErr } = await supabase
+    // Use service role client to bypass RLS for device operations
+    const { data: upsertedDevice, error: deviceErr } = await supabaseAdmin
       .from("devices")
       .upsert({
         user_id: uid,
@@ -112,54 +117,14 @@ Deno.serve(async (req) => {
     
     if (deviceErr || !upsertedDevice) {
       console.log("Failed to upsert device:", deviceErr);
-      
-      // Fallback: try to fetch existing device by device_key
-      const { data: existingDevice } = await supabase
-        .from("devices")
-        .select("id, user_id")
-        .eq("device_key", device_key)
-        .maybeSingle();
-      
-      if (existingDevice) {
-        // Device exists - check if it belongs to this user
-        if (existingDevice.user_id !== uid) {
-          console.log("Device belongs to another user, updating ownership");
-          // Update device to current user
-          const { data: updatedDevice, error: updateErr } = await supabase
-            .from("devices")
-            .update({
-              user_id: uid,
-              fingerprint: fingerprint,
-              root_flag: root_flag,
-              emulator_flag: emulator_flag,
-              updated_at: new Date().toISOString()
-            })
-            .eq("device_key", device_key)
-            .select("id")
-            .single();
-          
-          if (updateErr || !updatedDevice) {
-            console.log("Failed to update device ownership:", updateErr);
-            return new Response(JSON.stringify({ error: "Failed to register device" }), {
-              status: 500,
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            });
-          }
-          deviceId = updatedDevice.id;
-        } else {
-          deviceId = existingDevice.id;
-        }
-        console.log("Using existing device:", deviceId);
-      } else {
-        return new Response(JSON.stringify({ error: "Failed to create device: " + (deviceErr?.message || 'Unknown error') }), {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-    } else {
-      deviceId = upsertedDevice.id;
-      console.log("Device upserted successfully:", deviceId);
+      return new Response(JSON.stringify({ error: "Failed to register device: " + (deviceErr?.message || 'Unknown error') }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
+    
+    const deviceId = upsertedDevice.id;
+    console.log("Device upserted successfully:", deviceId);
     
     // Get config
     console.log("Fetching mining config");
