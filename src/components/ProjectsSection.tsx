@@ -17,16 +17,8 @@ const ProjectsSection = () => {
 
   // Watch ad for project support - shows interstitial and thanks user
   const watchAdForProject = async (project: any) => {
-    console.log('[ProjectsSection] Get Involved button clicked!');
-    
-    toastHook({
-      title: "🔍 Debug: Button Clicked",
-      description: "watchAdForProject started executing",
-    });
-    
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      console.log('[ProjectsSection] User check:', !!user);
       
       if (!user) {
         toastHook({
@@ -38,20 +30,6 @@ const ProjectsSection = () => {
       }
 
       setIsWatchingAd(true);
-      
-      // Debug bridge status first
-      await admobService.debugBridgeStatus();
-      
-      // Check if ad bridge is available
-      const isAvailable = await admobService.isAvailable();
-      console.log('[ProjectsSection] Ad bridge available:', isAvailable);
-      
-      toastHook({
-        title: isAvailable ? "📺 Requesting Ad..." : "⚠️ Ad Bridge Not Found",
-        description: isAvailable 
-          ? "Attempting to show interstitial ad" 
-          : "Median bridge not detected. Are you in the native app?",
-      });
       
       // Show interstitial ad
       await admobService.showInterstitialAd();
