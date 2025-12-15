@@ -231,14 +231,6 @@ export const useMiningSession = (onReward?: RewardCallback) => {
         }
       }
 
-      // Show interstitial ad before starting (optional - doesn't block mining)
-      try {
-        await admobService.showInterstitialAd();
-      } catch (adError) {
-        console.error('AdMob ad error:', adError);
-        // Continue with mining even if ad fails
-      }
-
       const { data, error: startErr } = await supabase.functions.invoke('start_session', {
         body: {
           device_key: 'web_dashboard',

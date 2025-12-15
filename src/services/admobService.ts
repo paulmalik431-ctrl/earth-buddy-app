@@ -57,18 +57,59 @@ class AdMobService {
   }
 
   private isDevMode(): boolean {
-    const isLocalhost = window.location.hostname === 'localhost';
-    const isLovablePreview = window.location.hostname.includes('lovableproject.com');
-    const isPreview = window.location.hostname.includes('preview');
-    const result = isLocalhost || isLovablePreview || isPreview;
-    logAd('Dev mode check', { 
-      hostname: window.location.hostname,
-      isLocalhost, 
-      isLovablePreview, 
-      isPreview, 
-      isDevMode: result 
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
+
+    const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
+    const isLovablePreview = hostname.includes('lovableproject.com');
+    const isPreview = hostname.includes('preview');
+
+    // Only simulate ads in desktop dev/preview environments.
+    // In mobile (incl. wrapped apps), we want to use the real Median bridge.
+    const result = isLocalhost || ((isLovablePreview || isPreview) && !isMobile);
+
+    logAd('Dev mode check', {
+      hostname,
+      isLocalhost,
+      isLovablePreview,
+      isPreview,
+      isMobile,
+      isDevMode: result,
     });
+
     return result;
+  }
+
+  private peekMedianAdmob() {
+    try {
+      if (typeof window === 'undefined') return null;
+      return window.median?.admob ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async waitForMedianAdmob(timeoutMs = 2500, intervalMs = 125) {
+    const start = Date.now();
+    let admob = this.peekMedianAdmob();
+
+    if (admob) return admob;
+
+    logAd('Median JS Bridge not ready yet - waiting', { timeoutMs, intervalMs });
+
+    while (!admob && Date.now() - start < timeoutMs) {
+      await new Promise((r) => setTimeout(r, intervalMs));
+      admob = this.peekMedianAdmob();
+    }
+
+    if (admob) {
+      logAd('Median JS Bridge became available');
+    } else {
+      logAd('Median JS Bridge still not available after wait');
+    }
+
+    return admob;
   }
 
   private safeGetMedian() {
@@ -76,14 +117,14 @@ class AdMobService {
       logAd('Checking for Median JS Bridge...', {
         windowDefined: typeof window !== 'undefined',
         medianExists: typeof window !== 'undefined' && !!window.median,
-        admobExists: typeof window !== 'undefined' && !!window.median?.admob
+        admobExists: typeof window !== 'undefined' && !!window.median?.admob,
       });
-      
+
       if (typeof window !== 'undefined' && window.median?.admob) {
         logAd('Median JS Bridge found and available');
         return window.median.admob;
       }
-      
+
       logAd('Median JS Bridge NOT available');
     } catch (e) {
       logAdError('Error checking Median bridge', e);
@@ -100,7 +141,7 @@ class AdMobService {
     }
     
     try {
-      const median = this.safeGetMedian();
+      const median = await this.waitForMedianAdmob();
       if (median) {
         this.initialized = true;
         logAd('Successfully initialized with Median bridge');
@@ -115,7 +156,7 @@ class AdMobService {
   async showBannerAd(): Promise<void> {
     logAd('showBannerAd called');
     try {
-      const median = this.safeGetMedian();
+      const median = await this.waitForMedianAdmob();
       if (median?.banner) {
         logAd('Enabling banner ad');
         median.banner.enable();
@@ -131,7 +172,7 @@ class AdMobService {
   async hideBannerAd(): Promise<void> {
     logAd('hideBannerAd called');
     try {
-      const median = this.safeGetMedian();
+      const median = await this.waitForMedianAdmob();
       if (median?.banner) {
         logAd('Disabling banner ad');
         median.banner.disable();
@@ -151,38 +192,50 @@ class AdMobService {
    */
   async showRewardedAd(): Promise<AdMobRewardItem | null> {
     logAd('showRewardedAd called - requesting interstitial ad');
-    
+
     try {
-      const median = this.safeGetMedian();
-      
+      const median = await this.waitForMedianAdmob();
+
       if (!median) {
         logAd('Median bridge not available');
-        
+
         if (this.isDevMode()) {
           logAd('DEV MODE: Simulating ad display (500ms delay)');
-          await new Promise(resolve => setTimeout(resolve, 500));
+          await new Promise((resolve) => setTimeout(resolve, 500));
           const reward = { type: 'coins', amount: 1 };
           logAd('DEV MODE: Simulated ad complete, returning reward', reward);
           return reward;
         }
-        
+
         logAd('Not in dev mode and no Median bridge - returning null (no reward)');
         return null;
       }
 
+      const canShowNow = typeof median.showInterstitialIfReady === 'function';
+      const canQueue = typeof median.showInterstitialOnNextPageLoadIfReady === 'function';
+
+      if (!canShowNow && !canQueue) {
+        logAd('Median AdMob API present but no interstitial methods found');
+        return null;
+      }
+
       // Try to show immediately if ready
-      logAd('Calling median.showInterstitialIfReady()');
-      median.showInterstitialIfReady();
-      
+      if (canShowNow) {
+        logAd('Calling median.showInterstitialIfReady()');
+        median.showInterstitialIfReady();
+      }
+
       // Also queue one for next navigation as backup
-      logAd('Also queuing interstitial for next page load');
-      median.showInterstitialOnNextPageLoadIfReady();
-      
+      if (canQueue) {
+        logAd('Also queuing interstitial for next page load');
+        median.showInterstitialOnNextPageLoadIfReady();
+      }
+
       logAd('Interstitial ad requested successfully');
-      
-      // Give a short delay to allow ad to show
-      await new Promise(resolve => setTimeout(resolve, 300));
-      
+
+      // Short delay to allow the native layer to present the interstitial
+      await new Promise((resolve) => setTimeout(resolve, 350));
+
       const reward = { type: 'coins', amount: 1 };
       logAd('Returning reward after ad request', reward);
       return reward;
@@ -194,28 +247,34 @@ class AdMobService {
 
   async showInterstitialAd(): Promise<void> {
     logAd('showInterstitialAd called');
-    
+
     try {
-      const median = this.safeGetMedian();
+      const median = await this.waitForMedianAdmob();
       if (median) {
         logAd('Median admob object keys:', Object.keys(median));
-        
-        if (typeof median.showInterstitialIfReady === 'function') {
+
+        const canShowNow = typeof median.showInterstitialIfReady === 'function';
+        const canQueue = typeof median.showInterstitialOnNextPageLoadIfReady === 'function';
+
+        if (canShowNow) {
           logAd('Calling median.showInterstitialIfReady() for interstitial');
           median.showInterstitialIfReady();
-          logAd('Interstitial ad call completed');
         } else {
           logAd('showInterstitialIfReady is NOT a function, type:', typeof median.showInterstitialIfReady);
-          // Try alternative call patterns
-          logAd('Trying showInterstitialOnNextPageLoadIfReady as fallback');
-          if (typeof median.showInterstitialOnNextPageLoadIfReady === 'function') {
-            median.showInterstitialOnNextPageLoadIfReady();
-            logAd('Queued interstitial for next page load');
-          }
         }
+
+        if (canQueue) {
+          logAd('Queuing interstitial for next page load (backup)');
+          median.showInterstitialOnNextPageLoadIfReady();
+        }
+
+        // Short delay to allow the native layer to present the interstitial
+        await new Promise((resolve) => setTimeout(resolve, 250));
+
+        logAd('Interstitial ad request completed');
       } else {
         logAd('Cannot show interstitial - Median bridge not available');
-        
+
         if (this.isDevMode()) {
           logAd('DEV MODE: Would show interstitial here');
         }
@@ -227,7 +286,7 @@ class AdMobService {
   }
 
   async isAvailable(): Promise<boolean> {
-    const available = !!this.safeGetMedian();
+    const available = !!this.peekMedianAdmob();
     logAd('isAvailable check', { available });
     return available;
   }
