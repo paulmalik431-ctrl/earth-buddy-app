@@ -38,6 +38,14 @@ class AdMobService {
     return AdMobService.instance;
   }
 
+  private isDevMode(): boolean {
+    // Check if we're in development/preview mode (web browser without native app)
+    const isLocalhost = window.location.hostname === 'localhost';
+    const isLovablePreview = window.location.hostname.includes('lovableproject.com');
+    const isPreview = window.location.hostname.includes('preview');
+    return isLocalhost || isLovablePreview || isPreview;
+  }
+
   private safeGetMedian() {
     try {
       if (typeof window !== 'undefined' && window.median?.admob) {
@@ -98,12 +106,19 @@ class AdMobService {
       const median = this.safeGetMedian();
       
       if (!median) {
-        // No ad platform available - don't grant reward
+        // In dev/preview mode, simulate ad being shown for testing
+        if (this.isDevMode()) {
+          console.log('AdMob: Dev mode - simulating ad view');
+          // Show a brief delay to simulate ad watching
+          await new Promise(resolve => setTimeout(resolve, 500));
+          return { type: 'coins', amount: 1 };
+        }
+        // Production native app without ads available
         console.log('AdMob: No ad platform available, reward not granted');
         return null;
       }
 
-      // Show interstitial ad
+      // Show interstitial ad on native app
       median.showInterstitialIfReady();
       
       console.log('AdMob: Interstitial shown, granting reward');
