@@ -96,35 +96,45 @@ Deno.serve(async (req) => {
     
     // Create or get device record using upsert to handle unique constraint
     console.log("Upserting device record for device_key:", device_key);
-    let deviceId: string;
-    
+
     // Use service role client to bypass RLS for device operations
     const { data: upsertedDevice, error: deviceErr } = await supabaseAdmin
       .from("devices")
-      .upsert({
-        user_id: uid,
-        device_key: device_key,
-        fingerprint: fingerprint,
-        root_flag: root_flag,
-        emulator_flag: emulator_flag,
-        updated_at: new Date().toISOString()
-      }, {
-        onConflict: 'device_key',
-        ignoreDuplicates: false
-      })
+      .upsert(
+        {
+          user_id: uid,
+          device_key,
+          fingerprint,
+          root_flag,
+          emulator_flag,
+          updated_at: new Date().toISOString(),
+        },
+        {
+          onConflict: "device_key",
+          ignoreDuplicates: false,
+        }
+      )
       .select("id")
       .single();
-    
+
     if (deviceErr || !upsertedDevice) {
       console.log("Failed to upsert device:", deviceErr);
-      return new Response(JSON.stringify({ error: "Failed to register device: " + (deviceErr?.message || 'Unknown error') }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({
+          error:
+            "Failed to register device: " +
+            (deviceErr?.message || "Unknown error"),
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     }
-    
+
     const deviceId = upsertedDevice.id;
     console.log("Device upserted successfully:", deviceId);
+
     
     // Get config
     console.log("Fetching mining config");
