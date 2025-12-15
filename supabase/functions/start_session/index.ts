@@ -89,43 +89,76 @@ Deno.serve(async (req) => {
 
     console.log("Creating session for device:", device_key);
     
-    // Create or get device record
-    console.log("Fetching or creating device");
+    // Create or get device record using upsert to handle unique constraint
+    console.log("Upserting device record for device_key:", device_key);
     let deviceId: string;
     
-    const { data: existingDevice } = await supabase
+    // Use upsert to handle the unique constraint on device_key
+    const { data: upsertedDevice, error: deviceErr } = await supabase
       .from("devices")
+      .upsert({
+        user_id: uid,
+        device_key: device_key,
+        fingerprint: fingerprint,
+        root_flag: root_flag,
+        emulator_flag: emulator_flag,
+        updated_at: new Date().toISOString()
+      }, {
+        onConflict: 'device_key',
+        ignoreDuplicates: false
+      })
       .select("id")
-      .eq("user_id", uid)
-      .eq("device_key", device_key)
-      .maybeSingle();
+      .single();
     
-    if (existingDevice) {
-      deviceId = existingDevice.id;
-      console.log("Using existing device:", deviceId);
-    } else {
-      const { data: newDevice, error: deviceErr } = await supabase
+    if (deviceErr || !upsertedDevice) {
+      console.log("Failed to upsert device:", deviceErr);
+      
+      // Fallback: try to fetch existing device by device_key
+      const { data: existingDevice } = await supabase
         .from("devices")
-        .insert({
-          user_id: uid,
-          device_key: device_key,
-          fingerprint: fingerprint,
-          root_flag: root_flag,
-          emulator_flag: emulator_flag
-        })
-        .select("id")
-        .single();
-        
-      if (deviceErr || !newDevice) {
-        console.log("Failed to create device:", deviceErr);
+        .select("id, user_id")
+        .eq("device_key", device_key)
+        .maybeSingle();
+      
+      if (existingDevice) {
+        // Device exists - check if it belongs to this user
+        if (existingDevice.user_id !== uid) {
+          console.log("Device belongs to another user, updating ownership");
+          // Update device to current user
+          const { data: updatedDevice, error: updateErr } = await supabase
+            .from("devices")
+            .update({
+              user_id: uid,
+              fingerprint: fingerprint,
+              root_flag: root_flag,
+              emulator_flag: emulator_flag,
+              updated_at: new Date().toISOString()
+            })
+            .eq("device_key", device_key)
+            .select("id")
+            .single();
+          
+          if (updateErr || !updatedDevice) {
+            console.log("Failed to update device ownership:", updateErr);
+            return new Response(JSON.stringify({ error: "Failed to register device" }), {
+              status: 500,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+          deviceId = updatedDevice.id;
+        } else {
+          deviceId = existingDevice.id;
+        }
+        console.log("Using existing device:", deviceId);
+      } else {
         return new Response(JSON.stringify({ error: "Failed to create device: " + (deviceErr?.message || 'Unknown error') }), {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      
-      deviceId = newDevice.id;
-      console.log("Created new device:", deviceId);
+    } else {
+      deviceId = upsertedDevice.id;
+      console.log("Device upserted successfully:", deviceId);
     }
     
     // Get config
