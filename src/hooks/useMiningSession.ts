@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { admobService } from '@/services/admobService';
@@ -147,6 +147,10 @@ export const useMiningSession = (onReward?: RewardCallback) => {
     }
   }, [sessionToken, toast, onReward, logTransaction]);
 
+  // Store handleStopMining in a ref to avoid dependency issues
+  const handleStopMiningRef = useRef(handleStopMining);
+  handleStopMiningRef.current = handleStopMining;
+
   // Update countdown timer and live earnings
   useEffect(() => {
     if (!currentSession || !isMining) {
@@ -169,18 +173,18 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       const earnings = elapsedHours * miningRate;
       setLiveEarnings(earnings);
 
-      // Auto-stop when timer reaches 0 - notification already scheduled
+      // Auto-stop when timer reaches 0
       if (remaining === 0 && isMining) {
-        handleStopMining();
+        handleStopMiningRef.current();
       }
     };
 
     updateTimer();
-    // Update every 10 seconds for better performance (was 5 seconds)
+    // Update every 10 seconds for better performance
     const interval = setInterval(updateTimer, 10000);
 
     return () => clearInterval(interval);
-  }, [currentSession, isMining, miningRate, handleStopMining]);
+  }, [currentSession, isMining, miningRate]);
 
   const startMining = useCallback(async () => {
     setIsLoading(true);
