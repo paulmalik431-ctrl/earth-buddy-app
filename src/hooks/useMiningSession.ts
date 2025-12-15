@@ -239,30 +239,20 @@ export const useMiningSession = (onReward?: RewardCallback) => {
         // Continue with mining even if ad fails
       }
 
-      const authToken = (await supabase.auth.getSession()).data.session?.access_token;
-      
-      const response = await fetch(
-        'https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/start_session',
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${authToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            device_key: 'web_dashboard',
-            fingerprint: navigator.userAgent,
-          }),
-        }
-      );
+      const { data, error: startErr } = await supabase.functions.invoke('start_session', {
+        body: {
+          device_key: 'web_dashboard',
+          fingerprint: navigator.userAgent,
+        },
+      });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to start session');
+      if (startErr) {
+        throw new Error(startErr.message || 'Failed to start session');
+      }
+      if (!data) {
+        throw new Error('Failed to start session');
       }
 
-      const data = await response.json();
-      
       setSessionToken(data.session_token);
       setCurrentSession(data.session);
       setIsMining(true);
@@ -290,25 +280,22 @@ export const useMiningSession = (onReward?: RewardCallback) => {
 
           if (userData?.referred_by) {
             // Award boost to both inviter and invitee
-            const boostResponse = await fetch(
-              'https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/award-referral-boost',
+            const { data: boostData, error: boostErr } = await supabase.functions.invoke(
+              'award-referral-boost',
               {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${authToken}`,
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
+                body: {
                   inviter_id: userData.referred_by,
                   invitee_id: user.id,
                   action: 'award_boost',
-                }),
+                },
               }
             );
 
-            const boostData = await boostResponse.json();
-            
-            if (boostData.success) {
+            if (boostErr) {
+              throw new Error(boostErr.message || 'Failed to award referral boost');
+            }
+
+            if (boostData?.success) {
               toast({
                 title: "🎉 Referral Bonus!",
                 description: `You both earned ${boostData.boost_minutes} min boost time!`,
