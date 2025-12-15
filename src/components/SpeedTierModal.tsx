@@ -29,6 +29,17 @@ export const SpeedTierModal = ({ open, onOpenChange, currentRate }: SpeedTierMod
 
       setIsWatchingAd(true);
       
+      // Check if ad bridge is available
+      const isAvailable = await admobService.isAvailable();
+      console.log('[SpeedTierModal] Ad bridge available:', isAvailable);
+      
+      toast({
+        title: isAvailable ? "📺 Requesting Ad..." : "⚠️ Ad Bridge Not Found",
+        description: isAvailable 
+          ? "Attempting to show interstitial ad" 
+          : "Median bridge not detected. Are you in the native app?",
+      });
+      
       // Show the interstitial ad
       await admobService.showInterstitialAd();
       
@@ -47,6 +58,12 @@ export const SpeedTierModal = ({ open, onOpenChange, currentRate }: SpeedTierMod
       setIsWatchingAd(false);
       onOpenChange(false);
     } catch (error) {
+      console.error('[SpeedTierModal] Ad error:', error);
+      toast({
+        title: "Ad Error",
+        description: String(error),
+        variant: "destructive",
+      });
       setIsWatchingAd(false);
       onOpenChange(false);
     }
