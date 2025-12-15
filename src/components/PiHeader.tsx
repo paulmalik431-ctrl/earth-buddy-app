@@ -206,11 +206,15 @@ const PiHeaderContent = () => {
       // Show stats modal when mining is active
       setShowMiningStats(true);
     } else {
-      // Show rewarded ad before starting mining (cannot be skipped)
-      try {
-        await admobService.showRewardedAd();
-      } catch (e) {
-        console.log('Ad not available, continuing with mining');
+      // Show rewarded ad before starting/restarting mining
+      const adShown = await admobService.showRewardedAd();
+      if (!adShown) {
+        toast({
+          title: "Ad not available",
+          description: "Please try again in a moment.",
+          variant: "destructive",
+        });
+        return;
       }
       await startMining();
     }
@@ -392,7 +396,7 @@ const PiHeaderContent = () => {
               </span>
             </div>
             
-            {/* Center: Balance */}
+            {/* Center: Balance - shows live balance during mining */}
             <div className="text-center flex-1">
               {isBalanceLoading ? (
                 <div className="animate-pulse">
@@ -401,10 +405,12 @@ const PiHeaderContent = () => {
                 </div>
               ) : (
                 <>
-                  <div className="text-2xl font-bold text-primary">
-                    {(realBalance ?? 0).toFixed(5)}
+                  <div className={`text-2xl font-bold text-primary ${isMining ? 'font-mono' : ''}`}>
+                    {((realBalance ?? 0) + (isMining ? liveEarnings : 0)).toFixed(6)}
                   </div>
-                  <div className="text-xs text-muted-foreground font-medium">E-COIN Balance</div>
+                  <div className="text-xs text-muted-foreground font-medium">
+                    {isMining ? 'Mining...' : 'E-COIN Balance'}
+                  </div>
                 </>
               )}
             </div>
