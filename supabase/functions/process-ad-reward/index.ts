@@ -279,6 +279,29 @@ Deno.serve(async (req) => {
       case 'withdraw':
         console.log('Processing withdrawal request')
         
+        // Check for existing pending withdrawal to prevent race conditions
+        const { data: pendingWithdrawal, error: pendingCheckError } = await supabase
+          .from('user_earnings')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('transaction_type', 'withdraw')
+          .eq('status', 'pending')
+          .maybeSingle()
+
+        if (pendingCheckError) {
+          console.error('Error checking pending withdrawals:', pendingCheckError)
+          response = { success: false, error: 'Failed to verify withdrawal status' }
+          break
+        }
+
+        if (pendingWithdrawal) {
+          response = {
+            success: false,
+            error: 'You already have a pending withdrawal request. Please wait for it to be processed.'
+          }
+          break
+        }
+
         // Get current balance
         const { data: withdrawalBalance, error: balanceCheckError } = await supabase
           .from('user_usd_balances')
