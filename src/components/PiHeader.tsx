@@ -13,7 +13,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { AmbientParticles } from "./AmbientParticles";
 import { FloatingButtons } from "./FloatingButtons";
 import { MiningEarthButton } from "./mining/MiningEarthButton";
-import { AdBoostButton } from "./AdBoostButton";
+
 import { StreakRestoreButton } from "./StreakRestoreButton";
 import { Shield, MessageCircle, Users, Zap, Send, Home, Wallet, User } from "lucide-react";
 import { NotificationPermissionPrompt } from "./NotificationPermissionPrompt";
@@ -475,15 +475,6 @@ const PiHeaderContent = () => {
                   <div className="text-lg font-bold text-primary animate-pulse">
                     +{liveEarnings.toFixed(6)} E-coins earned
                   </div>
-                </div>
-                {/* Ad Boost Button during mining */}
-                <div className="mt-4">
-                  <AdBoostButton 
-                    onBoostActivated={() => {
-                      fetchRealBalance();
-                      fetchStreak();
-                    }}
-                  />
                 </div>
               </div>}
 
