@@ -146,8 +146,8 @@ class AdMobService {
 
   /**
    * Shows an interstitial ad and returns a reward
-   * Uses Median.co's interstitial ads
-   * Only grants rewards when ads are actually available and shown
+   * Uses Median.co's interstitial ads (Median doesn't support rewarded ads)
+   * Tries immediate display first, then queues for next page load as fallback
    */
   async showRewardedAd(): Promise<AdMobRewardItem | null> {
     logAd('showRewardedAd called - requesting interstitial ad');
@@ -170,9 +170,18 @@ class AdMobService {
         return null;
       }
 
+      // Try to show immediately if ready
       logAd('Calling median.showInterstitialIfReady()');
       median.showInterstitialIfReady();
+      
+      // Also queue one for next navigation as backup
+      logAd('Also queuing interstitial for next page load');
+      median.showInterstitialOnNextPageLoadIfReady();
+      
       logAd('Interstitial ad requested successfully');
+      
+      // Give a short delay to allow ad to show
+      await new Promise(resolve => setTimeout(resolve, 300));
       
       const reward = { type: 'coins', amount: 1 };
       logAd('Returning reward after ad request', reward);
