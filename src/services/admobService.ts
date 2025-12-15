@@ -9,9 +9,9 @@ declare global {
   interface Window {
     median?: {
       admob?: {
-        showInterstitialIfReady: () => void;
-        showInterstitialOnNextPageLoadIfReady: () => void;
-        banner: {
+        showInterstitialIfReady?: () => void;
+        showInterstitialOnNextPageLoadIfReady?: () => void;
+        banner?: {
           enable: () => void;
           disable: () => void;
         };
@@ -198,9 +198,21 @@ class AdMobService {
     try {
       const median = this.safeGetMedian();
       if (median) {
-        logAd('Calling median.showInterstitialIfReady() for interstitial');
-        median.showInterstitialIfReady();
-        logAd('Interstitial ad displayed');
+        logAd('Median admob object keys:', Object.keys(median));
+        
+        if (typeof median.showInterstitialIfReady === 'function') {
+          logAd('Calling median.showInterstitialIfReady() for interstitial');
+          median.showInterstitialIfReady();
+          logAd('Interstitial ad call completed');
+        } else {
+          logAd('showInterstitialIfReady is NOT a function, type:', typeof median.showInterstitialIfReady);
+          // Try alternative call patterns
+          logAd('Trying showInterstitialOnNextPageLoadIfReady as fallback');
+          if (typeof median.showInterstitialOnNextPageLoadIfReady === 'function') {
+            median.showInterstitialOnNextPageLoadIfReady();
+            logAd('Queued interstitial for next page load');
+          }
+        }
       } else {
         logAd('Cannot show interstitial - Median bridge not available');
         
@@ -210,6 +222,7 @@ class AdMobService {
       }
     } catch (error) {
       logAdError('Error showing interstitial ad', error);
+      throw error;
     }
   }
 
