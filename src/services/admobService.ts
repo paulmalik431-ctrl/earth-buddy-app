@@ -91,15 +91,16 @@ class AdMobService {
   /**
    * Shows an interstitial ad and returns a reward
    * Uses Median.co's interstitial ads
+   * Only grants rewards when ads are actually available and shown
    */
   async showRewardedAd(): Promise<AdMobRewardItem | null> {
     try {
       const median = this.safeGetMedian();
       
       if (!median) {
-        // Return mock reward for testing in web/dev
-        console.log('AdMob: Returning mock reward for testing');
-        return { type: 'coins', amount: 1 };
+        // No ad platform available - don't grant reward
+        console.log('AdMob: No ad platform available, reward not granted');
+        return null;
       }
 
       // Show interstitial ad
@@ -108,9 +109,8 @@ class AdMobService {
       console.log('AdMob: Interstitial shown, granting reward');
       return { type: 'coins', amount: 1 };
     } catch (error) {
-      console.log('AdMob: Ad error', error);
-      // Still return reward on error in development
-      return { type: 'coins', amount: 1 };
+      console.log('AdMob: Ad error, reward not granted', error);
+      return null;
     }
   }
 
