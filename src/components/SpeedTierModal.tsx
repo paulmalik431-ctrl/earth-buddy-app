@@ -16,6 +16,16 @@ export const SpeedTierModal = ({ open, onOpenChange, currentRate }: SpeedTierMod
   const { toast } = useToast();
 
   const handleWatchAd = async () => {
+    // Quick bridge check for debugging
+    const bridgeStatus = typeof window !== 'undefined' 
+      ? `median: ${!!window.median}, admob: ${!!(window as any).median?.admob}`
+      : 'no window';
+    
+    toast({
+      title: "Bridge Status",
+      description: bridgeStatus,
+    });
+
     try {
       const { data: { user } } = await supabase.auth.getUser();
       
