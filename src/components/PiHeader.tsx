@@ -443,7 +443,14 @@ const PiHeaderContent = () => {
                 )}
               </span>
             </div>
-            <Button variant="outline" size="sm" onClick={() => setShowSpeedModal(true)} className="h-7 text-xs px-3">
+            <Button variant="outline" size="sm" onClick={async () => {
+              try {
+                await admobService.showInterstitialAd();
+              } catch (e) {
+                console.log('Interstitial ad not available');
+              }
+              setShowSpeedModal(true);
+            }} className="h-7 text-xs px-3">
               <Zap className="w-3 h-3 mr-1" />
               Upgrade
             </Button>
