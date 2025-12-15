@@ -52,7 +52,7 @@ class AdMobService {
         return window.median.admob;
       }
     } catch (e) {
-      console.log('AdMob: Median bridge not available');
+      // Median bridge not available
     }
     return null;
   }
@@ -63,13 +63,10 @@ class AdMobService {
     try {
       const median = this.safeGetMedian();
       if (median) {
-        console.log('AdMob: Median.co JS Bridge detected');
         this.initialized = true;
-      } else {
-        console.log('AdMob: Running in web mode (no ads)');
       }
     } catch (error) {
-      console.log('AdMob: Initialization skipped', error);
+      // Initialization skipped
     }
   }
 
@@ -78,7 +75,6 @@ class AdMobService {
       const median = this.safeGetMedian();
       if (median?.banner) {
         median.banner.enable();
-        console.log('Banner ad enabled');
       }
     } catch (error) {
       // Silently fail
@@ -108,23 +104,15 @@ class AdMobService {
       if (!median) {
         // In dev/preview mode, simulate ad being shown for testing
         if (this.isDevMode()) {
-          console.log('AdMob: Dev mode - simulating ad view');
-          // Show a brief delay to simulate ad watching
           await new Promise(resolve => setTimeout(resolve, 500));
           return { type: 'coins', amount: 1 };
         }
-        // Production native app without ads available
-        console.log('AdMob: No ad platform available, reward not granted');
         return null;
       }
 
-      // Show interstitial ad on native app
       median.showInterstitialIfReady();
-      
-      console.log('AdMob: Interstitial shown, granting reward');
       return { type: 'coins', amount: 1 };
     } catch (error) {
-      console.log('AdMob: Ad error, reward not granted', error);
       return null;
     }
   }

@@ -73,14 +73,13 @@ export class NotificationService {
         requireInteraction: true,
       });
     } catch (error) {
-      console.log('NotificationService: Web notification failed', error);
+      // Web notification failed silently
     }
   }
 
   async requestPermissions(): Promise<boolean> {
     try {
       if (!('Notification' in window)) {
-        console.log('NotificationService: Notifications not supported');
         return false;
       }
 
@@ -95,7 +94,6 @@ export class NotificationService {
       const permission = await Notification.requestPermission();
       return permission === 'granted';
     } catch (error) {
-      console.log('NotificationService: Permission request failed', error);
       return false;
     }
   }
@@ -110,8 +108,6 @@ export class NotificationService {
     
     // Store the end time for the notification checker
     localStorage.setItem(MINING_END_KEY, endTime.toISOString());
-    
-    console.log('NotificationService: Mining notification scheduled for', endTime.toISOString());
 
     // For visibility timeout (if page stays open), set a timeout for the notification
     // This works even in the background on some browsers
@@ -138,7 +134,6 @@ export class NotificationService {
 
   async cancelMiningNotifications(): Promise<void> {
     localStorage.removeItem(MINING_END_KEY);
-    console.log('NotificationService: Mining notifications cancelled');
   }
 
   async cancelAllNotifications(): Promise<void> {

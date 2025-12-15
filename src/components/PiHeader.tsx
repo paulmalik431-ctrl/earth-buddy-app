@@ -451,7 +451,7 @@ const PiHeaderContent = () => {
                   description: "Your support helps fund decarbonization projects worldwide.",
                 });
               } catch (e) {
-                console.log('Interstitial ad not available');
+                // Ad not available
               }
               setShowSpeedModal(true);
             }} className="h-7 text-xs px-3">
