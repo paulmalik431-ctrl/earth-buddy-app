@@ -1,14 +1,9 @@
 import { useState, useEffect } from "react";
 import ProjectsSection from "@/components/ProjectsSection";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { DollarSign } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PiHeader } from "@/components/PiHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { MiningProvider } from "@/contexts/MiningContext";
 
 // Preload commonly visited pages
 const preloadPages = () => {
@@ -167,12 +162,4 @@ const IndexContent = () => {
   );
 };
 
-const Index = () => {
-  return (
-    <MiningProvider>
-      <IndexContent />
-    </MiningProvider>
-  );
-};
-
-export default Index;
+export default IndexContent;

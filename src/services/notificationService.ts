@@ -6,6 +6,21 @@
 // Storage keys
 const MINING_END_KEY = 'mining_end_notification';
 
+// Only log in development
+const isDev = typeof window !== 'undefined' && 
+  (window.location.hostname === 'localhost' || 
+   window.location.hostname === '127.0.0.1' || 
+   window.location.hostname.includes('lovableproject.com'));
+
+const log = (message: string, data?: unknown) => {
+  if (!isDev) return;
+  if (data !== undefined) {
+    console.log(message, data);
+  } else {
+    console.log(message);
+  }
+};
+
 // Get Median OneSignal bridge
 const getMedianOneSignal = (): any => {
   if (typeof window === 'undefined') return null;
@@ -32,7 +47,7 @@ export class NotificationService {
   async requestPermissions(): Promise<boolean> {
     try {
       if (!isMedianAvailable()) {
-        console.log('[Notifications] Median not available - running in web mode');
+        log('[Notifications] Median not available - running in web mode');
         return false;
       }
 
@@ -42,14 +57,14 @@ export class NotificationService {
       
       if (median?.onesignal?.register) {
         median.onesignal.register();
-        console.log('[Notifications] OneSignal registration triggered');
+        log('[Notifications] OneSignal registration triggered');
         return true;
       }
 
-      console.log('[Notifications] OneSignal not configured in Median');
+      log('[Notifications] OneSignal not configured in Median');
       return false;
     } catch (error) {
-      console.error('[Notifications] Permission request failed:', error);
+      if (isDev) console.error('[Notifications] Permission request failed:', error);
       return false;
     }
   }
@@ -75,7 +90,7 @@ export class NotificationService {
       
       if (median?.onesignal?.onesignalInfo) {
         median.onesignal.onesignalInfo((info: any) => {
-          console.log('[Notifications] OneSignal info:', info);
+          log('[Notifications] OneSignal info:', info);
           resolve({
             playerId: info?.oneSignalUserId,
             pushToken: info?.oneSignalPushToken
@@ -95,7 +110,7 @@ export class NotificationService {
   async scheduleMiningEndNotification(sessionDurationMs: number): Promise<void> {
     const endTime = new Date(Date.now() + sessionDurationMs);
     localStorage.setItem(MINING_END_KEY, endTime.toISOString());
-    console.log('[Notifications] Mining end scheduled for:', endTime.toISOString());
+    log('[Notifications] Mining end scheduled for:', endTime.toISOString());
     
     // For actual push notifications when app is closed, you need:
     // 1. Store the user's OneSignal player ID in your database
@@ -140,7 +155,7 @@ export class NotificationService {
     const median = (window as any).median;
     if (median?.onesignal?.externalUserId) {
       median.onesignal.externalUserId({ visitorId: userId });
-      console.log('[Notifications] External user ID set:', userId);
+      log('[Notifications] External user ID set:', userId);
     }
   }
 
@@ -153,7 +168,7 @@ export class NotificationService {
     const median = (window as any).median;
     if (median?.onesignal?.tags?.set) {
       median.onesignal.tags.set({ tags });
-      console.log('[Notifications] Tags set:', tags);
+      log('[Notifications] Tags set:', tags);
     }
   }
 }

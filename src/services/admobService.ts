@@ -27,8 +27,14 @@ export interface AdMobRewardItem {
   amount: number;
 }
 
-// Logging utility with prefix for easy filtering
+// Logging utility - only logs in development
+const isDev = typeof window !== 'undefined' && 
+  (window.location.hostname === 'localhost' || 
+   window.location.hostname === '127.0.0.1' || 
+   window.location.hostname.includes('lovableproject.com'));
+
 const logAd = (message: string, data?: unknown) => {
+  if (!isDev) return;
   const timestamp = new Date().toISOString();
   if (data !== undefined) {
     console.log(`[AdMob ${timestamp}] ${message}`, data);
@@ -38,6 +44,7 @@ const logAd = (message: string, data?: unknown) => {
 };
 
 const logAdError = (message: string, error?: unknown) => {
+  if (!isDev) return;
   const timestamp = new Date().toISOString();
   console.error(`[AdMob ERROR ${timestamp}] ${message}`, error);
 };
