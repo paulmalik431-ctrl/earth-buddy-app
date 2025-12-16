@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { admobService } from '@/services/admobService';
-// Notification service disabled - native push notifications require separate setup
+import { notificationService } from '@/services/notificationService';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
 
 type RewardCallback = (amount: number) => void;
@@ -135,6 +135,9 @@ export const useMiningSession = (onReward?: RewardCallback) => {
         onReward(earnedAmount);
       }
 
+      // Cancel scheduled mining notifications
+      await notificationService.cancelAllNotifications();
+
       toast({
         title: "✨ Mining Complete!",
         description: `Earned ${earnedAmount.toFixed(6)} E-coin`,
@@ -250,6 +253,10 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       setBaseMiningRate(data.effective_rate_per_hour || 0.011415525);
       // Refresh boosts after starting session
       fetchActiveBoosts();
+
+      // Schedule push notification for when mining ends
+      const sessionLengthMs = data.session_length_hours * 60 * 60 * 1000;
+      await notificationService.scheduleMiningEndNotification(sessionLengthMs);
 
       // Check if this is user's first session and they were referred
       if (data.is_first_session) {

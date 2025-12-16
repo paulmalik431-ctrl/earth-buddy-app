@@ -1,17 +1,23 @@
 /**
  * Notification Service
- * Handles push/local notifications for mining session reminders
- * Uses Web Notifications API with localStorage scheduling for web
- * Native Capacitor notifications are handled in the native app build
+ * Uses OneSignal via Median.co native bridge for push notifications
  */
 
-// Notification IDs
+// Storage keys
 const MINING_END_KEY = 'mining_end_notification';
-const NOTIFICATION_PERMISSION_KEY = 'notification_permission_asked';
+
+// Get Median OneSignal bridge
+const getMedianOneSignal = (): any => {
+  if (typeof window === 'undefined') return null;
+  return (window as any).median?.onesignal?.onesignalInfo;
+};
+
+const isMedianAvailable = (): boolean => {
+  return !!(window as any).median;
+};
 
 export class NotificationService {
   private static instance: NotificationService;
-  private checkInterval: ReturnType<typeof setInterval> | null = null;
 
   public static getInstance(): NotificationService {
     if (!NotificationService.instance) {
@@ -20,144 +26,135 @@ export class NotificationService {
     return NotificationService.instance;
   }
 
-  constructor() {
-    // Start checking for scheduled notifications
-    this.startNotificationChecker();
-  }
-
-  private startNotificationChecker(): void {
-    // Check every minute for scheduled notifications
-    if (this.checkInterval) return;
-    
-    this.checkInterval = setInterval(() => {
-      this.checkScheduledNotifications();
-    }, 60000); // Check every minute
-  }
-
-  private async checkScheduledNotifications(): Promise<void> {
-    const miningEndTime = localStorage.getItem(MINING_END_KEY);
-    if (!miningEndTime) return;
-
-    const endTime = new Date(miningEndTime).getTime();
-    const now = Date.now();
-    const fiveMinutes = 5 * 60 * 1000;
-
-    // 5-minute warning
-    if (endTime - now <= fiveMinutes && endTime - now > fiveMinutes - 60000) {
-      await this.showWebNotification(
-        '⏰ Mining Almost Done!',
-        '5 minutes left in your mining session. Get ready to claim your rewards!'
-      );
-    }
-
-    // Session complete
-    if (now >= endTime) {
-      await this.showWebNotification(
-        '⛏️ Mining Session Complete!',
-        'Your 24-hour mining session has ended. Tap to claim your E-coins and start a new session!'
-      );
-      localStorage.removeItem(MINING_END_KEY);
-    }
-  }
-
-  private async showWebNotification(title: string, body: string): Promise<void> {
-    if (!('Notification' in window)) return;
-    if (Notification.permission !== 'granted') return;
-
-    try {
-      new Notification(title, {
-        body,
-        icon: '/favicon.ico',
-        badge: '/favicon.ico',
-        tag: 'mining-notification',
-        requireInteraction: true,
-      });
-    } catch (error) {
-      // Web notification failed silently
-    }
-  }
-
+  /**
+   * Request push notification permissions via OneSignal
+   */
   async requestPermissions(): Promise<boolean> {
     try {
-      if (!('Notification' in window)) {
+      if (!isMedianAvailable()) {
+        console.log('[Notifications] Median not available - running in web mode');
         return false;
       }
 
-      if (Notification.permission === 'granted') {
+      // Median.co OneSignal prompts for permission automatically
+      // We just need to check if it's available
+      const median = (window as any).median;
+      
+      if (median?.onesignal?.register) {
+        median.onesignal.register();
+        console.log('[Notifications] OneSignal registration triggered');
         return true;
       }
 
-      if (Notification.permission === 'denied') {
-        return false;
-      }
-
-      const permission = await Notification.requestPermission();
-      return permission === 'granted';
+      console.log('[Notifications] OneSignal not configured in Median');
+      return false;
     } catch (error) {
+      console.error('[Notifications] Permission request failed:', error);
       return false;
     }
   }
 
+  /**
+   * Check if notifications are available and permitted
+   */
   async checkPermissions(): Promise<boolean> {
-    if (!('Notification' in window)) return false;
-    return Notification.permission === 'granted';
+    return isMedianAvailable();
   }
 
+  /**
+   * Get OneSignal player/subscription info
+   */
+  async getSubscriptionInfo(): Promise<{ playerId?: string; pushToken?: string } | null> {
+    return new Promise((resolve) => {
+      if (!isMedianAvailable()) {
+        resolve(null);
+        return;
+      }
+
+      const median = (window as any).median;
+      
+      if (median?.onesignal?.onesignalInfo) {
+        median.onesignal.onesignalInfo((info: any) => {
+          console.log('[Notifications] OneSignal info:', info);
+          resolve({
+            playerId: info?.oneSignalUserId,
+            pushToken: info?.oneSignalPushToken
+          });
+        });
+      } else {
+        resolve(null);
+      }
+    });
+  }
+
+  /**
+   * Schedule mining end notification
+   * Note: For true scheduled notifications, you'll need server-side scheduling
+   * This stores the end time locally for reference
+   */
   async scheduleMiningEndNotification(sessionDurationMs: number): Promise<void> {
     const endTime = new Date(Date.now() + sessionDurationMs);
-    
-    // Store the end time for the notification checker
     localStorage.setItem(MINING_END_KEY, endTime.toISOString());
-
-    // For visibility timeout (if page stays open), set a timeout for the notification
-    // This works even in the background on some browsers
-    if (sessionDurationMs < 24 * 60 * 60 * 1000) {
-      // Set timeout for 5-minute warning
-      const warningDelay = Math.max(0, sessionDurationMs - 5 * 60 * 1000);
-      setTimeout(() => {
-        this.showWebNotification(
-          '⏰ Mining Almost Done!',
-          '5 minutes left in your mining session. Get ready to claim your rewards!'
-        );
-      }, warningDelay);
-
-      // Set timeout for session complete
-      setTimeout(() => {
-        this.showWebNotification(
-          '⛏️ Mining Session Complete!',
-          'Your 24-hour mining session has ended. Tap to claim your E-coins and start a new session!'
-        );
-        localStorage.removeItem(MINING_END_KEY);
-      }, sessionDurationMs);
-    }
+    console.log('[Notifications] Mining end scheduled for:', endTime.toISOString());
+    
+    // For actual push notifications when app is closed, you need:
+    // 1. Store the user's OneSignal player ID in your database
+    // 2. Use a server-side scheduled job to send notifications via OneSignal API
   }
 
+  /**
+   * Cancel scheduled mining notifications
+   */
   async cancelMiningNotifications(): Promise<void> {
     localStorage.removeItem(MINING_END_KEY);
   }
 
+  /**
+   * Cancel all notifications
+   */
   async cancelAllNotifications(): Promise<void> {
     await this.cancelMiningNotifications();
   }
 
-  async sendReferralBoostNotification(inviteeName: string, boostMinutes: number): Promise<void> {
-    await this.showWebNotification(
-      '🎉 Referral Bonus!',
-      `${inviteeName} joined using your code! You earned ${boostMinutes} min boost time!`
-    );
-  }
-
-  async sendInstantNotification(title: string, body: string): Promise<void> {
-    await this.showWebNotification(title, body);
-  }
-
+  /**
+   * Check if notification service is available
+   */
   async isAvailable(): Promise<boolean> {
-    return 'Notification' in window;
+    return isMedianAvailable();
   }
 
+  /**
+   * Get scheduled mining end time
+   */
   getScheduledMiningEndTime(): Date | null {
     const stored = localStorage.getItem(MINING_END_KEY);
     return stored ? new Date(stored) : null;
+  }
+
+  /**
+   * Set external user ID for targeted notifications
+   */
+  async setExternalUserId(userId: string): Promise<void> {
+    if (!isMedianAvailable()) return;
+    
+    const median = (window as any).median;
+    if (median?.onesignal?.externalUserId) {
+      median.onesignal.externalUserId({ visitorId: userId });
+      console.log('[Notifications] External user ID set:', userId);
+    }
+  }
+
+  /**
+   * Add tags for segmentation
+   */
+  async addTags(tags: Record<string, string>): Promise<void> {
+    if (!isMedianAvailable()) return;
+    
+    const median = (window as any).median;
+    if (median?.onesignal?.tags?.set) {
+      median.onesignal.tags.set({ tags });
+      console.log('[Notifications] Tags set:', tags);
+    }
   }
 }
 
