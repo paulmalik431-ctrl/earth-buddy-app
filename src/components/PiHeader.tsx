@@ -16,7 +16,7 @@ import { MiningEarthButton } from "./mining/MiningEarthButton";
 
 import { StreakRestoreButton } from "./StreakRestoreButton";
 import { Shield, MessageCircle, Users, Zap, Send, Home, Wallet, User } from "lucide-react";
-import { NotificationPermissionPrompt } from "./NotificationPermissionPrompt";
+
 import { BoostCountdown } from "./BoostCountdown";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
@@ -650,9 +650,6 @@ const PiHeaderContent = () => {
 
       {/* Referral Success Animation */}
       <ReferralSuccessAnimation show={showReferralSuccess} onComplete={() => setShowReferralSuccess(false)} />
-
-      {/* Notification Permission Prompt */}
-      <NotificationPermissionPrompt />
     </div>;
 };
 export { PiHeaderContent as PiHeader };
