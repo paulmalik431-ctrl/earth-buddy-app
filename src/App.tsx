@@ -13,10 +13,12 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import SplashScreen from "@/components/SplashScreen";
 import { PageSkeleton } from "@/components/skeletons/PageSkeleton";
 
-// Lazy load all pages for code splitting
-const Index = lazy(() => import("./pages/Index"));
+// Eager load main pages for instant navigation
+import Index from "./pages/Index";
+import Onboarding from "./pages/Onboarding";
+
+// Lazy load secondary pages
 const NotFound = lazy(() => import("./pages/NotFound"));
-const Onboarding = lazy(() => import("./pages/Onboarding"));
 const ProfileCompletion = lazy(() => import("./pages/ProfileCompletion"));
 const AuthPage = lazy(() => import("./pages/Auth"));
 const Profile = lazy(() => import("./pages/Profile"));
