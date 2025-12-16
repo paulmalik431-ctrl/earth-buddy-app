@@ -10,6 +10,14 @@ import { BottomNav } from "@/components/BottomNav";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { MiningProvider } from "@/contexts/MiningContext";
 
+// Preload commonly visited pages
+const preloadPages = () => {
+  import("./Wallet");
+  import("./Profile");
+  import("./Team");
+  import("./Settings");
+};
+
 const IndexContent = () => {
   const [userBalance, setUserBalance] = useState({
     available: 0,
@@ -43,6 +51,10 @@ const IndexContent = () => {
   };
   useEffect(() => {
     fetchUserBalance();
+    
+    // Preload other pages after initial render
+    const timer = setTimeout(preloadPages, 100);
+    
     // SEO
     document.title = "Verified Climate Projects & Plans | Eco App";
     const desc = "Browse verified climate projects and choose transparent payment plans to maximize your impact.";
@@ -60,6 +72,8 @@ const IndexContent = () => {
       document.head.appendChild(canonical);
     }
     canonical.setAttribute('href', `${window.location.origin}/home`);
+    
+    return () => clearTimeout(timer);
   }, []);
   return (
       <div className="min-h-screen bg-background pb-24">
