@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { admobService } from "@/services/admobService";
+import { useOneSignal } from "@/hooks/useOneSignal";
 const PiHeaderContent = () => {
   const {
     toast
@@ -58,6 +59,9 @@ const PiHeaderContent = () => {
     startMining,
     stopMining
   } = useMining();
+
+  // Register for OneSignal push notifications
+  useOneSignal();
 
   // Modal states
   const [showChatModal, setShowChatModal] = useState(false);
