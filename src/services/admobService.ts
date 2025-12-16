@@ -149,12 +149,18 @@ const removeSimulatedBanner = () => {
 const initializeMedianSimulator = () => {
   if (typeof window === 'undefined') return;
   if (window.__medianSimulatorInitialized) return;
-  if (window.median?.admob) {
-    logAd('Real Median bridge detected, skipping simulator');
+  
+  // Only skip if real Median bridge exists (actual native app)
+  const hasRealBridge = window.median?.admob && !window.__medianSimulatorInitialized;
+  const ua = navigator.userAgent || '';
+  const isInMedianApp = /gonative|median/i.test(ua) || hasRealBridge;
+  
+  if (isInMedianApp && hasRealBridge) {
+    logAd('Real Median app detected, skipping simulator');
     return;
   }
   
-  logAd('SIMULATOR: Initializing Median simulator for dev environment');
+  logAd('SIMULATOR: Initializing Median simulator (works like Android)');
   
   window.median = {
     admob: {
@@ -163,7 +169,9 @@ const initializeMedianSimulator = () => {
         createSimulatedInterstitial();
       },
       showInterstitialOnNextPageLoadIfReady: () => {
-        logAd('SIMULATOR: showInterstitialOnNextPageLoadIfReady called (queued)');
+        logAd('SIMULATOR: showInterstitialOnNextPageLoadIfReady queued');
+        // Queue for next navigation - store in sessionStorage
+        sessionStorage.setItem('median_queued_interstitial', 'true');
       },
       banner: {
         enable: () => {
@@ -178,9 +186,34 @@ const initializeMedianSimulator = () => {
     }
   };
   
+  // Check for queued interstitial on page load
+  if (sessionStorage.getItem('median_queued_interstitial') === 'true') {
+    sessionStorage.removeItem('median_queued_interstitial');
+    logAd('SIMULATOR: Showing queued interstitial from previous page');
+    setTimeout(() => createSimulatedInterstitial(), 500);
+  }
+  
   window.__medianSimulatorInitialized = true;
-  logAd('SIMULATOR: Median simulator initialized successfully');
+  logAd('SIMULATOR: Median simulator ready');
 };
+
+// Auto-initialize simulator on script load in dev environments
+const autoInitSimulator = () => {
+  if (typeof window === 'undefined') return;
+  
+  const hostname = window.location.hostname;
+  const isDevEnv = hostname === 'localhost' || 
+                   hostname === '127.0.0.1' || 
+                   hostname.includes('lovableproject.com') ||
+                   hostname.includes('preview');
+  
+  if (isDevEnv) {
+    // Small delay to ensure DOM is ready
+    setTimeout(initializeMedianSimulator, 100);
+  }
+};
+
+autoInitSimulator();
 
 class AdMobService {
   private static instance: AdMobService | null = null;
@@ -283,17 +316,15 @@ class AdMobService {
     }
     
     try {
-      // Initialize simulator in dev mode if no real bridge
-      if (this.isDevMode() && !this.peekMedianAdmob()) {
-        initializeMedianSimulator();
-      }
+      // Ensure simulator is initialized in dev mode
+      initializeMedianSimulator();
       
       const median = await this.waitForMedianAdmob();
       if (median) {
         this.initialized = true;
         logAd('Successfully initialized with Median bridge');
       } else {
-        logAd('Initialization skipped - no Median bridge available');
+        logAd('Initialization completed - no Median bridge available');
       }
     } catch (error) {
       logAdError('Initialization error', error);
