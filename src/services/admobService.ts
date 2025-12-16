@@ -2,6 +2,7 @@
  * Universal Ad Service
  * Safe wrapper for Median.co JS Bridge AdMob integration
  * Uses Interstitial ads with countdown timer for reward verification
+ * Includes simulator for browser/dev environments
  */
 
 // Check for Median JS Bridge
@@ -17,6 +18,7 @@ declare global {
         };
       };
     };
+    __medianSimulatorInitialized?: boolean;
   }
 }
 
@@ -38,6 +40,146 @@ const logAd = (message: string, data?: unknown) => {
 const logAdError = (message: string, error?: unknown) => {
   const timestamp = new Date().toISOString();
   console.error(`[AdMob ERROR ${timestamp}] ${message}`, error);
+};
+
+// ============= MEDIAN SIMULATOR =============
+// Creates a simulated Median bridge for browser/dev testing
+
+const createSimulatedInterstitial = (): Promise<void> => {
+  return new Promise((resolve) => {
+    // Create overlay
+    const overlay = document.createElement('div');
+    overlay.id = 'median-sim-interstitial';
+    overlay.style.cssText = `
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.95);
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, sans-serif;
+      animation: fadeIn 0.2s ease-out;
+    `;
+    
+    overlay.innerHTML = `
+      <style>
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+      </style>
+      <div style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 32px; border-radius: 16px; text-align: center; max-width: 320px; box-shadow: 0 25px 50px rgba(0,0,0,0.5);">
+        <div style="width: 64px; height: 64px; background: linear-gradient(135deg, #4ade80, #22c55e); border-radius: 12px; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; animation: pulse 2s infinite;">
+          <span style="font-size: 32px;">🎬</span>
+        </div>
+        <div style="color: #fff; font-size: 18px; font-weight: 600; margin-bottom: 8px;">Simulated Ad</div>
+        <div style="color: #94a3b8; font-size: 14px; margin-bottom: 20px;">Median Simulator - Dev Mode</div>
+        <div id="sim-countdown" style="color: #4ade80; font-size: 24px; font-weight: bold;">3</div>
+        <div style="color: #64748b; font-size: 12px; margin-top: 8px;">Ad will close automatically</div>
+      </div>
+    `;
+    
+    document.body.appendChild(overlay);
+    
+    let countdown = 3;
+    const countdownEl = overlay.querySelector('#sim-countdown');
+    
+    const interval = setInterval(() => {
+      countdown--;
+      if (countdownEl) countdownEl.textContent = countdown.toString();
+      
+      if (countdown <= 0) {
+        clearInterval(interval);
+        overlay.style.opacity = '0';
+        overlay.style.transition = 'opacity 0.2s';
+        setTimeout(() => {
+          overlay.remove();
+          resolve();
+        }, 200);
+      }
+    }, 1000);
+  });
+};
+
+const createSimulatedBanner = () => {
+  // Remove existing banner if any
+  const existing = document.getElementById('median-sim-banner');
+  if (existing) existing.remove();
+  
+  const banner = document.createElement('div');
+  banner.id = 'median-sim-banner';
+  banner.style.cssText = `
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 50px;
+    background: linear-gradient(90deg, #1e293b 0%, #334155 50%, #1e293b 100%);
+    z-index: 99998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: system-ui, -apple-system, sans-serif;
+    border-top: 1px solid #475569;
+    animation: slideUp 0.3s ease-out;
+  `;
+  
+  banner.innerHTML = `
+    <style>@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }</style>
+    <span style="font-size: 16px;">📢</span>
+    <span style="color: #94a3b8; font-size: 12px;">Simulated Banner Ad</span>
+    <span style="color: #4ade80; font-size: 10px; background: #166534; padding: 2px 6px; border-radius: 4px;">DEV</span>
+  `;
+  
+  document.body.appendChild(banner);
+  logAd('SIMULATOR: Banner ad shown');
+};
+
+const removeSimulatedBanner = () => {
+  const banner = document.getElementById('median-sim-banner');
+  if (banner) {
+    banner.style.opacity = '0';
+    banner.style.transition = 'opacity 0.2s';
+    setTimeout(() => banner.remove(), 200);
+    logAd('SIMULATOR: Banner ad hidden');
+  }
+};
+
+const initializeMedianSimulator = () => {
+  if (typeof window === 'undefined') return;
+  if (window.__medianSimulatorInitialized) return;
+  if (window.median?.admob) {
+    logAd('Real Median bridge detected, skipping simulator');
+    return;
+  }
+  
+  logAd('SIMULATOR: Initializing Median simulator for dev environment');
+  
+  window.median = {
+    admob: {
+      showInterstitialIfReady: () => {
+        logAd('SIMULATOR: showInterstitialIfReady called');
+        createSimulatedInterstitial();
+      },
+      showInterstitialOnNextPageLoadIfReady: () => {
+        logAd('SIMULATOR: showInterstitialOnNextPageLoadIfReady called (queued)');
+      },
+      banner: {
+        enable: () => {
+          logAd('SIMULATOR: banner.enable called');
+          createSimulatedBanner();
+        },
+        disable: () => {
+          logAd('SIMULATOR: banner.disable called');
+          removeSimulatedBanner();
+        }
+      }
+    }
+  };
+  
+  window.__medianSimulatorInitialized = true;
+  logAd('SIMULATOR: Median simulator initialized successfully');
 };
 
 class AdMobService {
@@ -141,6 +283,11 @@ class AdMobService {
     }
     
     try {
+      // Initialize simulator in dev mode if no real bridge
+      if (this.isDevMode() && !this.peekMedianAdmob()) {
+        initializeMedianSimulator();
+      }
+      
       const median = await this.waitForMedianAdmob();
       if (median) {
         this.initialized = true;
