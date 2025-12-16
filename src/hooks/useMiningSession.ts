@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { admobService } from '@/services/admobService';
-import { notificationService } from '@/services/notificationService';
+// Notification service disabled - native push notifications require separate setup
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
 
 type RewardCallback = (amount: number) => void;
@@ -135,9 +135,6 @@ export const useMiningSession = (onReward?: RewardCallback) => {
         onReward(earnedAmount);
       }
 
-      // Cancel scheduled notification since mining ended manually
-      await notificationService.cancelAllNotifications();
-
       toast({
         title: "✨ Mining Complete!",
         description: `Earned ${earnedAmount.toFixed(6)} E-coin`,
@@ -254,13 +251,6 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       // Refresh boosts after starting session
       fetchActiveBoosts();
 
-      // Request notification permissions and schedule end notification
-      const hasPermission = await notificationService.requestPermissions();
-      if (hasPermission) {
-        const sessionLengthMs = data.session_length_hours * 60 * 60 * 1000;
-        await notificationService.scheduleMiningEndNotification(sessionLengthMs);
-      }
-
       // Check if this is user's first session and they were referred
       if (data.is_first_session) {
         try {
@@ -292,15 +282,6 @@ export const useMiningSession = (onReward?: RewardCallback) => {
                 title: "🎉 Referral Bonus!",
                 description: `You both earned ${boostData.boost_minutes} min boost time!`,
               });
-
-              // Send push notification to inviter (if they have the app open on their device)
-              if (boostData.notify_inviter) {
-                // The notification will be sent to the inviter's device
-                await notificationService.sendReferralBoostNotification(
-                  'Your friend', // We don't expose the invitee name to themselves
-                  boostData.boost_minutes
-                );
-              }
             }
           }
         } catch (refError) {
