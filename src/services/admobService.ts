@@ -49,6 +49,18 @@ const logAdError = (message: string, error?: unknown) => {
   console.error(`[AdMob ERROR ${timestamp}] ${message}`, error);
 };
 
+// ============= ENV HELPERS =============
+const isMobileDevice = () => {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+};
+
+const isNativeMedianUserAgent = () => {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return /gonative|median/i.test(ua);
+};
+
 // ============= MEDIAN SIMULATOR =============
 // Creates a simulated Median bridge for browser/dev testing
 
@@ -156,19 +168,26 @@ const removeSimulatedBanner = () => {
 const initializeMedianSimulator = () => {
   if (typeof window === 'undefined') return;
   if (window.__medianSimulatorInitialized) return;
-  
-  // Only skip if real Median bridge exists (actual native app)
-  const hasRealBridge = window.median?.admob && !window.__medianSimulatorInitialized;
-  const ua = navigator.userAgent || '';
-  const isInMedianApp = /gonative|median/i.test(ua) || hasRealBridge;
-  
-  if (isInMedianApp && hasRealBridge) {
-    logAd('Real Median app detected, skipping simulator');
+
+  // Only simulate on desktop web. On any mobile device (incl. WebViews/wrappers), never touch window.median.
+  if (isMobileDevice()) return;
+
+  // Never simulate inside the real Median/GoNative wrapper.
+  // In the app, the bridge may appear asynchronously; we must not overwrite window.median.
+  if (isNativeMedianUserAgent()) {
+    logAd('Median/GoNative user-agent detected, skipping simulator');
     return;
   }
-  
+
+  // If something already created window.median, assume it's the real bridge (or another integration)
+  // and do not overwrite it.
+  if (window.median) {
+    logAd('Existing window.median detected, skipping simulator');
+    return;
+  }
+
   logAd('SIMULATOR: Initializing Median simulator (works like Android)');
-  
+
   window.median = {
     admob: {
       showInterstitialIfReady: () => {
@@ -188,18 +207,18 @@ const initializeMedianSimulator = () => {
         disable: () => {
           logAd('SIMULATOR: banner.disable called');
           removeSimulatedBanner();
-        }
-      }
-    }
+        },
+      },
+    },
   };
-  
+
   // Check for queued interstitial on page load
   if (sessionStorage.getItem('median_queued_interstitial') === 'true') {
     sessionStorage.removeItem('median_queued_interstitial');
     logAd('SIMULATOR: Showing queued interstitial from previous page');
     setTimeout(() => createSimulatedInterstitial(), 500);
   }
-  
+
   window.__medianSimulatorInitialized = true;
   logAd('SIMULATOR: Median simulator ready');
 };
@@ -207,13 +226,20 @@ const initializeMedianSimulator = () => {
 // Auto-initialize simulator on script load in dev environments
 const autoInitSimulator = () => {
   if (typeof window === 'undefined') return;
-  
+
+  // Only simulate on desktop web.
+  if (isMobileDevice()) return;
+
+  // Never auto-init in the native wrapper.
+  if (isNativeMedianUserAgent()) return;
+
   const hostname = window.location.hostname;
-  const isDevEnv = hostname === 'localhost' || 
-                   hostname === '127.0.0.1' || 
-                   hostname.includes('lovableproject.com') ||
-                   hostname.includes('preview');
-  
+  const isDevEnv =
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname.includes('lovableproject.com') ||
+    hostname.includes('preview');
+
   if (isDevEnv) {
     // Small delay to ensure DOM is ready
     setTimeout(initializeMedianSimulator, 100);
@@ -240,8 +266,6 @@ class AdMobService {
 
   private isDevMode(): boolean {
     const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
 
     const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
     const isLovablePreview = hostname.includes('lovableproject.com');
@@ -249,6 +273,7 @@ class AdMobService {
 
     // Only simulate ads in desktop dev/preview environments.
     // In mobile (incl. wrapped apps), we want to use the real Median bridge.
+    const isMobile = isMobileDevice();
     const result = isLocalhost || ((isLovablePreview || isPreview) && !isMobile);
 
     logAd('Dev mode check', {
@@ -272,15 +297,21 @@ class AdMobService {
     }
   }
 
-  private async waitForMedianAdmob(timeoutMs = 2500, intervalMs = 125) {
+  private async waitForMedianAdmob(timeoutMs?: number, intervalMs = 125) {
+    const effectiveTimeoutMs = timeoutMs ??
+      ((isNativeMedianUserAgent() || isMobileDevice()) ? 15000 : 2500);
+
     const start = Date.now();
     let admob = this.peekMedianAdmob();
 
     if (admob) return admob;
 
-    logAd('Median JS Bridge not ready yet - waiting', { timeoutMs, intervalMs });
+    logAd('Median JS Bridge not ready yet - waiting', {
+      timeoutMs: effectiveTimeoutMs,
+      intervalMs,
+    });
 
-    while (!admob && Date.now() - start < timeoutMs) {
+    while (!admob && Date.now() - start < effectiveTimeoutMs) {
       await new Promise((r) => setTimeout(r, intervalMs));
       admob = this.peekMedianAdmob();
     }
