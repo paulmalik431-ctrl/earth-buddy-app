@@ -1,0 +1,248 @@
+import { useState, useCallback, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import type { StreakData } from '@/components/mining/StreakAchievementCard';
+
+const DEFAULT_STREAK_DATA: StreakData = {
+  miningStreak: 0,
+  miningStreakBest: 0,
+  impactStreak: 0,
+  impactStreakBest: 0,
+  streakStatus: 'full',
+  freezesAvailable: 0,
+  nextMilestone: 3,
+  daysToNextMilestone: 3,
+  currentBoost: 0,
+  canRecover: false,
+};
+
+export function useStreak() {
+  const { toast } = useToast();
+  const [streakData, setStreakData] = useState<StreakData>(DEFAULT_STREAK_DATA);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchStreak = useCallback(async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data, error: invokeError } = await supabase.functions.invoke('manage-streak', {
+        body: { action: 'get_status' }
+      });
+
+      if (invokeError) {
+        console.error('Error fetching streak:', invokeError);
+        setError('Failed to fetch streak');
+        return;
+      }
+
+      if (data?.success && data?.streak) {
+        setStreakData(data.streak);
+        setError(null);
+      }
+    } catch (err) {
+      console.error('Error in fetchStreak:', err);
+      setError('Failed to fetch streak');
+    }
+  }, []);
+
+  const checkin = useCallback(async (streakType: 'mining' | 'impact' = 'mining') => {
+    setIsLoading(true);
+    
+    // Optimistic update
+    const previousData = { ...streakData };
+    setStreakData(prev => ({
+      ...prev,
+      miningStreak: streakType === 'mining' ? prev.miningStreak + 1 : prev.miningStreak,
+      impactStreak: streakType === 'impact' ? prev.impactStreak + 1 : prev.impactStreak,
+      streakStatus: 'full',
+    }));
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setStreakData(previousData);
+        toast({
+          title: "Sign in required",
+          description: "Please sign in to track your streak.",
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      const { data, error: invokeError } = await supabase.functions.invoke('manage-streak', {
+        body: { action: 'checkin', streakType }
+      });
+
+      if (invokeError || !data?.success) {
+        console.error('Check-in failed:', invokeError || data?.error);
+        setStreakData(previousData);
+        toast({
+          title: "Check-in failed",
+          description: data?.error || "Please try again.",
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      if (data.streak) {
+        setStreakData(data.streak);
+      }
+
+      if (data.message) {
+        toast({
+          title: "Streak updated!",
+          description: data.message,
+        });
+      }
+
+      return true;
+    } catch (err) {
+      console.error('Error in checkin:', err);
+      setStreakData(previousData);
+      toast({
+        title: "Check-in failed",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [streakData, toast]);
+
+  const recover = useCallback(async (streakType: 'mining' | 'impact' = 'mining') => {
+    setIsLoading(true);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast({
+          title: "Sign in required",
+          description: "Please sign in to recover your streak.",
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      const { data, error: invokeError } = await supabase.functions.invoke('manage-streak', {
+        body: { action: 'recover', streakType }
+      });
+
+      if (invokeError || !data?.success) {
+        console.error('Recovery failed:', invokeError || data?.error);
+        toast({
+          title: "Recovery failed",
+          description: data?.error || "Please try again.",
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      if (data.streak) {
+        setStreakData(data.streak);
+      }
+
+      if (data.message) {
+        toast({
+          title: "Streak recovered!",
+          description: data.message,
+        });
+      }
+
+      return true;
+    } catch (err) {
+      console.error('Error in recover:', err);
+      toast({
+        title: "Recovery failed",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [toast]);
+
+  const earnFreeze = useCallback(async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return false;
+
+      const { data, error: invokeError } = await supabase.functions.invoke('manage-streak', {
+        body: { action: 'earn_freeze' }
+      });
+
+      if (invokeError || !data?.success) {
+        toast({
+          title: "Couldn't earn freeze",
+          description: data?.error || "Please try again.",
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      // Refresh streak data
+      await fetchStreak();
+
+      if (data.message) {
+        toast({
+          title: "Freeze earned!",
+          description: data.message,
+        });
+      }
+
+      return true;
+    } catch (err) {
+      console.error('Error earning freeze:', err);
+      return false;
+    }
+  }, [fetchStreak, toast]);
+
+  const updateTimezone = useCallback(async (timezone: string) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return false;
+
+      const { data, error: invokeError } = await supabase.functions.invoke('manage-streak', {
+        body: { action: 'update_timezone', timezone }
+      });
+
+      if (invokeError || !data?.success) {
+        toast({
+          title: "Couldn't update timezone",
+          description: data?.error || "Please try again.",
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      toast({
+        title: "Timezone updated",
+        description: data.message,
+      });
+
+      return true;
+    } catch (err) {
+      console.error('Error updating timezone:', err);
+      return false;
+    }
+  }, [toast]);
+
+  // Initial fetch
+  useEffect(() => {
+    fetchStreak();
+  }, [fetchStreak]);
+
+  return {
+    streakData,
+    isLoading,
+    error,
+    fetchStreak,
+    checkin,
+    recover,
+    earnFreeze,
+    updateTimezone,
+  };
+}

@@ -14,6 +14,7 @@ import { BottomNav } from "./BottomNav";
 
 import { MiningHero } from "./mining/MiningHero";
 import { StreakAchievementCard } from "./mining/StreakAchievementCard";
+import { useStreak } from "@/hooks/useStreak";
 
 import { Shield, Zap } from "lucide-react";
 import { BoostCountdown } from "./BoostCountdown";
@@ -37,10 +38,8 @@ const PiHeaderContent = () => {
   const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
   const [userName, setUserName] = useState<string>('');
   
-  const [streakData, setStreakData] = useState({
-    currentStreakDays: 0,
-    streakStatus: "full" as "full" | "half_dead" | "dead",
-  });
+  // Use the streak hook
+  const { streakData, isLoading: isStreakLoading, checkin, recover, fetchStreak } = useStreak();
 
   // Animation states
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
@@ -121,33 +120,10 @@ const PiHeaderContent = () => {
     }
   }, []);
 
-  // Fetch streak data
-  const fetchStreak = useCallback(async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      
-      const { data } = await supabase
-        .from('user_streaks')
-        .select('current_streak_days, streak_status')
-        .eq('user_id', user.id)
-        .maybeSingle();
-        
-      if (data) {
-        setStreakData({
-          currentStreakDays: data.current_streak_days || 0,
-          streakStatus: (data.streak_status as "full" | "half_dead" | "dead") || "full",
-        });
-      }
-    } catch (error) {
-      console.error('Error fetching streak:', error);
-    }
-  }, []);
 
   useEffect(() => {
     fetchRealBalance();
     fetchUserProfile();
-    fetchStreak();
 
     // Enable banner ad
     admobService.showBannerAd();
@@ -168,7 +144,7 @@ const PiHeaderContent = () => {
       supabase.removeChannel(channel);
       admobService.hideBannerAd();
     };
-  }, [fetchRealBalance, fetchUserProfile, fetchStreak]);
+  }, [fetchRealBalance, fetchUserProfile]);
 
   const handleMiningToggle = async () => {
     if (isMining) {
@@ -327,9 +303,10 @@ const PiHeaderContent = () => {
 
         {/* Streak Card */}
         <StreakAchievementCard
-          currentStreak={streakData.currentStreakDays}
-          status={streakData.streakStatus}
-          onTap={() => navigate('/settings')}
+          streakData={streakData}
+          onCheckin={() => checkin('mining')}
+          onRecover={() => recover('mining')}
+          isLoading={isStreakLoading}
         />
       </div>
 
