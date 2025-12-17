@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from "react";
 import ProjectsSection from "@/components/ProjectsSection";
 import { supabase } from "@/integrations/supabase/client";
 import { PiHeader } from "@/components/PiHeader";
-import { BottomNav } from "@/components/BottomNav";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
 import { StatsSkeleton } from "@/components/skeletons/PageSkeleton";
@@ -93,7 +92,7 @@ const IndexContent = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <>
       {/* Header - Always renders immediately */}
       <PiHeader />
       
@@ -155,9 +154,7 @@ const IndexContent = () => {
           </section>
         </div>
       </main>
-
-      <BottomNav />
-    </div>
+    </>
   );
 };
 

@@ -8,7 +8,15 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MiningProvider } from "@/contexts/MiningContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { 
+  HomeSkeleton, 
+  WalletSkeleton, 
+  TeamSkeleton, 
+  HubSkeleton, 
+  SettingsSkeleton 
+} from "@/components/skeletons/TabSkeletons";
 import { PageSkeleton } from "@/components/skeletons/PageSkeleton";
+import { BottomNav } from "@/components/BottomNav";
 
 // Eager load main pages for instant navigation
 import Index from "./pages/Index";
@@ -41,6 +49,22 @@ const queryClient = new QueryClient({
   },
 });
 
+/** Shell wrapper for main tabs - instant nav skeleton */
+const TabShell = ({ 
+  children, 
+  skeleton 
+}: { 
+  children: React.ReactNode; 
+  skeleton: React.ReactNode 
+}) => (
+  <div className="min-h-screen bg-background pb-20">
+    <Suspense fallback={skeleton}>
+      {children}
+    </Suspense>
+    <BottomNav />
+  </div>
+);
+
 const App = () => {
   return (
     <ErrorBoundary>
@@ -52,28 +76,98 @@ const App = () => {
                 <Toaster />
                 <Sonner />
                 <BrowserRouter>
-                  <Suspense fallback={<PageSkeleton />}>
-                    <Routes>
-                      <Route path="/" element={<Onboarding />} />
-                      <Route path="/home" element={<Index />} />
-                      <Route path="/wallet" element={<Wallet />} />
-                      <Route path="/team" element={<Team />} />
-                      <Route path="/chat" element={<Chat />} />
-                      <Route path="/settings" element={<Settings />} />
-                      <Route path="/projects" element={<Projects />} />
-                      <Route path="/profile" element={<Profile />} />
-                      <Route path="/submit-project" element={<SubmitProject />} />
-                      <Route path="/climate-gigs" element={<ClimateGigs />} />
-                      <Route path="/climate-dashboard" element={<ClimateDashboard />} />
-                      <Route path="/auth" element={<AuthPage />} />
-                      <Route path="/profile-completion" element={<ProfileCompletion />} />
-                      <Route path="/admin" element={<AdminDashboard />} />
-                      <Route path="/admin-controls" element={<AdminControls />} />
-                      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-                      {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                      <Route path="*" element={<NotFound />} />
-                    </Routes>
-                  </Suspense>
+                  <Routes>
+                    <Route path="/" element={<Onboarding />} />
+                    <Route path="/home" element={
+                      <TabShell skeleton={<HomeSkeleton />}>
+                        <Index />
+                      </TabShell>
+                    } />
+                    <Route path="/wallet" element={
+                      <TabShell skeleton={<WalletSkeleton />}>
+                        <Suspense fallback={<WalletSkeleton />}>
+                          <Wallet />
+                        </Suspense>
+                      </TabShell>
+                    } />
+                    <Route path="/team" element={
+                      <TabShell skeleton={<TeamSkeleton />}>
+                        <Suspense fallback={<TeamSkeleton />}>
+                          <Team />
+                        </Suspense>
+                      </TabShell>
+                    } />
+                    <Route path="/climate-gigs" element={
+                      <TabShell skeleton={<HubSkeleton />}>
+                        <Suspense fallback={<HubSkeleton />}>
+                          <ClimateGigs />
+                        </Suspense>
+                      </TabShell>
+                    } />
+                    <Route path="/settings" element={
+                      <TabShell skeleton={<SettingsSkeleton />}>
+                        <Suspense fallback={<SettingsSkeleton />}>
+                          <Settings />
+                        </Suspense>
+                      </TabShell>
+                    } />
+                    <Route path="/chat" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <Chat />
+                      </Suspense>
+                    } />
+                    <Route path="/projects" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <Projects />
+                      </Suspense>
+                    } />
+                    <Route path="/profile" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <Profile />
+                      </Suspense>
+                    } />
+                    <Route path="/submit-project" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <SubmitProject />
+                      </Suspense>
+                    } />
+                    <Route path="/climate-dashboard" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <ClimateDashboard />
+                      </Suspense>
+                    } />
+                    <Route path="/auth" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <AuthPage />
+                      </Suspense>
+                    } />
+                    <Route path="/profile-completion" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <ProfileCompletion />
+                      </Suspense>
+                    } />
+                    <Route path="/admin" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <AdminDashboard />
+                      </Suspense>
+                    } />
+                    <Route path="/admin-controls" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <AdminControls />
+                      </Suspense>
+                    } />
+                    <Route path="/privacy-policy" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <PrivacyPolicy />
+                      </Suspense>
+                    } />
+                    {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                    <Route path="*" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <NotFound />
+                      </Suspense>
+                    } />
+                  </Routes>
                 </BrowserRouter>
               </TooltipProvider>
             </LanguageProvider>
