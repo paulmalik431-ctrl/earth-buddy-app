@@ -1,44 +1,43 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import ecoLogo from "@/assets/eco-logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "./ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { MiningProvider, useMining } from "@/contexts/MiningContext";
+import { useMining } from "@/contexts/MiningContext";
 import { RewardAnimation } from "./RewardAnimation";
 import { ReferralSuccessAnimation } from "./ReferralSuccessAnimation";
 import { ReferralModal } from "./ReferralModal";
 import { SpeedTierModal } from "./SpeedTierModal";
 import { MiningStatsModal } from "./MiningStatsModal";
 import { ThemeToggle } from "./ThemeToggle";
-import { AmbientParticles } from "./AmbientParticles";
-import { FloatingButtons } from "./FloatingButtons";
-import { MiningEarthButton } from "./mining/MiningEarthButton";
+import { BottomNav } from "./BottomNav";
 
-import { StreakRestoreButton } from "./StreakRestoreButton";
-import { Shield, MessageCircle, Users, Zap, Send, Home, Wallet, User } from "lucide-react";
+import { MiningHero } from "./mining/MiningHero";
+import { StreakAchievementCard } from "./mining/StreakAchievementCard";
 
+import { Shield, Zap } from "lucide-react";
 import { BoostCountdown } from "./BoostCountdown";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { admobService } from "@/services/admobService";
 import { useOneSignal } from "@/hooks/useOneSignal";
+import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
+import { Skeleton } from "./ui/skeleton";
+
 const PiHeaderContent = () => {
-  const {
-    toast
-  } = useToast();
+  const { toast } = useToast();
   const navigate = useNavigate();
-  const {
-    isAdmin
-  } = useAdminCheck();
-  const [currentTime, setCurrentTime] = useState(new Date());
-  const [realBalance, setRealBalance] = useState<number | null>(null);
-  const [isBalanceLoading, setIsBalanceLoading] = useState(true);
+  const { isAdmin } = useAdminCheck();
+  
+  // Cache-first data loading
+  const cachedBalance = getCache<number>(CACHE_KEYS.DASHBOARD_BALANCE);
+  const [realBalance, setRealBalance] = useState<number | null>(cachedBalance);
+  const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
   const [userName, setUserName] = useState<string>('');
+  
   const [streakData, setStreakData] = useState({
-    currentStreakDays: 365,
+    currentStreakDays: 0,
     streakStatus: "full" as "full" | "half_dead" | "dead",
-    lastAdWatchedAt: null as string | null
   });
 
   // Animation states
@@ -54,163 +53,125 @@ const PiHeaderContent = () => {
     liveEarnings,
     miningRate,
     boostMultiplier,
-    formatTimeRemaining,
     getProgress,
     startMining,
-    stopMining
   } = useMining();
 
   // Register for OneSignal push notifications
   useOneSignal();
 
   // Modal states
-  const [showChatModal, setShowChatModal] = useState(false);
-  const [showSecurityModal, setShowSecurityModal] = useState(false);
-  const [showTeamModal, setShowTeamModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSpeedModal, setShowSpeedModal] = useState(false);
   const [showMiningStats, setShowMiningStats] = useState(false);
-  
-  // Daily ad tracking
-  const [remainingAdsToday, setRemainingAdsToday] = useState<number>(6);
-  const DAILY_AD_LIMIT = 6;
-
-  // Update time every 60 seconds (not needed for display, reduce re-renders)
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 60000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Fetch real balance from Supabase
-  const fetchRealBalance = async () => {
+  const fetchRealBalance = useCallback(async () => {
     try {
-      const {
-        data: {
-          user
-        }
-      } = await supabase.auth.getUser();
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         setIsBalanceLoading(false);
         return;
       }
-      const {
-        data,
-        error
-      } = await supabase.from('eco_balances').select('balance_points').eq('user_id', user.id).maybeSingle();
+      
+      const { data, error } = await supabase
+        .from('eco_balances')
+        .select('balance_points')
+        .eq('user_id', user.id)
+        .maybeSingle();
+        
       if (error) {
         console.error('Error fetching balance:', error);
         setIsBalanceLoading(false);
         return;
       }
-      if (data) {
-        setRealBalance(Number(data.balance_points) || 0);
-      } else {
-        setRealBalance(0);
-      }
+      
+      const balance = Number(data?.balance_points) || 0;
+      setRealBalance(balance);
+      setCache(CACHE_KEYS.DASHBOARD_BALANCE, balance);
     } catch (error) {
       console.error('Error in fetchRealBalance:', error);
     } finally {
       setIsBalanceLoading(false);
     }
-  };
+  }, []);
 
   // Fetch user profile data
-  const fetchUserProfile = async () => {
+  const fetchUserProfile = useCallback(async () => {
     try {
-      const {
-        data: {
-          user
-        }
-      } = await supabase.auth.getUser();
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const {
-        data
-      } = await supabase.from('profiles').select('full_name, first_name, last_name').eq('id', user.id).maybeSingle();
+      
+      const { data } = await supabase
+        .from('profiles')
+        .select('full_name, first_name, last_name')
+        .eq('id', user.id)
+        .maybeSingle();
+        
       if (data) {
-        const name = data.full_name || `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'User';
+        const name = data.full_name || 
+          `${data.first_name || ''} ${data.last_name || ''}`.trim() || 
+          'User';
         setUserName(name);
       }
     } catch (error) {
       console.error('Error fetching user profile:', error);
     }
-  };
+  }, []);
 
   // Fetch streak data
-  const fetchStreak = async () => {
+  const fetchStreak = useCallback(async () => {
     try {
-      const {
-        data: {
-          user
-        }
-      } = await supabase.auth.getUser();
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const {
-        data
-      } = await supabase.from('user_streaks').select('*').eq('user_id', user.id).maybeSingle();
+      
+      const { data } = await supabase
+        .from('user_streaks')
+        .select('current_streak_days, streak_status')
+        .eq('user_id', user.id)
+        .maybeSingle();
+        
       if (data) {
         setStreakData({
-          currentStreakDays: data.current_streak_days || 365,
-          streakStatus: data.streak_status as "full" | "half_dead" | "dead" || "full",
-          lastAdWatchedAt: data.last_ad_watched_at
+          currentStreakDays: data.current_streak_days || 0,
+          streakStatus: (data.streak_status as "full" | "half_dead" | "dead") || "full",
         });
       }
     } catch (error) {
       console.error('Error fetching streak:', error);
     }
-  };
-
-  // Fetch remaining daily ads
-  const fetchRemainingAds = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      
-      const { count } = await supabase
-        .from('ad_support_history')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .gte('watched_at', today.toISOString());
-      
-      setRemainingAdsToday(DAILY_AD_LIMIT - (count || 0));
-    } catch (error) {
-      console.error('Error fetching remaining ads:', error);
-    }
-  };
+  }, []);
 
   useEffect(() => {
     fetchRealBalance();
     fetchUserProfile();
     fetchStreak();
-    fetchRemainingAds();
 
     // Enable banner ad
     admobService.showBannerAd();
 
     // Set up real-time subscription for balance updates
-    const channel = supabase.channel('balance-changes').on('postgres_changes', {
-      event: '*',
-      schema: 'public',
-      table: 'eco_balances'
-    }, () => {
-      fetchRealBalance();
-    }).subscribe();
+    const channel = supabase
+      .channel('balance-changes')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'eco_balances'
+      }, () => {
+        fetchRealBalance();
+      })
+      .subscribe();
+
     return () => {
       supabase.removeChannel(channel);
-      // Disable banner ad on unmount
       admobService.hideBannerAd();
     };
-  }, []);
+  }, [fetchRealBalance, fetchUserProfile, fetchStreak]);
+
   const handleMiningToggle = async () => {
     if (isMining) {
-      // Show stats modal when mining is active
       setShowMiningStats(true);
     } else {
-      // Show rewarded ad before starting/restarting mining
       const adShown = await admobService.showRewardedAd();
       if (!adShown) {
         toast({
@@ -224,21 +185,7 @@ const PiHeaderContent = () => {
     }
   };
 
-  const checkDailyAdLimit = async (userId: string): Promise<{ canWatch: boolean; watchedToday: number }> => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    const { count } = await supabase
-      .from('ad_support_history')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .gte('watched_at', today.toISOString());
-    
-    const watchedToday = count || 0;
-    return { canWatch: watchedToday < DAILY_AD_LIMIT, watchedToday };
-  };
-
-  const handleSupportClick = async () => {
+  const handleBoostClick = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
@@ -250,410 +197,175 @@ const PiHeaderContent = () => {
         return;
       }
 
-      // Check daily limit before showing ad
-      const { canWatch, watchedToday } = await checkDailyAdLimit(user.id);
-      
-      if (!canWatch) {
-        toast({
-          title: "Daily Limit Reached",
-          description: `You've watched ${DAILY_AD_LIMIT} ads today. Come back tomorrow for more boosts!`,
-        });
-        return;
-      }
-
-      // Show rewarded ad
       const result = await admobService.showRewardedAd();
       if (result) {
         const boostDurationMs = 30 * 60 * 1000; // 30 minutes
-        const maxBoostDurationMs = 3 * 60 * 60 * 1000; // 3 hours cap
         const now = new Date();
-        
-        // Log the ad watch
-        await supabase.from('ad_support_history').insert({
+        const expiresAt = new Date(now.getTime() + boostDurationMs);
+
+        await supabase.from('boosts').insert({
           user_id: user.id,
-          reward_amount_ecoin: 0.01,
-          boost_created: true,
+          type: 'ad_reward',
+          value: 1.5,
+          expires_at: expiresAt.toISOString(),
         });
-        
-        // Check for existing active boost to stack
-        const { data: existingBoosts } = await supabase
-          .from('boosts')
-          .select('*')
-          .eq('user_id', user.id)
-          .eq('type', 'ad_reward')
-          .gt('expires_at', now.toISOString())
-          .order('expires_at', { ascending: false })
-          .limit(1);
 
-        let newExpiresAt: Date;
-        const remainingAds = DAILY_AD_LIMIT - watchedToday - 1;
-        
-        if (existingBoosts && existingBoosts.length > 0) {
-          const currentExpiry = new Date(existingBoosts[0].expires_at);
-          const proposedExpiry = new Date(currentExpiry.getTime() + boostDurationMs);
-          const maxExpiry = new Date(now.getTime() + maxBoostDurationMs);
-          
-          newExpiresAt = proposedExpiry > maxExpiry ? maxExpiry : proposedExpiry;
-          
-          const currentRemainingMs = currentExpiry.getTime() - now.getTime();
-          const atMax = currentRemainingMs >= maxBoostDurationMs - 60000;
-          
-          if (atMax) {
-            toast({
-              title: "⏰ Maximum Boost Reached!",
-              description: `You've reached the 3-hour boost cap. ${remainingAds} ads remaining today.`,
-            });
-            return;
-          }
-          
-          await supabase
-            .from('boosts')
-            .update({ expires_at: newExpiresAt.toISOString() })
-            .eq('id', existingBoosts[0].id);
-
-          const totalMinutes = Math.round((newExpiresAt.getTime() - now.getTime()) / 60000);
-          toast({
-            title: "🚀 Boost Extended!",
-            description: `+30 min added! Total: ${totalMinutes} min • ${remainingAds} ads left today`,
-          });
-        } else {
-          newExpiresAt = new Date(now.getTime() + boostDurationMs);
-          
-          await supabase.from('boosts').insert({
-            user_id: user.id,
-            type: 'ad_reward',
-            value: 1.5,
-            expires_at: newExpiresAt.toISOString(),
-          });
-
-          toast({
-            title: "🚀 1.5x Mining Boost Activated!",
-            description: `Boosted for 30 minutes! ${remainingAds} ads remaining today.`,
-          });
-        }
-        
-        // Update remaining ads count
-        setRemainingAdsToday(remainingAds);
+        toast({
+          title: "1.5x Boost Activated!",
+          description: "Your rate is boosted for 30 minutes.",
+        });
       }
     } catch (error) {
-      console.error('Error with rewarded ad:', error);
+      console.error('Error with boost:', error);
       toast({
-        title: "Ad not available",
+        title: "Boost unavailable",
         description: "Please try again later.",
         variant: "destructive",
       });
     }
   };
-  const getStreakVisuals = () => {
-    if (streakData.streakStatus === "full") {
-      return {
-        icon: "🔥",
-        color: "text-primary-bright",
-        bgColor: "bg-primary/10",
-        label: "Active Streak"
-      };
-    } else if (streakData.streakStatus === "half_dead") {
-      return {
-        icon: "⚠️",
-        color: "text-orange-500",
-        bgColor: "bg-orange-500/10",
-        label: "Streak Fading"
-      };
-    } else {
-      return {
-        icon: "💀",
-        color: "text-red-500",
-        bgColor: "bg-red-500/10",
-        label: "Streak Lost"
-      };
-    }
-  };
-  const streakVisuals = getStreakVisuals();
-  return <div className="min-h-screen bg-gradient-to-b from-background via-muted/30 to-background relative pb-24">
-      {/* Ambient Eco Particles */}
-      <AmbientParticles />
-      
-      {/* Floating Buttons */}
-      
 
+  const displayBalance = (realBalance ?? 0) + (isMining ? liveEarnings : 0);
+  const progress = getProgress();
+  const sessionExpired = isMining && timeRemaining <= 0;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-background via-background to-muted/20 pb-24">
       {/* Main Content */}
-      <div className="max-w-md mx-auto px-4 py-6 space-y-6">
-        {/* Welcome Message */}
-        {userName && <div className="text-center py-2">
-            <h2 className="text-2xl font-bold text-foreground">
-              Welcome, {userName}!
-            </h2>
-          </div>}
-
-        {/* Top Header Bar - Reorganized */}
-        <div className="sticky top-0 z-40 bg-card backdrop-blur-xl rounded-2xl px-4 py-4 shadow-lg border border-[hsl(var(--glass-border))]">
-          <div className="flex items-center justify-between gap-4">
-            {/* Left: Logo */}
+      <div className="container-app py-4 space-y-6 safe-top">
+        
+        {/* Header Bar */}
+        <header className="bg-card rounded-xl p-4 shadow-card border border-border/50">
+          <div className="flex items-center justify-between gap-3">
+            {/* Logo */}
             <div className="flex items-center gap-2">
               <img 
                 src={ecoLogo} 
-                alt="E-Coin Logo" 
+                alt="Eco" 
                 className="w-8 h-8 object-contain"
               />
-              <span className="text-lg font-bold text-primary">
-                E-COIN
-              </span>
+              <span className="text-sm font-bold text-primary">ECO</span>
             </div>
             
-            {/* Center: Balance - shows live balance during mining */}
+            {/* Balance */}
             <div className="text-center flex-1">
               {isBalanceLoading ? (
-                <div className="animate-pulse">
-                  <div className="h-7 w-24 bg-muted rounded mx-auto mb-1" />
-                  <div className="h-3 w-20 bg-muted rounded mx-auto" />
-                </div>
+                <Skeleton className="h-7 w-24 mx-auto" />
               ) : (
                 <>
-                  <div className={`text-2xl font-bold text-primary ${isMining ? 'font-mono' : ''}`}>
-                    {((realBalance ?? 0) + (isMining ? liveEarnings : 0)).toFixed(6)}
+                  <div className="font-mono text-xl font-bold text-foreground">
+                    {displayBalance.toFixed(4)}
                   </div>
-                  <div className="text-xs text-muted-foreground font-medium">
-                    {isMining ? 'Mining...' : 'E-COIN Balance'}
+                  <div className="text-2xs text-muted-foreground uppercase tracking-wider">
+                    ECO Balance
                   </div>
                 </>
               )}
             </div>
             
-            {/* Right: Clock, Settings, Theme */}
-            <div className="flex items-center gap-2">
-              {isAdmin && <Button variant="ghost" size="icon" className="w-10 h-10 rounded-full hover:bg-primary/10 relative" onClick={() => navigate('/admin')} title="Admin Dashboard">
-                  <Shield className="w-5 h-5 text-primary animate-pulse" />
-                </Button>}
-              
-              
-              
+            {/* Actions */}
+            <div className="flex items-center gap-1">
+              {isAdmin && (
+                <Button 
+                  variant="ghost" 
+                  size="icon-sm"
+                  onClick={() => navigate('/admin')} 
+                  title="Admin"
+                >
+                  <Shield className="w-4 h-4 text-primary" />
+                </Button>
+              )}
               <ThemeToggle />
-              
-              
             </div>
           </div>
-        </div>
+        </header>
 
-        {/* Speed Tier Section */}
-        <div className="bg-primary/5 rounded-lg px-3 py-2 border border-primary/20">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-foreground">
-                {boostMultiplier > 1 ? (
-                  <span className="text-primary-bright">{boostMultiplier}x Boosted</span>
-                ) : (
-                  '1.0x Speed'
-                )}
-              </span>
-            </div>
-            <Button variant="outline" size="sm" onClick={async () => {
-              try {
-                await admobService.showInterstitialAd();
-                toast({
-                  title: "Thank You for Your Climate Action! 🌍",
-                  description: "Your support helps fund decarbonization projects worldwide.",
-                });
-              } catch (e) {
-                // Ad not available
-              }
-              setShowSpeedModal(true);
-            }} className="h-7 text-xs px-3">
-              <Zap className="w-3 h-3 mr-1" />
-              Upgrade
-            </Button>
+        {/* Welcome */}
+        {userName && (
+          <div className="text-center">
+            <h1 className="text-xl font-semibold">
+              Welcome back, {userName.split(' ')[0]}
+            </h1>
           </div>
-          {boostMultiplier > 1 && <BoostCountdown boostMultiplier={boostMultiplier} />}
-        </div>
+        )}
 
-        {/* Mining Section */}
-        <div className="relative">
-          {/* Central Mining Button with Earth Animation */}
-          <div className="flex flex-col items-center justify-center py-8 space-y-4">
-            <MiningEarthButton onClick={handleMiningToggle} isLoading={isLoading} />
-
-            {/* Timer and Status */}
-            {isMining && <div className="text-center space-y-2">
-                <div className="text-3xl font-mono font-bold text-primary">
-                  {formatTimeRemaining()}
-                </div>
-                <div className="text-sm text-muted-foreground font-medium">
-                  Time Remaining
-                </div>
-                <div className="space-y-1">
-                  <div className="flex items-center justify-center gap-2 text-sm">
-                    <Zap className="w-4 h-4 text-primary-bright" />
-                    <span className="text-primary-bright font-semibold">
-                      {miningRate.toFixed(6)} E-coin/hour
-                    </span>
-                  </div>
-                  <div className="text-lg font-bold text-primary animate-pulse">
-                    +{liveEarnings.toFixed(6)} E-coins earned
-                  </div>
-                </div>
-              </div>}
-
-            {!isMining && <div className="text-center text-muted-foreground text-sm max-w-xs">
-                Tap the button above to start your 24-hour mining session
-              </div>}
-          </div>
-        </div>
-
-        {/* Streak Bar */}
-        <div className={`rounded-2xl p-5 ${streakVisuals.bgColor} border border-primary/20 shadow-md`}>
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">{streakVisuals.icon}</span>
-              <div>
-                <div className="text-sm font-medium text-muted-foreground">{streakVisuals.label}</div>
-                <div className={`text-xl font-bold ${streakVisuals.color}`}>
-                  {streakData.currentStreakDays} Days
-                </div>
+        {/* Speed Tier */}
+        {boostMultiplier > 1 && (
+          <div className="bg-primary/5 rounded-lg px-3 py-2 border border-primary/20">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Zap className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium text-primary">
+                  {boostMultiplier}x Boosted
+                </span>
               </div>
-            </div>
-            <div className="flex items-center gap-3">
-              {/* Streak Restore Button */}
-              <StreakRestoreButton 
-                streakStatus={streakData.streakStatus}
-                currentStreak={streakData.currentStreakDays}
-                onRestore={fetchStreak}
-              />
-              <div className="text-right">
-                <div className="text-xs text-muted-foreground">Progress</div>
-                <div className="text-lg font-bold text-primary">{streakData.currentStreakDays}/365</div>
-              </div>
+              <BoostCountdown boostMultiplier={boostMultiplier} />
             </div>
           </div>
-          <div className="relative w-full h-3 bg-muted/50 rounded-full overflow-hidden">
-            <div className="absolute left-0 top-0 h-full bg-gradient-to-r from-primary to-primary-bright rounded-full transition-all duration-500" style={{
-            width: `${Math.min(100, streakData.currentStreakDays / 365 * 100)}%`
-          }} />
-          </div>
-        </div>
+        )}
 
+        {/* Mining Hero */}
+        <MiningHero
+          isActive={isMining}
+          isPaused={sessionExpired}
+          isLoading={isLoading}
+          progress={progress}
+          timeRemaining={timeRemaining}
+          rate={miningRate}
+          earned={liveEarnings}
+          boostMultiplier={boostMultiplier}
+          onStart={handleMiningToggle}
+          onBoost={handleBoostClick}
+        />
+
+        {/* Streak Card */}
+        <StreakAchievementCard
+          currentStreak={streakData.currentStreakDays}
+          status={streakData.streakStatus}
+          onTap={() => navigate('/settings')}
+        />
       </div>
 
-      {/* Fixed Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-xl border-t border-[hsl(var(--glass-border))] shadow-2xl z-40">
-        <div className="max-w-md mx-auto px-6 py-3">
-          <div className="flex items-center justify-around">
-            <Button variant="ghost" className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all relative" onClick={() => navigate('/')}>
-              <Home className="w-6 h-6 text-primary" />
-              <span className="text-xs font-medium text-primary">Dashboard</span>
-              <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-12 h-0.5 bg-primary rounded-full" />
-            </Button>
-            
-            <Button variant="ghost" className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all" onClick={() => navigate('/wallet')}>
-              <Wallet className="w-6 h-6 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground">Wallet</span>
-            </Button>
-            
-            <Button variant="ghost" className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all" onClick={() => setShowTeamModal(true)}>
-              <Users className="w-6 h-6 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground">Team</span>
-            </Button>
-            
-            <Button variant="ghost" className="flex flex-col items-center gap-1 hover:bg-primary/10 transition-all" onClick={() => navigate('/settings')}>
-              <User className="w-6 h-6 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground">Settings</span>
-            </Button>
-          </div>
-        </div>
-      </div>
+      {/* Bottom Navigation */}
+      <BottomNav />
 
       {/* Modals */}
-      
-      {/* Chat Modal */}
-      <Dialog open={showChatModal} onOpenChange={setShowChatModal}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <MessageCircle className="w-5 h-5 text-primary" />
-              Community Chat
-            </DialogTitle>
-          </DialogHeader>
-          <div className="py-6 text-center">
-            <p className="text-muted-foreground mb-4">
-              Connect with the E-coin community to share tips, ask questions, and stay updated!
-            </p>
-            <Button variant="hero" className="w-full">
-              Open Chat
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ReferralModal 
+        open={showInviteModal} 
+        onOpenChange={setShowInviteModal} 
+      />
 
-      {/* Security Modal */}
-      <Dialog open={showSecurityModal} onOpenChange={setShowSecurityModal}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Shield className="w-5 h-5 text-primary" />
-              Security Status
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="flex items-center justify-between p-3 bg-primary/10 rounded-lg">
-              <span className="text-sm font-medium">Account Verified</span>
-              <span className="text-primary">✓</span>
-            </div>
-            <div className="flex items-center justify-between p-3 bg-primary/10 rounded-lg">
-              <span className="text-sm font-medium">2FA Enabled</span>
-              <span className="text-primary">✓</span>
-            </div>
-            <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-              <span className="text-sm font-medium">Backup Phrase</span>
-              <Button variant="outline" size="sm">Setup</Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <SpeedTierModal 
+        open={showSpeedModal} 
+        onOpenChange={setShowSpeedModal} 
+        currentRate={miningRate} 
+      />
 
-      {/* Team Modal */}
-      <Dialog open={showTeamModal} onOpenChange={setShowTeamModal}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Users className="w-5 h-5 text-primary" />
-              Your Team
-            </DialogTitle>
-          </DialogHeader>
-          <div className="py-4">
-            <div className="text-center mb-6">
-              <div className="text-4xl font-bold text-primary mb-2">3</div>
-              <div className="text-sm text-muted-foreground">Active Team Members</div>
-            </div>
-            <Button variant="hero" className="w-full" onClick={() => {
-            setShowTeamModal(false);
-            setShowInviteModal(true);
-          }}>
-              <Send className="w-4 h-4 mr-2" />
-              Invite More Friends
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <MiningStatsModal 
+        open={showMiningStats} 
+        onClose={() => setShowMiningStats(false)} 
+        onUpgrade={() => {
+          setShowMiningStats(false);
+          setShowSpeedModal(true);
+        }} 
+      />
 
-      {/* Invite Modal - Use ReferralModal Component */}
-      <ReferralModal open={showInviteModal} onOpenChange={setShowInviteModal} />
+      {/* Animations */}
+      <RewardAnimation 
+        show={showRewardAnimation} 
+        amount={rewardAmount} 
+        onComplete={() => {
+          setShowRewardAnimation(false);
+          fetchRealBalance();
+        }} 
+      />
 
-      {/* Speed Tier Modal */}
-      <SpeedTierModal open={showSpeedModal} onOpenChange={setShowSpeedModal} currentRate={miningRate} />
-
-      {/* Mining Stats Modal */}
-      <MiningStatsModal open={showMiningStats} onClose={() => setShowMiningStats(false)} onUpgrade={() => {
-      setShowMiningStats(false);
-      setShowSpeedModal(true);
-    }} />
-
-      {/* Reward Animation */}
-      <RewardAnimation show={showRewardAnimation} amount={rewardAmount} onComplete={() => {
-      setShowRewardAnimation(false);
-      fetchRealBalance(); // Refresh balance after animation
-    }} />
-
-      {/* Referral Success Animation */}
-      <ReferralSuccessAnimation show={showReferralSuccess} onComplete={() => setShowReferralSuccess(false)} />
-    </div>;
+      <ReferralSuccessAnimation 
+        show={showReferralSuccess} 
+        onComplete={() => setShowReferralSuccess(false)} 
+      />
+    </div>
+  );
 };
+
 export { PiHeaderContent as PiHeader };
