@@ -138,26 +138,29 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Update balances and ledger
-    await supabase.from("eco_balances").upsert({ user_id: uid }, { onConflict: "user_id", ignoreDuplicates: true });
-    const { data: bal } = await supabase
-      .from("eco_balances")
-      .select("balance_points, lifetime_points")
-      .eq("user_id", uid)
-      .single();
-    const newBalance = Number(bal?.balance_points || 0) + pointsToAdd;
-    const newLifetime = Number(bal?.lifetime_points || 0) + pointsToAdd;
-
-    await supabase
-      .from("eco_balances")
-      .update({ balance_points: newBalance, lifetime_points: newLifetime })
-      .eq("user_id", uid);
-
+    // Atomically update balance using RPC to prevent race conditions
     if (pointsToAdd > 0) {
+      const { error: balanceError } = await supabase.rpc('increment_balance', {
+        p_user_id: uid,
+        p_amount: pointsToAdd
+      });
+
+      if (balanceError) {
+        console.error('Balance update error:', balanceError);
+      }
+
       await supabase
         .from("eco_ledger")
         .insert({ user_id: uid, session_id: session.id, type: "earn", amount: pointsToAdd, meta: { reason: "end_session" } });
     }
+
+    // Get updated balance for response
+    const { data: bal } = await supabase
+      .from("eco_balances")
+      .select("balance_points")
+      .eq("user_id", uid)
+      .single();
+    const newBalance = Number(bal?.balance_points || 0);
 
     return new Response(
       JSON.stringify({

@@ -143,20 +143,23 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Ensure balance exists then update
-    await supabase.from("eco_balances").upsert({ user_id: uid }, { onConflict: "user_id", ignoreDuplicates: true });
+    // Atomically update balance using RPC to prevent race conditions
+    const { error: balanceError } = await supabase.rpc('increment_balance', {
+      p_user_id: uid,
+      p_amount: pointsToAdd
+    });
+
+    if (balanceError) {
+      console.error('Balance update error:', balanceError);
+    }
+
+    // Get updated balance for response
     const { data: bal } = await supabase
       .from("eco_balances")
-      .select("balance_points, lifetime_points")
+      .select("balance_points")
       .eq("user_id", uid)
       .single();
-    const newBalance = Number(bal?.balance_points || 0) + pointsToAdd;
-    const newLifetime = Number(bal?.lifetime_points || 0) + pointsToAdd;
-
-    await supabase
-      .from("eco_balances")
-      .update({ balance_points: newBalance, lifetime_points: newLifetime })
-      .eq("user_id", uid);
+    const newBalance = Number(bal?.balance_points || 0);
 
     await supabase
       .from("eco_ledger")

@@ -151,26 +151,11 @@ Deno.serve(async (req) => {
         // Award 0.01 E-coin bonus
         const ecoinBonus = 0.01
         
-        // Update eco_balances (increment, not upsert with fixed value)
-        const { data: currentEcoBalance } = await supabase
-          .from('eco_balances')
-          .select('balance_points, lifetime_points')
-          .eq('user_id', userId)
-          .maybeSingle()
-
-        const newBalance = (currentEcoBalance?.balance_points || 0) + ecoinBonus
-        const newLifetime = (currentEcoBalance?.lifetime_points || 0) + ecoinBonus
-
-        const { error: ecoBalanceError } = await supabase
-          .from('eco_balances')
-          .upsert({
-            user_id: userId,
-            balance_points: newBalance,
-            lifetime_points: newLifetime,
-            updated_at: new Date().toISOString()
-          }, {
-            onConflict: 'user_id'
-          })
+        // Atomically update balance using RPC to prevent race conditions
+        const { error: ecoBalanceError } = await supabase.rpc('increment_balance', {
+          p_user_id: userId,
+          p_amount: ecoinBonus
+        })
 
         if (ecoBalanceError) {
           console.error('Error updating eco balance:', ecoBalanceError)
