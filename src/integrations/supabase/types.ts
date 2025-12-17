@@ -562,6 +562,8 @@ export type Database = {
           last_name: string | null
           preferences: Json | null
           recovery_phone: string | null
+          timezone: string | null
+          timezone_last_changed_at: string | null
           updated_at: string
           username: string | null
         }
@@ -575,6 +577,8 @@ export type Database = {
           last_name?: string | null
           preferences?: Json | null
           recovery_phone?: string | null
+          timezone?: string | null
+          timezone_last_changed_at?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -588,6 +592,8 @@ export type Database = {
           last_name?: string | null
           preferences?: Json | null
           recovery_phone?: string | null
+          timezone?: string | null
+          timezone_last_changed_at?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -813,6 +819,36 @@ export type Database = {
           },
         ]
       }
+      streak_events: {
+        Row: {
+          created_at: string
+          event_date: string
+          event_source: string
+          id: string
+          meta: Json | null
+          streak_type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_date: string
+          event_source: string
+          id?: string
+          meta?: Json | null
+          streak_type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_date?: string
+          event_source?: string
+          id?: string
+          meta?: Json | null
+          streak_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       submissions: {
         Row: {
           created_at: string | null
@@ -1030,11 +1066,20 @@ export type Database = {
           created_at: string
           current_streak_days: number
           id: string
+          impact_streak_best: number
+          impact_streak_current: number
+          impact_streak_last_counted_date: string | null
           last_activity_at: string
           last_ad_watched_at: string | null
+          last_recovery_used_at: string | null
           last_session_ended_at: string | null
+          mining_streak_best: number
+          mining_streak_last_counted_date: string | null
+          streak_freezes_available: number
           streak_started_at: string
           streak_status: string
+          timezone: string | null
+          timezone_last_changed_at: string | null
           total_restorations: number
           updated_at: string
           user_id: string
@@ -1043,11 +1088,20 @@ export type Database = {
           created_at?: string
           current_streak_days?: number
           id?: string
+          impact_streak_best?: number
+          impact_streak_current?: number
+          impact_streak_last_counted_date?: string | null
           last_activity_at?: string
           last_ad_watched_at?: string | null
+          last_recovery_used_at?: string | null
           last_session_ended_at?: string | null
+          mining_streak_best?: number
+          mining_streak_last_counted_date?: string | null
+          streak_freezes_available?: number
           streak_started_at?: string
           streak_status?: string
+          timezone?: string | null
+          timezone_last_changed_at?: string | null
           total_restorations?: number
           updated_at?: string
           user_id: string
@@ -1056,11 +1110,20 @@ export type Database = {
           created_at?: string
           current_streak_days?: number
           id?: string
+          impact_streak_best?: number
+          impact_streak_current?: number
+          impact_streak_last_counted_date?: string | null
           last_activity_at?: string
           last_ad_watched_at?: string | null
+          last_recovery_used_at?: string | null
           last_session_ended_at?: string | null
+          mining_streak_best?: number
+          mining_streak_last_counted_date?: string | null
+          streak_freezes_available?: number
           streak_started_at?: string
           streak_status?: string
+          timezone?: string | null
+          timezone_last_changed_at?: string | null
           total_restorations?: number
           updated_at?: string
           user_id?: string
