@@ -52,16 +52,14 @@ export const useAdminCheck = () => {
         return;
       }
 
-      // Uses RLS-protected query - only returns data if user actually has admin role
-      // This is safe because user_roles table has RLS: "Users can view their own roles"
-      const { data: roles } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', user.id)
-        .eq('role', 'admin')
-        .maybeSingle();
+      // Server-side admin verification (still used only for UI gating)
+      const { data, error: adminError } = await supabase.functions.invoke('admin-status', {
+        body: {},
+      });
 
-      setIsAdmin(!!roles);
+      if (adminError) throw adminError;
+
+      setIsAdmin(Boolean((data as any)?.isAdmin));
     } catch (error) {
       console.error('Error checking admin status:', error);
       setIsAdmin(false);
