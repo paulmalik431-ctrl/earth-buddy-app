@@ -116,34 +116,8 @@ const createSimulatedInterstitial = (): Promise<void> => {
 };
 
 const createSimulatedBanner = () => {
-  const existing = document.getElementById('admob-sim-banner');
-  if (existing) existing.remove();
-  
-  const banner = document.createElement('div');
-  banner.id = 'admob-sim-banner';
-  banner.style.cssText = `
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 50px;
-    background: #1e293b;
-    z-index: 99998;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    font-family: system-ui;
-    border-top: 1px solid #475569;
-  `;
-  
-  banner.innerHTML = `
-    <span style="font-size: 16px;">📢</span>
-    <span style="color: #94a3b8; font-size: 12px;">Simulated Banner</span>
-    <span style="color: #4ade80; font-size: 10px; background: #166534; padding: 2px 6px; border-radius: 4px;">DEV</span>
-  `;
-  
-  document.body.appendChild(banner);
+  // Disabled - no simulated banner in dev mode
+  return;
 };
 
 const removeSimulatedBanner = () => {
