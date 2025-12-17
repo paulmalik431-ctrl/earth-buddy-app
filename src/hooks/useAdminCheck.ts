@@ -4,13 +4,36 @@ import { supabase } from '@/integrations/supabase/client';
 /**
  * Hook to check if the current user has admin privileges.
  * 
- * SECURITY NOTE: This client-side check is used for UI gating only (showing/hiding admin UI).
- * The actual security is enforced by:
- * 1. RLS policies on admin tables (user_roles, admin_actions) that use has_role() function
- * 2. Database-level checks that prevent non-admins from modifying protected data
- * 3. Edge functions should also verify admin status server-side using the shared adminCheck utility
+ * ╔══════════════════════════════════════════════════════════════════════════════╗
+ * ║  SECURITY ARCHITECTURE - READ CAREFULLY                                       ║
+ * ╠══════════════════════════════════════════════════════════════════════════════╣
+ * ║  This client-side check is for UI GATING ONLY (showing/hiding admin UI).     ║
+ * ║  It should NEVER be the sole security mechanism for admin operations.        ║
+ * ╚══════════════════════════════════════════════════════════════════════════════╝
  * 
- * Never rely solely on this hook for security - RLS policies are the primary security boundary.
+ * SECURITY ENFORCEMENT LAYERS:
+ * 
+ * 1. DATABASE RLS POLICIES (PRIMARY SECURITY BOUNDARY):
+ *    - user_roles table: Only admins can INSERT/UPDATE/DELETE roles
+ *    - admin_actions table: Only admins can INSERT/SELECT
+ *    - withdrawals table: Only admins can UPDATE
+ *    - All use has_role(auth.uid(), 'admin'::app_role) function
+ * 
+ * 2. SERVER-SIDE VERIFICATION (for Edge Functions):
+ *    - Use the shared utility: supabase/functions/_shared/adminCheck.ts
+ *    - Call verifyAdmin(supabaseAdmin, userId) before admin operations
+ *    - Returns 403 Forbidden for non-admins
+ * 
+ * 3. CLIENT-SIDE UI GATING (this hook):
+ *    - Only for user experience (hiding admin buttons/pages)
+ *    - Queries RLS-protected user_roles table
+ *    - An attacker bypassing this still cannot modify data due to RLS
+ * 
+ * WHY THIS IS SECURE:
+ * - Even if a user bypasses this hook, they cannot INSERT into user_roles
+ *   (RLS policy: has_role(auth.uid(), 'admin'::app_role) for INSERT)
+ * - Admin API calls through edge functions verify admin status server-side
+ * - All admin database operations are protected by RLS policies
  */
 export const useAdminCheck = () => {
   const [isAdmin, setIsAdmin] = useState(false);
