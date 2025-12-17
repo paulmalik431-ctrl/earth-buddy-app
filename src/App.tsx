@@ -1,18 +1,14 @@
-import { useState, useEffect, Suspense, lazy } from "react";
+import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MiningProvider } from "@/contexts/MiningContext";
-import { ThemeSelectionModal } from "@/components/ThemeSelectionModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import SplashScreen from "@/components/SplashScreen";
 import { PageSkeleton } from "@/components/skeletons/PageSkeleton";
-
 
 // Eager load main pages for instant navigation
 import Index from "./pages/Index";
@@ -46,16 +42,6 @@ const queryClient = new QueryClient({
 });
 
 const App = () => {
-  const [showThemeSelection, setShowThemeSelection] = useState(false);
-  const [showSplash, setShowSplash] = useState(true);
-
-  useEffect(() => {
-    const hasCompletedThemeSelection = localStorage.getItem("theme-selection-completed");
-    if (!hasCompletedThemeSelection) {
-      setShowThemeSelection(true);
-    }
-  }, []);
-
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -65,15 +51,6 @@ const App = () => {
               <TooltipProvider>
                 <Toaster />
                 <Sonner />
-                <AnimatePresence mode="wait">
-                  {showSplash && (
-                    <SplashScreen onComplete={() => setShowSplash(false)} />
-                  )}
-                </AnimatePresence>
-                <ThemeSelectionModal 
-                  open={showThemeSelection && !showSplash} 
-                  onComplete={() => setShowThemeSelection(false)} 
-                />
                 <BrowserRouter>
                   <Suspense fallback={<PageSkeleton />}>
                     <Routes>
