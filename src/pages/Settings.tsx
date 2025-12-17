@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { BottomNav } from "@/components/BottomNav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -72,7 +71,7 @@ const Settings = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#012E1A] to-[#001109] pb-24">
+    <>
       {/* Header */}
       <div className="sticky top-0 z-40 bg-card/95 backdrop-blur-sm border-b border-border px-4 py-4">
         <div className="max-w-md mx-auto">
@@ -242,9 +241,7 @@ const Settings = () => {
           </CardContent>
         </Card>
       </div>
-
-      <BottomNav />
-    </div>
+    </>
   );
 };
 
