@@ -1,40 +1,87 @@
 import { createRoot } from 'react-dom/client'
+import React from 'react'
 import './index.css'
 
+// Loading component - no innerHTML needed
+const LoadingScreen = () => (
+  <div style={{
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: '100vh',
+    background: '#0a1b12',
+    fontFamily: 'system-ui'
+  }}>
+    <div style={{
+      width: 80,
+      height: 80,
+      borderRadius: '50%',
+      background: 'linear-gradient(135deg,#00b45a,#009447)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center'
+    }}>
+      <span style={{ fontSize: 40 }}>🌍</span>
+    </div>
+    <p style={{ color: '#00b45a', marginTop: 20, fontSize: 14 }}>Loading...</p>
+  </div>
+)
+
+// Error component - no innerHTML needed
+const ErrorScreen = ({ message }: { message: string }) => (
+  <div style={{
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: '100vh',
+    fontFamily: 'system-ui',
+    textAlign: 'center',
+    padding: 20,
+    background: '#0a1b12'
+  }}>
+    <h1 style={{ marginBottom: 10, color: '#fff' }}>Loading Error</h1>
+    <p style={{ color: '#888', fontSize: 14 }}>{message}</p>
+    <button
+      onClick={() => location.reload()}
+      style={{
+        marginTop: 20,
+        padding: '12px 24px',
+        borderRadius: 8,
+        border: 'none',
+        background: '#00C46A',
+        color: 'white',
+        fontSize: 16,
+        cursor: 'pointer'
+      }}
+    >
+      Retry
+    </button>
+  </div>
+)
+
 // Lazy load the main App to reduce initial bundle size
-// This helps with mobile WebView startup performance
 const renderApp = async () => {
-  const root = document.getElementById("root");
-  if (!root) {
+  const rootElement = document.getElementById("root");
+  if (!rootElement) {
     console.error("Root element not found");
     return;
   }
 
-  try {
-    // Show loading state while app initializes
-    root.innerHTML = `
-      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:#0a1b12;font-family:system-ui;">
-        <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#00b45a,#009447);display:flex;align-items:center;justify-content:center;">
-          <span style="font-size:40px;">🌍</span>
-        </div>
-        <p style="color:#00b45a;margin-top:20px;font-size:14px;">Loading...</p>
-      </div>
-    `;
+  const root = createRoot(rootElement);
 
+  // Show loading state
+  root.render(<LoadingScreen />);
+
+  try {
     // Dynamic import to reduce initial bundle size
     const { default: App } = await import('./App.tsx');
-    createRoot(root).render(<App />);
+    root.render(<App />);
   } catch (error) {
     console.error("App initialization error:", error);
-    root.innerHTML = `
-      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:system-ui;text-align:center;padding:20px;background:#0a1b12;">
-        <h1 style="margin-bottom:10px;color:#fff;">Loading Error</h1>
-        <p style="color:#888;font-size:14px;">${error instanceof Error ? error.message : 'Unknown error'}</p>
-        <button onclick="location.reload()" style="margin-top:20px;padding:12px 24px;border-radius:8px;border:none;background:#00C46A;color:white;font-size:16px;cursor:pointer;">
-          Retry
-        </button>
-      </div>
-    `;
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    root.render(<ErrorScreen message={errorMessage} />);
   }
 };
 
