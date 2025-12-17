@@ -64,7 +64,21 @@ export const StreakAchievementCard = memo(({
 }: StreakAchievementCardProps) => {
   const [showDetail, setShowDetail] = useState(false);
   
-  const { miningStreak, streakStatus, freezesAvailable, nextMilestone, daysToNextMilestone, currentBoost, canRecover, recoveryExpiresIn } = streakData;
+  // Guard against undefined streakData
+  const safeStreakData = streakData ?? {
+    miningStreak: 0,
+    miningStreakBest: 0,
+    impactStreak: 0,
+    impactStreakBest: 0,
+    streakStatus: 'full' as const,
+    freezesAvailable: 0,
+    nextMilestone: 3,
+    daysToNextMilestone: 3,
+    currentBoost: 0,
+    canRecover: false,
+  };
+  
+  const { miningStreak, streakStatus, freezesAvailable, nextMilestone, daysToNextMilestone, currentBoost, canRecover, recoveryExpiresIn } = safeStreakData;
   const { progress } = getMilestoneInfo(miningStreak);
   const badge = getBadgeForStreak(miningStreak);
   
@@ -213,7 +227,7 @@ export const StreakAchievementCard = memo(({
       <StreakDetailSheet
         open={showDetail}
         onOpenChange={setShowDetail}
-        streakData={streakData}
+        streakData={safeStreakData}
         onCheckin={onCheckin}
         onRecover={onRecover}
         isLoading={isLoading}
