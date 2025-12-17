@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Leaf } from "lucide-react";
+import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Heart } from "lucide-react";
 import { toast } from "sonner";
 import { admobService } from "@/services/admobService";
+import { adFrequencyManager } from "@/services/adFrequencyManager";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import { NativeAdCard } from "@/components/ads/NativeAdCard";
 
 const ProjectsSection = () => {
   const navigate = useNavigate();
@@ -15,7 +17,7 @@ const ProjectsSection = () => {
   const [isWatchingAd, setIsWatchingAd] = useState(false);
   const { toast: toastHook } = useToast();
 
-  // Watch ad for project support - shows interstitial and thanks user
+  // Watch ad for project support - shows interstitial with frequency cap
   const watchAdForProject = async (project: any) => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -31,8 +33,11 @@ const ProjectsSection = () => {
 
       setIsWatchingAd(true);
       
-      // Show interstitial ad
-      await admobService.showInterstitialAd();
+      // Check if we can show interstitial (10 min cooldown)
+      if (adFrequencyManager.canShowProjectInterstitial()) {
+        await admobService.showInterstitialAd();
+        adFrequencyManager.recordProjectInterstitialShown();
+      }
       
       // Log the ad support for climate action
       await supabase.from('ad_support_history').insert({
@@ -44,8 +49,8 @@ const ProjectsSection = () => {
       
       // Thank the user for their climate action
       toast.success(
-        `🌍 Thank you for supporting climate action! Your contribution helps ${project?.title || 'climate projects'} fight against carbon emissions and supports global decarbonization efforts.`,
-        { duration: 5000 }
+        `🌍 Thank you for supporting ${project?.title || 'climate action'}!`,
+        { duration: 3000 }
       );
       
       setIsWatchingAd(false);
@@ -216,9 +221,12 @@ const ProjectsSection = () => {
 
         {/* Projects Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-          {projects.map(project => {
+          {projects.map((project, index) => {
             const IconComponent = project.icon;
+            // Insert native ad every 4 projects
+            const showAdAfter = (index + 1) % 4 === 0 && index < projects.length - 1;
             return (
+              <Fragment key={project.id}>
               <Card key={project.id} className="group hover:shadow-lg transition-all duration-300 border-border/50">
                 <div className="relative">
                   <img src={project.image} alt={project.title} className="w-full h-48 object-cover rounded-t-lg" />
@@ -277,8 +285,8 @@ const ProjectsSection = () => {
                         disabled={isWatchingAd}
                         className="bg-primary hover:bg-primary/90 disabled:opacity-50"
                       >
-                        <Leaf className="w-4 h-4 mr-1" />
-                        {isWatchingAd ? 'Loading...' : 'Get Involved'}
+                        <Heart className="w-4 h-4 mr-1" />
+                        {isWatchingAd ? 'Loading...' : 'Support This'}
                       </Button>
                     </div>
                   </div>
@@ -346,6 +354,8 @@ const ProjectsSection = () => {
                   </Button>
                 </CardContent>
               </Card>
+              {showAdAfter && <NativeAdCard />}
+              </Fragment>
             );
           })}
         </div>

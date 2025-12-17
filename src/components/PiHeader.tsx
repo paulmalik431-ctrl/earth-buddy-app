@@ -20,9 +20,11 @@ import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { admobService } from "@/services/admobService";
+import { adFrequencyManager } from "@/services/adFrequencyManager";
 import { useOneSignal } from "@/hooks/useOneSignal";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
 import { Skeleton } from "./ui/skeleton";
+import { BannerAdSlot } from "./ads/BannerAdSlot";
 
 const PiHeaderContent = () => {
   const { toast } = useToast();
@@ -172,16 +174,20 @@ const PiHeaderContent = () => {
     if (isMining) {
       setShowMiningStats(true);
     } else {
-      const adShown = await admobService.showRewardedAd();
-      if (!adShown) {
-        toast({
-          title: "Ad not available",
-          description: "Please try again in a moment.",
-          variant: "destructive",
-        });
-        return;
-      }
+      // Start session immediately - don't block with ad
       await startMining();
+      adFrequencyManager.resetSession();
+      
+      // Show interstitial AFTER session starts (sometimes)
+      setTimeout(async () => {
+        if (adFrequencyManager.canShowSessionInterstitial()) {
+          // Random chance (30%) to show interstitial after start
+          if (Math.random() < 0.3) {
+            await admobService.showInterstitialAd();
+            adFrequencyManager.recordSessionInterstitialShown();
+          }
+        }
+      }, 1500);
     }
   };
 
@@ -326,6 +332,9 @@ const PiHeaderContent = () => {
           onTap={() => navigate('/settings')}
         />
       </div>
+
+      {/* Banner Ad Slot */}
+      <BannerAdSlot className="px-4" />
 
       {/* Bottom Navigation */}
       <BottomNav />
