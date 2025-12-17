@@ -225,7 +225,8 @@ const PiHeaderContent = () => {
     }
   };
 
-  const displayBalance = (realBalance ?? 0) + (isMining ? liveEarnings : 0);
+  const numericBalance = typeof realBalance === 'number' ? realBalance : 0;
+  const displayBalance = numericBalance + (isMining ? liveEarnings : 0);
   const progress = getProgress();
   const sessionExpired = isMining && timeRemaining <= 0;
 
