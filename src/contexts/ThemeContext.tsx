@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 type Theme = 'light' | 'dark' | 'system';
@@ -11,70 +11,49 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+// Get initial theme synchronously to prevent FOUC
+const getInitialTheme = (): Theme => {
+  if (typeof window === 'undefined') return 'dark';
+  const stored = localStorage.getItem('theme') as Theme;
+  if (stored) return stored;
+  // Default to system preference
+  return 'system';
+};
+
+const getEffectiveTheme = (theme: Theme): 'light' | 'dark' => {
+  if (theme === 'system') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return theme;
+};
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('dark'); // Default to dark
-  const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('dark');
-  const [mounted, setMounted] = useState(false);
+  // Initialize synchronously to prevent flash
+  const [theme, setThemeState] = useState<Theme>(getInitialTheme);
+  const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>(() => 
+    getEffectiveTheme(getInitialTheme())
+  );
 
-  // Load theme preference
+  // Apply theme class immediately on mount and changes
   useEffect(() => {
-    const loadTheme = async () => {
-      // Try to load from Supabase user profile first
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('preferences')
-          .eq('id', user.id)
-          .single();
-        
-        const prefs = profile?.preferences as Record<string, any> | null;
-        if (prefs && typeof prefs === 'object' && 'theme' in prefs) {
-          setThemeState(prefs.theme as Theme);
-          setMounted(true);
-          return;
-        }
-      }
-      
-      // Fallback to localStorage, default to dark if not found
-      const stored = localStorage.getItem('theme') as Theme;
-      if (stored) {
-        setThemeState(stored);
-      } else {
-        setThemeState('dark');
-      }
-      setMounted(true);
-    };
+    const root = window.document.documentElement;
+    const applied = getEffectiveTheme(theme);
     
-    loadTheme();
-  }, []);
+    root.classList.remove('light', 'dark');
+    root.classList.add(applied);
+    setEffectiveTheme(applied);
+  }, [theme]);
 
-  // Apply theme changes
+  // Listen for system theme changes
   useEffect(() => {
-    const applyTheme = () => {
-      const root = window.document.documentElement;
-      
-      let applied: 'light' | 'dark' = 'light';
-      
-      if (theme === 'system') {
-        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        applied = systemTheme;
-      } else {
-        applied = theme;
-      }
-      
-      root.classList.remove('light', 'dark');
-      root.classList.add(applied);
-      setEffectiveTheme(applied);
-    };
-    
-    applyTheme();
-    
-    // Listen for system theme changes
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const handleChange = () => {
       if (theme === 'system') {
-        applyTheme();
+        const applied = mediaQuery.matches ? 'dark' : 'light';
+        const root = window.document.documentElement;
+        root.classList.remove('light', 'dark');
+        root.classList.add(applied);
+        setEffectiveTheme(applied);
       }
     };
     
@@ -82,36 +61,71 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, [theme]);
 
-  const setTheme = async (newTheme: Theme) => {
+  // Sync with Supabase profile in background (non-blocking)
+  useEffect(() => {
+    const syncWithProfile = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('preferences')
+            .eq('id', user.id)
+            .single();
+          
+          const prefs = profile?.preferences as Record<string, unknown> | null;
+          if (prefs && typeof prefs === 'object' && 'theme' in prefs) {
+            const profileTheme = prefs.theme as Theme;
+            // Only update if different and no local storage preference
+            if (!localStorage.getItem('theme') && profileTheme !== theme) {
+              setThemeState(profileTheme);
+              localStorage.setItem('theme', profileTheme);
+            }
+          }
+        }
+      } catch {
+        // Silently fail - not critical
+      }
+    };
+    
+    syncWithProfile();
+  }, []);
+
+  const setTheme = useCallback(async (newTheme: Theme) => {
     setThemeState(newTheme);
     localStorage.setItem('theme', newTheme);
     
-    // Save to Supabase if user is logged in
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('preferences')
-        .eq('id', user.id)
-        .single();
-      
-      const currentPrefs = (profile?.preferences as Record<string, any>) || {};
-      
-      await supabase
-        .from('profiles')
-        .update({
-          preferences: {
-            ...(typeof currentPrefs === 'object' ? currentPrefs : {}),
-            theme: newTheme,
-          },
-        })
-        .eq('id', user.id);
-    }
-  };
+    // Save to Supabase in background (non-blocking)
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
+      if (user) {
+        try {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('preferences')
+            .eq('id', user.id)
+            .single();
+          
+          const currentPrefs = (profile?.preferences as Record<string, unknown>) || {};
+          
+          await supabase
+            .from('profiles')
+            .update({
+              preferences: {
+                ...(typeof currentPrefs === 'object' ? currentPrefs : {}),
+                theme: newTheme,
+              },
+            })
+            .eq('id', user.id);
+        } catch {
+          // Silently fail - localStorage is the primary source
+        }
+      }
+    });
+  }, []);
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, effectiveTheme }}>
-      {mounted ? children : null}
+      {children}
     </ThemeContext.Provider>
   );
 }
