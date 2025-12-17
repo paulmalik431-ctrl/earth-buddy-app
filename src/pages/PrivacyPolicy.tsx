@@ -4,7 +4,9 @@ import { useNavigate } from "react-router-dom";
 
 const PrivacyPolicy = () => {
   const navigate = useNavigate();
-  const lastUpdated = "December 14, 2024";
+  const lastUpdated = "December 17, 2024";
+  const appName = "Eco App";
+  const companyEmail = "privacy@ecoapp.com";
 
   const sections = [
     {
@@ -134,13 +136,57 @@ const PrivacyPolicy = () => {
           </div>
         ))}
 
+        {/* Phone State Permission */}
+        <div className="bg-card border border-border rounded-xl p-5">
+          <h2 className="text-lg font-semibold mb-3">Phone State Access</h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {appName} may access your phone state information for the following purposes:
+          </p>
+          <ul className="mt-3 space-y-2">
+            <li className="flex gap-3 text-sm text-muted-foreground">
+              <span className="text-primary mt-1">•</span>
+              <span>To generate unique device identifiers for fraud prevention and account security.</span>
+            </li>
+            <li className="flex gap-3 text-sm text-muted-foreground">
+              <span className="text-primary mt-1">•</span>
+              <span>To ensure only one active mining session per device.</span>
+            </li>
+            <li className="flex gap-3 text-sm text-muted-foreground">
+              <span className="text-primary mt-1">•</span>
+              <span>To detect and prevent abuse of the rewards system.</span>
+            </li>
+          </ul>
+        </div>
+
         {/* Children's Privacy */}
         <div className="bg-card border border-border rounded-xl p-5">
           <h2 className="text-lg font-semibold mb-3">Children's Privacy</h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Eco App is not intended for children under 13 years of age. We do not knowingly collect 
-            personal information from children under 13. If you are a parent or guardian and believe 
-            your child has provided us with personal information, please contact us immediately.
+            {appName} is not intended for children under 13 years of age (or 16 in the European Economic Area). 
+            We do not knowingly collect personal information from children. If you are a parent or guardian 
+            and believe your child has provided us with personal information, please contact us immediately 
+            and we will delete such information.
+          </p>
+        </div>
+
+        {/* International Data Transfers */}
+        <div className="bg-card border border-border rounded-xl p-5">
+          <h2 className="text-lg font-semibold mb-3">International Data Transfers</h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Your information may be transferred to and processed in countries other than your own. 
+            We ensure appropriate safeguards are in place to protect your data in accordance with 
+            applicable data protection laws, including standard contractual clauses where required.
+          </p>
+        </div>
+
+        {/* Data Retention */}
+        <div className="bg-card border border-border rounded-xl p-5">
+          <h2 className="text-lg font-semibold mb-3">Data Retention</h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            We retain your personal data for as long as your account is active or as needed to provide 
+            services. We may retain certain information for legitimate business purposes, legal compliance, 
+            dispute resolution, and enforcement of agreements. You can request deletion of your account 
+            and data at any time.
           </p>
         </div>
 
@@ -148,9 +194,9 @@ const PrivacyPolicy = () => {
         <div className="bg-card border border-border rounded-xl p-5">
           <h2 className="text-lg font-semibold mb-3">Changes to This Policy</h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            We may update this privacy policy from time to time. We will notify you of any changes 
-            by posting the new policy on this page and updating the "Last updated" date. You are 
-            advised to review this policy periodically for any changes.
+            We may update this privacy policy from time to time. We will notify you of any material changes 
+            by posting the new policy on this page, updating the "Last updated" date, and where appropriate, 
+            sending you a notification. You are advised to review this policy periodically.
           </p>
         </div>
 
@@ -166,8 +212,9 @@ const PrivacyPolicy = () => {
             If you have any questions about this Privacy Policy or our data practices, please contact us:
           </p>
           <div className="space-y-1 text-sm">
-            <p><span className="text-muted-foreground">Email:</span> <a href="mailto:guyamiskel@gmail.com" className="text-primary hover:underline">guyamiskel@gmail.com</a></p>
+            <p><span className="text-muted-foreground">Email:</span> <a href={`mailto:${companyEmail}`} className="text-primary hover:underline">{companyEmail}</a></p>
             <p><span className="text-muted-foreground">Website:</span> <a href="https://ecoapp.com" className="text-primary hover:underline">ecoapp.com</a></p>
+            <p className="text-muted-foreground mt-2">Response time: Within 30 days of receiving your request.</p>
           </div>
         </div>
       </div>
