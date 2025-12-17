@@ -12,6 +12,7 @@ import { ThemeSelectionModal } from "@/components/ThemeSelectionModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import SplashScreen from "@/components/SplashScreen";
 import { PageSkeleton } from "@/components/skeletons/PageSkeleton";
+import { admobService } from "@/services/admobService";
 
 // Eager load main pages for instant navigation
 import Index from "./pages/Index";
@@ -53,6 +54,9 @@ const App = () => {
     if (!hasCompletedThemeSelection) {
       setShowThemeSelection(true);
     }
+    
+    // Initialize AdMob for native builds
+    admobService.initialize().catch(console.error);
   }, []);
 
   return (

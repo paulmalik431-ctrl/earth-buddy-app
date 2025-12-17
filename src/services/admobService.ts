@@ -1,26 +1,28 @@
 /**
  * Universal Ad Service
- * Safe wrapper for Median.co JS Bridge AdMob integration
- * Uses Interstitial ads with countdown timer for reward verification
- * Includes simulator for browser/dev environments
+ * Uses @capacitor-community/admob for native Capacitor builds
+ * Falls back to simulator for browser/dev environments
  */
 
-// Check for Median JS Bridge
-declare global {
-  interface Window {
-    median?: {
-      admob?: {
-        showInterstitialIfReady?: () => void;
-        showInterstitialOnNextPageLoadIfReady?: () => void;
-        banner?: {
-          enable: () => void;
-          disable: () => void;
-        };
-      };
-    };
-    __medianSimulatorInitialized?: boolean;
-  }
-}
+import {
+  AdMob,
+  BannerAdOptions,
+  BannerAdSize,
+  BannerAdPosition,
+  BannerAdPluginEvents,
+  AdOptions,
+  InterstitialAdPluginEvents,
+  RewardAdOptions,
+  RewardAdPluginEvents,
+  AdMobRewardItem as CapacitorAdMobRewardItem,
+} from '@capacitor-community/admob';
+
+// Ad Unit IDs from README.android.txt
+const AD_UNIT_IDS = {
+  banner: 'ca-app-pub-8107506714333680/5489659690',
+  interstitial: 'ca-app-pub-8107506714333680/5333607405',
+  rewarded: 'ca-app-pub-8107506714333680/2899015757',
+};
 
 export interface AdMobRewardItem {
   type: string;
@@ -55,20 +57,17 @@ const isMobileDevice = () => {
   return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 };
 
-const isNativeMedianUserAgent = () => {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent || '';
-  return /gonative|median/i.test(ua);
+const isCapacitorNative = () => {
+  if (typeof window === 'undefined') return false;
+  // Check if running in Capacitor native context
+  return !!(window as any).Capacitor?.isNativePlatform?.();
 };
 
-// ============= MEDIAN SIMULATOR =============
-// Creates a simulated Median bridge for browser/dev testing
-
+// ============= SIMULATOR FOR DEV =============
 const createSimulatedInterstitial = (): Promise<void> => {
   return new Promise((resolve) => {
-    // Create overlay
     const overlay = document.createElement('div');
-    overlay.id = 'median-sim-interstitial';
+    overlay.id = 'admob-sim-interstitial';
     overlay.style.cssText = `
       position: fixed;
       inset: 0;
@@ -92,7 +91,7 @@ const createSimulatedInterstitial = (): Promise<void> => {
           <span style="font-size: 32px;">🎬</span>
         </div>
         <div style="color: #fff; font-size: 18px; font-weight: 600; margin-bottom: 8px;">Simulated Ad</div>
-        <div style="color: #94a3b8; font-size: 14px; margin-bottom: 20px;">Median Simulator - Dev Mode</div>
+        <div style="color: #94a3b8; font-size: 14px; margin-bottom: 20px;">Development Mode</div>
         <div id="sim-countdown" style="color: #4ade80; font-size: 24px; font-weight: bold;">3</div>
         <div style="color: #64748b; font-size: 12px; margin-top: 8px;">Ad will close automatically</div>
       </div>
@@ -121,12 +120,11 @@ const createSimulatedInterstitial = (): Promise<void> => {
 };
 
 const createSimulatedBanner = () => {
-  // Remove existing banner if any
-  const existing = document.getElementById('median-sim-banner');
+  const existing = document.getElementById('admob-sim-banner');
   if (existing) existing.remove();
   
   const banner = document.createElement('div');
-  banner.id = 'median-sim-banner';
+  banner.id = 'admob-sim-banner';
   banner.style.cssText = `
     position: fixed;
     bottom: 0;
@@ -156,7 +154,7 @@ const createSimulatedBanner = () => {
 };
 
 const removeSimulatedBanner = () => {
-  const banner = document.getElementById('median-sim-banner');
+  const banner = document.getElementById('admob-sim-banner');
   if (banner) {
     banner.style.opacity = '0';
     banner.style.transition = 'opacity 0.2s';
@@ -165,92 +163,11 @@ const removeSimulatedBanner = () => {
   }
 };
 
-const initializeMedianSimulator = () => {
-  if (typeof window === 'undefined') return;
-  if (window.__medianSimulatorInitialized) return;
-
-  // Only simulate on desktop web. On any mobile device (incl. WebViews/wrappers), never touch window.median.
-  if (isMobileDevice()) return;
-
-  // Never simulate inside the real Median/GoNative wrapper.
-  // In the app, the bridge may appear asynchronously; we must not overwrite window.median.
-  if (isNativeMedianUserAgent()) {
-    logAd('Median/GoNative user-agent detected, skipping simulator');
-    return;
-  }
-
-  // If something already created window.median, assume it's the real bridge (or another integration)
-  // and do not overwrite it.
-  if (window.median) {
-    logAd('Existing window.median detected, skipping simulator');
-    return;
-  }
-
-  logAd('SIMULATOR: Initializing Median simulator (works like Android)');
-
-  window.median = {
-    admob: {
-      showInterstitialIfReady: () => {
-        logAd('SIMULATOR: showInterstitialIfReady called');
-        createSimulatedInterstitial();
-      },
-      showInterstitialOnNextPageLoadIfReady: () => {
-        logAd('SIMULATOR: showInterstitialOnNextPageLoadIfReady queued');
-        // Queue for next navigation - store in sessionStorage
-        sessionStorage.setItem('median_queued_interstitial', 'true');
-      },
-      banner: {
-        enable: () => {
-          logAd('SIMULATOR: banner.enable called');
-          createSimulatedBanner();
-        },
-        disable: () => {
-          logAd('SIMULATOR: banner.disable called');
-          removeSimulatedBanner();
-        },
-      },
-    },
-  };
-
-  // Check for queued interstitial on page load
-  if (sessionStorage.getItem('median_queued_interstitial') === 'true') {
-    sessionStorage.removeItem('median_queued_interstitial');
-    logAd('SIMULATOR: Showing queued interstitial from previous page');
-    setTimeout(() => createSimulatedInterstitial(), 500);
-  }
-
-  window.__medianSimulatorInitialized = true;
-  logAd('SIMULATOR: Median simulator ready');
-};
-
-// Auto-initialize simulator on script load in dev environments
-const autoInitSimulator = () => {
-  if (typeof window === 'undefined') return;
-
-  // Only simulate on desktop web.
-  if (isMobileDevice()) return;
-
-  // Never auto-init in the native wrapper.
-  if (isNativeMedianUserAgent()) return;
-
-  const hostname = window.location.hostname;
-  const isDevEnv =
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    hostname.includes('lovableproject.com') ||
-    hostname.includes('preview');
-
-  if (isDevEnv) {
-    // Small delay to ensure DOM is ready
-    setTimeout(initializeMedianSimulator, 100);
-  }
-};
-
-autoInitSimulator();
-
 class AdMobService {
   private static instance: AdMobService | null = null;
   private initialized = false;
+  private interstitialReady = false;
+  private rewardedReady = false;
 
   private constructor() {
     logAd('AdMobService instance created');
@@ -266,83 +183,16 @@ class AdMobService {
 
   private isDevMode(): boolean {
     const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-
     const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
     const isLovablePreview = hostname.includes('lovableproject.com');
     const isPreview = hostname.includes('preview');
+    
+    // Only use simulator in non-native dev environments
+    const isNative = isCapacitorNative();
+    const result = !isNative && (isLocalhost || isLovablePreview || isPreview);
 
-    // Only simulate ads in desktop dev/preview environments.
-    // In mobile (incl. wrapped apps), we want to use the real Median bridge.
-    const isMobile = isMobileDevice();
-    const result = isLocalhost || ((isLovablePreview || isPreview) && !isMobile);
-
-    logAd('Dev mode check', {
-      hostname,
-      isLocalhost,
-      isLovablePreview,
-      isPreview,
-      isMobile,
-      isDevMode: result,
-    });
-
+    logAd('Dev mode check', { hostname, isNative, isDevMode: result });
     return result;
-  }
-
-  private peekMedianAdmob() {
-    try {
-      if (typeof window === 'undefined') return null;
-      return window.median?.admob ?? null;
-    } catch {
-      return null;
-    }
-  }
-
-  private async waitForMedianAdmob(timeoutMs?: number, intervalMs = 125) {
-    const effectiveTimeoutMs = timeoutMs ??
-      ((isNativeMedianUserAgent() || isMobileDevice()) ? 15000 : 2500);
-
-    const start = Date.now();
-    let admob = this.peekMedianAdmob();
-
-    if (admob) return admob;
-
-    logAd('Median JS Bridge not ready yet - waiting', {
-      timeoutMs: effectiveTimeoutMs,
-      intervalMs,
-    });
-
-    while (!admob && Date.now() - start < effectiveTimeoutMs) {
-      await new Promise((r) => setTimeout(r, intervalMs));
-      admob = this.peekMedianAdmob();
-    }
-
-    if (admob) {
-      logAd('Median JS Bridge became available');
-    } else {
-      logAd('Median JS Bridge still not available after wait');
-    }
-
-    return admob;
-  }
-
-  private safeGetMedian() {
-    try {
-      logAd('Checking for Median JS Bridge...', {
-        windowDefined: typeof window !== 'undefined',
-        medianExists: typeof window !== 'undefined' && !!window.median,
-        admobExists: typeof window !== 'undefined' && !!window.median?.admob,
-      });
-
-      if (typeof window !== 'undefined' && window.median?.admob) {
-        logAd('Median JS Bridge found and available');
-        return window.median.admob;
-      }
-
-      logAd('Median JS Bridge NOT available');
-    } catch (e) {
-      logAdError('Error checking Median bridge', e);
-    }
-    return null;
   }
 
   async initialize(): Promise<void> {
@@ -354,31 +204,123 @@ class AdMobService {
     }
     
     try {
-      // Ensure simulator is initialized in dev mode
-      initializeMedianSimulator();
-      
-      const median = await this.waitForMedianAdmob();
-      if (median) {
+      if (isCapacitorNative()) {
+        logAd('Initializing native AdMob...');
+        
+        // Initialize AdMob
+        await AdMob.initialize({
+          initializeForTesting: false,
+        });
+        
+        // Set up event listeners
+        this.setupEventListeners();
+        
+        // Pre-load ads
+        await this.prepareInterstitial();
+        await this.prepareRewarded();
+        
         this.initialized = true;
-        logAd('Successfully initialized with Median bridge');
+        logAd('Native AdMob initialized successfully');
       } else {
-        logAd('Initialization completed - no Median bridge available');
+        logAd('Not in native context, using simulator for dev');
+        this.initialized = true;
       }
     } catch (error) {
       logAdError('Initialization error', error);
     }
   }
 
+  private setupEventListeners(): void {
+    // Interstitial events
+    AdMob.addListener(InterstitialAdPluginEvents.Loaded, () => {
+      logAd('Interstitial ad loaded');
+      this.interstitialReady = true;
+    });
+    
+    AdMob.addListener(InterstitialAdPluginEvents.FailedToLoad, (error) => {
+      logAdError('Interstitial failed to load', error);
+      this.interstitialReady = false;
+    });
+    
+    AdMob.addListener(InterstitialAdPluginEvents.Dismissed, () => {
+      logAd('Interstitial dismissed, preparing next one');
+      this.interstitialReady = false;
+      this.prepareInterstitial();
+    });
+
+    // Rewarded events
+    AdMob.addListener(RewardAdPluginEvents.Loaded, () => {
+      logAd('Rewarded ad loaded');
+      this.rewardedReady = true;
+    });
+    
+    AdMob.addListener(RewardAdPluginEvents.FailedToLoad, (error) => {
+      logAdError('Rewarded ad failed to load', error);
+      this.rewardedReady = false;
+    });
+    
+    AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
+      logAd('Rewarded ad dismissed, preparing next one');
+      this.rewardedReady = false;
+      this.prepareRewarded();
+    });
+
+    // Banner events
+    AdMob.addListener(BannerAdPluginEvents.Loaded, () => {
+      logAd('Banner ad loaded');
+    });
+    
+    AdMob.addListener(BannerAdPluginEvents.FailedToLoad, (error) => {
+      logAdError('Banner failed to load', error);
+    });
+  }
+
+  private async prepareInterstitial(): Promise<void> {
+    if (!isCapacitorNative()) return;
+    
+    try {
+      const options: AdOptions = {
+        adId: AD_UNIT_IDS.interstitial,
+      };
+      await AdMob.prepareInterstitial(options);
+      logAd('Interstitial prepared');
+    } catch (error) {
+      logAdError('Error preparing interstitial', error);
+    }
+  }
+
+  private async prepareRewarded(): Promise<void> {
+    if (!isCapacitorNative()) return;
+    
+    try {
+      const options: RewardAdOptions = {
+        adId: AD_UNIT_IDS.rewarded,
+      };
+      await AdMob.prepareRewardVideoAd(options);
+      logAd('Rewarded ad prepared');
+    } catch (error) {
+      logAdError('Error preparing rewarded ad', error);
+    }
+  }
+
   async showBannerAd(): Promise<void> {
     logAd('showBannerAd called');
+    
     try {
-      const median = await this.waitForMedianAdmob();
-      if (median?.banner) {
-        logAd('Enabling banner ad');
-        median.banner.enable();
-        logAd('Banner ad enabled successfully');
-      } else {
-        logAd('Cannot show banner - Median bridge or banner not available');
+      if (this.isDevMode()) {
+        createSimulatedBanner();
+        return;
+      }
+      
+      if (isCapacitorNative()) {
+        const options: BannerAdOptions = {
+          adId: AD_UNIT_IDS.banner,
+          adSize: BannerAdSize.ADAPTIVE_BANNER,
+          position: BannerAdPosition.BOTTOM_CENTER,
+          margin: 0,
+        };
+        await AdMob.showBanner(options);
+        logAd('Banner ad shown');
       }
     } catch (error) {
       logAdError('Error showing banner ad', error);
@@ -387,74 +329,50 @@ class AdMobService {
 
   async hideBannerAd(): Promise<void> {
     logAd('hideBannerAd called');
+    
     try {
-      const median = await this.waitForMedianAdmob();
-      if (median?.banner) {
-        logAd('Disabling banner ad');
-        median.banner.disable();
-        logAd('Banner ad disabled successfully');
-      } else {
-        logAd('Cannot hide banner - Median bridge or banner not available');
+      if (this.isDevMode()) {
+        removeSimulatedBanner();
+        return;
+      }
+      
+      if (isCapacitorNative()) {
+        await AdMob.hideBanner();
+        logAd('Banner ad hidden');
       }
     } catch (error) {
       logAdError('Error hiding banner ad', error);
     }
   }
 
-  /**
-   * Shows an interstitial ad and returns a reward
-   * Uses Median.co's interstitial ads (Median doesn't support rewarded ads)
-   * Tries immediate display first, then queues for next page load as fallback
-   */
   async showRewardedAd(): Promise<AdMobRewardItem | null> {
-    logAd('showRewardedAd called - requesting interstitial ad');
+    logAd('showRewardedAd called');
 
     try {
-      const median = await this.waitForMedianAdmob();
-
-      if (!median) {
-        logAd('Median bridge not available');
-
-        if (this.isDevMode()) {
-          logAd('DEV MODE: Simulating ad display (500ms delay)');
-          await new Promise((resolve) => setTimeout(resolve, 500));
-          const reward = { type: 'coins', amount: 1 };
-          logAd('DEV MODE: Simulated ad complete, returning reward', reward);
-          return reward;
+      if (this.isDevMode()) {
+        logAd('DEV MODE: Simulating rewarded ad');
+        await createSimulatedInterstitial();
+        return { type: 'coins', amount: 1 };
+      }
+      
+      if (isCapacitorNative()) {
+        if (!this.rewardedReady) {
+          logAd('Rewarded ad not ready, preparing...');
+          await this.prepareRewarded();
+          // Wait a bit for the ad to load
+          await new Promise(resolve => setTimeout(resolve, 2000));
         }
-
-        logAd('Not in dev mode and no Median bridge - returning null (no reward)');
-        return null;
+        
+        const rewardItem = await AdMob.showRewardVideoAd();
+        logAd('Rewarded ad completed', rewardItem);
+        return {
+          type: rewardItem?.type || 'coins',
+          amount: rewardItem?.amount || 1,
+        };
       }
-
-      const canShowNow = typeof median.showInterstitialIfReady === 'function';
-      const canQueue = typeof median.showInterstitialOnNextPageLoadIfReady === 'function';
-
-      if (!canShowNow && !canQueue) {
-        logAd('Median AdMob API present but no interstitial methods found');
-        return null;
-      }
-
-      // Try to show immediately if ready
-      if (canShowNow) {
-        logAd('Calling median.showInterstitialIfReady()');
-        median.showInterstitialIfReady();
-      }
-
-      // Also queue one for next navigation as backup
-      if (canQueue) {
-        logAd('Also queuing interstitial for next page load');
-        median.showInterstitialOnNextPageLoadIfReady();
-      }
-
-      logAd('Interstitial ad requested successfully');
-
-      // Short delay to allow the native layer to present the interstitial
-      await new Promise((resolve) => setTimeout(resolve, 350));
-
-      const reward = { type: 'coins', amount: 1 };
-      logAd('Returning reward after ad request', reward);
-      return reward;
+      
+      logAd('Not in native context and not dev mode');
+      return null;
     } catch (error) {
       logAdError('Error showing rewarded ad', error);
       return null;
@@ -465,64 +383,42 @@ class AdMobService {
     logAd('showInterstitialAd called');
 
     try {
-      const median = await this.waitForMedianAdmob();
-      if (median) {
-        logAd('Median admob object keys:', Object.keys(median));
-
-        const canShowNow = typeof median.showInterstitialIfReady === 'function';
-        const canQueue = typeof median.showInterstitialOnNextPageLoadIfReady === 'function';
-
-        if (canShowNow) {
-          logAd('Calling median.showInterstitialIfReady() for interstitial');
-          median.showInterstitialIfReady();
-        } else {
-          logAd('showInterstitialIfReady is NOT a function, type:', typeof median.showInterstitialIfReady);
+      if (this.isDevMode()) {
+        logAd('DEV MODE: Simulating interstitial');
+        await createSimulatedInterstitial();
+        return;
+      }
+      
+      if (isCapacitorNative()) {
+        if (!this.interstitialReady) {
+          logAd('Interstitial not ready, preparing...');
+          await this.prepareInterstitial();
+          // Wait a bit for the ad to load
+          await new Promise(resolve => setTimeout(resolve, 2000));
         }
-
-        if (canQueue) {
-          logAd('Queuing interstitial for next page load (backup)');
-          median.showInterstitialOnNextPageLoadIfReady();
-        }
-
-        // Short delay to allow the native layer to present the interstitial
-        await new Promise((resolve) => setTimeout(resolve, 250));
-
-        logAd('Interstitial ad request completed');
-      } else {
-        logAd('Cannot show interstitial - Median bridge not available');
-
-        if (this.isDevMode()) {
-          logAd('DEV MODE: Would show interstitial here');
-        }
+        
+        await AdMob.showInterstitial();
+        logAd('Interstitial shown');
       }
     } catch (error) {
       logAdError('Error showing interstitial ad', error);
-      throw error;
     }
   }
 
   async isAvailable(): Promise<boolean> {
-    const available = !!this.peekMedianAdmob();
-    logAd('isAvailable check', { available });
-    return available;
+    const native = isCapacitorNative();
+    const dev = this.isDevMode();
+    logAd('isAvailable check', { native, dev, initialized: this.initialized });
+    return native || dev;
   }
   
-  // Debug method to check full bridge status
   async debugBridgeStatus(): Promise<void> {
-    logAd('=== FULL BRIDGE STATUS DEBUG ===');
-    logAd('Window object exists', typeof window !== 'undefined');
-    logAd('window.median exists', typeof window !== 'undefined' && !!window.median);
-    logAd('window.median.admob exists', typeof window !== 'undefined' && !!window.median?.admob);
-    
-    if (typeof window !== 'undefined' && window.median) {
-      logAd('window.median contents', Object.keys(window.median));
-      if (window.median.admob) {
-        logAd('window.median.admob contents', Object.keys(window.median.admob));
-      }
-    }
-    
+    logAd('=== FULL ADMOB STATUS DEBUG ===');
+    logAd('isCapacitorNative', isCapacitorNative());
     logAd('isDevMode', this.isDevMode());
     logAd('initialized', this.initialized);
+    logAd('interstitialReady', this.interstitialReady);
+    logAd('rewardedReady', this.rewardedReady);
     logAd('=== END DEBUG ===');
   }
 }
