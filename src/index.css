@@ -2,522 +2,423 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Performance-optimized CSS animations */
-@keyframes spin-slow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
+/* ============================================
+   ECO APP DESIGN SYSTEM
+   Single source of truth for visual consistency
+   ============================================ */
 
-@keyframes wave-slow {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
-.animate-spin-slow {
-  animation: spin-slow 120s linear infinite;
-}
-
-.animate-wave-slow {
-  animation: wave-slow 10s linear infinite;
-}
-
-/* Eco App Design System - Green & Black Theme
-All colors MUST be HSL for proper theming.
-*/
-
+/* Design Tokens */
 @layer base {
   :root {
-    /* Light Mode - Eco Green Theme */
-    --background: 138 100% 97%; /* #f0fff4 */
-    --background-end: 132 76% 87%; /* #c8f3d1 */
-    --foreground: 0 0% 0%; /* #000000 - pure black */
-    --card: 0 0% 100% / 0.85;
+    /* ─────────────────────────────────────────
+       LIGHT MODE - Eco Green Theme
+       ───────────────────────────────────────── */
+    
+    /* Core Colors */
+    --background: 138 100% 97%;
+    --background-end: 132 76% 87%;
+    --foreground: 0 0% 0%;
+    
+    /* Surface Colors */
+    --card: 0 0% 100%;
     --card-foreground: 0 0% 0%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 0%;
-    --primary: 151 100% 35%; /* #00b45a */
-    --primary-dark: 151 100% 29%; /* #009447 */
+    
+    /* Brand Colors */
+    --primary: 151 100% 35%;
     --primary-foreground: 0 0% 100%;
     --primary-bright: 151 100% 45%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 0 0% 13%; /* #222222 - secondary text */
-    --muted-foreground: 0 0% 33%; /* #555555 - placeholder text */
-    --accent: 151 100% 35% / 0.35;
+    
+    /* Secondary & Accent */
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 9%;
+    --accent: 151 100% 35%;
     --accent-foreground: 0 0% 0%;
-    --destructive: 0 84.2% 60.2%;
+    
+    /* Muted */
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 45%;
+    
+    /* Semantic Colors */
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
+    --success: 151 100% 35%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 0%;
+    --info: 199 89% 48%;
+    --info-foreground: 0 0% 100%;
+    
+    /* Form Elements */
+    --border: 0 0% 90%;
+    --input: 0 0% 100%;
     --ring: 151 100% 35%;
-    --radius: 0.5rem;
     
-    /* Typography Colors */
-    --text-primary: 0 0% 0%; /* #000000 */
-    --text-secondary: 0 0% 13%; /* #222222 */
-    --text-placeholder: 0 0% 33%; /* #555555 */
-    --text-link: 151 100% 27%; /* #008C3B */
-    --text-link-hover: 151 100% 35%; /* #00B45A */
+    /* Layout */
+    --radius: 0.625rem;
     
-    /* Mining button */
-    --mining-gradient-start: 151 100% 35%;
-    --mining-gradient-end: 151 100% 27%;
-    --mining-glow: 151 100% 35% / 0.25;
+    /* Skeleton */
+    --skeleton: 0 0% 90%;
+    --skeleton-shine: 0 0% 96%;
     
-    /* Glass surfaces */
-    --glass-surface: 0 0% 100% / 0.8;
-    --glass-border: 151 100% 35% / 0.1;
+    /* Glass */
+    --glass-bg: 0 0% 100%;
+    --glass-border: 0 0% 0%;
     
+    /* Sidebar */
     --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-foreground: 240 5% 26%;
+    --sidebar-primary: 240 6% 10%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-accent: 240 5% 96%;
+    --sidebar-accent-foreground: 240 6% 10%;
     --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-ring: 217 91% 60%;
   }
 
   .dark {
-    /* Dark Mode - Eco Night Theme */
-    --background: 152 55% 8%; /* #0a1b12 */
-    --background-end: 152 50% 11%; /* #0e2a1a */
-    --foreground: 0 0% 100%; /* #FFFFFF - pure white */
-    --card: 150 15% 18%; /* Desaturated dark card for separation */
+    /* ─────────────────────────────────────────
+       DARK MODE - Eco Night Theme
+       ───────────────────────────────────────── */
+    
+    /* Core Colors */
+    --background: 152 55% 8%;
+    --background-end: 152 50% 11%;
+    --foreground: 0 0% 100%;
+    
+    /* Surface Colors */
+    --card: 152 30% 12%;
     --card-foreground: 0 0% 100%;
     --popover: 152 40% 10%;
     --popover-foreground: 0 0% 100%;
-    --primary: 151 100% 35%; /* #00b45a */
-    --primary-dark: 151 100% 29%; /* #009447 */
-    --primary-foreground: 0 0% 0%; /* black on bright buttons */
+    
+    /* Brand Colors */
+    --primary: 151 100% 35%;
+    --primary-foreground: 0 0% 0%;
     --primary-bright: 151 100% 45%;
+    
+    /* Secondary & Accent */
     --secondary: 152 30% 18%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 0 0% 88%; /* #E0E0E0 - secondary text */
-    --muted-foreground: 0 0% 75%; /* #BFBFBF - placeholder text */
-    --accent: 151 100% 28% / 0.35;
+    --accent: 151 100% 35%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 85% 70%; /* #ff7a7a - brighter red for errors */
-    --destructive-foreground: 152 55% 8%;
-    --border: 151 100% 35% / 0.5;
-    --input: 152 35% 15%;
-    --ring: 151 100% 50%; /* #00ff7f - neon green */
     
-    /* Typography Colors */
-    --text-primary: 0 0% 100%; /* #FFFFFF */
-    --text-secondary: 0 0% 88%; /* #E0E0E0 */
-    --text-placeholder: 0 0% 75%; /* #BFBFBF */
-    --text-link: 151 100% 61%; /* #00FF9C - mint glow */
-    --text-link-hover: 151 100% 75%; /* #80FFB2 - light mint */
+    /* Muted */
+    --muted: 152 20% 20%;
+    --muted-foreground: 0 0% 65%;
     
-    /* Mining button */
-    --mining-gradient-start: 151 100% 35%;
-    --mining-gradient-end: 151 100% 19%;
-    --mining-glow: 151 100% 35% / 0.5;
+    /* Semantic Colors */
+    --destructive: 0 85% 65%;
+    --destructive-foreground: 0 0% 0%;
+    --success: 151 100% 40%;
+    --success-foreground: 0 0% 0%;
+    --warning: 38 92% 55%;
+    --warning-foreground: 0 0% 0%;
+    --info: 199 89% 55%;
+    --info-foreground: 0 0% 0%;
     
-    /* Glass surfaces */
-    --glass-surface: 152 38% 14% / 0.75;
-    --glass-border: 151 100% 35% / 0.2;
+    /* Form Elements */
+    --border: 152 30% 25%;
+    --input: 152 30% 15%;
+    --ring: 151 100% 50%;
     
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    /* Skeleton */
+    --skeleton: 152 20% 18%;
+    --skeleton-shine: 152 20% 25%;
+    
+    /* Glass */
+    --glass-bg: 152 38% 14%;
+    --glass-border: 151 100% 35%;
+    
+    /* Sidebar */
+    --sidebar-background: 240 6% 10%;
+    --sidebar-foreground: 240 5% 96%;
+    --sidebar-primary: 224 76% 48%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-accent: 240 4% 16%;
+    --sidebar-accent-foreground: 240 5% 96%;
+    --sidebar-border: 240 4% 16%;
+    --sidebar-ring: 217 91% 60%;
   }
 }
 
+/* ============================================
+   BASE STYLES
+   ============================================ */
 @layer base {
   * {
     @apply border-border;
   }
 
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
-    @apply bg-gradient-to-b from-background to-[hsl(var(--background-end))] text-[hsl(var(--text-primary))] transition-colors duration-300;
+    @apply bg-background text-foreground;
+    background: linear-gradient(180deg, hsl(var(--background)) 0%, hsl(var(--background-end)) 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Global Typography - Theme-aware text colors */
-  h1, h2, h3, h4, h5, h6 {
-    @apply text-[hsl(var(--text-primary))];
-    font-weight: 600;
-  }
+  /* Typography hierarchy */
+  h1 { @apply text-2xl font-bold tracking-tight; }
+  h2 { @apply text-xl font-semibold tracking-tight; }
+  h3 { @apply text-lg font-semibold; }
+  h4 { @apply text-base font-semibold; }
+  h5 { @apply text-sm font-semibold; }
+  h6 { @apply text-xs font-semibold; }
 
-  p, span, div, label, button {
-    @apply text-[hsl(var(--text-primary))];
-  }
-
-  /* Secondary text elements */
-  .text-muted, small, caption {
-    @apply text-[hsl(var(--text-secondary))];
-  }
-
-  /* Links */
-  a {
-    @apply text-[hsl(var(--text-link))] hover:text-[hsl(var(--text-link-hover))] transition-colors duration-300;
-  }
-
-  /* Enhanced input styling */
-  input, textarea, select {
-    @apply text-[hsl(var(--text-primary))] transition-all duration-300;
-    background: hsl(var(--input));
-  }
-
-  input:focus, textarea:focus, select:focus {
-    @apply ring-2 ring-ring;
-  }
-
-  input::placeholder,
-  textarea::placeholder,
-  select::placeholder {
-    @apply text-[hsl(var(--text-placeholder))];
-    opacity: 0.6;
-  }
-
-  /* Dark mode text shadows for better readability on dark green surfaces */
-  .dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6,
-  .dark p, .dark span, .dark label {
-    text-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
-  }
-
-  /* Ensure buttons inherit proper colors */
-  button {
-    @apply transition-all duration-300;
+  /* Focus styles for accessibility */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 }
 
-/* Eco Glow Animation System */
-@keyframes ecoGlow {
+/* ============================================
+   COMPONENT STYLES
+   ============================================ */
+@layer components {
+  /* Card variants */
+  .card-glass {
+    @apply bg-card/80 backdrop-blur-xl border border-border/50;
+  }
+
+  .card-elevated {
+    @apply bg-card shadow-card hover:shadow-card-hover transition-shadow duration-normal;
+  }
+
+  /* Button press state */
+  .btn-press {
+    @apply active:scale-[0.98] transition-transform duration-fast;
+  }
+
+  /* Skeleton with shimmer */
+  .skeleton-shimmer {
+    @apply relative overflow-hidden bg-[hsl(var(--skeleton))];
+  }
+
+  .skeleton-shimmer::after {
+    content: '';
+    @apply absolute inset-0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      hsl(var(--skeleton-shine)) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+
+  /* Link underline animation */
+  .link-underline {
+    @apply relative;
+  }
+
+  .link-underline::after {
+    content: '';
+    @apply absolute bottom-0 left-0 w-full h-0.5 bg-primary;
+    @apply scale-x-0 origin-right transition-transform duration-normal;
+  }
+
+  .link-underline:hover::after {
+    @apply scale-x-100 origin-left;
+  }
+
+  /* Container with max-width for mobile-first */
+  .container-app {
+    @apply max-w-md mx-auto px-4;
+  }
+
+  /* Section spacing */
+  .section-spacing {
+    @apply py-6 space-y-4;
+  }
+
+  /* Glass surface */
+  .glass-surface {
+    background: hsl(var(--glass-bg) / 0.8);
+    @apply backdrop-blur-xl border border-[hsl(var(--glass-border)_/_0.1)];
+  }
+
+  /* Eco glow effect */
+  .eco-glow-sm {
+    box-shadow: 0 0 10px hsl(var(--primary) / 0.2);
+  }
+
+  .eco-glow {
+    box-shadow: 0 0 20px hsl(var(--primary) / 0.3);
+  }
+
+  .eco-glow-lg {
+    box-shadow: 0 0 40px hsl(var(--primary) / 0.4);
+  }
+}
+
+/* ============================================
+   UTILITY CLASSES
+   ============================================ */
+@layer utilities {
+  /* Smooth hover scale */
+  .hover-scale {
+    @apply transition-transform duration-normal hover:scale-105;
+  }
+
+  .hover-scale-sm {
+    @apply transition-transform duration-normal hover:scale-[1.02];
+  }
+
+  /* Safe area padding for mobile */
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* Hide scrollbar */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Text truncation */
+  .truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .truncate-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Gradient text */
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-bright;
+  }
+}
+
+/* ============================================
+   ANIMATIONS
+   ============================================ */
+
+/* Skeleton pulse - gentler than default */
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.animate-skeleton {
+  animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+/* Mining button glow */
+@keyframes mining-glow {
   0%, 100% {
-    box-shadow: 0 0 10px hsl(151 100% 50% / 0.2), 
-                0 0 20px hsl(151 100% 50% / 0.1);
-    filter: drop-shadow(0 0 8px hsl(151 100% 50% / 0.15));
+    box-shadow: 
+      0 0 20px hsl(var(--primary) / 0.4),
+      0 0 40px hsl(var(--primary) / 0.2);
   }
   50% {
-    box-shadow: 0 0 30px hsl(151 100% 50% / 0.6), 
-                0 0 50px hsl(151 100% 50% / 0.3);
-    filter: drop-shadow(0 0 20px hsl(151 100% 50% / 0.4));
+    box-shadow: 
+      0 0 30px hsl(var(--primary) / 0.6),
+      0 0 60px hsl(var(--primary) / 0.3);
   }
-}
-
-@keyframes ecoGlowDark {
-  0%, 100% {
-    box-shadow: 0 0 15px hsl(151 100% 35% / 0.4), 
-                0 0 30px hsl(151 100% 35% / 0.2);
-    filter: drop-shadow(0 0 12px hsl(151 100% 35% / 0.3));
-  }
-  50% {
-    box-shadow: 0 0 40px hsl(151 100% 35% / 0.7), 
-                0 0 70px hsl(151 100% 35% / 0.4);
-    filter: drop-shadow(0 0 25px hsl(151 100% 35% / 0.5));
-  }
-}
-
-@keyframes ecoBreath {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.8;
-  }
-  50% {
-    transform: scale(1.05);
-    opacity: 1;
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% center;
-  }
-  100% {
-    background-position: 200% center;
-  }
-}
-
-@keyframes floatParticle {
-  0% {
-    transform: translateY(100vh) translateX(0) scale(0);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.6;
-  }
-  90% {
-    opacity: 0.6;
-  }
-  100% {
-    transform: translateY(-100px) translateX(var(--float-x, 20px)) scale(1);
-    opacity: 0;
-  }
-}
-
-/* Mining Button Animations */
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 20px hsl(158 64% 52% / 0.4), 
-                0 0 40px hsl(158 64% 52% / 0.2),
-                0 0 60px hsl(158 64% 52% / 0.1);
-  }
-  50% {
-    box-shadow: 0 0 30px hsl(158 64% 52% / 0.6), 
-                0 0 60px hsl(158 64% 52% / 0.4),
-                0 0 90px hsl(158 64% 52% / 0.2);
-  }
-}
-
-@keyframes energy-particle {
-  0% {
-    transform: translate(0, 0) scale(0);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--tx), var(--ty)) scale(1);
-    opacity: 0;
-  }
-}
-
-@keyframes rotate {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes scale-pulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.05);
-  }
-}
-
-/* Eco Glow Classes */
-.eco-glow {
-  animation: ecoGlow 6s ease-in-out infinite;
-}
-
-.dark .eco-glow {
-  animation: ecoGlowDark 6s ease-in-out infinite;
-}
-
-/* Ripple Animation for Button Taps */
-@keyframes ripple {
-  0% {
-    transform: scale(0);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(4);
-    opacity: 0;
-  }
-}
-
-.button-ripple {
-  position: relative;
-  overflow: hidden;
-}
-
-.button-ripple::after {
-  content: '';
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  top: 50%;
-  left: 50%;
-  pointer-events: none;
-  background: radial-gradient(circle, rgba(0, 255, 156, 0.3) 0%, transparent 70%);
-  transform: translate(-50%, -50%) scale(0);
-  animation: ripple 0.6s ease-out;
-}
-
-.eco-breath {
-  animation: ecoBreath 6s ease-in-out infinite;
-}
-
-.eco-shimmer {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    hsl(151 100% 50% / 0.3) 50%,
-    transparent 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 3s linear infinite;
-}
-
-.dark .eco-shimmer {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    hsl(151 100% 35% / 0.5) 50%,
-    transparent 100%
-  );
-}
-
-.ambient-particle {
-  position: fixed;
-  width: 4px;
-  height: 4px;
-  background: hsl(151 100% 50%);
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 0;
-  animation: floatParticle 15s ease-in-out infinite;
-  opacity: 0;
-}
-
-.dark .ambient-particle {
-  background: hsl(151 100% 35%);
-  box-shadow: 0 0 8px hsl(151 100% 35% / 0.6);
 }
 
 .mining-active {
-  animation: pulse-glow 2s ease-in-out infinite, scale-pulse 3s ease-in-out infinite;
+  animation: mining-glow 2s ease-in-out infinite;
 }
 
-/* Respect reduced motion */
+/* Eco breath animation */
+@keyframes eco-breath {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.03); opacity: 1; }
+}
+
+.eco-breath {
+  animation: eco-breath 4s ease-in-out infinite;
+}
+
+/* Float animation */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Spin slow for loading states */
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 3s linear infinite;
+}
+
+/* Page transition */
+.page-enter {
+  @apply opacity-0 translate-y-2;
+}
+
+.page-enter-active {
+  @apply opacity-100 translate-y-0 transition-all duration-300;
+}
+
+.page-exit {
+  @apply opacity-100 translate-y-0;
+}
+
+.page-exit-active {
+  @apply opacity-0 -translate-y-2 transition-all duration-200;
+}
+
+/* ============================================
+   REDUCED MOTION
+   ============================================ */
 @media (prefers-reduced-motion: reduce) {
-  .eco-glow,
-  .eco-breath,
-  .eco-shimmer,
-  .ambient-particle,
-  .mining-active {
-    animation: none !important;
-  }
-  
-  * {
-    transition-duration: 0.01ms !important;
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .skeleton-shimmer::after {
+    animation: none;
   }
 }
 
-.energy-particle {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  background: hsl(158 64% 52%);
-  border-radius: 50%;
-  pointer-events: none;
-  animation: energy-particle 3s ease-out infinite;
-}
+/* ============================================
+   FOCUS & ACCESSIBILITY
+   ============================================ */
+@media (prefers-contrast: high) {
+  :root {
+    --border: 0 0% 0%;
+  }
 
-.progress-ring {
-  transform: rotate(-90deg);
-  transform-origin: center;
-}
-
-.progress-ring-circle {
-  transition: stroke-dashoffset 0.35s;
-  transform-origin: center;
-}
-
-/* Flower Trickle Animation for Good Results */
-@keyframes flower-trickle {
-  0% {
-    transform: translateY(-20px) rotate(0deg);
-    opacity: 0;
+  .dark {
+    --border: 0 0% 100%;
   }
-  10% {
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(100vh) rotate(360deg);
-    opacity: 0;
-  }
-}
-
-@keyframes flower-sway {
-  0%, 100% {
-    transform: translateX(0);
-  }
-  25% {
-    transform: translateX(-10px);
-  }
-  75% {
-    transform: translateX(10px);
-  }
-}
-
-@keyframes flower-spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.flower-confetti {
-  position: absolute;
-  animation: 
-    flower-trickle 8s linear infinite,
-    flower-sway 3s ease-in-out infinite,
-    flower-spin 4s linear infinite;
-  user-select: none;
-  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
-}
-
-/* Lightning Animation for High Emissions */
-@keyframes lightning-flash {
-  0%, 90%, 100% {
-    opacity: 0;
-  }
-  5%, 85% {
-    opacity: 1;
-  }
-}
-
-@keyframes lightning-bolt {
-  0% {
-    transform: translateY(-100px) scaleY(0);
-    opacity: 0;
-  }
-  50% {
-    transform: translateY(0) scaleY(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(100px) scaleY(0);
-    opacity: 0;
-  }
-}
-
-.lightning {
-  position: absolute;
-  width: 3px;
-  height: 100vh;
-  background: linear-gradient(to bottom, 
-    transparent 0%, 
-    #fbbf24 10%, 
-    #f59e0b 50%, 
-    #d97706 90%, 
-    transparent 100%);
-  animation: lightning-bolt 0.3s ease-in-out infinite;
-  box-shadow: 0 0 10px #fbbf24, 0 0 20px #f59e0b, 0 0 30px #d97706;
-}
-
-.lightning:nth-child(odd) {
-  animation-duration: 0.4s;
-  background: linear-gradient(to bottom, 
-    transparent 0%, 
-    #ef4444 10%, 
-    #dc2626 50%, 
-    #b91c1c 90%, 
-    transparent 100%);
-  box-shadow: 0 0 10px #ef4444, 0 0 20px #dc2626, 0 0 30px #b91c1c;
 }
