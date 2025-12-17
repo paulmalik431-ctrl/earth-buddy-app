@@ -22,6 +22,11 @@ export default {
 			}
 		},
 		extend: {
+			// Font families
+			fontFamily: {
+				sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+				mono: ['JetBrains Mono', 'Menlo', 'Monaco', 'monospace'],
+			},
 			// Spacing scale for consistent vertical rhythm
 			spacing: {
 				'18': '4.5rem',
