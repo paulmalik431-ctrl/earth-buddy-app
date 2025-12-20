@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Trophy, Medal, Award, Crown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Users, Trophy, Medal, Award, Crown, UserPlus, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface ReferralLeader {
   user_id: string;
@@ -11,9 +13,11 @@ interface ReferralLeader {
 }
 
 export const LeaderboardReferral = () => {
+  const { toast } = useToast();
   const [leaders, setLeaders] = useState<ReferralLeader[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUserRank, setCurrentUserRank] = useState<ReferralLeader | null>(null);
+  const [referralCode, setReferralCode] = useState<string>("");
 
   useEffect(() => {
     fetchReferralLeaderboard();
@@ -22,6 +26,18 @@ export const LeaderboardReferral = () => {
   const fetchReferralLeaderboard = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
+
+      // Fetch user's referral code
+      if (user) {
+        const { data: userData } = await supabase
+          .from("users")
+          .select("referral_code")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (userData?.referral_code) {
+          setReferralCode(userData.referral_code);
+        }
+      }
 
       // Get referral counts grouped by inviter
       const { data: referrals, error } = await supabase
@@ -203,18 +219,40 @@ export const LeaderboardReferral = () => {
             )}
           </>
         ) : (
-          <div className="text-center py-8">
-            <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-            <p className="text-sm text-muted-foreground">
-              No referrals yet. Be the first to invite friends!
-            </p>
+          <div className="text-center py-8 space-y-4">
+            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+              <UserPlus className="w-8 h-8 text-primary" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-foreground mb-1">
+                No referrals yet
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Be the first to invite friends and earn 0.05 ECOIN per referral!
+              </p>
+            </div>
+            <Button
+              onClick={() => {
+                const link = `${window.location.origin}/?ref=${referralCode}`;
+                navigator.clipboard.writeText(link);
+                toast({
+                  title: "Link copied!",
+                  description: "Share this link with friends",
+                });
+              }}
+              disabled={!referralCode}
+              className="gap-2"
+            >
+              <Share2 className="w-4 h-4" />
+              Invite Friends
+            </Button>
           </div>
         )}
 
         {/* Incentive Card */}
         <div className="mt-4 bg-primary/5 rounded-lg p-3 border border-primary/20">
           <p className="text-xs text-muted-foreground">
-            <span className="font-semibold text-primary">🎯 Climb the ranks!</span> Each successful referral earns you 30 min boost time + 5% permanent rate increase.
+            <span className="font-semibold text-primary">🎯 Climb the ranks!</span> Each successful referral earns you 0.05 ECOIN.
           </p>
         </div>
       </CardContent>

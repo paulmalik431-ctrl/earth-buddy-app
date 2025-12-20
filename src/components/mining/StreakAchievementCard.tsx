@@ -173,7 +173,7 @@ export const StreakAchievementCard = memo(({
       bgColor: 'bg-muted/50',
       borderColor: 'border-border',
       icon: <TikTokFire active={false} className="w-5 h-5" />,
-      message: canRecover ? 'Recover your streak!' : 'Start a new streak today',
+      message: 'Streak broken',
       fireActive: false,
     },
   };
@@ -257,35 +257,42 @@ export const StreakAchievementCard = memo(({
             </div>
 
             {/* Action buttons for at-risk or broken state */}
-            {(streakStatus === 'at_risk' || (streakStatus === 'broken' && canRecover)) && (
-              <div className="mt-3 flex gap-2">
-                {streakStatus === 'at_risk' && onCheckin && (
-                  <Button 
-                    size="sm" 
-                    className="flex-1"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onCheckin();
-                    }}
-                    disabled={isLoading}
-                  >
-                    {isLoading ? 'Checking in...' : 'Check in now'}
-                  </Button>
-                )}
-                {streakStatus === 'broken' && canRecover && onRecover && (
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    className="flex-1"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onRecover();
-                    }}
-                    disabled={isLoading}
-                  >
-                    <RefreshCw className="w-3 h-3 mr-1" />
-                    {isLoading ? 'Recovering...' : `Recover (${Math.ceil(recoveryExpiresIn || 0)}h left)`}
-                  </Button>
+            {streakStatus === 'at_risk' && onCheckin && (
+              <div className="mt-3">
+                <Button 
+                  size="sm" 
+                  className="w-full"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onCheckin();
+                  }}
+                  disabled={isLoading}
+                >
+                  {isLoading ? 'Checking in...' : 'Check in now'}
+                </Button>
+              </div>
+            )}
+            
+            {/* Always show recover button when streak is broken */}
+            {streakStatus === 'broken' && onRecover && (
+              <div className="mt-3">
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  className="w-full border-orange-500/30 text-orange-500 hover:bg-orange-500/10"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRecover();
+                  }}
+                  disabled={isLoading}
+                >
+                  <RefreshCw className="w-3 h-3 mr-1" />
+                  {isLoading ? 'Recovering...' : 'Recover Streak'}
+                </Button>
+                {!canRecover && (
+                  <p className="text-xs text-muted-foreground text-center mt-1">
+                    Watch a short video to recover
+                  </p>
                 )}
               </div>
             )}
