@@ -562,6 +562,7 @@ export type Database = {
           last_name: string | null
           preferences: Json | null
           recovery_phone: string | null
+          referral_code: string | null
           timezone: string | null
           timezone_last_changed_at: string | null
           updated_at: string
@@ -577,6 +578,7 @@ export type Database = {
           last_name?: string | null
           preferences?: Json | null
           recovery_phone?: string | null
+          referral_code?: string | null
           timezone?: string | null
           timezone_last_changed_at?: string | null
           updated_at?: string
@@ -592,6 +594,7 @@ export type Database = {
           last_name?: string | null
           preferences?: Json | null
           recovery_phone?: string | null
+          referral_code?: string | null
           timezone?: string | null
           timezone_last_changed_at?: string | null
           updated_at?: string
@@ -1265,6 +1268,7 @@ export type Database = {
         Returns: number
       }
       check_streak_decay: { Args: never; Returns: undefined }
+      generate_referral_code: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
