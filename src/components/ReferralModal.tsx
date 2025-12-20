@@ -25,7 +25,7 @@ export const ReferralModal = ({ open, onOpenChange }: ReferralModalProps) => {
         if (!user) return;
 
         const { data, error } = await supabase
-          .from("users")
+          .from("profiles")
           .select("referral_code")
           .eq("id", user.id)
           .single();
