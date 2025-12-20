@@ -43,7 +43,7 @@ const PiHeaderContent = () => {
   const [userName, setUserName] = useState<string>('');
   
   // Use the streak hook
-  const { streakData, isLoading: isStreakLoading, checkin, recover, fetchStreak, milestoneReached, clearMilestone } = useStreak();
+  const { streakData, isLoading: isStreakLoading, checkin, recover, earnFreeze, milestoneReached, clearMilestone } = useStreak();
 
   // Animation states
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
@@ -300,6 +300,7 @@ const PiHeaderContent = () => {
           streakData={streakData}
           onCheckin={() => checkin('mining')}
           onRecover={() => recover('mining')}
+          onEarnFreeze={earnFreeze}
           isLoading={isStreakLoading}
         />
 

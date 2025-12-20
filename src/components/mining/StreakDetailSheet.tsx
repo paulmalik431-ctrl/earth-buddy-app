@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { Flame, Award, Snowflake, Trophy, Target, TrendingUp, RefreshCw, Leaf } from 'lucide-react';
+import { Flame, Award, Trophy, Target, TrendingUp, RefreshCw, Leaf } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
+import { StreakFreezeCard } from './StreakFreezeCard';
 import type { StreakData } from './StreakAchievementCard';
 
 interface StreakDetailSheetProps {
@@ -19,6 +20,7 @@ interface StreakDetailSheetProps {
   streakData: StreakData;
   onCheckin?: () => Promise<boolean | void>;
   onRecover?: () => Promise<boolean | void>;
+  onEarnFreeze?: () => Promise<boolean>;
   isLoading?: boolean;
 }
 
@@ -132,11 +134,12 @@ export const StreakDetailSheet = memo(({
   streakData,
   onCheckin,
   onRecover,
+  onEarnFreeze,
   isLoading = false,
 }: StreakDetailSheetProps) => {
   const [activeTab, setActiveTab] = useState<'mining' | 'impact'>('mining');
   
-  const { streakStatus, freezesAvailable, currentBoost, canRecover, recoveryExpiresIn, nextMilestone, daysToNextMilestone } = streakData;
+  const { streakStatus, freezesAvailable, currentBoost, canRecover, nextMilestone, daysToNextMilestone } = streakData;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -193,18 +196,14 @@ export const StreakDetailSheet = memo(({
             </div>
 
             {/* Streak protection */}
-            <div className="bg-card rounded-lg p-3 border border-border/50">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Snowflake className="w-4 h-4 text-cyan-500" />
-                  <span className="text-sm font-medium">Streak Freezes</span>
-                </div>
-                <span className="text-sm font-bold text-cyan-500">{freezesAvailable}/2</span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Freezes protect your streak if you miss a day
-              </p>
-            </div>
+            {onEarnFreeze && (
+              <StreakFreezeCard
+                freezesAvailable={freezesAvailable}
+                maxFreezes={2}
+                onEarnFreeze={onEarnFreeze}
+                isLoading={isLoading}
+              />
+            )}
 
             <MilestoneProgress currentStreak={streakData.miningStreak} />
           </TabsContent>
