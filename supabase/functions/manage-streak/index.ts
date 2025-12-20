@@ -733,6 +733,7 @@ Deno.serve(async (req) => {
 
         // Repair edge-case: user has a check-in recorded for today but streak is still 0
         if (miningStatus === 'full' && Number(streakData.current_streak_days || 0) < 1) {
+          console.log('Repairing streak: last_counted_date is today but streak is 0')
           const repairedStreak = 1
           const { error: repairError } = await supabaseAdmin
             .from('user_streaks')
@@ -746,6 +747,7 @@ Deno.serve(async (req) => {
           if (repairError) {
             console.error('Error repairing streak on get_status:', repairError)
           } else {
+            console.log('Streak repaired to 1')
             streakData.current_streak_days = repairedStreak
             streakData.mining_streak_best = Math.max(streakData.mining_streak_best || 0, repairedStreak)
           }
