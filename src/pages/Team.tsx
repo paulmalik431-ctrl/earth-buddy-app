@@ -76,15 +76,15 @@ const Team = () => {
   return (
     <>
       {/* Header */}
-      <div className="sticky top-0 z-40 bg-card/95 backdrop-blur-sm border-b border-border px-4 py-4">
+      <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border px-4 py-4">
         <div className="max-w-md mx-auto">
-          <h1 className="text-2xl font-bold text-center bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent flex items-center justify-center gap-2">
+          <h1 className="text-2xl font-bold text-center text-foreground flex items-center justify-center gap-2">
             <Trophy className="w-6 h-6 text-primary" />
             Team & Leaderboard
           </h1>
           <button
             onClick={() => window.location.href = "/climate-dashboard"}
-            className="mt-2 w-full flex items-center justify-center gap-2 py-2 px-4 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg transition-colors text-sm font-medium"
+            className="mt-2 w-full flex items-center justify-center gap-2 py-2 px-4 bg-surface hover:bg-surface-elevated text-primary rounded-lg transition-colors text-sm font-medium border border-border/50"
           >
             🌍 View Live Climate Dashboard
           </button>
@@ -112,7 +112,7 @@ const Team = () => {
 
             {/* Team Stats */}
             <div className="grid grid-cols-2 gap-4">
-              <Card className="bg-gradient-to-br from-primary/10 to-card border-primary/30">
+              <Card className="card-premium">
                 <CardContent className="pt-6 text-center">
                   <Users className="w-10 h-10 text-primary mx-auto mb-2" />
                   <div className="text-3xl font-bold text-foreground">{teamCount}</div>
@@ -120,17 +120,17 @@ const Team = () => {
                 </CardContent>
               </Card>
 
-              <Card className="bg-gradient-to-br from-primary/10 to-card border-primary/30">
+              <Card className="card-premium">
                 <CardContent className="pt-6 text-center">
                   <Zap className="w-10 h-10 text-primary mx-auto mb-2" />
-                  <div className="text-3xl font-bold text-foreground">+{bonusRate}x</div>
-                  <div className="text-xs text-muted-foreground mt-1">Bonus Rate</div>
+                  <div className="text-3xl font-bold text-primary">{(teamCount * 0.05).toFixed(2)}</div>
+                  <div className="text-xs text-muted-foreground mt-1">ECOIN Earned</div>
                 </CardContent>
               </Card>
             </div>
 
         {/* Referral Link Card */}
-        <Card className="border-primary/30">
+        <Card className="card-premium">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <UserPlus className="w-5 h-5 text-primary" />
@@ -138,11 +138,11 @@ const Team = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="bg-muted/20 rounded-lg p-3">
-              <div className="text-xs text-muted-foreground mb-2">Your Referral Link</div>
+            <div className="bg-surface rounded-lg p-3">
+              <div className="text-xs text-muted-foreground mb-2">Your Referral Code</div>
               <div className="flex items-center gap-2">
-                <code className="flex-1 text-xs bg-background/50 px-3 py-2 rounded border border-border overflow-x-auto">
-                  {window.location.origin}/?ref={referralCode || "loading..."}
+                <code className="flex-1 text-sm font-mono bg-background px-3 py-2 rounded border border-border overflow-x-auto text-primary">
+                  {referralCode || "loading..."}
                 </code>
                 <Button
                   size="sm"
@@ -155,22 +155,21 @@ const Team = () => {
               </div>
             </div>
 
-            <div className="bg-primary/5 rounded-lg p-4 border border-primary/20">
-              <p className="text-sm font-semibold text-primary mb-2">
-                💡 How it works:
+            <div className="bg-surface rounded-lg p-4 border border-border/50">
+              <p className="text-sm font-semibold text-foreground mb-2">
+                💡 How it works
               </p>
               <ul className="text-xs text-muted-foreground space-y-1.5 leading-relaxed">
-                <li>• Share your referral link with friends</li>
-                <li>• Earn +0.05x mining bonus per 5 successful invites</li>
-                <li>• Your team members also get a welcome bonus</li>
-                <li>• No limit on team size or bonus multiplier!</li>
+                <li>• Share your referral code with friends</li>
+                <li>• When they sign up and start mining, you earn <span className="text-primary font-medium">0.05 ECOIN</span></li>
+                <li>• No limit on how many friends you can invite!</li>
               </ul>
             </div>
           </CardContent>
         </Card>
 
         {/* Team Members List */}
-        <Card>
+        <Card className="card-premium">
           <CardHeader>
             <CardTitle className="text-lg">Team Members ({teamCount})</CardTitle>
           </CardHeader>
@@ -180,7 +179,7 @@ const Team = () => {
                 {teamMembers.slice(0, 10).map((member, idx) => (
                   <div
                     key={member.id}
-                    className="flex items-center justify-between p-3 bg-muted/10 rounded-lg border border-border/50"
+                    className="flex items-center justify-between p-3 bg-surface rounded-lg border border-border/50"
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold">
@@ -209,10 +208,19 @@ const Team = () => {
               </div>
             ) : (
               <div className="text-center py-8">
-                <Users className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                <p className="text-sm text-muted-foreground">
-                  No team members yet. Share your referral link to get started!
+                <div className="w-16 h-16 bg-surface rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Users className="w-8 h-8 text-muted-foreground" />
+                </div>
+                <p className="text-sm font-medium text-foreground mb-1">
+                  No team members yet
                 </p>
+                <p className="text-xs text-muted-foreground mb-4">
+                  Share your referral code to get started!
+                </p>
+                <Button onClick={copyReferralLink} variant="outline" size="sm">
+                  <Copy className="w-4 h-4 mr-2" />
+                  Copy Referral Link
+                </Button>
               </div>
             )}
           </CardContent>

@@ -127,11 +127,39 @@ export function useStreak() {
         return false;
       }
 
+      // Check 7-day cooldown on client side first
+      const { data: streakRecord } = await supabase
+        .from('user_streaks')
+        .select('last_recovery_used_at')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (streakRecord?.last_recovery_used_at) {
+        const lastRecovery = new Date(streakRecord.last_recovery_used_at);
+        const daysSinceRecovery = (Date.now() - lastRecovery.getTime()) / (1000 * 60 * 60 * 24);
+        
+        if (daysSinceRecovery < 7) {
+          const daysRemaining = Math.ceil(7 - daysSinceRecovery);
+          toast({
+            title: "Recovery on cooldown",
+            description: `You can recover your streak again in ${daysRemaining} day${daysRemaining > 1 ? 's' : ''}.`,
+            variant: "destructive",
+          });
+          return false;
+        }
+      }
+
       // Show interstitial ad before recovery
+      toast({
+        title: "Watch a short video",
+        description: "Complete the ad to recover your streak",
+      });
+
       try {
         await admobService.showInterstitialAd();
       } catch (e) {
         console.log('[useStreak] Interstitial failed, continuing recovery:', e);
+        // Still allow recovery even if ad fails (for development/testing)
       }
 
       const { data, error: invokeError } = await supabase.functions.invoke('manage-streak', {
@@ -152,12 +180,10 @@ export function useStreak() {
         setStreakData(data.streak);
       }
 
-      if (data.message) {
-        toast({
-          title: "Streak recovered!",
-          description: data.message,
-        });
-      }
+      toast({
+        title: "🔥 Streak Recovered!",
+        description: data.message || "Your streak has been restored.",
+      });
 
       return true;
     } catch (err) {

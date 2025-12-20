@@ -5,6 +5,9 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Referral reward amount in ECOIN
+const REFERRAL_REWARD_ECOIN = 0.05;
+
 // Input validation helpers
 const isValidUUID = (uuid: string) => 
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uuid);
@@ -13,7 +16,7 @@ const isValidAction = (action: string) =>
   ['record_signup', 'award_boost'].includes(action);
 
 Deno.serve(async (req) => {
-  console.log("Starting award-referral-boost function");
+  console.log("Starting award-referral-boost function v2 - 0.05 ECOIN reward");
   
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -145,10 +148,10 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Award boost when invitee completes first mining session
-      console.log("Awarding referral boost");
+      // Award ECOIN when invitee completes first mining session
+      console.log("Awarding referral reward: 0.05 ECOIN");
 
-      // Check if referral exists and is in signed_up status
+      // Check if referral exists and is in signed_up status (idempotency check)
       const { data: referral, error: referralError } = await supabaseAdmin
         .from("referrals")
         .select("*")
@@ -165,92 +168,77 @@ Deno.serve(async (req) => {
         );
       }
 
-      // Update referral status
-      await supabaseAdmin
+      // Update referral status to prevent double rewards (idempotency)
+      const { error: updateStatusError } = await supabaseAdmin
         .from("referrals")
-        .update({ status: "first_session_complete", updated_at: new Date().toISOString() })
+        .update({ status: "completed", updated_at: new Date().toISOString() })
         .eq("id", referral.id);
 
-      const now = new Date();
-      const boostDurationMs = 30 * 60 * 1000; // 30 minutes boost time
-
-      // Check if inviter has an existing ad_reward boost to extend
-      const { data: inviterBoost } = await supabaseAdmin
-        .from("boosts")
-        .select("*")
-        .eq("user_id", inviter_id)
-        .eq("type", "ad_reward")
-        .gt("expires_at", now.toISOString())
-        .order("expires_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (inviterBoost) {
-        // Extend existing boost
-        const currentExpiry = new Date(inviterBoost.expires_at);
-        const newExpiry = new Date(currentExpiry.getTime() + boostDurationMs);
-        await supabaseAdmin
-          .from("boosts")
-          .update({ expires_at: newExpiry.toISOString() })
-          .eq("id", inviterBoost.id);
-      } else {
-        // Create new boost for inviter
-        await supabaseAdmin
-          .from("boosts")
-          .insert({
-            user_id: inviter_id,
-            type: "ad_reward",
-            value: 1.5,
-            expires_at: new Date(now.getTime() + boostDurationMs).toISOString(),
-          });
+      if (updateStatusError) {
+        console.error("Error updating referral status:", updateStatusError);
+        return new Response(
+          JSON.stringify({ error: "Failed to update referral status" }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
       }
 
-      // Check if invitee has an existing ad_reward boost to extend
-      const { data: inviteeBoost } = await supabaseAdmin
-        .from("boosts")
-        .select("*")
-        .eq("user_id", invitee_id)
-        .eq("type", "ad_reward")
-        .gt("expires_at", now.toISOString())
-        .order("expires_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      // Credit the referrer exactly 0.05 ECOIN
+      const { error: balanceError } = await supabaseAdmin.rpc('increment_balance', {
+        p_user_id: inviter_id,
+        p_amount: REFERRAL_REWARD_ECOIN
+      });
 
-      if (inviteeBoost) {
-        // Extend existing boost
-        const currentExpiry = new Date(inviteeBoost.expires_at);
-        const newExpiry = new Date(currentExpiry.getTime() + boostDurationMs);
-        await supabaseAdmin
-          .from("boosts")
-          .update({ expires_at: newExpiry.toISOString() })
-          .eq("id", inviteeBoost.id);
-      } else {
-        // Create new boost for invitee
-        await supabaseAdmin
-          .from("boosts")
-          .insert({
-            user_id: invitee_id,
-            type: "ad_reward",
-            value: 1.5,
-            expires_at: new Date(now.getTime() + boostDurationMs).toISOString(),
-          });
+      if (balanceError) {
+        console.error("Error incrementing balance:", balanceError);
+        // Try manual insert/update as fallback
+        const { data: existingBalance } = await supabaseAdmin
+          .from("eco_balances")
+          .select("*")
+          .eq("user_id", inviter_id)
+          .maybeSingle();
+
+        if (existingBalance) {
+          await supabaseAdmin
+            .from("eco_balances")
+            .update({
+              balance_points: existingBalance.balance_points + REFERRAL_REWARD_ECOIN,
+              lifetime_points: existingBalance.lifetime_points + REFERRAL_REWARD_ECOIN,
+              updated_at: new Date().toISOString()
+            })
+            .eq("user_id", inviter_id);
+        } else {
+          await supabaseAdmin
+            .from("eco_balances")
+            .insert({
+              user_id: inviter_id,
+              balance_points: REFERRAL_REWARD_ECOIN,
+              lifetime_points: REFERRAL_REWARD_ECOIN
+            });
+        }
       }
 
-      // Also award permanent referral rate boost
+      // Create transaction record for audit trail
       await supabaseAdmin
-        .from("boosts")
+        .from("transactions")
         .insert({
           user_id: inviter_id,
-          type: "referral",
-          value: 0.05,
+          amount: REFERRAL_REWARD_ECOIN,
+          type: "referral_reward",
+          description: `Referral reward: +${REFERRAL_REWARD_ECOIN} ECOIN for successful invite`
         });
 
+      // Also record in eco_ledger for complete audit
       await supabaseAdmin
-        .from("boosts")
+        .from("eco_ledger")
         .insert({
-          user_id: invitee_id,
-          type: "referral",
-          value: 0.02,
+          user_id: inviter_id,
+          type: "earn",
+          amount: REFERRAL_REWARD_ECOIN,
+          meta: { 
+            source: "referral",
+            invitee_id: invitee_id,
+            referral_id: referral.id
+          }
         });
 
       // Get invitee name for notification
@@ -262,19 +250,13 @@ Deno.serve(async (req) => {
 
       const inviteeName = inviteeProfile?.first_name || inviteeProfile?.full_name || "Someone";
 
-      // Update referral to completed status
-      await supabaseAdmin
-        .from("referrals")
-        .update({ status: "completed", updated_at: new Date().toISOString() })
-        .eq("id", referral.id);
-
-      console.log("Referral boost awarded successfully - 30 min boost time + permanent rate boost");
+      console.log(`Referral reward awarded successfully: ${REFERRAL_REWARD_ECOIN} ECOIN to ${inviter_id}`);
 
       return new Response(
         JSON.stringify({
           success: true,
-          message: "Referral bonus awarded! +30 min boost time for both users!",
-          boost_minutes: 30,
+          message: `Referral bonus awarded! +${REFERRAL_REWARD_ECOIN} ECOIN`,
+          reward_ecoin: REFERRAL_REWARD_ECOIN,
           inviter_id,
           invitee_name: inviteeName,
           notify_inviter: true,
