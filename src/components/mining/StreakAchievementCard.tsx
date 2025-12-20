@@ -1,9 +1,78 @@
 import { memo, useState } from 'react';
-import { Flame, Award, ChevronRight, Snowflake, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Award, ChevronRight, Snowflake, AlertTriangle, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { StreakDetailSheet } from './StreakDetailSheet';
+
+// TikTok-style animated fire icon
+const TikTokFire = ({ active, className }: { active: boolean; className?: string }) => (
+  <div className={cn("relative", className)}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className={cn(
+        "w-full h-full transition-all duration-300",
+        active ? "drop-shadow-[0_0_8px_rgba(251,146,60,0.8)]" : ""
+      )}
+    >
+      {/* Main flame */}
+      <path
+        d="M12 2C12 2 9.5 6 9.5 9.5C9.5 11.5 10.5 13 12 13.5C13.5 13 14.5 11.5 14.5 9.5C14.5 6 12 2 12 2Z"
+        className={cn(
+          "transition-all duration-300",
+          active 
+            ? "fill-orange-400 animate-pulse" 
+            : "fill-muted-foreground/30"
+        )}
+      />
+      {/* Outer flame */}
+      <path
+        d="M12 23C16.4183 23 20 19.4183 20 15C20 10.5 16 6 12 2C8 6 4 10.5 4 15C4 19.4183 7.58172 23 12 23Z"
+        className={cn(
+          "transition-all duration-300",
+          active 
+            ? "fill-orange-500" 
+            : "fill-muted-foreground/20"
+        )}
+      />
+      {/* Inner glow */}
+      <path
+        d="M12 20C14.7614 20 17 17.7614 17 15C17 12.5 14.5 9.5 12 6C9.5 9.5 7 12.5 7 15C7 17.7614 9.23858 20 12 20Z"
+        className={cn(
+          "transition-all duration-300",
+          active 
+            ? "fill-yellow-400" 
+            : "fill-muted-foreground/10"
+        )}
+      />
+      {/* Core */}
+      <ellipse
+        cx="12"
+        cy="16"
+        rx="2.5"
+        ry="3"
+        className={cn(
+          "transition-all duration-300",
+          active 
+            ? "fill-yellow-200" 
+            : "fill-muted-foreground/5"
+        )}
+      />
+    </svg>
+    {/* Glow effect when active */}
+    {active && (
+      <div className="absolute inset-0 animate-ping opacity-30">
+        <svg viewBox="0 0 24 24" fill="none" className="w-full h-full">
+          <path
+            d="M12 23C16.4183 23 20 19.4183 20 15C20 10.5 16 6 12 2C8 6 4 10.5 4 15C4 19.4183 7.58172 23 12 23Z"
+            className="fill-orange-500/50"
+          />
+        </svg>
+      </div>
+    )}
+  </div>
+);
 
 // Milestone badges
 const MILESTONES = [3, 7, 14, 30, 60, 100, 200, 365, 400, 500, 730];
@@ -84,11 +153,12 @@ export const StreakAchievementCard = memo(({
   
   const statusConfig = {
     full: {
-      color: 'text-primary',
-      bgColor: 'bg-primary/10',
-      borderColor: 'border-primary/20',
-      icon: <Flame className="w-5 h-5" />,
+      color: 'text-orange-500',
+      bgColor: 'bg-orange-500/10',
+      borderColor: 'border-orange-500/20',
+      icon: <TikTokFire active={true} className="w-5 h-5" />,
       message: 'Keep it going!',
+      fireActive: true,
     },
     at_risk: {
       color: 'text-orange-500',
@@ -96,13 +166,15 @@ export const StreakAchievementCard = memo(({
       borderColor: 'border-orange-500/30',
       icon: <AlertTriangle className="w-5 h-5" />,
       message: 'Check in today to keep your streak!',
+      fireActive: true,
     },
     broken: {
       color: 'text-muted-foreground',
       bgColor: 'bg-muted/50',
       borderColor: 'border-border',
-      icon: <Flame className="w-5 h-5" />,
+      icon: <TikTokFire active={false} className="w-5 h-5" />,
       message: canRecover ? 'Recover your streak!' : 'Start a new streak today',
+      fireActive: false,
     },
   };
 
