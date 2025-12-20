@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { Flame, Award, Trophy, Target, TrendingUp, RefreshCw, Leaf } from 'lucide-react';
+import { Flame, Award, Trophy, Target, TrendingUp, RefreshCw, Leaf, Calendar } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -12,6 +12,7 @@ import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { StreakFreezeCard } from './StreakFreezeCard';
+import { StreakCalendar } from './StreakCalendar';
 import type { StreakData } from './StreakAchievementCard';
 
 interface StreakDetailSheetProps {
@@ -137,7 +138,7 @@ export const StreakDetailSheet = memo(({
   onEarnFreeze,
   isLoading = false,
 }: StreakDetailSheetProps) => {
-  const [activeTab, setActiveTab] = useState<'mining' | 'impact'>('mining');
+  const [activeTab, setActiveTab] = useState<'mining' | 'impact' | 'calendar'>('mining');
   
   const { streakStatus, freezesAvailable, currentBoost, canRecover, nextMilestone, daysToNextMilestone } = streakData;
 
@@ -154,16 +155,20 @@ export const StreakDetailSheet = memo(({
           </SheetDescription>
         </SheetHeader>
 
-        {/* Tabs for Mining vs Impact */}
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'mining' | 'impact')} className="mb-4">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="mining" className="flex items-center gap-2">
-              <Flame className="w-4 h-4" />
-              Mining Streak
+        {/* Tabs for Mining vs Impact vs Calendar */}
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'mining' | 'impact' | 'calendar')} className="mb-4">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="mining" className="flex items-center gap-1.5 text-xs">
+              <Flame className="w-3.5 h-3.5" />
+              Mining
             </TabsTrigger>
-            <TabsTrigger value="impact" className="flex items-center gap-2">
-              <Leaf className="w-4 h-4" />
-              Impact Streak
+            <TabsTrigger value="impact" className="flex items-center gap-1.5 text-xs">
+              <Leaf className="w-3.5 h-3.5" />
+              Impact
+            </TabsTrigger>
+            <TabsTrigger value="calendar" className="flex items-center gap-1.5 text-xs">
+              <Calendar className="w-3.5 h-3.5" />
+              History
             </TabsTrigger>
           </TabsList>
 
@@ -219,6 +224,10 @@ export const StreakDetailSheet = memo(({
             </div>
 
             <MilestoneProgress currentStreak={streakData.impactStreak} />
+          </TabsContent>
+
+          <TabsContent value="calendar" className="mt-4">
+            <StreakCalendar />
           </TabsContent>
         </Tabs>
 

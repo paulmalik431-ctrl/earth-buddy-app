@@ -148,8 +148,8 @@ Deno.serve(async (req) => {
           }
         }
         
-        // Award 0.01 E-coin bonus
-        const ecoinBonus = 0.01
+        // Award 0.001 E-coin bonus for supporting
+        const ecoinBonus = 0.001
         
         // Atomically update balance using RPC to prevent race conditions
         const { error: ecoBalanceError } = await supabase.rpc('increment_balance', {
@@ -205,12 +205,12 @@ Deno.serve(async (req) => {
             description: projectId ? `Supported project ${projectId}` : 'Support ad watched'
           })
 
-        // Also award $0.01 USD (keep existing USD reward system)
+        // Also award $0.001 USD (keep existing USD reward system)
         await supabase
           .from('user_earnings')
           .insert({
             user_id: userId,
-            amount_usd: 0.01,
+            amount_usd: 0.001,
             source: projectId ? 'project_support' : 'ad_watch',
             project_id: projectId,
             transaction_type: 'earn',
