@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { admobService } from '@/services/admobService';
 import type { StreakData } from '@/components/mining/StreakAchievementCard';
 
 const DEFAULT_STREAK_DATA: StreakData = {
@@ -124,6 +125,13 @@ export function useStreak() {
           variant: "destructive",
         });
         return false;
+      }
+
+      // Show interstitial ad before recovery
+      try {
+        await admobService.showInterstitialAd();
+      } catch (e) {
+        console.log('[useStreak] Interstitial failed, continuing recovery:', e);
       }
 
       const { data, error: invokeError } = await supabase.functions.invoke('manage-streak', {

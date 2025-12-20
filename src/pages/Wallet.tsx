@@ -290,7 +290,7 @@ const Wallet = () => {
         <Card className="bg-gradient-to-br from-primary/10 via-card to-primary-dark/10 border-primary/30">
           <CardHeader>
             <CardTitle className="text-center text-muted-foreground text-sm">
-              Total E-coin Balance
+              Total ECOIN Balance
             </CardTitle>
           </CardHeader>
           <CardContent className="text-center">
@@ -298,7 +298,7 @@ const Wallet = () => {
               {balance.toFixed(6)}
             </div>
             <div className="text-sm text-muted-foreground">
-              Lifetime: {lifetimePoints.toFixed(6)} E-coins
+              Lifetime: {lifetimePoints.toFixed(6)} ECOIN
             </div>
           </CardContent>
         </Card>
@@ -315,7 +315,7 @@ const Wallet = () => {
             <div className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">Current Speed</span>
               <div className="flex items-center gap-2">
-                <span className="font-semibold">{effectiveMiningRate.toFixed(6)} E/hr</span>
+                <span className="font-semibold">{effectiveMiningRate.toFixed(6)} ECOIN/hr</span>
                 {boostStatus.active && (
                   <span className="text-xs bg-primary/20 text-primary px-2 py-1 rounded-full animate-pulse">
                     +{(boostStatus.value * 100).toFixed(0)}% Boost
@@ -366,7 +366,7 @@ const Wallet = () => {
           <CardContent>
             {transactions.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-4">
-                No transactions yet. Start mining to earn E-coins!
+                No transactions yet. Start mining to earn ECOIN!
               </p>
             ) : (
               <div className="space-y-3">
@@ -454,7 +454,7 @@ const Wallet = () => {
                   <div key={withdrawal.id} className="p-3 bg-muted/20 rounded-lg space-y-2">
                     <div className="flex justify-between items-center">
                       <span className="text-sm font-semibold">
-                        {withdrawal.amount.toFixed(6)} E-coins
+                        {withdrawal.amount.toFixed(6)} ECOIN
                       </span>
                       <div className={`flex items-center gap-1 text-sm ${getStatusColor(withdrawal.status)}`}>
                         {getStatusIcon(withdrawal.status)}
