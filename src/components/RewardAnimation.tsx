@@ -67,7 +67,7 @@ export const RewardAnimation = ({ show, amount, onComplete }: RewardAnimationPro
           >
             <div className="bg-gradient-to-r from-primary to-primary-bright text-white px-6 py-3 rounded-2xl shadow-2xl">
               <div className="text-3xl font-bold mb-1">🎉</div>
-              <div className="text-xl font-bold">+{amount.toFixed(3)} ECO</div>
+              <div className="text-xl font-bold">+{amount.toFixed(6)} ECOIN</div>
               <div className="text-sm opacity-90">mined successfully!</div>
             </div>
           </motion.div>

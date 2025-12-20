@@ -19,10 +19,11 @@ const MiningContext = createContext<MiningContextType | undefined>(undefined);
 interface MiningProviderProps {
   children: ReactNode;
   onReward?: (amount: number) => void;
+  onStreakUpdate?: (newStreak: number) => void;
 }
 
-export function MiningProvider({ children, onReward }: MiningProviderProps) {
-  const miningSession = useMiningSession(onReward);
+export function MiningProvider({ children, onReward, onStreakUpdate }: MiningProviderProps) {
+  const miningSession = useMiningSession(onReward, onStreakUpdate);
 
   return (
     <MiningContext.Provider value={miningSession}>
