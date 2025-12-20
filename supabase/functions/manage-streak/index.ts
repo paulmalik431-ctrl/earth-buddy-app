@@ -296,22 +296,64 @@ Deno.serve(async (req) => {
         // Check if already counted for this date
         if (lastCountedDate === countForDate) {
           console.log('Already checked in for this date')
-          const { milestone, daysTo } = getNextMilestone(streakData[currentStreakField])
+
+          const existingStreak = Number(streakData[currentStreakField] || 0)
+
+          // Repair edge-case: date is marked but streak is still 0
+          // (e.g. recovery used before any real streak started)
+          if (existingStreak < 1) {
+            const repairedStreak = 1
+
+            const repairUpdate: Record<string, unknown> = {
+              [currentStreakField]: repairedStreak,
+              last_activity_at: new Date().toISOString(),
+              streak_status: 'full',
+              updated_at: new Date().toISOString(),
+            }
+
+            if (streakType === 'mining') {
+              repairUpdate.mining_streak_best = Math.max(streakData.mining_streak_best || 0, repairedStreak)
+            } else {
+              repairUpdate.impact_streak_best = Math.max(streakData.impact_streak_best || 0, repairedStreak)
+            }
+
+            const { error: repairError } = await supabaseAdmin
+              .from('user_streaks')
+              .update(repairUpdate)
+              .eq('user_id', userId)
+
+            if (repairError) {
+              console.error('Error repairing streak:', repairError)
+            } else {
+              // Keep local copy consistent for response
+              streakData[currentStreakField] = repairedStreak
+              if (streakType === 'mining') {
+                streakData.mining_streak_best = Math.max(streakData.mining_streak_best || 0, repairedStreak)
+              } else {
+                streakData.impact_streak_best = Math.max(streakData.impact_streak_best || 0, repairedStreak)
+              }
+            }
+          }
+
+          const miningStreak = Number(streakData.current_streak_days || 0)
+          const impactStreak = Number(streakData.impact_streak_current || 0)
+          const { milestone, daysTo } = getNextMilestone(miningStreak)
+
           response = {
             success: true,
             streak: {
-              miningStreak: streakData.current_streak_days,
-              miningStreakBest: streakData.mining_streak_best,
-              impactStreak: streakData.impact_streak_current || 0,
-              impactStreakBest: streakData.impact_streak_best || 0,
+              miningStreak,
+              miningStreakBest: Math.max(streakData.mining_streak_best || 0, miningStreak),
+              impactStreak,
+              impactStreakBest: Math.max(streakData.impact_streak_best || 0, impactStreak),
               streakStatus: 'full',
               freezesAvailable: streakData.streak_freezes_available || 0,
               nextMilestone: milestone,
               daysToNextMilestone: daysTo,
-              currentBoost: getStreakBoost(streakData.current_streak_days),
+              currentBoost: getStreakBoost(miningStreak),
               canRecover: false
             },
-            message: 'Already checked in today'
+            message: existingStreak < 1 ? '🔥 Streak started!' : 'Already checked in today'
           }
           break
         }
@@ -531,7 +573,15 @@ Deno.serve(async (req) => {
         
         // Get the streak value before it would reset
         const currentStreakField = streakType === 'mining' ? 'current_streak_days' : 'impact_streak_current'
-        const previousStreak = streakData[currentStreakField] || 0
+        const previousStreak = Number(streakData[currentStreakField] || 0)
+
+        if (previousStreak < 1) {
+          response = {
+            success: false,
+            error: 'No previous streak to recover'
+          }
+          break
+        }
         
         // Recovery restores the streak
         const { error: updateError } = await supabaseAdmin
@@ -680,8 +730,26 @@ Deno.serve(async (req) => {
           streakData.mining_streak_last_counted_date,
           userTimezone
         )
-        
-        // Check if can recover
+
+        // Repair edge-case: user has a check-in recorded for today but streak is still 0
+        if (miningStatus === 'full' && Number(streakData.current_streak_days || 0) < 1) {
+          const repairedStreak = 1
+          const { error: repairError } = await supabaseAdmin
+            .from('user_streaks')
+            .update({
+              current_streak_days: repairedStreak,
+              mining_streak_best: Math.max(streakData.mining_streak_best || 0, repairedStreak),
+              updated_at: new Date().toISOString(),
+            })
+            .eq('user_id', userId)
+
+          if (repairError) {
+            console.error('Error repairing streak on get_status:', repairError)
+          } else {
+            streakData.current_streak_days = repairedStreak
+            streakData.mining_streak_best = Math.max(streakData.mining_streak_best || 0, repairedStreak)
+          }
+        }
         const lastRecovery = streakData.last_recovery_used_at
         let canRecover = miningStatus === 'broken'
         let recoveryExpiresIn: number | undefined

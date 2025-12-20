@@ -236,19 +236,21 @@ export const StreakDetailSheet = memo(({
             </Button>
           )}
           
-          {streakStatus === 'broken' && onRecover && (
+          {streakStatus === 'broken' && streakData.miningStreak > 0 && onRecover && (
             <div className="space-y-2">
               <Button 
                 variant="outline" 
                 className="w-full border-orange-500/30 text-orange-500 hover:bg-orange-500/10"
                 onClick={onRecover}
-                disabled={isLoading}
+                disabled={isLoading || !canRecover}
               >
                 <RefreshCw className="w-4 h-4 mr-2" />
                 {isLoading ? 'Recovering...' : 'Recover Streak'}
               </Button>
               <p className="text-xs text-muted-foreground text-center">
-                Watch a short video to recover your streak. Available once every 7 days.
+                {canRecover
+                  ? 'Watch a short video to recover your streak. Available once every 7 days.'
+                  : 'Recovery not available yet (once every 7 days).'}
               </p>
             </div>
           )}
