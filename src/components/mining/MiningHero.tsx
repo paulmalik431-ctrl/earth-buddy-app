@@ -1,10 +1,8 @@
 import { memo, useState } from 'react';
 import { Zap, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { ProgressRing } from './ProgressRing';
 import { SessionTimer } from './SessionTimer';
-import { StatCardsRow } from './StatCardsRow';
 import { RateBreakdownSheet } from './RateBreakdownSheet';
 
 interface MiningHeroProps {
@@ -48,57 +46,81 @@ export const MiningHero = memo(({
   const sessionExpired = isActive && timeRemaining <= 0;
   const showPausedState = isPaused || sessionExpired;
 
-  // Calculate next check-in (24h from now when session ends)
-  const nextCheckIn = isActive && !showPausedState
-    ? new Date(Date.now() + timeRemaining)
-    : null;
+  // Make the ring tappable for starting/viewing stats
+  const handleRingClick = () => {
+    if (isLoading) return;
+    
+    if (!isActive || showPausedState) {
+      onStart();
+    } else {
+      setShowBreakdown(true);
+    }
+  };
 
   return (
-    <div className={cn('space-y-6', className)}>
-      {/* Hero Ring */}
-      <div className="flex flex-col items-center">
-        <ProgressRing
-          progress={isActive ? progress : 0}
-          size={220}
-          strokeWidth={8}
-          isActive={isActive && !showPausedState}
-          isPaused={showPausedState}
+    <div className={cn('space-y-5', className)}>
+      {/* Mining Ring Section with vignette */}
+      <div className="relative flex flex-col items-center">
+        {/* Subtle vignette behind ring */}
+        <div className="absolute inset-0 mining-vignette pointer-events-none" />
+        
+        {/* Clickable Ring */}
+        <button
+          onClick={handleRingClick}
+          disabled={isLoading}
+          className={cn(
+            'relative focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-full',
+            'transition-transform duration-200',
+            !isLoading && 'active:scale-[0.97] hover:scale-[1.01]',
+            isLoading && 'cursor-wait'
+          )}
         >
-          {/* Center content */}
-          <div className="flex flex-col items-center justify-center text-center px-4">
-            {isLoading ? (
-              <div className="animate-pulse">
-                <div className="w-10 h-10 rounded-full bg-muted mb-2" />
-                <div className="w-16 h-3 bg-muted rounded" />
-              </div>
-            ) : isActive && !showPausedState ? (
-              <>
-                <Zap className="w-10 h-10 text-primary mb-1" strokeWidth={1.5} />
-              </>
-            ) : showPausedState ? (
-              <>
-                <Play className="w-10 h-10 text-primary mb-1" strokeWidth={1.5} />
-                <span className="text-2xs text-muted-foreground uppercase tracking-wider">
-                  Mining Ready
-                </span>
-              </>
-            ) : (
-              <>
-                <Play className="w-10 h-10 text-primary mb-1" strokeWidth={1.5} />
-                <span className="text-2xs text-muted-foreground uppercase tracking-wider">
-                  Start Mining ECOIN
-                </span>
-              </>
-            )}
-          </div>
-        </ProgressRing>
+          <ProgressRing
+            progress={isActive ? progress : 0}
+            size={200}
+            strokeWidth={6}
+            isActive={isActive && !showPausedState}
+            isPaused={showPausedState}
+          >
+            {/* Center content */}
+            <div className="flex flex-col items-center justify-center text-center px-4">
+              {isLoading ? (
+                <div className="animate-pulse">
+                  <div className="w-8 h-8 rounded-full bg-muted mb-2" />
+                  <div className="w-14 h-2.5 bg-muted rounded" />
+                </div>
+              ) : isActive && !showPausedState ? (
+                <>
+                  <Zap className="w-8 h-8 text-primary mb-1" strokeWidth={1.5} />
+                  <span className="font-mono text-xl font-bold text-foreground">
+                    {earned.toFixed(4)}
+                  </span>
+                  <span className="text-2xs text-muted-foreground uppercase tracking-wider mt-0.5">
+                    ECOIN earned
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-10 h-10 text-primary mb-1 ml-1" strokeWidth={1.5} />
+                  <span className="text-xs font-medium text-foreground">
+                    {showPausedState ? 'Continue' : 'Start Mining'}
+                  </span>
+                  <span className="text-2xs text-muted-foreground mt-0.5">
+                    Tap to begin
+                  </span>
+                </>
+              )}
+            </div>
+          </ProgressRing>
+        </button>
 
         {/* Status chip */}
         <div className={cn(
-          'mt-4 px-3 py-1 rounded-full text-xs font-medium',
+          'mt-4 px-4 py-1.5 rounded-full text-xs font-medium',
+          'border',
           isActive && !showPausedState 
-            ? 'bg-primary/10 text-primary' 
-            : 'bg-primary/5 text-primary'
+            ? 'bg-primary/10 text-primary border-primary/20' 
+            : 'bg-muted/50 text-muted-foreground border-border/40'
         )}>
           {isActive && !showPausedState ? 'Mining Active' : 'Mining Ready'}
         </div>
@@ -112,67 +134,22 @@ export const MiningHero = memo(({
         />
       )}
 
-      {/* Stat Cards */}
-      {isActive && (
-        <StatCardsRow
-          rate={rate * boostMultiplier}
-          earned={earned}
-          nextCheckIn={nextCheckIn}
-        />
+      {/* Reminder message when paused */}
+      {showPausedState && (
+        <p className="text-center text-sm text-muted-foreground">
+          Check in to keep earning today
+        </p>
       )}
 
-      {/* Actions */}
-      <div className="space-y-3">
-        {/* When session is active */}
-        {isActive && !showPausedState && (
-          <div className="flex gap-2">
-            {onBoost && (
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={onBoost}
-              >
-                <Zap className="w-4 h-4 mr-1" />
-                Boost Rate
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              className="flex-1"
-              onClick={() => setShowBreakdown(true)}
-            >
-              View Breakdown
-            </Button>
-          </div>
-        )}
-
-        {/* When session is paused/expired */}
-        {(showPausedState || !isActive) && (
-          <div className="text-center space-y-3">
-            <Button
-              size="lg"
-              className="w-full"
-              onClick={onStart}
-              loading={isLoading}
-            >
-              Start Mining ECOIN
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              {showPausedState ? 'Check in to keep earning today' : 'Check in once per day to keep earning'}
-            </p>
-          </div>
-        )}
-
-        {/* Rate breakdown link */}
-        {isActive && !showPausedState && (
-          <button
-            onClick={() => setShowBreakdown(true)}
-            className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            How your rate is calculated →
-          </button>
-        )}
-      </div>
+      {/* Rate breakdown link - only when active */}
+      {isActive && !showPausedState && (
+        <button
+          onClick={() => setShowBreakdown(true)}
+          className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors py-2"
+        >
+          How your rate is calculated →
+        </button>
+      )}
 
       {/* Breakdown Sheet */}
       <RateBreakdownSheet
