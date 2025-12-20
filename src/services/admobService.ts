@@ -69,7 +69,92 @@ const getAdmobBridge = () => {
   return window.median?.admob || window.gonative?.admob || null;
 };
 
-// ============= SIMULATOR FOR DEV =============
+// ============= WEB REWARDED AD FALLBACK =============
+const createWebRewardedAd = (): Promise<boolean> => {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.id = 'web-rewarded-ad';
+    overlay.style.cssText = `
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.97);
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, sans-serif;
+    `;
+    
+    const duration = 5; // 5 second ad
+    let cancelled = false;
+    
+    overlay.innerHTML = `
+      <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 32px; border-radius: 20px; text-align: center; max-width: 340px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);">
+        <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #22c55e, #16a34a); border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 30px rgba(34,197,94,0.4);">
+          <span style="font-size: 40px;">🌍</span>
+        </div>
+        <div style="color: #fff; font-size: 20px; font-weight: 700; margin-bottom: 8px;">Support Climate Action</div>
+        <div style="color: #94a3b8; font-size: 14px; margin-bottom: 24px; line-height: 1.5;">Watch this short message to earn your reward and support our mission</div>
+        
+        <div style="position: relative; width: 100%; height: 8px; background: #334155; border-radius: 4px; overflow: hidden; margin-bottom: 16px;">
+          <div id="progress-bar" style="position: absolute; left: 0; top: 0; height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, #4ade80); transition: width 0.1s linear; border-radius: 4px;"></div>
+        </div>
+        
+        <div id="timer-text" style="color: #4ade80; font-size: 16px; font-weight: 600; margin-bottom: 20px;">${duration} seconds remaining</div>
+        
+        <button id="skip-btn" style="background: transparent; border: 1px solid #475569; color: #64748b; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.2s;">
+          Skip (no reward)
+        </button>
+      </div>
+    `;
+    
+    document.body.appendChild(overlay);
+    
+    const progressBar = overlay.querySelector('#progress-bar') as HTMLElement;
+    const timerText = overlay.querySelector('#timer-text') as HTMLElement;
+    const skipBtn = overlay.querySelector('#skip-btn') as HTMLElement;
+    
+    skipBtn?.addEventListener('click', () => {
+      cancelled = true;
+      overlay.remove();
+      resolve(false);
+    });
+    
+    let elapsed = 0;
+    const intervalMs = 100;
+    
+    const interval = setInterval(() => {
+      if (cancelled) {
+        clearInterval(interval);
+        return;
+      }
+      
+      elapsed += intervalMs;
+      const progress = Math.min((elapsed / (duration * 1000)) * 100, 100);
+      const remaining = Math.ceil((duration * 1000 - elapsed) / 1000);
+      
+      if (progressBar) progressBar.style.width = `${progress}%`;
+      if (timerText) timerText.textContent = `${remaining} second${remaining !== 1 ? 's' : ''} remaining`;
+      
+      if (elapsed >= duration * 1000) {
+        clearInterval(interval);
+        
+        // Success animation
+        if (timerText) {
+          timerText.innerHTML = `<span style="color: #4ade80;">✓ Reward earned!</span>`;
+        }
+        
+        setTimeout(() => {
+          overlay.remove();
+          resolve(true);
+        }, 800);
+      }
+    }, intervalMs);
+  });
+};
+
+// Dev mode simulator (shorter for testing)
 const createSimulatedInterstitial = (): Promise<void> => {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
@@ -216,36 +301,44 @@ class AdMobService {
   async showRewardedAd(): Promise<AdMobRewardItem | null> {
     logAd('showRewardedAd called');
 
-    // Dev mode simulation
-    if (this.isDevMode() && !isMedianOrGoNative()) {
-      logAd('DEV MODE: Simulating rewarded ad');
+    const bridge = getAdmobBridge();
+    
+    // If Median bridge is available, use it
+    if (bridge) {
+      logAd('Using Median bridge for rewarded ad', {
+        showInterstitialIfReady: typeof bridge?.showInterstitialIfReady,
+      });
+
+      if (typeof bridge.showInterstitialIfReady === 'function') {
+        logAd('Calling showInterstitialIfReady');
+        bridge.showInterstitialIfReady();
+        
+        // Give time for ad to display
+        await new Promise(r => setTimeout(r, 500));
+        
+        return { type: 'coins', amount: 1 };
+      }
+
+      logAdError('showInterstitialIfReady not available on bridge');
+      return null;
+    }
+
+    // Dev mode - quick simulation
+    if (this.isDevMode()) {
+      logAd('DEV MODE: Quick simulated rewarded ad');
       await createSimulatedInterstitial();
       return { type: 'coins', amount: 1 };
     }
 
-    const bridge = getAdmobBridge();
-    logAd('Bridge status for rewarded ad', {
-      bridgeExists: !!bridge,
-      showInterstitialIfReady: typeof bridge?.showInterstitialIfReady,
-    });
-
-    if (!bridge) {
-      logAdError('No Median/GoNative bridge available');
-      return null;
-    }
-
-    // Median uses interstitials (no rewarded video API)
-    if (typeof bridge.showInterstitialIfReady === 'function') {
-      logAd('Calling showInterstitialIfReady');
-      bridge.showInterstitialIfReady();
-      
-      // Give time for ad to display
-      await new Promise(r => setTimeout(r, 500));
-      
+    // Web fallback - show web rewarded ad experience
+    logAd('WEB MODE: Showing web rewarded ad fallback');
+    const completed = await createWebRewardedAd();
+    
+    if (completed) {
       return { type: 'coins', amount: 1 };
     }
-
-    logAdError('showInterstitialIfReady not available');
+    
+    logAd('User skipped web rewarded ad');
     return null;
   }
 
@@ -272,7 +365,8 @@ class AdMobService {
   }
 
   async isAvailable(): Promise<boolean> {
-    return isMedianOrGoNative() || this.isDevMode();
+    // Always available: Median bridge, dev mode, or web fallback
+    return true;
   }
   
   async debugBridgeStatus(): Promise<object> {
