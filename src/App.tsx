@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useState, useCallback } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -8,6 +8,7 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MiningProvider } from "@/contexts/MiningContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { StreakCelebration } from "@/components/mining/StreakCelebration";
 import { 
   HomeSkeleton, 
   WalletSkeleton, 
@@ -68,15 +69,28 @@ const TabShell = ({
 );
 
 const App = () => {
+  const [showStreakCelebration, setShowStreakCelebration] = useState(false);
+  const [celebrationStreak, setCelebrationStreak] = useState(0);
+  
+  const handleStreakUpdate = useCallback((newStreak: number) => {
+    setCelebrationStreak(newStreak);
+    setShowStreakCelebration(true);
+  }, []);
+  
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <MiningProvider>
+          <MiningProvider onStreakUpdate={handleStreakUpdate}>
             <LanguageProvider>
               <TooltipProvider>
                 <Toaster />
                 <Sonner />
+                <StreakCelebration 
+                  show={showStreakCelebration} 
+                  streakDays={celebrationStreak}
+                  onComplete={() => setShowStreakCelebration(false)}
+                />
                 <BrowserRouter>
                   <Routes>
                     <Route path="/" element={<Onboarding />} />

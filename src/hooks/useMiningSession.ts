@@ -6,6 +6,7 @@ import { notificationService } from '@/services/notificationService';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
 
 type RewardCallback = (amount: number) => void;
+type StreakCallback = (newStreak: number) => void;
 
 interface MiningSession {
   id: string;
@@ -16,7 +17,7 @@ interface MiningSession {
   streak_day: number;
 }
 
-export const useMiningSession = (onReward?: RewardCallback) => {
+export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: StreakCallback) => {
   const [isMining, setIsMining] = useState(false);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [currentSession, setCurrentSession] = useState<MiningSession | null>(null);
@@ -131,11 +132,19 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       }
       
       // Increment streak after successful mining session completion
+      let newStreakDays = 1;
       try {
-        await supabase.functions.invoke('manage-streak', {
+        const { data: streakResponse } = await supabase.functions.invoke('manage-streak', {
           body: { action: 'checkin', streakType: 'mining' }
         });
-        console.log('[useMiningSession] Streak incremented after mining session');
+        console.log('[useMiningSession] Streak incremented after mining session', streakResponse);
+        if (streakResponse?.streak?.miningStreak) {
+          newStreakDays = streakResponse.streak.miningStreak;
+        }
+        // Trigger streak celebration
+        if (onStreakUpdate) {
+          onStreakUpdate(newStreakDays);
+        }
       } catch (streakError) {
         console.error('[useMiningSession] Failed to update streak:', streakError);
       }
@@ -155,12 +164,12 @@ export const useMiningSession = (onReward?: RewardCallback) => {
 
       toast({
         title: "✨ Mining Complete!",
-        description: `Earned ${earnedAmount.toFixed(6)} ECOIN. Streak updated!`,
+        description: `Earned ${earnedAmount.toFixed(6)} ECOIN. ${newStreakDays} day streak!`,
       });
     } catch (error) {
       console.error('Error stopping mining:', error);
     }
-  }, [sessionToken, toast, onReward, logTransaction]);
+  }, [sessionToken, toast, onReward, onStreakUpdate, logTransaction]);
 
   // Store handleStopMining in a ref to avoid dependency issues
   const handleStopMiningRef = useRef(handleStopMining);
