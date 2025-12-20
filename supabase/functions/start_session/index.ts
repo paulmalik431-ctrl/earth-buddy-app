@@ -135,8 +135,8 @@ Deno.serve(async (req) => {
     const deviceId = upsertedDevice.id;
     console.log("Device upserted successfully:", deviceId);
 
-    
-    // Get config
+    // Get config - base_rate_per_hour should be 0.004166666666666667 (0.1 ECO / 24 hours)
+    // This ensures 10 consecutive days = 1.0 ECO from base mining
     console.log("Fetching mining config");
     const { data: cfg, error: cfgErr } = await supabase
       .from("mining_configs")

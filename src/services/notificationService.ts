@@ -1,10 +1,13 @@
 /**
  * Notification Service
  * Uses OneSignal via Median.co native bridge for push notifications
+ * Also supports local notifications for mining session reminders
  */
 
 // Storage keys
 const MINING_END_KEY = 'mining_end_notification';
+const LAST_NOTIFICATION_DATE_KEY = 'last_mining_notification_date';
+const MINING_REMINDERS_KEY = 'mining_reminders';
 
 // Only log in development
 const isDev = typeof window !== 'undefined' && 
@@ -31,8 +34,29 @@ const isMedianAvailable = (): boolean => {
   return !!(window as any).median;
 };
 
+// Check if mining reminders are enabled
+const areMiningRemindersEnabled = (): boolean => {
+  const saved = localStorage.getItem(MINING_REMINDERS_KEY);
+  return saved === null || saved === 'true'; // Default to true
+};
+
+// Check if we already sent a notification today
+const hasNotifiedToday = (): boolean => {
+  const lastDate = localStorage.getItem(LAST_NOTIFICATION_DATE_KEY);
+  if (!lastDate) return false;
+  
+  const today = new Date().toDateString();
+  return lastDate === today;
+};
+
+// Mark that we sent a notification today
+const markNotifiedToday = () => {
+  localStorage.setItem(LAST_NOTIFICATION_DATE_KEY, new Date().toDateString());
+};
+
 export class NotificationService {
   private static instance: NotificationService;
+  private notificationTimer: ReturnType<typeof setTimeout> | null = null;
 
   public static getInstance(): NotificationService {
     if (!NotificationService.instance) {
@@ -48,11 +72,15 @@ export class NotificationService {
     try {
       if (!isMedianAvailable()) {
         log('[Notifications] Median not available - running in web mode');
+        // Check for web notification API
+        if ('Notification' in window) {
+          const permission = await Notification.requestPermission();
+          return permission === 'granted';
+        }
         return false;
       }
 
       // Median.co OneSignal prompts for permission automatically
-      // We just need to check if it's available
       const median = (window as any).median;
       
       if (median?.onesignal?.register) {
@@ -73,7 +101,11 @@ export class NotificationService {
    * Check if notifications are available and permitted
    */
   async checkPermissions(): Promise<boolean> {
-    return isMedianAvailable();
+    if (isMedianAvailable()) return true;
+    if ('Notification' in window) {
+      return Notification.permission === 'granted';
+    }
+    return false;
   }
 
   /**
@@ -104,23 +136,87 @@ export class NotificationService {
 
   /**
    * Schedule mining end notification
-   * Note: For true scheduled notifications, you'll need server-side scheduling
-   * This stores the end time locally for reference
+   * Sends local notification when the 24h session ends
    */
   async scheduleMiningEndNotification(sessionDurationMs: number): Promise<void> {
+    // Clear any existing timer
+    if (this.notificationTimer) {
+      clearTimeout(this.notificationTimer);
+      this.notificationTimer = null;
+    }
+
     const endTime = new Date(Date.now() + sessionDurationMs);
     localStorage.setItem(MINING_END_KEY, endTime.toISOString());
     log('[Notifications] Mining end scheduled for:', endTime.toISOString());
     
-    // For actual push notifications when app is closed, you need:
-    // 1. Store the user's OneSignal player ID in your database
-    // 2. Use a server-side scheduled job to send notifications via OneSignal API
+    // Set a timer to send notification when session ends
+    this.notificationTimer = setTimeout(() => {
+      this.sendMiningEndNotification();
+    }, sessionDurationMs);
+  }
+
+  /**
+   * Send the mining session ended notification
+   */
+  private async sendMiningEndNotification(): Promise<void> {
+    // Check if reminders are enabled
+    if (!areMiningRemindersEnabled()) {
+      log('[Notifications] Mining reminders disabled, skipping notification');
+      return;
+    }
+
+    // Check if we already notified today (prevent spam)
+    if (hasNotifiedToday()) {
+      log('[Notifications] Already notified today, skipping');
+      return;
+    }
+
+    const title = 'Mining session ended';
+    const body = 'Tap to continue earning ECO today.';
+
+    try {
+      if (isMedianAvailable()) {
+        // Use Median/OneSignal for native notification
+        const median = (window as any).median;
+        if (median?.onesignal?.showNotification) {
+          median.onesignal.showNotification({
+            title,
+            body,
+            url: '/home' // Deep link to mining screen
+          });
+          markNotifiedToday();
+          log('[Notifications] Sent via Median');
+        }
+      } else if ('Notification' in window && Notification.permission === 'granted') {
+        // Fallback to web notifications
+        const notification = new Notification(title, {
+          body,
+          icon: '/favicon.ico',
+          tag: 'mining-end',
+        });
+        
+        notification.onclick = () => {
+          window.focus();
+          window.location.href = '/home';
+          notification.close();
+        };
+        
+        markNotifiedToday();
+        log('[Notifications] Sent via Web API');
+      }
+    } catch (error) {
+      console.error('[Notifications] Failed to send notification:', error);
+    }
   }
 
   /**
    * Cancel scheduled mining notifications
    */
   async cancelMiningNotifications(): Promise<void> {
+    if (this.notificationTimer) {
+      clearTimeout(this.notificationTimer);
+      this.notificationTimer = null;
+    }
     localStorage.removeItem(MINING_END_KEY);
   }
 
@@ -135,7 +231,7 @@ export class NotificationService {
    * Check if notification service is available
    */
   async isAvailable(): Promise<boolean> {
-    return isMedianAvailable();
+    return isMedianAvailable() || 'Notification' in window;
   }
 
   /**
@@ -170,6 +266,13 @@ export class NotificationService {
       median.onesignal.tags.set({ tags });
       log('[Notifications] Tags set:', tags);
     }
+  }
+
+  /**
+   * Clear today's notification flag (for testing or new day)
+   */
+  clearNotificationFlag(): void {
+    localStorage.removeItem(LAST_NOTIFICATION_DATE_KEY);
   }
 }
 
