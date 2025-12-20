@@ -131,24 +131,6 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         await logTransaction(earnedAmount, 'mining', `Completed 24-hour mining session`);
       }
       
-      // Increment streak after successful mining session completion
-      let newStreakDays = 1;
-      try {
-        const { data: streakResponse } = await supabase.functions.invoke('manage-streak', {
-          body: { action: 'checkin', streakType: 'mining' }
-        });
-        console.log('[useMiningSession] Streak incremented after mining session', streakResponse);
-        if (streakResponse?.streak?.miningStreak) {
-          newStreakDays = streakResponse.streak.miningStreak;
-        }
-        // Trigger streak celebration
-        if (onStreakUpdate) {
-          onStreakUpdate(newStreakDays);
-        }
-      } catch (streakError) {
-        console.error('[useMiningSession] Failed to update streak:', streakError);
-      }
-      
       setIsMining(false);
       setCurrentSession(null);
       setSessionToken(null);
@@ -164,12 +146,12 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
 
       toast({
         title: "✨ Mining Complete!",
-        description: `Earned ${earnedAmount.toFixed(6)} ECOIN. ${newStreakDays} day streak!`,
+        description: `Earned ${earnedAmount.toFixed(6)} ECOIN`,
       });
     } catch (error) {
       console.error('Error stopping mining:', error);
     }
-  }, [sessionToken, toast, onReward, onStreakUpdate, logTransaction]);
+  }, [sessionToken, toast, onReward, logTransaction]);
 
   // Store handleStopMining in a ref to avoid dependency issues
   const handleStopMiningRef = useRef(handleStopMining);
@@ -282,10 +264,22 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       // Refresh boosts after starting session
       fetchActiveBoosts();
 
+      // Increment streak when mining session STARTS (active today = started mining today)
+      try {
+        const { data: streakResponse } = await supabase.functions.invoke('manage-streak', {
+          body: { action: 'checkin', streakType: 'mining' }
+        });
+        console.log('[useMiningSession] Streak checked in on mining start', streakResponse);
+        if (streakResponse?.streak?.miningStreak && onStreakUpdate) {
+          onStreakUpdate(streakResponse.streak.miningStreak);
+        }
+      } catch (streakError) {
+        console.error('[useMiningSession] Failed to check in streak:', streakError);
+      }
+
       // Schedule push notification for when mining ends
       const sessionLengthMs = data.session_length_hours * 60 * 60 * 1000;
       await notificationService.scheduleMiningEndNotification(sessionLengthMs);
-
       // Check if this is user's first session and they were referred
       if (data.is_first_session) {
         try {
