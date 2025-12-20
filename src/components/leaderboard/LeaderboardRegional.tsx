@@ -57,17 +57,28 @@ export const LeaderboardRegional = () => {
       
       const { data } = await supabase
         .from("leaderboard_current")
-        .select(`
-          *,
-          profiles!leaderboard_current_user_id_fkey(full_name, first_name)
-        `)
+        .select("*")
         .eq("season_month", currentSeason)
         .eq("country", selectedCountry)
         .order("regional_rank", { ascending: true })
         .limit(50);
 
-      if (data) {
-        setLeaders(data as any);
+      if (data && data.length > 0) {
+        // Fetch profiles for these users
+        const userIds = data.map(l => l.user_id);
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, full_name, first_name")
+          .in("id", userIds);
+
+        // Merge profiles with leaderboard data
+        const leadersWithProfiles = data.map(leader => ({
+          ...leader,
+          profiles: profiles?.find(p => p.id === leader.user_id)
+        }));
+        setLeaders(leadersWithProfiles as any);
+      } else {
+        setLeaders([]);
       }
     } catch (error) {
       console.error("Error fetching regional leaderboard:", error);

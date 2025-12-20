@@ -27,10 +27,10 @@ export const LeaderboardReferral = () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
 
-      // Fetch user's referral code
+      // Fetch user's referral code from profiles
       if (user) {
         const { data: userData } = await supabase
-          .from("users")
+          .from("profiles")
           .select("referral_code")
           .eq("id", user.id)
           .maybeSingle();
