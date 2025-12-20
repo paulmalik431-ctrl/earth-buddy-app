@@ -40,16 +40,27 @@ export const LeaderboardGlobal = () => {
       // Fetch top 100 global leaders
       const { data: leaderData } = await supabase
         .from("leaderboard_current")
-        .select(`
-          *,
-          profiles!leaderboard_current_user_id_fkey(full_name, first_name, avatar_url)
-        `)
+        .select("*")
         .eq("season_month", season)
         .order("global_rank", { ascending: true })
         .limit(100);
 
-      if (leaderData) {
-        setLeaders(leaderData as any);
+      if (leaderData && leaderData.length > 0) {
+        // Fetch profiles for these users
+        const userIds = leaderData.map(l => l.user_id);
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, full_name, first_name, avatar_url")
+          .in("id", userIds);
+
+        // Merge profiles with leaderboard data
+        const leadersWithProfiles = leaderData.map(leader => ({
+          ...leader,
+          profiles: profiles?.find(p => p.id === leader.user_id)
+        }));
+        setLeaders(leadersWithProfiles as any);
+      } else {
+        setLeaders([]);
       }
 
       // Fetch current user's rank
@@ -57,16 +68,19 @@ export const LeaderboardGlobal = () => {
       if (user) {
         const { data: userData } = await supabase
           .from("leaderboard_current")
-          .select(`
-            *,
-            profiles!leaderboard_current_user_id_fkey(full_name, first_name, avatar_url)
-          `)
+          .select("*")
           .eq("user_id", user.id)
           .eq("season_month", season)
           .maybeSingle();
 
         if (userData) {
-          setUserRank(userData as any);
+          const { data: userProfile } = await supabase
+            .from("profiles")
+            .select("full_name, first_name, avatar_url")
+            .eq("id", user.id)
+            .maybeSingle();
+          
+          setUserRank({ ...userData, profiles: userProfile } as any);
         }
       }
     } catch (error) {

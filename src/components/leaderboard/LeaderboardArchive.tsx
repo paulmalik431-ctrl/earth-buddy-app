@@ -70,16 +70,27 @@ export const LeaderboardArchive = () => {
       // Fetch top 10 for selected season
       const { data: topData } = await supabase
         .from("leaderboard_archive")
-        .select(`
-          *,
-          profiles!leaderboard_archive_user_id_fkey(full_name, first_name)
-        `)
+        .select("*")
         .eq("season_month", selectedSeason)
         .order("global_rank", { ascending: true })
         .limit(10);
 
-      if (topData) {
-        setArchivedData(topData as any);
+      if (topData && topData.length > 0) {
+        // Fetch profiles for these users
+        const userIds = topData.map(l => l.user_id);
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, full_name, first_name")
+          .in("id", userIds);
+
+        // Merge profiles with archived data
+        const dataWithProfiles = topData.map(entry => ({
+          ...entry,
+          profiles: profiles?.find(p => p.id === entry.user_id)
+        }));
+        setArchivedData(dataWithProfiles as any);
+      } else {
+        setArchivedData([]);
       }
 
       // Fetch user's archived data
@@ -87,16 +98,19 @@ export const LeaderboardArchive = () => {
       if (user) {
         const { data: userData } = await supabase
           .from("leaderboard_archive")
-          .select(`
-            *,
-            profiles!leaderboard_archive_user_id_fkey(full_name, first_name)
-          `)
+          .select("*")
           .eq("user_id", user.id)
           .eq("season_month", selectedSeason)
           .maybeSingle();
 
         if (userData) {
-          setUserArchive(userData as any);
+          const { data: userProfile } = await supabase
+            .from("profiles")
+            .select("full_name, first_name")
+            .eq("id", user.id)
+            .maybeSingle();
+          
+          setUserArchive({ ...userData, profiles: userProfile } as any);
         } else {
           setUserArchive(null);
         }

@@ -33,9 +33,9 @@ const Team = () => {
         return;
       }
 
-      // Fetch user's referral code
+      // Fetch user's referral code from profiles
       const { data: userData } = await supabase
-        .from("users")
+        .from("profiles")
         .select("referral_code")
         .eq("id", user.id)
         .maybeSingle();
@@ -44,20 +44,34 @@ const Team = () => {
         setReferralCode(userData.referral_code);
       }
 
-      // Fetch referrals
-      const { data: referrals, count } = await supabase
+      // Fetch referrals - use manual join since no FK exists
+      const { data: referrals } = await supabase
         .from("referrals")
-        .select("*, profiles!referrals_invitee_id_fkey(full_name, first_name)", { count: "exact" })
-        .eq("inviter_id", user.id)
-        .eq("status", "completed");
+        .select("id, invitee_id, status, created_at")
+        .eq("inviter_id", user.id);
 
-      if (count) {
-        setTeamCount(count);
-        setBonusRate((Math.floor(count / 5) * 0.05).toFixed(2) as any);
-      }
+      const completedReferrals = referrals?.filter(
+        r => r.status === "completed" || r.status === "first_session_complete"
+      ) || [];
+      
+      setTeamCount(completedReferrals.length);
 
-      if (referrals) {
-        setTeamMembers(referrals);
+      // Fetch profile data for completed referrals
+      if (completedReferrals.length > 0) {
+        const inviteeIds = completedReferrals.map(r => r.invitee_id);
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, full_name, first_name")
+          .in("id", inviteeIds);
+
+        // Merge profiles with referrals
+        const membersWithProfiles = completedReferrals.map(ref => ({
+          ...ref,
+          profiles: profiles?.find(p => p.id === ref.invitee_id)
+        }));
+        setTeamMembers(membersWithProfiles);
+      } else {
+        setTeamMembers([]);
       }
     } catch (error) {
       console.error("Error fetching team data:", error);
