@@ -130,6 +130,16 @@ export const useMiningSession = (onReward?: RewardCallback) => {
         await logTransaction(earnedAmount, 'mining', `Completed 24-hour mining session`);
       }
       
+      // Increment streak after successful mining session completion
+      try {
+        await supabase.functions.invoke('manage-streak', {
+          body: { action: 'checkin', streakType: 'mining' }
+        });
+        console.log('[useMiningSession] Streak incremented after mining session');
+      } catch (streakError) {
+        console.error('[useMiningSession] Failed to update streak:', streakError);
+      }
+      
       setIsMining(false);
       setCurrentSession(null);
       setSessionToken(null);
@@ -145,7 +155,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
 
       toast({
         title: "✨ Mining Complete!",
-        description: `Earned ${earnedAmount.toFixed(6)} ECOIN`,
+        description: `Earned ${earnedAmount.toFixed(6)} ECOIN. Streak updated!`,
       });
     } catch (error) {
       console.error('Error stopping mining:', error);
