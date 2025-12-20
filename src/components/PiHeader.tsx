@@ -13,6 +13,7 @@ import { BottomNav } from "./BottomNav";
 
 import { MiningHero } from "./mining/MiningHero";
 import { StreakAchievementCard } from "./mining/StreakAchievementCard";
+import { MilestoneCelebration } from "./mining/MilestoneCelebration";
 import { useStreak } from "@/hooks/useStreak";
 
 import { BalanceCard } from "./home/BalanceCard";
@@ -42,7 +43,7 @@ const PiHeaderContent = () => {
   const [userName, setUserName] = useState<string>('');
   
   // Use the streak hook
-  const { streakData, isLoading: isStreakLoading, checkin, recover, fetchStreak } = useStreak();
+  const { streakData, isLoading: isStreakLoading, checkin, recover, fetchStreak, milestoneReached, clearMilestone } = useStreak();
 
   // Animation states
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
@@ -348,6 +349,13 @@ const PiHeaderContent = () => {
       <ReferralSuccessAnimation 
         show={showReferralSuccess} 
         onComplete={() => setShowReferralSuccess(false)} 
+      />
+
+      {/* Milestone Celebration */}
+      <MilestoneCelebration
+        show={milestoneReached !== null}
+        milestone={milestoneReached || 0}
+        onComplete={clearMilestone}
       />
     </div>
   );
