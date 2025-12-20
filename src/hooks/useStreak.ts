@@ -1,7 +1,8 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { admobService } from '@/services/admobService';
+import { notificationService } from '@/services/notificationService';
 import type { StreakData } from '@/components/mining/StreakAchievementCard';
 
 const MILESTONES = [3, 7, 14, 30, 60, 90, 180, 365];
@@ -25,6 +26,7 @@ export function useStreak() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [milestoneReached, setMilestoneReached] = useState<number | null>(null);
+  const hasScheduledNotification = useRef(false);
 
   // Check if a milestone was just reached
   const checkMilestone = useCallback((previousStreak: number, newStreak: number): number | null => {
@@ -58,6 +60,15 @@ export function useStreak() {
       if (data?.success && data?.streak) {
         setStreakData(data.streak);
         setError(null);
+        
+        // Schedule streak risk notification if at_risk
+        if (data.streak.streakStatus === 'at_risk' && !hasScheduledNotification.current) {
+          hasScheduledNotification.current = true;
+          // Schedule reminder for 4 hours from now
+          notificationService.scheduleStreakRiskReminder(data.streak.miningStreak, 4 * 60 * 60 * 1000);
+        } else if (data.streak.streakStatus === 'full') {
+          hasScheduledNotification.current = false;
+        }
       }
     } catch (err) {
       console.error('Error in fetchStreak:', err);

@@ -8,6 +8,8 @@
 const MINING_END_KEY = 'mining_end_notification';
 const LAST_NOTIFICATION_DATE_KEY = 'last_mining_notification_date';
 const MINING_REMINDERS_KEY = 'mining_reminders';
+const STREAK_REMINDER_KEY = 'streak_reminder_sent';
+const STREAK_REMINDERS_ENABLED_KEY = 'streak_reminders_enabled';
 
 // Only log in development
 const isDev = typeof window !== 'undefined' && 
@@ -273,6 +275,90 @@ export class NotificationService {
    */
   clearNotificationFlag(): void {
     localStorage.removeItem(LAST_NOTIFICATION_DATE_KEY);
+  }
+
+  /**
+   * Send streak at-risk reminder notification
+   */
+  async sendStreakRiskNotification(currentStreak: number): Promise<void> {
+    // Check if we already sent a streak reminder today
+    const lastSent = localStorage.getItem(STREAK_REMINDER_KEY);
+    const today = new Date().toDateString();
+    
+    if (lastSent === today) {
+      log('[Notifications] Streak reminder already sent today');
+      return;
+    }
+
+    // Check if streak reminders are enabled
+    const enabled = localStorage.getItem(STREAK_REMINDERS_ENABLED_KEY);
+    if (enabled === 'false') {
+      log('[Notifications] Streak reminders disabled');
+      return;
+    }
+
+    const title = '🔥 Your streak is at risk!';
+    const body = `Don't lose your ${currentStreak}-day streak! Check in now to keep it going.`;
+
+    try {
+      if (isMedianAvailable()) {
+        const median = (window as any).median;
+        if (median?.onesignal?.showNotification) {
+          median.onesignal.showNotification({
+            title,
+            body,
+            url: '/home'
+          });
+          localStorage.setItem(STREAK_REMINDER_KEY, today);
+          log('[Notifications] Streak risk notification sent via Median');
+        }
+      } else if ('Notification' in window && Notification.permission === 'granted') {
+        const notification = new Notification(title, {
+          body,
+          icon: '/favicon.ico',
+          tag: 'streak-risk',
+          requireInteraction: true,
+        });
+        
+        notification.onclick = () => {
+          window.focus();
+          window.location.href = '/home';
+          notification.close();
+        };
+        
+        localStorage.setItem(STREAK_REMINDER_KEY, today);
+        log('[Notifications] Streak risk notification sent via Web API');
+      }
+    } catch (error) {
+      console.error('[Notifications] Failed to send streak notification:', error);
+    }
+  }
+
+  /**
+   * Schedule streak risk check
+   * Call this when streak status changes to at_risk
+   */
+  scheduleStreakRiskReminder(currentStreak: number, delayMs: number = 4 * 60 * 60 * 1000): void {
+    // Send reminder after 4 hours if streak is still at risk
+    setTimeout(() => {
+      this.sendStreakRiskNotification(currentStreak);
+    }, delayMs);
+    log('[Notifications] Streak risk reminder scheduled for', new Date(Date.now() + delayMs).toISOString());
+  }
+
+  /**
+   * Set streak reminder preference
+   */
+  setStreakRemindersEnabled(enabled: boolean): void {
+    localStorage.setItem(STREAK_REMINDERS_ENABLED_KEY, enabled.toString());
+  }
+
+  /**
+   * Check if streak reminders are enabled
+   */
+  areStreakRemindersEnabled(): boolean {
+    const saved = localStorage.getItem(STREAK_REMINDERS_ENABLED_KEY);
+    return saved === null || saved === 'true'; // Default to true
   }
 }
 
