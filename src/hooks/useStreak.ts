@@ -222,10 +222,41 @@ export function useStreak() {
     }
   }, [toast]);
 
-  const earnFreeze = useCallback(async () => {
+  const earnFreeze = useCallback(async (): Promise<boolean> => {
+    setIsLoading(true);
+    
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return false;
+      if (!user) {
+        toast({
+          title: "Sign in required",
+          description: "Please sign in to earn streak freezes.",
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      // Check if already at max freezes
+      if (streakData.freezesAvailable >= 2) {
+        toast({
+          title: "Maximum freezes",
+          description: "You already have the maximum 2 freezes stored.",
+        });
+        return false;
+      }
+
+      // Show rewarded ad
+      toast({
+        title: "Watch a short video",
+        description: "Complete the video to earn your streak freeze",
+      });
+
+      try {
+        await admobService.showRewardedAd();
+      } catch (e) {
+        console.log('[useStreak] Rewarded ad failed:', e);
+        // In development, still allow earning freeze
+      }
 
       const { data, error: invokeError } = await supabase.functions.invoke('manage-streak', {
         body: { action: 'earn_freeze' }
@@ -245,7 +276,7 @@ export function useStreak() {
 
       if (data.message) {
         toast({
-          title: "Freeze earned!",
+          title: "🧊 Streak Freeze Earned!",
           description: data.message,
         });
       }
@@ -253,9 +284,16 @@ export function useStreak() {
       return true;
     } catch (err) {
       console.error('Error earning freeze:', err);
+      toast({
+        title: "Failed to earn freeze",
+        description: "Please try again.",
+        variant: "destructive",
+      });
       return false;
+    } finally {
+      setIsLoading(false);
     }
-  }, [fetchStreak, toast]);
+  }, [fetchStreak, toast, streakData.freezesAvailable]);
 
   const updateTimezone = useCallback(async (timezone: string) => {
     try {

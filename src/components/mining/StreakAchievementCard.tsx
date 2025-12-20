@@ -95,6 +95,7 @@ interface StreakAchievementCardProps {
   streakData: StreakData;
   onCheckin?: () => Promise<boolean | void>;
   onRecover?: () => Promise<boolean | void>;
+  onEarnFreeze?: () => Promise<boolean>;
   isLoading?: boolean;
   className?: string;
 }
@@ -128,6 +129,7 @@ export const StreakAchievementCard = memo(({
   streakData,
   onCheckin,
   onRecover,
+  onEarnFreeze,
   isLoading = false,
   className,
 }: StreakAchievementCardProps) => {
@@ -307,6 +309,7 @@ export const StreakAchievementCard = memo(({
         streakData={safeStreakData}
         onCheckin={onCheckin}
         onRecover={onRecover}
+        onEarnFreeze={onEarnFreeze}
         isLoading={isLoading}
       />
     </>
