@@ -96,7 +96,7 @@ const AuthPage = () => {
       try {
         // Find the inviter by referral code
         const { data: inviter } = await supabase
-          .from("users")
+          .from("profiles")
           .select("id")
           .eq("referral_code", storedReferralCode)
           .maybeSingle();
