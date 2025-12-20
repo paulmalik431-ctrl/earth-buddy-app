@@ -4,6 +4,8 @@ import { useToast } from '@/hooks/use-toast';
 import { admobService } from '@/services/admobService';
 import type { StreakData } from '@/components/mining/StreakAchievementCard';
 
+const MILESTONES = [3, 7, 14, 30, 60, 90, 180, 365];
+
 const DEFAULT_STREAK_DATA: StreakData = {
   miningStreak: 0,
   miningStreakBest: 0,
@@ -22,6 +24,21 @@ export function useStreak() {
   const [streakData, setStreakData] = useState<StreakData>(DEFAULT_STREAK_DATA);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [milestoneReached, setMilestoneReached] = useState<number | null>(null);
+
+  // Check if a milestone was just reached
+  const checkMilestone = useCallback((previousStreak: number, newStreak: number): number | null => {
+    for (const milestone of MILESTONES) {
+      if (previousStreak < milestone && newStreak >= milestone) {
+        return milestone;
+      }
+    }
+    return null;
+  }, []);
+
+  const clearMilestone = useCallback(() => {
+    setMilestoneReached(null);
+  }, []);
 
   const fetchStreak = useCallback(async () => {
     try {
@@ -88,10 +105,16 @@ export function useStreak() {
       }
 
       if (data.streak) {
+        // Check if a milestone was reached
+        const milestone = checkMilestone(previousData.miningStreak, data.streak.miningStreak);
+        if (milestone) {
+          setMilestoneReached(milestone);
+        }
+        
         setStreakData(data.streak);
       }
 
-      if (data.message) {
+      if (data.message && !milestoneReached) {
         toast({
           title: "Streak updated!",
           description: data.message,
@@ -273,10 +296,12 @@ export function useStreak() {
     streakData,
     isLoading,
     error,
+    milestoneReached,
     fetchStreak,
     checkin,
     recover,
     earnFreeze,
     updateTimezone,
+    clearMilestone,
   };
 }
