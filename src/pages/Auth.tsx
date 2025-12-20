@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { Session, User } from "@supabase/supabase-js";
+import { Eye, EyeOff } from "lucide-react";
 import ecoLogo from "@/assets/eco-logo.png";
 
 // Validation schemas
@@ -24,6 +25,7 @@ const AuthPage = () => {
   const [phone, setPhone] = useState("");
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const { toast } = useToast();
@@ -273,17 +275,26 @@ const AuthPage = () => {
               disabled={loading}
               className="h-11"
             />
-            <Input 
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-              maxLength={72}
-              disabled={loading}
-              className="h-11"
-            />
+            <div className="relative">
+              <Input 
+                type={showPassword ? "text" : "password"}
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+                maxLength={72}
+                disabled={loading}
+                className="h-11 pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
             <Button 
               type="submit" 
               className="w-full h-11 font-semibold" 
@@ -291,6 +302,17 @@ const AuthPage = () => {
             >
               {loading ? "Please wait..." : mode === "signup" ? "Sign up" : "Log in"}
             </Button>
+            
+            {mode === "signin" && (
+              <div className="text-center">
+                <Link 
+                  to="/forgot-password" 
+                  className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+            )}
           </form>
 
         </div>

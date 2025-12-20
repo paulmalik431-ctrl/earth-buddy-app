@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
 import {
   Globe,
   HelpCircle,
@@ -18,6 +19,7 @@ import {
   Bug,
   Play,
   ImageIcon,
+  Bell,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage, languages } from "@/contexts/LanguageContext";
@@ -25,15 +27,19 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { admobService } from "@/services/admobService";
+import { notificationService } from "@/services/notificationService";
 
 const Settings = () => {
   const navigate = useNavigate();
   const { currentLanguage, changeLanguage } = useLanguage();
   const { theme, setTheme } = useTheme();
   const [userName, setUserName] = useState("");
+  const [miningReminders, setMiningReminders] = useState(true);
+  const [notificationsAvailable, setNotificationsAvailable] = useState(false);
 
   useEffect(() => {
     checkAuth();
+    loadNotificationSettings();
   }, []);
 
   const checkAuth = async () => {
@@ -52,6 +58,33 @@ const Settings = () => {
     if (profileData) {
       setUserName(profileData.full_name || profileData.first_name || "User");
     }
+  };
+
+  const loadNotificationSettings = async () => {
+    const isAvailable = await notificationService.isAvailable();
+    setNotificationsAvailable(isAvailable);
+    
+    // Load saved preference from localStorage
+    const savedPreference = localStorage.getItem('mining_reminders');
+    if (savedPreference !== null) {
+      setMiningReminders(savedPreference === 'true');
+    }
+  };
+
+  const handleMiningRemindersChange = async (enabled: boolean) => {
+    setMiningReminders(enabled);
+    localStorage.setItem('mining_reminders', String(enabled));
+    
+    if (enabled) {
+      const hasPermission = await notificationService.requestPermissions();
+      if (!hasPermission && notificationsAvailable) {
+        toast.info("Please enable notifications in your device settings to receive mining reminders");
+      }
+    } else {
+      await notificationService.cancelMiningNotifications();
+    }
+    
+    toast.success(enabled ? "Mining reminders enabled" : "Mining reminders disabled");
   };
 
   const handleLogout = async () => {
@@ -116,6 +149,31 @@ const Settings = () => {
               <p className="text-xs text-muted-foreground">
                 Default: Dark mode for optimal battery life and visibility
               </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Notifications */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Bell className="w-5 h-5 text-primary" />
+              Notifications
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label htmlFor="mining-reminders">Mining reminders</Label>
+                <p className="text-xs text-muted-foreground">
+                  Get notified when your mining session ends
+                </p>
+              </div>
+              <Switch
+                id="mining-reminders"
+                checked={miningReminders}
+                onCheckedChange={handleMiningRemindersChange}
+              />
             </div>
           </CardContent>
         </Card>

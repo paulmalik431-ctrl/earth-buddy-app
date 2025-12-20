@@ -38,6 +38,8 @@ const ClimateDashboard = lazy(() => import("./pages/ClimateDashboard"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminControls = lazy(() => import("./pages/AdminControls"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -159,6 +161,16 @@ const App = () => {
                     <Route path="/privacy-policy" element={
                       <Suspense fallback={<PageSkeleton />}>
                         <PrivacyPolicy />
+                      </Suspense>
+                    } />
+                    <Route path="/forgot-password" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <ForgotPassword />
+                      </Suspense>
+                    } />
+                    <Route path="/reset-password" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <ResetPassword />
                       </Suspense>
                     } />
                     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

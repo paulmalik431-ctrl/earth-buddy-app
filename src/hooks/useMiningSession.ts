@@ -23,7 +23,12 @@ export const useMiningSession = (onReward?: RewardCallback) => {
   const [timeRemaining, setTimeRemaining] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(false);
   const [liveEarnings, setLiveEarnings] = useState<number>(0);
-  const [baseMiningRate, setBaseMiningRate] = useState<number>(0.011415525);
+  // Base rate: 0.1 ECO per 24h = 0.004166666666666667 ECO/hour
+  // 10 consecutive days = 1.0 ECO from base mining
+  const BASE_DAILY_ECO = 0.1;
+  const BASE_HOURLY_RATE = BASE_DAILY_ECO / 24; // 0.004166666666666667
+  
+  const [baseMiningRate, setBaseMiningRate] = useState<number>(BASE_HOURLY_RATE);
   const [boostMultiplier, setBoostMultiplier] = useState<number>(1);
   const { toast } = useToast();
   const { logTransaction } = useTransactionLogger();
@@ -140,7 +145,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
 
       toast({
         title: "✨ Mining Complete!",
-        description: `Earned ${earnedAmount.toFixed(6)} E-coin`,
+        description: `Earned ${earnedAmount.toFixed(4)} ECO`,
       });
     } catch (error) {
       console.error('Error stopping mining:', error);
@@ -167,11 +172,15 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       
       setTimeRemaining(remaining);
 
-      // Calculate live earnings based on elapsed time
+      // Calculate live earnings based on elapsed seconds (continuous formula)
+      // earnedThisSession = baseHourlyRate * hoursElapsed
       const elapsedMs = now - startedAt;
-      const elapsedHours = elapsedMs / (1000 * 60 * 60);
-      const earnings = elapsedHours * miningRate;
-      setLiveEarnings(earnings);
+      const elapsedSeconds = elapsedMs / 1000;
+      const elapsedHours = elapsedSeconds / 3600;
+      // Base mining only uses BASE_HOURLY_RATE, boosts are applied on top
+      const baseEarnings = BASE_HOURLY_RATE * elapsedHours;
+      const boostedEarnings = baseEarnings * boostMultiplier;
+      setLiveEarnings(boostedEarnings);
 
       // Auto-stop when timer reaches 0
       if (remaining === 0 && isMining) {
@@ -180,11 +189,11 @@ export const useMiningSession = (onReward?: RewardCallback) => {
     };
 
     updateTimer();
-    // Update every 10 seconds for better performance
-    const interval = setInterval(updateTimer, 10000);
+    // Update every second for smooth continuous earnings display
+    const interval = setInterval(updateTimer, 1000);
 
     return () => clearInterval(interval);
-  }, [currentSession, isMining, miningRate]);
+  }, [currentSession, isMining, boostMultiplier]);
 
   const startMining = useCallback(async () => {
     setIsLoading(true);
@@ -250,7 +259,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       setIsMining(true);
       localStorage.setItem('mining_session_token', data.session_token);
 
-      setBaseMiningRate(data.effective_rate_per_hour || 0.011415525);
+      setBaseMiningRate(data.effective_rate_per_hour || BASE_HOURLY_RATE);
       // Refresh boosts after starting session
       fetchActiveBoosts();
 
@@ -298,7 +307,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       
       toast({
         title: "⚡ Mining Started!",
-        description: `Mining at ${data.effective_rate_per_hour.toFixed(6)} E-coin/hour`,
+        description: `Mining at ${data.effective_rate_per_hour.toFixed(4)} ECO/hour`,
       });
     } catch (error: any) {
       console.error('Error starting mining:', error);

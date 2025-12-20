@@ -93,7 +93,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Load config
+    // Load config - base_rate_per_hour should be 0.004166666666666667 (0.1 ECO / 24 hours)
+    // This ensures 10 consecutive days = 1.0 ECO from base mining
     const { data: cfg } = await supabase
       .from("mining_configs")
       .select("base_rate_per_hour, streak_step_pct, streak_cap_pct, seasonal_multiplier")
