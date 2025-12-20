@@ -273,8 +273,8 @@ export const StreakAchievementCard = memo(({
               </div>
             )}
             
-            {/* Always show recover button when streak is broken */}
-            {streakStatus === 'broken' && onRecover && (
+            {/* Recover button when streak is broken AND there is something to recover */}
+            {streakStatus === 'broken' && miningStreak > 0 && onRecover && (
               <div className="mt-3">
                 <Button 
                   size="sm" 
@@ -284,14 +284,14 @@ export const StreakAchievementCard = memo(({
                     e.stopPropagation();
                     onRecover();
                   }}
-                  disabled={isLoading}
+                  disabled={isLoading || !canRecover}
                 >
                   <RefreshCw className="w-3 h-3 mr-1" />
                   {isLoading ? 'Recovering...' : 'Recover Streak'}
                 </Button>
                 {!canRecover && (
                   <p className="text-xs text-muted-foreground text-center mt-1">
-                    Watch a short video to recover
+                    Recovery not available yet (once every 7 days)
                   </p>
                 )}
               </div>
