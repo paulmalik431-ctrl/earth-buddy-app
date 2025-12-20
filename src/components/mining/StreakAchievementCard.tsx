@@ -122,11 +122,9 @@ export const StreakAchievementCard = memo(({
         onClick={handleCardClick}
         className={cn(
           'w-full text-left cursor-pointer',
-          'bg-card rounded-xl p-4',
-          'border',
-          config.borderColor,
+          'card-premium p-4',
           'transition-all duration-200',
-          'hover:shadow-card-hover active:scale-[0.99]',
+          'hover:shadow-lg active:scale-[0.99]',
           className
         )}
       >

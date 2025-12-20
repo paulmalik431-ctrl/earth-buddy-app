@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import ecoLogo from "@/assets/eco-logo.png";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "./ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useMining } from "@/contexts/MiningContext";
 import { RewardAnimation } from "./RewardAnimation";
@@ -16,7 +15,12 @@ import { MiningHero } from "./mining/MiningHero";
 import { StreakAchievementCard } from "./mining/StreakAchievementCard";
 import { useStreak } from "@/hooks/useStreak";
 
+import { BalanceCard } from "./home/BalanceCard";
+import { QuickActionsRow } from "./home/QuickActionsRow";
+import { FeaturedProjectCard } from "./home/FeaturedProjectCard";
+
 import { Shield, Zap } from "lucide-react";
+import { Button } from "./ui/button";
 import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
@@ -24,7 +28,6 @@ import { admobService } from "@/services/admobService";
 import { adFrequencyManager } from "@/services/adFrequencyManager";
 import { useOneSignal } from "@/hooks/useOneSignal";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
-import { Skeleton } from "./ui/skeleton";
 import { BannerAdSlot } from "./ads/BannerAdSlot";
 
 const PiHeaderContent = () => {
@@ -203,87 +206,74 @@ const PiHeaderContent = () => {
     }
   };
 
+  const handleTakeAction = () => {
+    navigate('/projects');
+  };
+
   const numericBalance = typeof realBalance === 'number' ? realBalance : 0;
   const displayBalance = numericBalance + (isMining ? liveEarnings : 0);
   const progress = getProgress();
   const sessionExpired = isMining && timeRemaining <= 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background to-muted/20 pb-24">
+    <div className="min-h-screen bg-background pb-24">
       {/* Main Content */}
-      <div className="container-app py-4 space-y-6 safe-top">
+      <div className="container-app py-4 space-y-5 safe-top">
         
-        {/* Header Bar */}
-        <header className="bg-card rounded-xl p-4 shadow-card border border-border/50">
-          <div className="flex items-center justify-between gap-3">
-            {/* Logo */}
-            <div className="flex items-center gap-2">
-              <img 
-                src={ecoLogo} 
-                alt="ECOIN" 
-                className="w-8 h-8 object-contain"
-              />
-              <span className="text-sm font-bold text-primary">ECOIN</span>
-            </div>
-            
-            {/* Balance */}
-            <div className="text-center flex-1">
-              {isBalanceLoading ? (
-                <Skeleton className="h-7 w-24 mx-auto" />
-              ) : (
-                <>
-                  <div className="font-mono text-xl font-bold text-foreground">
-                    {displayBalance.toFixed(6)}
-                  </div>
-                  <div className="text-2xs text-muted-foreground uppercase tracking-wider">
-                    ECOIN Balance
-                  </div>
-                </>
-              )}
-            </div>
-            
-            {/* Actions */}
-            <div className="flex items-center gap-1">
-              {isAdmin && (
-                <Button 
-                  variant="ghost" 
-                  size="icon-sm"
-                  onClick={() => navigate('/admin')} 
-                  title="Admin"
-                >
-                  <Shield className="w-4 h-4 text-primary" />
-                </Button>
-              )}
-              <ThemeToggle />
-            </div>
+        {/* Header Bar - Minimal */}
+        <header className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <img 
+              src={ecoLogo} 
+              alt="ECOIN" 
+              className="w-7 h-7 object-contain"
+            />
+            <span className="text-sm font-bold text-primary">ECOIN</span>
+          </div>
+          
+          <div className="flex items-center gap-1">
+            {isAdmin && (
+              <Button 
+                variant="ghost" 
+                size="icon-sm"
+                onClick={() => navigate('/admin')} 
+                title="Admin"
+              >
+                <Shield className="w-4 h-4 text-primary" />
+              </Button>
+            )}
+            <ThemeToggle />
           </div>
         </header>
 
-        {/* Welcome */}
+        {/* Welcome text */}
         {userName && (
-          <div className="text-center">
-            <h1 className="text-xl font-semibold">
-              Welcome back, {userName.split(' ')[0]}
-            </h1>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Welcome back, <span className="text-foreground font-medium">{userName.split(' ')[0]}</span>
+          </p>
         )}
 
-        {/* Speed Tier */}
+        {/* Balance Card */}
+        <BalanceCard
+          balance={displayBalance}
+          isLoading={isBalanceLoading}
+          onWalletClick={() => navigate('/wallet')}
+        />
+
+        {/* Boost indicator */}
         {boostMultiplier > 1 && (
-          <div className="bg-primary/5 rounded-lg px-3 py-2 border border-primary/20">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-primary" />
-                <span className="text-sm font-medium text-primary">
-                  {boostMultiplier}x Boosted
-                </span>
-              </div>
-              <BoostCountdown boostMultiplier={boostMultiplier} />
+          <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-primary/5 border border-primary/15">
+            <div className="flex items-center gap-2">
+              <Zap className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium text-primary">
+                {boostMultiplier}x Boost Active
+              </span>
             </div>
+            <BoostCountdown boostMultiplier={boostMultiplier} />
           </div>
         )}
 
-        {/* Mining Hero */}
+        {/* Mining Hero - Tappable ring */}
         <MiningHero
           isActive={isMining}
           isPaused={sessionExpired}
@@ -297,12 +287,24 @@ const PiHeaderContent = () => {
           onBoost={handleBoostClick}
         />
 
+        {/* Quick Actions */}
+        <QuickActionsRow
+          onBoost={handleBoostClick}
+          onTakeAction={handleTakeAction}
+          onInvite={() => setShowInviteModal(true)}
+        />
+
         {/* Streak Card */}
         <StreakAchievementCard
           streakData={streakData}
           onCheckin={() => checkin('mining')}
           onRecover={() => recover('mining')}
           isLoading={isStreakLoading}
+        />
+
+        {/* Featured Project */}
+        <FeaturedProjectCard
+          onClick={handleTakeAction}
         />
       </div>
 

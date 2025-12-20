@@ -79,67 +79,72 @@
 
   .dark {
     /* ─────────────────────────────────────────
-       DARK MODE - Eco Night Theme
+       DARK MODE - Premium Charcoal Theme
+       Near-black base with subtle green tint
        ───────────────────────────────────────── */
     
-    /* Core Colors */
-    --background: 152 55% 8%;
-    --background-end: 152 50% 11%;
-    --foreground: 0 0% 100%;
+    /* Core Colors - Charcoal base */
+    --background: 160 10% 6%;
+    --background-end: 160 8% 9%;
+    --foreground: 0 0% 98%;
     
-    /* Surface Colors */
-    --card: 152 30% 12%;
-    --card-foreground: 0 0% 100%;
-    --popover: 152 40% 10%;
-    --popover-foreground: 0 0% 100%;
+    /* Surface Colors - Lighter neutral */
+    --card: 160 8% 11%;
+    --card-foreground: 0 0% 98%;
+    --popover: 160 10% 8%;
+    --popover-foreground: 0 0% 98%;
     
-    /* Brand Colors */
-    --primary: 151 100% 35%;
+    /* Surface variants for depth */
+    --surface: 160 8% 13%;
+    --surface-elevated: 160 8% 15%;
+    
+    /* Brand Colors - Green accent */
+    --primary: 151 100% 40%;
     --primary-foreground: 0 0% 0%;
-    --primary-bright: 151 100% 45%;
+    --primary-bright: 151 100% 50%;
     
-    /* Secondary & Accent */
-    --secondary: 152 30% 18%;
-    --secondary-foreground: 0 0% 100%;
-    --accent: 151 100% 35%;
-    --accent-foreground: 0 0% 100%;
+    /* Secondary Accent - Teal/Cyan */
+    --secondary: 180 60% 45%;
+    --secondary-foreground: 0 0% 0%;
+    --accent: 151 100% 40%;
+    --accent-foreground: 0 0% 98%;
     
-    /* Muted */
-    --muted: 152 20% 20%;
-    --muted-foreground: 0 0% 65%;
+    /* Muted - Subtle gray */
+    --muted: 160 6% 16%;
+    --muted-foreground: 0 0% 55%;
     
     /* Semantic Colors */
-    --destructive: 0 85% 65%;
-    --destructive-foreground: 0 0% 0%;
+    --destructive: 0 75% 55%;
+    --destructive-foreground: 0 0% 98%;
     --success: 151 100% 40%;
     --success-foreground: 0 0% 0%;
     --warning: 38 92% 55%;
     --warning-foreground: 0 0% 0%;
-    --info: 199 89% 55%;
+    --info: 180 60% 50%;
     --info-foreground: 0 0% 0%;
     
     /* Form Elements */
-    --border: 152 30% 25%;
-    --input: 152 30% 15%;
-    --ring: 151 100% 50%;
+    --border: 160 6% 20%;
+    --input: 160 8% 13%;
+    --ring: 151 100% 45%;
     
     /* Skeleton */
-    --skeleton: 152 20% 18%;
-    --skeleton-shine: 152 20% 25%;
+    --skeleton: 160 6% 14%;
+    --skeleton-shine: 160 6% 20%;
     
-    /* Glass */
-    --glass-bg: 152 38% 14%;
-    --glass-border: 151 100% 35%;
+    /* Glass - Subtle */
+    --glass-bg: 160 8% 12%;
+    --glass-border: 160 10% 25%;
     
     /* Sidebar */
-    --sidebar-background: 240 6% 10%;
-    --sidebar-foreground: 240 5% 96%;
-    --sidebar-primary: 224 76% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 4% 16%;
-    --sidebar-accent-foreground: 240 5% 96%;
-    --sidebar-border: 240 4% 16%;
-    --sidebar-ring: 217 91% 60%;
+    --sidebar-background: 160 10% 7%;
+    --sidebar-foreground: 0 0% 85%;
+    --sidebar-primary: 151 100% 40%;
+    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-accent: 160 8% 14%;
+    --sidebar-accent-foreground: 0 0% 90%;
+    --sidebar-border: 160 6% 18%;
+    --sidebar-ring: 151 100% 45%;
   }
 }
 
@@ -183,13 +188,34 @@
    COMPONENT STYLES
    ============================================ */
 @layer components {
-  /* Card variants */
+  /* Card variants - Premium style */
   .card-glass {
-    @apply bg-card/80 backdrop-blur-xl border border-border/50;
+    background: hsl(var(--card) / 0.7);
+    backdrop-filter: blur(12px);
+    @apply border border-border/40 rounded-2xl;
   }
 
   .card-elevated {
-    @apply bg-card shadow-card hover:shadow-card-hover transition-shadow duration-normal;
+    background: hsl(var(--card));
+    @apply shadow-lg rounded-2xl border border-border/30;
+    box-shadow: 
+      0 4px 16px -4px hsl(0 0% 0% / 0.3),
+      inset 0 1px 0 0 hsl(0 0% 100% / 0.03);
+  }
+
+  /* Premium card with top highlight */
+  .card-premium {
+    background: hsl(var(--card));
+    @apply rounded-2xl border border-border/40 relative overflow-hidden;
+    box-shadow: 
+      0 2px 12px -4px hsl(0 0% 0% / 0.25),
+      inset 0 1px 0 0 hsl(0 0% 100% / 0.04);
+  }
+
+  .card-premium::before {
+    content: '';
+    @apply absolute inset-x-0 top-0 h-px;
+    background: linear-gradient(90deg, transparent, hsl(var(--border) / 0.6), transparent);
   }
 
   /* Button press state */
@@ -240,23 +266,33 @@
     @apply py-6 space-y-4;
   }
 
-  /* Glass surface */
+  /* Glass surface - softer */
   .glass-surface {
-    background: hsl(var(--glass-bg) / 0.8);
-    @apply backdrop-blur-xl border border-[hsl(var(--glass-border)_/_0.1)];
+    background: hsl(var(--glass-bg) / 0.6);
+    backdrop-filter: blur(16px);
+    @apply border border-[hsl(var(--glass-border)_/_0.15)] rounded-xl;
   }
 
-  /* Eco glow effect */
+  /* Eco glow effects - reduced */
   .eco-glow-sm {
-    box-shadow: 0 0 10px hsl(var(--primary) / 0.2);
+    box-shadow: 0 0 8px hsl(var(--primary) / 0.15);
   }
 
   .eco-glow {
-    box-shadow: 0 0 20px hsl(var(--primary) / 0.3);
+    box-shadow: 0 0 16px hsl(var(--primary) / 0.2);
   }
 
   .eco-glow-lg {
-    box-shadow: 0 0 40px hsl(var(--primary) / 0.4);
+    box-shadow: 0 0 32px hsl(var(--primary) / 0.25);
+  }
+
+  /* Mining ring vignette */
+  .mining-vignette {
+    background: radial-gradient(
+      circle at center,
+      hsl(var(--primary) / 0.08) 0%,
+      transparent 70%
+    );
   }
 }
 

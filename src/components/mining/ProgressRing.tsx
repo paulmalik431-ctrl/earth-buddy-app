@@ -19,8 +19,8 @@ interface ProgressRingProps {
 
 export const ProgressRing = memo(({
   progress,
-  size = 220,
-  strokeWidth = 8,
+  size = 200,
+  strokeWidth = 6,
   isActive = false,
   isPaused = false,
   children,
@@ -35,16 +35,6 @@ export const ProgressRing = memo(({
       className={cn('relative', className)} 
       style={{ width: size, height: size }}
     >
-      {/* Background glow when active */}
-      {isActive && (
-        <div 
-          className="absolute inset-0 rounded-full"
-          style={{
-            background: 'radial-gradient(circle, hsl(var(--primary) / 0.15) 0%, transparent 70%)',
-          }}
-        />
-      )}
-
       {/* SVG Ring */}
       <svg
         width={size}
@@ -56,10 +46,10 @@ export const ProgressRing = memo(({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke="hsl(var(--muted))"
+          stroke="hsl(var(--border))"
           strokeWidth={strokeWidth}
           fill="none"
-          className="opacity-30"
+          className="opacity-50"
         />
         
         {/* Progress arc */}
@@ -75,30 +65,30 @@ export const ProgressRing = memo(({
           strokeDashoffset={strokeDashoffset}
           className="transition-all duration-1000 ease-linear"
           style={{
-            filter: isActive && !isPaused ? 'drop-shadow(0 0 8px hsl(var(--primary) / 0.5))' : undefined,
+            filter: isActive && !isPaused ? 'drop-shadow(0 0 6px hsl(var(--primary) / 0.4))' : undefined,
           }}
         />
       </svg>
 
-      {/* Glass inner circle */}
+      {/* Inner circle - subtle glass effect */}
       <div 
         className={cn(
           'absolute rounded-full',
-          'bg-gradient-to-br from-background to-card',
-          'border border-border/30',
-          'shadow-[inset_0_1px_12px_rgba(255,255,255,0.08),inset_0_-1px_8px_rgba(0,0,0,0.05)]',
-          isPaused && 'opacity-70',
+          'bg-card',
+          'border border-border/40',
+          isPaused && 'opacity-80',
         )}
         style={{
-          top: strokeWidth + 12,
-          left: strokeWidth + 12,
-          right: strokeWidth + 12,
-          bottom: strokeWidth + 12,
+          top: strokeWidth + 8,
+          left: strokeWidth + 8,
+          right: strokeWidth + 8,
+          bottom: strokeWidth + 8,
+          boxShadow: 'inset 0 1px 0 0 hsl(0 0% 100% / 0.04), 0 2px 8px -2px hsl(0 0% 0% / 0.2)',
         }}
       >
-        {/* Top highlight */}
+        {/* Subtle top highlight */}
         <div 
-          className="absolute top-3 left-1/2 -translate-x-1/2 w-1/3 h-3 rounded-full bg-white/5 blur-sm"
+          className="absolute top-2 left-1/2 -translate-x-1/2 w-1/4 h-1.5 rounded-full bg-white/[0.03] blur-sm"
         />
       </div>
 
