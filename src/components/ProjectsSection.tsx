@@ -33,10 +33,11 @@ const ProjectsSection = () => {
 
       setIsWatchingAd(true);
       
-      // Check if we can show interstitial (10 min cooldown)
-      if (adFrequencyManager.canShowProjectInterstitial()) {
+      // Always show interstitial for project CTA (no cooldown)
+      try {
         await admobService.showInterstitialAd();
-        adFrequencyManager.recordProjectInterstitialShown();
+      } catch (e) {
+        console.log('[ProjectsSection] Interstitial failed, continuing:', e);
       }
       
       // Log the ad support for climate action
@@ -286,7 +287,7 @@ const ProjectsSection = () => {
                         className="bg-primary hover:bg-primary/90 disabled:opacity-50"
                       >
                         <Heart className="w-4 h-4 mr-1" />
-                        {isWatchingAd ? 'Loading...' : 'Support This'}
+                        {isWatchingAd ? 'Loading...' : 'Take Action'}
                       </Button>
                     </div>
                   </div>

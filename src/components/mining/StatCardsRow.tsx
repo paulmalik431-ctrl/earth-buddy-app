@@ -46,16 +46,17 @@ export const StatCardsRow = memo(({
   nextCheckIn,
   className 
 }: StatCardsRowProps) => {
+  // Format rate with appropriate decimals (ECOIN/hr)
   const formatRate = (r: number) => {
-    if (r >= 1) return r.toFixed(2);
-    if (r >= 0.01) return r.toFixed(4);
+    // Always show 6 decimals for precision
     return r.toFixed(6);
   };
 
+  // Format earned amount with 6 decimals, avoiding floating point noise
   const formatEarned = (e: number) => {
-    if (e >= 1) return e.toFixed(2);
-    if (e >= 0.01) return e.toFixed(4);
-    return e.toFixed(6);
+    // Round to 6 decimal places to avoid floating point artifacts
+    const rounded = Math.round(e * 1000000) / 1000000;
+    return rounded.toFixed(6);
   };
 
   const formatNextCheckIn = () => {
@@ -77,12 +78,12 @@ export const StatCardsRow = memo(({
     <div className={cn('flex gap-2', className)}>
       <StatCard
         icon={<Zap className="w-3 h-3" />}
-        label="Rate"
-        value={`${formatRate(rate)}/hr`}
+        label="ECOIN/hr"
+        value={formatRate(rate)}
       />
       <StatCard
         icon={<Coins className="w-3 h-3" />}
-        label="Earned"
+        label="ECOIN"
         value={formatEarned(earned)}
       />
       <StatCard

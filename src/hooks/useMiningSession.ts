@@ -23,10 +23,10 @@ export const useMiningSession = (onReward?: RewardCallback) => {
   const [timeRemaining, setTimeRemaining] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(false);
   const [liveEarnings, setLiveEarnings] = useState<number>(0);
-  // Base rate: 0.1 ECO per 24h = 0.004166666666666667 ECO/hour
-  // 10 consecutive days = 1.0 ECO from base mining
-  const BASE_DAILY_ECO = 0.1;
-  const BASE_HOURLY_RATE = BASE_DAILY_ECO / 24; // 0.004166666666666667
+  // Base rate: 0.1 ECOIN per 24h = 0.004166666666666667 ECOIN/hour
+  // 10 consecutive days = 1.0 ECOIN from base mining
+  const BASE_DAILY_ECOIN = 0.1;
+  const BASE_HOURLY_RATE = BASE_DAILY_ECOIN / 24; // 0.004166666666666667
   
   const [baseMiningRate, setBaseMiningRate] = useState<number>(BASE_HOURLY_RATE);
   const [boostMultiplier, setBoostMultiplier] = useState<number>(1);
@@ -145,7 +145,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
 
       toast({
         title: "✨ Mining Complete!",
-        description: `Earned ${earnedAmount.toFixed(4)} ECO`,
+        description: `Earned ${earnedAmount.toFixed(6)} ECOIN`,
       });
     } catch (error) {
       console.error('Error stopping mining:', error);
@@ -307,7 +307,7 @@ export const useMiningSession = (onReward?: RewardCallback) => {
       
       toast({
         title: "⚡ Mining Started!",
-        description: `Mining at ${data.effective_rate_per_hour.toFixed(4)} ECO/hour`,
+        description: `Mining at ${data.effective_rate_per_hour.toFixed(6)} ECOIN/hour`,
       });
     } catch (error: any) {
       console.error('Error starting mining:', error);

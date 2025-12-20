@@ -20,7 +20,7 @@ const STREAK_BOOSTS: Record<number, number> = {
 }
 const GRACE_WINDOW_HOURS = 2
 const MAX_FREEZES = 2
-const RECOVERY_COOLDOWN_DAYS = 14
+const RECOVERY_COOLDOWN_DAYS = 7
 const RECOVERY_WINDOW_HOURS = 12
 
 type StreakAction = 

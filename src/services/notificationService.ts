@@ -171,8 +171,8 @@ export class NotificationService {
       return;
     }
 
-    const title = 'Mining session ended';
-    const body = 'Tap to continue earning ECO today.';
+    const title = 'Keep mining ECOIN';
+    const body = 'Tap to continue your daily mining and keep your streak.';
 
     try {
       if (isMedianAvailable()) {

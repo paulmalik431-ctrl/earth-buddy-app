@@ -77,16 +77,16 @@ export const MiningHero = memo(({
               </>
             ) : showPausedState ? (
               <>
-                <Play className="w-10 h-10 text-muted-foreground mb-1" strokeWidth={1.5} />
+                <Play className="w-10 h-10 text-primary mb-1" strokeWidth={1.5} />
                 <span className="text-2xs text-muted-foreground uppercase tracking-wider">
-                  Tap to Continue
+                  Mining Ready
                 </span>
               </>
             ) : (
               <>
                 <Play className="w-10 h-10 text-primary mb-1" strokeWidth={1.5} />
                 <span className="text-2xs text-muted-foreground uppercase tracking-wider">
-                  Start Session
+                  Start Mining ECOIN
                 </span>
               </>
             )}
@@ -98,9 +98,9 @@ export const MiningHero = memo(({
           'mt-4 px-3 py-1 rounded-full text-xs font-medium',
           isActive && !showPausedState 
             ? 'bg-primary/10 text-primary' 
-            : 'bg-muted text-muted-foreground'
+            : 'bg-primary/5 text-primary'
         )}>
-          {isActive && !showPausedState ? 'Earning Active' : 'Session Paused'}
+          {isActive && !showPausedState ? 'Mining Active' : 'Mining Ready'}
         </div>
       </div>
 
@@ -155,10 +155,10 @@ export const MiningHero = memo(({
               onClick={onStart}
               loading={isLoading}
             >
-              {showPausedState ? 'Tap to Continue Earning' : 'Start Session'}
+              Start Mining ECOIN
             </Button>
             <p className="text-xs text-muted-foreground">
-              Check in once per day to keep earning
+              {showPausedState ? 'Check in to keep earning today' : 'Check in once per day to keep earning'}
             </p>
           </div>
         )}

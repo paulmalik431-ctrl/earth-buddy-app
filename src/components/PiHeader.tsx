@@ -150,20 +150,16 @@ const PiHeaderContent = () => {
     if (isMining) {
       setShowMiningStats(true);
     } else {
-      // Start session immediately - don't block with ad
+      // Show interstitial BEFORE mining starts
+      try {
+        await admobService.showInterstitialAd();
+      } catch (e) {
+        console.log('[PiHeader] Interstitial failed, continuing:', e);
+      }
+      
+      // Start mining after interstitial closes
       await startMining();
       adFrequencyManager.resetSession();
-      
-      // Show interstitial AFTER session starts (sometimes)
-      setTimeout(async () => {
-        if (adFrequencyManager.canShowSessionInterstitial()) {
-          // Random chance (30%) to show interstitial after start
-          if (Math.random() < 0.3) {
-            await admobService.showInterstitialAd();
-            adFrequencyManager.recordSessionInterstitialShown();
-          }
-        }
-      }, 1500);
     }
   };
 
@@ -224,10 +220,10 @@ const PiHeaderContent = () => {
             <div className="flex items-center gap-2">
               <img 
                 src={ecoLogo} 
-                alt="Eco" 
+                alt="ECOIN" 
                 className="w-8 h-8 object-contain"
               />
-              <span className="text-sm font-bold text-primary">ECO</span>
+              <span className="text-sm font-bold text-primary">ECOIN</span>
             </div>
             
             {/* Balance */}
@@ -237,10 +233,10 @@ const PiHeaderContent = () => {
               ) : (
                 <>
                   <div className="font-mono text-xl font-bold text-foreground">
-                    {displayBalance.toFixed(4)}
+                    {displayBalance.toFixed(6)}
                   </div>
                   <div className="text-2xs text-muted-foreground uppercase tracking-wider">
-                    ECO Balance
+                    ECOIN Balance
                   </div>
                 </>
               )}
