@@ -255,15 +255,58 @@ const AuthPage = () => {
       if (referralCode) {
         localStorage.setItem("referral_code", referralCode);
       }
+
+      // Check if running inside Median native app
+      const isMedian = typeof (window as any).median !== 'undefined';
       
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${window.location.origin}/home`,
-        },
-      });
-      
-      if (error) throw error;
+      if (isMedian) {
+        // Use Median's native Google Sign In
+        (window as any).median.socialLogin.google.login({
+          callback: async (result: { 
+            success: boolean; 
+            idToken?: string; 
+            error?: string;
+            email?: string;
+            givenName?: string;
+            familyName?: string;
+          }) => {
+            if (result.success && result.idToken) {
+              // Sign in to Supabase with the Google ID token
+              const { error } = await supabase.auth.signInWithIdToken({
+                provider: 'google',
+                token: result.idToken,
+              });
+              
+              if (error) {
+                toast({ 
+                  title: "Error", 
+                  description: error.message || "Failed to sign in with Google", 
+                  variant: "destructive" 
+                });
+              } else {
+                toast({ title: "Welcome!" });
+              }
+            } else {
+              toast({ 
+                title: "Error", 
+                description: result.error || "Google sign in was cancelled", 
+                variant: "destructive" 
+              });
+            }
+            setGoogleLoading(false);
+          }
+        });
+      } else {
+        // Fallback to web OAuth for browser
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: `${window.location.origin}/home`,
+          },
+        });
+        
+        if (error) throw error;
+      }
     } catch (err: any) {
       toast({ 
         title: "Error", 
