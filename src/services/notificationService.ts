@@ -177,20 +177,35 @@ export class NotificationService {
     const body = 'Tap to continue your daily mining and keep your streak.';
 
     try {
+      let sent = false;
+
       if (isMedianAvailable()) {
-        // Use Median/OneSignal for native notification
         const median = (window as any).median;
-        if (median?.onesignal?.showNotification) {
+        
+        // Try Median's local notification API first
+        if (median?.share?.localNotification) {
+          median.share.localNotification({
+            title,
+            message: body,
+            identifier: 'mining-end'
+          });
+          sent = true;
+          log('[Notifications] Mining notification sent via Median localNotification');
+        }
+        // Fallback to OneSignal
+        else if (median?.onesignal?.showNotification) {
           median.onesignal.showNotification({
             title,
             body,
-            url: '/home' // Deep link to mining screen
+            url: '/home'
           });
-          markNotifiedToday();
-          log('[Notifications] Sent via Median');
+          sent = true;
+          log('[Notifications] Mining notification sent via Median OneSignal');
         }
-      } else if ('Notification' in window && Notification.permission === 'granted') {
-        // Fallback to web notifications
+      }
+      
+      // Web notification fallback
+      if (!sent && 'Notification' in window && Notification.permission === 'granted') {
         const notification = new Notification(title, {
           body,
           icon: '/favicon.ico',
@@ -203,8 +218,12 @@ export class NotificationService {
           notification.close();
         };
         
+        sent = true;
+        log('[Notifications] Mining notification sent via Web API');
+      }
+
+      if (sent) {
         markNotifiedToday();
-        log('[Notifications] Sent via Web API');
       }
     } catch (error) {
       console.error('[Notifications] Failed to send notification:', error);
@@ -298,21 +317,38 @@ export class NotificationService {
     }
 
     const title = '🔥 Your streak is at risk!';
-    const body = `Don't lose your ${currentStreak}-day streak! Check in now to keep it going.`;
+    const body = `Don't lose your ${currentStreak}-day streak! Start mining now to keep it going.`;
 
     try {
+      let sent = false;
+
       if (isMedianAvailable()) {
         const median = (window as any).median;
-        if (median?.onesignal?.showNotification) {
+        
+        // Try Median's local notification API first
+        if (median?.share?.localNotification) {
+          median.share.localNotification({
+            title,
+            message: body,
+            identifier: 'streak-risk'
+          });
+          sent = true;
+          log('[Notifications] Streak notification sent via Median localNotification');
+        }
+        // Fallback to OneSignal showNotification
+        else if (median?.onesignal?.showNotification) {
           median.onesignal.showNotification({
             title,
             body,
             url: '/home'
           });
-          localStorage.setItem(STREAK_REMINDER_KEY, today);
-          log('[Notifications] Streak risk notification sent via Median');
+          sent = true;
+          log('[Notifications] Streak notification sent via Median OneSignal');
         }
-      } else if ('Notification' in window && Notification.permission === 'granted') {
+      }
+      
+      // Web notification fallback
+      if (!sent && 'Notification' in window && Notification.permission === 'granted') {
         const notification = new Notification(title, {
           body,
           icon: '/favicon.ico',
@@ -326,8 +362,12 @@ export class NotificationService {
           notification.close();
         };
         
+        sent = true;
+        log('[Notifications] Streak notification sent via Web API');
+      }
+
+      if (sent) {
         localStorage.setItem(STREAK_REMINDER_KEY, today);
-        log('[Notifications] Streak risk notification sent via Web API');
       }
     } catch (error) {
       console.error('[Notifications] Failed to send streak notification:', error);

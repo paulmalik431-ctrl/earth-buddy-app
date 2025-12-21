@@ -16,9 +16,6 @@ import {
   Search,
   Check,
   LogOut,
-  Bug,
-  Play,
-  ImageIcon,
   Bell,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -26,7 +23,6 @@ import { useLanguage, languages } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { admobService } from "@/services/admobService";
 import { notificationService } from "@/services/notificationService";
 
 const Settings = () => {
@@ -218,60 +214,6 @@ const Settings = () => {
               <Mail className="w-5 h-5 mr-3 text-primary" />
               Support Team
             </Button>
-          </CardContent>
-        </Card>
-
-        {/* Ad Diagnostics */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Bug className="w-5 h-5 text-primary" />
-              Ad Diagnostics
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Button
-              variant="outline"
-              className="w-full justify-start"
-              onClick={async () => {
-                const status = await admobService.debugBridgeStatus();
-                toast.info("Bridge Status", {
-                  description: JSON.stringify(status, null, 2),
-                  duration: 10000,
-                });
-              }}
-            >
-              <Bug className="w-5 h-5 mr-3 text-primary" />
-              Check Ad Bridge Status
-            </Button>
-
-            <Button
-              variant="outline"
-              className="w-full justify-start"
-              onClick={async () => {
-                toast.info("Testing interstitial...");
-                await admobService.showInterstitialAd();
-              }}
-            >
-              <Play className="w-5 h-5 mr-3 text-primary" />
-              Test Interstitial Ad
-            </Button>
-
-            <Button
-              variant="outline"
-              className="w-full justify-start"
-              onClick={async () => {
-                toast.info("Showing banner...");
-                await admobService.showBannerAd();
-              }}
-            >
-              <ImageIcon className="w-5 h-5 mr-3 text-primary" />
-              Test Banner Ad
-            </Button>
-
-            <p className="text-xs text-muted-foreground">
-              Use these tools to diagnose ad loading issues
-            </p>
           </CardContent>
         </Card>
 
