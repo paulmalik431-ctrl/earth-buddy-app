@@ -298,7 +298,6 @@ const PiHeaderContent = () => {
         {/* Streak Card */}
         <StreakAchievementCard
           streakData={streakData}
-          onCheckin={() => checkin('mining')}
           onRecover={() => recover('mining')}
           onEarnFreeze={earnFreeze}
           isLoading={isStreakLoading}

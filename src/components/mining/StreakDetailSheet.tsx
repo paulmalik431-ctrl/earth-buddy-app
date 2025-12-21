@@ -19,7 +19,6 @@ interface StreakDetailSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   streakData: StreakData;
-  onCheckin?: () => Promise<boolean | void>;
   onRecover?: () => Promise<boolean | void>;
   onEarnFreeze?: () => Promise<boolean>;
   isLoading?: boolean;
@@ -133,7 +132,6 @@ export const StreakDetailSheet = memo(({
   open,
   onOpenChange,
   streakData,
-  onCheckin,
   onRecover,
   onEarnFreeze,
   isLoading = false,
@@ -151,7 +149,7 @@ export const StreakDetailSheet = memo(({
             Your Streak
           </SheetTitle>
           <SheetDescription>
-            Check in daily to build your streak and earn bonus rewards.
+            Start mining daily to build your streak and earn bonus rewards.
           </SheetDescription>
         </SheetHeader>
 
@@ -233,39 +231,32 @@ export const StreakDetailSheet = memo(({
 
         {/* Action buttons */}
         <div className="space-y-2 pt-4 border-t border-border">
-          {streakStatus === 'at_risk' && onCheckin && (
-            <Button 
-              className="w-full" 
-              onClick={onCheckin}
-              disabled={isLoading}
-            >
-              <Flame className="w-4 h-4 mr-2" />
-              {isLoading ? 'Checking in...' : 'Check in now'}
-            </Button>
+          {streakStatus === 'at_risk' && (
+            <div className="text-center text-sm text-amber-500 py-2">
+              ⚠️ Start mining today to keep your streak!
+            </div>
           )}
           
-          {streakStatus === 'broken' && streakData.miningStreak > 0 && onRecover && (
+          {streakStatus === 'broken' && canRecover && onRecover && (
             <div className="space-y-2">
               <Button 
                 variant="outline" 
                 className="w-full border-orange-500/30 text-orange-500 hover:bg-orange-500/10"
                 onClick={onRecover}
-                disabled={isLoading || !canRecover}
+                disabled={isLoading}
               >
                 <RefreshCw className="w-4 h-4 mr-2" />
                 {isLoading ? 'Recovering...' : 'Recover Streak'}
               </Button>
               <p className="text-xs text-muted-foreground text-center">
-                {canRecover
-                  ? 'Watch a short video to recover your streak. Available once every 7 days.'
-                  : 'Recovery not available yet (once every 7 days).'}
+                Watch a short video to recover your streak. Available once every 7 days.
               </p>
             </div>
           )}
 
           {streakStatus === 'full' && (
             <div className="text-center text-sm text-muted-foreground py-2">
-              ✓ You've checked in today! Come back tomorrow.
+              ✓ You've mined today! Come back tomorrow.
             </div>
           )}
         </div>

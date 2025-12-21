@@ -445,17 +445,16 @@ Deno.serve(async (req) => {
           break
         }
         
-        // Log the check-in event
+        // Log the check-in event (ignore if already exists for this date)
         await supabaseAdmin
           .from('streak_events')
-          .insert({
+          .upsert({
             user_id: userId,
             streak_type: streakType,
             event_date: countForDate,
             event_source: eventSource,
             meta: { new_streak: newStreak }
-          })
-          .onConflict('user_id, streak_type, event_date')
+          }, { onConflict: 'user_id,streak_type,event_date', ignoreDuplicates: true })
         
         const { milestone, daysTo } = getNextMilestone(newStreak)
         const isMilestone = MILESTONES.includes(newStreak)
