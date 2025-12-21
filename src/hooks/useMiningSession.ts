@@ -4,6 +4,7 @@ import { useToast } from '@/hooks/use-toast';
 import { admobService } from '@/services/admobService';
 import { notificationService } from '@/services/notificationService';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
+import { getCache, setCache, CACHE_KEYS } from '@/lib/cache';
 
 type RewardCallback = (amount: number) => void;
 type StreakCallback = (newStreak: number) => void;
@@ -16,6 +17,9 @@ interface MiningSession {
   earned_points: number;
   streak_day: number;
 }
+
+// Cache key for boost multiplier
+const BOOST_CACHE_KEY = 'user_boost_multiplier';
 
 export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: StreakCallback) => {
   const [isMining, setIsMining] = useState(false);
@@ -30,14 +34,19 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   const BASE_HOURLY_RATE = BASE_DAILY_ECOIN / 24; // 0.004166666666666667
   
   const [baseMiningRate, setBaseMiningRate] = useState<number>(BASE_HOURLY_RATE);
-  const [boostMultiplier, setBoostMultiplier] = useState<number>(1);
+  
+  // Initialize boost from cache for instant display
+  const cachedBoost = getCache<number>(BOOST_CACHE_KEY);
+  const [boostMultiplier, setBoostMultiplier] = useState<number>(cachedBoost || 1);
+  
   const { toast } = useToast();
   const { logTransaction } = useTransactionLogger();
+  const hasFetchedBoosts = useRef(false);
 
   // Calculate effective mining rate with boost
   const miningRate = baseMiningRate * boostMultiplier;
 
-  // Fetch active boosts
+  // Fetch active boosts - DEFERRED, runs only once after initial render
   const fetchActiveBoosts = useCallback(async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -46,7 +55,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       const now = new Date().toISOString();
       const { data: boosts } = await supabase
         .from('boosts')
-        .select('*')
+        .select('value, expires_at')
         .eq('user_id', user.id)
         .gt('expires_at', now)
         .order('value', { ascending: false })
@@ -54,6 +63,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
 
       if (boosts && boosts.length > 0) {
         setBoostMultiplier(boosts[0].value);
+        setCache(BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 }); // 1 min cache
       } else {
         setBoostMultiplier(1);
       }
@@ -62,11 +72,14 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     }
   }, []);
 
-  // Check for boosts periodically - reduced frequency for performance
+  // Defer boost fetch - only runs once, 2s after mount for faster initial load
   useEffect(() => {
-    fetchActiveBoosts();
-    const interval = setInterval(fetchActiveBoosts, 120000); // Check every 2 minutes
-    return () => clearInterval(interval);
+    if (hasFetchedBoosts.current) return;
+    const timer = setTimeout(() => {
+      hasFetchedBoosts.current = true;
+      fetchActiveBoosts();
+    }, 2000);
+    return () => clearTimeout(timer);
   }, [fetchActiveBoosts]);
 
   // Load existing session on mount

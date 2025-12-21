@@ -1,11 +1,13 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { admobService } from '@/services/admobService';
 import { notificationService } from '@/services/notificationService';
 import type { StreakData } from '@/components/mining/StreakAchievementCard';
+import { getCache, setCache } from '@/lib/cache';
 
 const MILESTONES = [3, 7, 14, 30, 60, 90, 180, 365];
+const STREAK_CACHE_KEY = 'user_streak_data';
 
 const DEFAULT_STREAK_DATA: StreakData = {
   miningStreak: 0,
@@ -22,11 +24,15 @@ const DEFAULT_STREAK_DATA: StreakData = {
 
 export function useStreak() {
   const { toast } = useToast();
-  const [streakData, setStreakData] = useState<StreakData>(DEFAULT_STREAK_DATA);
-  const [isLoading, setIsLoading] = useState(false);
+  
+  // Initialize from cache for instant display
+  const cachedStreak = useMemo(() => getCache<StreakData>(STREAK_CACHE_KEY), []);
+  const [streakData, setStreakData] = useState<StreakData>(cachedStreak || DEFAULT_STREAK_DATA);
+  const [isLoading, setIsLoading] = useState(!cachedStreak);
   const [error, setError] = useState<string | null>(null);
   const [milestoneReached, setMilestoneReached] = useState<number | null>(null);
   const hasScheduledNotification = useRef(false);
+  const hasFetchedStreak = useRef(!!cachedStreak);
 
   // Check if a milestone was just reached
   const checkMilestone = useCallback((previousStreak: number, newStreak: number): number | null => {
@@ -45,7 +51,10 @@ export function useStreak() {
   const fetchStreak = useCallback(async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        setIsLoading(false);
+        return;
+      }
 
       const { data, error: invokeError } = await supabase.functions.invoke('manage-streak', {
         body: { action: 'get_status' }
@@ -54,11 +63,13 @@ export function useStreak() {
       if (invokeError) {
         console.error('Error fetching streak:', invokeError);
         setError('Failed to fetch streak');
+        setIsLoading(false);
         return;
       }
 
       if (data?.success && data?.streak) {
         setStreakData(data.streak);
+        setCache(STREAK_CACHE_KEY, data.streak, { ttl: 2 * 60 * 1000 }); // 2 min cache
         setError(null);
         
         // Schedule streak risk notification if at_risk
@@ -73,6 +84,8 @@ export function useStreak() {
     } catch (err) {
       console.error('Error in fetchStreak:', err);
       setError('Failed to fetch streak');
+    } finally {
+      setIsLoading(false);
     }
   }, []);
 
@@ -336,9 +349,16 @@ export function useStreak() {
     }
   }, [toast]);
 
-  // Initial fetch
+  // Deferred fetch - only if no cache, and delayed to reduce initial load
   useEffect(() => {
-    fetchStreak();
+    if (hasFetchedStreak.current) return;
+    
+    const timer = setTimeout(() => {
+      hasFetchedStreak.current = true;
+      fetchStreak();
+    }, 1000); // Delay 1s for faster initial render
+    
+    return () => clearTimeout(timer);
   }, [fetchStreak]);
 
   return {

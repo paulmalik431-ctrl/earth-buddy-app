@@ -1,19 +1,15 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, memo, useMemo, lazy, Suspense } from "react";
 import ecoLogo from "@/assets/eco-logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useMining } from "@/contexts/MiningContext";
 import { RewardAnimation } from "./RewardAnimation";
 import { ReferralSuccessAnimation } from "./ReferralSuccessAnimation";
-import { ReferralModal } from "./ReferralModal";
-import { SpeedTierModal } from "./SpeedTierModal";
-import { MiningStatsModal } from "./MiningStatsModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { BottomNav } from "./BottomNav";
 
 import { MiningHero } from "./mining/MiningHero";
 import { StreakAchievementCard } from "./mining/StreakAchievementCard";
-import { MilestoneCelebration } from "./mining/MilestoneCelebration";
 import { useStreak } from "@/hooks/useStreak";
 
 import { BalanceCard } from "./home/BalanceCard";
@@ -29,15 +25,22 @@ import { admobService } from "@/services/admobService";
 import { adFrequencyManager } from "@/services/adFrequencyManager";
 import { useOneSignal } from "@/hooks/useOneSignal";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
-import { BannerAdSlot } from "./ads/BannerAdSlot";
+import { Skeleton } from "./ui/skeleton";
 
-const PiHeaderContent = () => {
+// Lazy load heavy modals - they're rarely used on initial load
+const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
+const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
+const MiningStatsModal = lazy(() => import("./MiningStatsModal").then(m => ({ default: m.MiningStatsModal })));
+const MilestoneCelebration = lazy(() => import("./mining/MilestoneCelebration").then(m => ({ default: m.MilestoneCelebration })));
+const BannerAdSlot = lazy(() => import("./ads/BannerAdSlot").then(m => ({ default: m.BannerAdSlot })));
+
+const PiHeaderContent = memo(() => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { isAdmin } = useAdminCheck();
   
-  // Cache-first data loading
-  const cachedBalance = getCache<number>(CACHE_KEYS.DASHBOARD_BALANCE);
+  // Cache-first data loading with useMemo for initial value
+  const cachedBalance = useMemo(() => getCache<number>(CACHE_KEYS.DASHBOARD_BALANCE), []);
   const [realBalance, setRealBalance] = useState<number | null>(cachedBalance);
   const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
   const [userName, setUserName] = useState<string>('');
@@ -309,32 +312,46 @@ const PiHeaderContent = () => {
         />
       </div>
 
-      {/* Banner Ad Slot */}
-      <BannerAdSlot className="px-4" />
+      {/* Banner Ad Slot - Lazy loaded */}
+      <Suspense fallback={<div className="h-12 px-4" />}>
+        <BannerAdSlot className="px-4" />
+      </Suspense>
 
       {/* Bottom Navigation */}
       <BottomNav />
 
-      {/* Modals */}
-      <ReferralModal 
-        open={showInviteModal} 
-        onOpenChange={setShowInviteModal} 
-      />
+      {/* Modals - Lazy loaded */}
+      <Suspense fallback={null}>
+        {showInviteModal && (
+          <ReferralModal 
+            open={showInviteModal} 
+            onOpenChange={setShowInviteModal} 
+          />
+        )}
+      </Suspense>
 
-      <SpeedTierModal 
-        open={showSpeedModal} 
-        onOpenChange={setShowSpeedModal} 
-        currentRate={miningRate} 
-      />
+      <Suspense fallback={null}>
+        {showSpeedModal && (
+          <SpeedTierModal 
+            open={showSpeedModal} 
+            onOpenChange={setShowSpeedModal} 
+            currentRate={miningRate} 
+          />
+        )}
+      </Suspense>
 
-      <MiningStatsModal 
-        open={showMiningStats} 
-        onClose={() => setShowMiningStats(false)} 
-        onUpgrade={() => {
-          setShowMiningStats(false);
-          setShowSpeedModal(true);
-        }} 
-      />
+      <Suspense fallback={null}>
+        {showMiningStats && (
+          <MiningStatsModal 
+            open={showMiningStats} 
+            onClose={() => setShowMiningStats(false)} 
+            onUpgrade={() => {
+              setShowMiningStats(false);
+              setShowSpeedModal(true);
+            }} 
+          />
+        )}
+      </Suspense>
 
       {/* Animations */}
       <RewardAnimation 
@@ -351,14 +368,20 @@ const PiHeaderContent = () => {
         onComplete={() => setShowReferralSuccess(false)} 
       />
 
-      {/* Milestone Celebration */}
-      <MilestoneCelebration
-        show={milestoneReached !== null}
-        milestone={milestoneReached || 0}
-        onComplete={clearMilestone}
-      />
+      {/* Milestone Celebration - Lazy loaded */}
+      <Suspense fallback={null}>
+        {milestoneReached !== null && (
+          <MilestoneCelebration
+            show={milestoneReached !== null}
+            milestone={milestoneReached || 0}
+            onComplete={clearMilestone}
+          />
+        )}
+      </Suspense>
     </div>
   );
-};
+});
+
+PiHeaderContent.displayName = 'PiHeaderContent';
 
 export { PiHeaderContent as PiHeader };

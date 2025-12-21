@@ -35,12 +35,37 @@ import { supabase } from '@/integrations/supabase/client';
  * - Admin API calls through edge functions verify admin status server-side
  * - All admin database operations are protected by RLS policies
  */
+const ADMIN_CACHE_KEY = 'user_is_admin';
+const ADMIN_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
 export const useAdminCheck = () => {
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  // Check localStorage cache first for instant result
+  const getCachedAdmin = (): boolean | null => {
+    try {
+      const cached = localStorage.getItem(ADMIN_CACHE_KEY);
+      if (cached) {
+        const { value, expiry } = JSON.parse(cached);
+        if (Date.now() < expiry) return value;
+        localStorage.removeItem(ADMIN_CACHE_KEY);
+      }
+    } catch { /* ignore */ }
+    return null;
+  };
+
+  const cachedValue = getCachedAdmin();
+  const [isAdmin, setIsAdmin] = useState(cachedValue ?? false);
+  const [isLoading, setIsLoading] = useState(cachedValue === null);
 
   useEffect(() => {
-    checkAdminStatus();
+    // If we have a cached value, skip the API call initially
+    if (cachedValue !== null) {
+      setIsLoading(false);
+      return;
+    }
+    
+    // Defer admin check to reduce initial load
+    const timer = setTimeout(checkAdminStatus, 1500);
+    return () => clearTimeout(timer);
   }, []);
 
   const checkAdminStatus = async () => {
@@ -59,7 +84,16 @@ export const useAdminCheck = () => {
 
       if (adminError) throw adminError;
 
-      setIsAdmin(Boolean((data as any)?.isAdmin));
+      const adminStatus = Boolean((data as any)?.isAdmin);
+      setIsAdmin(adminStatus);
+      
+      // Cache the result
+      try {
+        localStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify({
+          value: adminStatus,
+          expiry: Date.now() + ADMIN_CACHE_TTL
+        }));
+      } catch { /* ignore */ }
     } catch (error) {
       console.error('Error checking admin status:', error);
       setIsAdmin(false);
