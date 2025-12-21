@@ -93,7 +93,6 @@ export interface StreakData {
 
 interface StreakAchievementCardProps {
   streakData: StreakData;
-  onCheckin?: () => Promise<boolean | void>;
   onRecover?: () => Promise<boolean | void>;
   onEarnFreeze?: () => Promise<boolean>;
   isLoading?: boolean;
@@ -127,7 +126,6 @@ const getBadgeForStreak = (streak: number) => {
 
 export const StreakAchievementCard = memo(({
   streakData,
-  onCheckin,
   onRecover,
   onEarnFreeze,
   isLoading = false,
@@ -167,7 +165,7 @@ export const StreakAchievementCard = memo(({
       bgColor: 'bg-orange-500/10',
       borderColor: 'border-orange-500/30',
       icon: <AlertTriangle className="w-5 h-5" />,
-      message: 'Check in today to keep your streak!',
+      message: 'Start mining to keep your streak!',
       fireActive: true,
     },
     broken: {
@@ -175,25 +173,17 @@ export const StreakAchievementCard = memo(({
       bgColor: 'bg-muted/50',
       borderColor: 'border-border',
       icon: <TikTokFire active={false} className="w-5 h-5" />,
-      message: 'Streak broken',
+      message: 'Start mining to begin a new streak',
       fireActive: false,
     },
   };
 
   const config = statusConfig[streakStatus];
 
-  const handleCardClick = () => {
-    if (streakStatus === 'at_risk' && onCheckin) {
-      // Direct check-in for at-risk status
-      return;
-    }
-    setShowDetail(true);
-  };
-
   return (
     <>
       <div
-        onClick={handleCardClick}
+        onClick={() => setShowDetail(true)}
         className={cn(
           'w-full text-left cursor-pointer',
           'card-premium p-4',
@@ -258,25 +248,8 @@ export const StreakAchievementCard = memo(({
               </div>
             </div>
 
-            {/* Action buttons for at-risk or broken state */}
-            {streakStatus === 'at_risk' && onCheckin && (
-              <div className="mt-3">
-                <Button 
-                  size="sm" 
-                  className="w-full"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onCheckin();
-                  }}
-                  disabled={isLoading}
-                >
-                  {isLoading ? 'Checking in...' : 'Check in now'}
-                </Button>
-              </div>
-            )}
-            
             {/* Recover button when streak is broken AND there is something to recover */}
-            {streakStatus === 'broken' && miningStreak > 0 && onRecover && (
+            {streakStatus === 'broken' && canRecover && onRecover && (
               <div className="mt-3">
                 <Button 
                   size="sm" 
@@ -307,7 +280,6 @@ export const StreakAchievementCard = memo(({
         open={showDetail}
         onOpenChange={setShowDetail}
         streakData={safeStreakData}
-        onCheckin={onCheckin}
         onRecover={onRecover}
         onEarnFreeze={onEarnFreeze}
         isLoading={isLoading}
