@@ -2,7 +2,21 @@ import { createRoot } from 'react-dom/client'
 import React from 'react'
 import './index.css'
 
-// Loading component - no innerHTML needed
+// Preload critical chunks during idle time
+const preloadCriticalChunks = () => {
+  if ('requestIdleCallback' in window) {
+    (window as any).requestIdleCallback(() => {
+      // Preload main app chunk
+      import('./App.tsx');
+    });
+  }
+};
+
+// Start preloading immediately
+preloadCriticalChunks();
+
+// Minimal loading state - rendered inline in HTML would be even faster
+// but this is a good fallback
 const LoadingScreen = () => (
   <div style={{
     display: 'flex',
@@ -26,9 +40,9 @@ const LoadingScreen = () => (
     </div>
     <p style={{ color: '#00b45a', marginTop: 20, fontSize: 14 }}>Loading...</p>
   </div>
-)
+);
 
-// Error component - no innerHTML needed
+// Error component
 const ErrorScreen = ({ message }: { message: string }) => (
   <div style={{
     display: 'flex',
@@ -59,9 +73,9 @@ const ErrorScreen = ({ message }: { message: string }) => (
       Retry
     </button>
   </div>
-)
+);
 
-// Lazy load the main App to reduce initial bundle size
+// Render app with concurrent features
 const renderApp = async () => {
   const rootElement = document.getElementById("root");
   if (!rootElement) {
@@ -71,13 +85,17 @@ const renderApp = async () => {
 
   const root = createRoot(rootElement);
 
-  // Show loading state
+  // Show loading state immediately
   root.render(<LoadingScreen />);
 
   try {
-    // Dynamic import to reduce initial bundle size
+    // Dynamic import for code splitting
     const { default: App } = await import('./App.tsx');
-    root.render(<App />);
+    
+    // Use startTransition for smoother hydration (React 18+)
+    React.startTransition(() => {
+      root.render(<App />);
+    });
   } catch (error) {
     console.error("App initialization error:", error);
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
