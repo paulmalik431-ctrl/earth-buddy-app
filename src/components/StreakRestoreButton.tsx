@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 
 interface StreakRestoreButtonProps {
-  streakStatus: "full" | "half_dead" | "dead";
+  streakStatus: "full" | "at_risk" | "broken";
   currentStreak: number;
   onRestore?: () => void;
 }
@@ -28,7 +28,7 @@ export const StreakRestoreButton = ({
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const { toast } = useToast();
 
-  // Only show for broken streaks
+  // Only show for at-risk or broken streaks
   if (streakStatus === "full") return null;
 
   const handleRestore = async () => {
@@ -101,13 +101,13 @@ export const StreakRestoreButton = ({
   };
 
   const getButtonConfig = () => {
-    if (streakStatus === "half_dead") {
+    if (streakStatus === "at_risk") {
       return {
         variant: "outline" as const,
         className: "border-orange-500/50 text-orange-500 hover:bg-orange-500/10",
         icon: <AlertTriangle className="w-4 h-4 mr-2" />,
         text: "Save Streak",
-        description: "Your streak is fading! Watch an ad to restore it before it's lost.",
+        description: "Your streak is at risk! Watch an ad to restore it before it's lost.",
       };
     }
     return {
@@ -115,7 +115,7 @@ export const StreakRestoreButton = ({
       className: "",
       icon: <RefreshCw className="w-4 h-4 mr-2" />,
       text: "Restore Streak",
-      description: "Your streak was lost. Watch an ad to restore it and continue mining.",
+      description: "Your streak was broken. Watch an ad to restore it and continue mining.",
     };
   };
 
@@ -149,13 +149,13 @@ export const StreakRestoreButton = ({
       <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {streakStatus === "half_dead" ? (
+          <DialogTitle className="flex items-center gap-2">
+              {streakStatus === "at_risk" ? (
                 <AlertTriangle className="w-5 h-5 text-orange-500" />
               ) : (
                 <RefreshCw className="w-5 h-5 text-red-500" />
               )}
-              {streakStatus === "half_dead" ? "Streak Fading!" : "Restore Your Streak"}
+              {streakStatus === "at_risk" ? "Streak At Risk!" : "Restore Your Streak"}
             </DialogTitle>
             <DialogDescription>{config.description}</DialogDescription>
           </DialogHeader>
