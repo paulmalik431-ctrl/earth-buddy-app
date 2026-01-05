@@ -57,6 +57,28 @@ const isMobileDevice = () => {
   return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 };
 
+const isWrapperUserAgent = () => {
+  if (typeof navigator === 'undefined') return false;
+  const ua = (navigator.userAgent || '').toLowerCase();
+  return ua.includes('median') || ua.includes('gonative');
+};
+
+const getWrapperScheme = (): 'median' | 'gonative' | null => {
+  if (typeof navigator === 'undefined') return null;
+  const ua = (navigator.userAgent || '').toLowerCase();
+
+  // Prefer explicit UA markers
+  if (ua.includes('gonative')) return 'gonative';
+  if (ua.includes('median')) return 'median';
+
+  // Fallback to whichever global object exists
+  if (typeof window !== 'undefined' && window.gonative && !window.median) return 'gonative';
+  if (typeof window !== 'undefined' && (window.median || window.gonative)) return 'median';
+
+  return null;
+};
+
+// Check for Median JS Bridge object (library)
 const isMedianOrGoNative = () => {
   if (typeof window === 'undefined') return false;
   // Check both median and gonative objects
@@ -67,6 +89,25 @@ const getAdmobBridge = () => {
   if (typeof window === 'undefined') return null;
   // Try median first, then gonative
   return window.median?.admob || window.gonative?.admob || null;
+};
+
+const callNativeProtocol = async (path: string): Promise<boolean> => {
+  if (typeof window === 'undefined') return false;
+  const scheme = getWrapperScheme();
+  if (!scheme) return false;
+
+  const href = `${scheme}://${path}`;
+  logAd('Calling native protocol', { href });
+
+  try {
+    // In Median/GoNative WebViews, this is intercepted by the native layer.
+    window.location.href = href;
+    await new Promise((r) => setTimeout(r, 400));
+    return true;
+  } catch (e) {
+    logAdError('Native protocol call failed', e);
+    return false;
+  }
 };
 
 // ============= WEB INTERSTITIAL FALLBACK =============
@@ -203,9 +244,17 @@ class AdMobService {
   private isDevMode(): boolean {
     if (typeof window === 'undefined') return false;
     const hostname = window.location.hostname;
-    return hostname === 'localhost' || 
-           hostname === '127.0.0.1' || 
-           hostname.includes('lovableproject.com');
+
+    // IMPORTANT: our hosted preview domain is used inside wrapper apps.
+    // Treat it as "production" when running inside Median/GoNative so we don't
+    // accidentally show simulated ads instead of real ones.
+    const onLovablePreview = hostname.includes('lovableproject.com');
+
+    return (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      (onLovablePreview && !isWrapperUserAgent())
+    );
   }
 
   async initialize(): Promise<void> {
@@ -244,32 +293,43 @@ class AdMobService {
 
   async showBannerAd(): Promise<void> {
     logAd('showBannerAd called');
-    
+
     if (this.isDevMode() && !isMedianOrGoNative()) {
       createSimulatedBanner();
       return;
     }
-    
+
     const bridge = getAdmobBridge();
     if (bridge?.banner?.enable) {
       logAd('Calling bridge.banner.enable()');
       bridge.banner.enable();
-    } else {
-      logAd('Banner not available', { bridge: !!bridge, banner: !!bridge?.banner });
+      return;
     }
+
+    // If the bridge library isn't injected, use the protocol handler.
+    if (!this.isDevMode() && (await callNativeProtocol('admob/banner/enable'))) {
+      return;
+    }
+
+    logAd('Banner not available', { bridge: !!bridge, banner: !!bridge?.banner });
   }
 
   async hideBannerAd(): Promise<void> {
     logAd('hideBannerAd called');
-    
+
     if (this.isDevMode() && !isMedianOrGoNative()) {
       removeSimulatedBanner();
       return;
     }
-    
+
     const bridge = getAdmobBridge();
     if (bridge?.banner?.disable) {
       bridge.banner.disable();
+      return;
+    }
+
+    if (!this.isDevMode()) {
+      await callNativeProtocol('admob/banner/disable');
     }
   }
 
@@ -285,18 +345,23 @@ class AdMobService {
     logAd('showInterstitialAd called');
 
     const bridge = getAdmobBridge();
-    
-    // If Median bridge is available, use it
+
+    // If Median bridge library is available, use it
     if (bridge?.showInterstitialIfReady) {
       logAd('Calling showInterstitialIfReady via Median bridge');
       bridge.showInterstitialIfReady();
-      await new Promise(r => setTimeout(r, 500)); // Give time for ad to display
+      await new Promise((r) => setTimeout(r, 500)); // Give time for ad to display
       return;
     }
 
     // Dev mode - quick simulation
     if (this.isDevMode()) {
       await createSimulatedInterstitial();
+      return;
+    }
+
+    // If the bridge library isn't injected, use the protocol handler.
+    if (await callNativeProtocol('admob/showInterstitialIfReady')) {
       return;
     }
 
@@ -311,18 +376,24 @@ class AdMobService {
   }
   
   async debugBridgeStatus(): Promise<object> {
+    const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+    const uaLower = ua.toLowerCase();
+
     const status = {
       windowMedian: typeof window !== 'undefined' ? !!window.median : false,
       windowGonative: typeof window !== 'undefined' ? !!window.gonative : false,
       medianAdmob: typeof window !== 'undefined' ? !!window.median?.admob : false,
       gonativeAdmob: typeof window !== 'undefined' ? !!window.gonative?.admob : false,
       bridgeAvailable: isMedianOrGoNative(),
+      protocolScheme: getWrapperScheme(),
+      userAgentHasMedian: uaLower.includes('median'),
+      userAgentHasGonative: uaLower.includes('gonative'),
       isMobile: isMobileDevice(),
       isDevMode: this.isDevMode(),
-      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'N/A',
+      userAgent: ua || 'N/A',
       hostname: typeof window !== 'undefined' ? window.location.hostname : 'N/A',
     };
-    
+
     logAd('=== BRIDGE STATUS DEBUG ===', status);
     return status;
   }

@@ -247,12 +247,15 @@ const Settings = () => {
               className="w-full"
               onClick={async () => {
                 const status = await admobService.debugBridgeStatus();
-                const statusStr = JSON.stringify(status, null, 2);
                 console.log('AdMob Debug Status:', status);
+
                 toast.info(
-                  `Bridge: ${(status as any).bridgeAvailable ? '✓ Found' : '✗ Not found'}\n` +
-                  `Median: ${(status as any).medianAdmob ? '✓' : '✗'}\n` +
-                  `GoNative: ${(status as any).gonativeAdmob ? '✓' : '✗'}`
+                  `Bridge obj: ${(status as any).bridgeAvailable ? '✓' : '✗'} | ` +
+                  `Protocol: ${(status as any).protocolScheme ? '✓' : '✗'}\n` +
+                  `median.admob: ${(status as any).medianAdmob ? '✓' : '✗'} | ` +
+                  `gonative.admob: ${(status as any).gonativeAdmob ? '✓' : '✗'}\n` +
+                  `UA median: ${(status as any).userAgentHasMedian ? '✓' : '✗'} | ` +
+                  `UA gonative: ${(status as any).userAgentHasGonative ? '✓' : '✗'}`
                 );
               }}
             >
