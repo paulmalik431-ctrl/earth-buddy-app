@@ -17,6 +17,7 @@ import {
   Check,
   LogOut,
   Bell,
+  Bug,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage, languages } from "@/contexts/LanguageContext";
@@ -24,6 +25,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { notificationService } from "@/services/notificationService";
+import { admobService } from "@/services/admobService";
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -228,6 +230,51 @@ const Settings = () => {
               <LogOut className="w-5 h-5 mr-3" />
               Sign Out
             </Button>
+          </CardContent>
+        </Card>
+
+        {/* Debug AdMob */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Bug className="w-5 h-5 text-primary" />
+              AdMob Debug
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={async () => {
+                const status = await admobService.debugBridgeStatus();
+                const statusStr = JSON.stringify(status, null, 2);
+                console.log('AdMob Debug Status:', status);
+                toast.info(
+                  `Bridge: ${(status as any).bridgeAvailable ? '✓ Found' : '✗ Not found'}\n` +
+                  `Median: ${(status as any).medianAdmob ? '✓' : '✗'}\n` +
+                  `GoNative: ${(status as any).gonativeAdmob ? '✓' : '✗'}`
+                );
+              }}
+            >
+              Check AdMob Bridge Status
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={async () => {
+                try {
+                  await admobService.showInterstitialAd();
+                  toast.success('Ad triggered successfully');
+                } catch (e) {
+                  toast.error('Ad failed: ' + String(e));
+                }
+              }}
+            >
+              Test Interstitial Ad
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Use this to verify AdMob is properly configured
+            </p>
           </CardContent>
         </Card>
 
