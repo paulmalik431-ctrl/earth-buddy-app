@@ -344,24 +344,45 @@ class AdMobService {
   async showInterstitialAd(): Promise<void> {
     logAd('showInterstitialAd called');
 
-    const bridge = getAdmobBridge();
-
-    // If Median bridge library is available, use it
-    if (bridge?.showInterstitialIfReady) {
-      logAd('Calling showInterstitialIfReady via Median bridge');
-      bridge.showInterstitialIfReady();
-      await new Promise((r) => setTimeout(r, 500)); // Give time for ad to display
-      return;
-    }
-
     // Dev mode - quick simulation
-    if (this.isDevMode()) {
+    if (this.isDevMode() && !isMedianOrGoNative()) {
       await createSimulatedInterstitial();
       return;
     }
 
-    // If the bridge library isn't injected, use the protocol handler.
-    if (await callNativeProtocol('admob/showInterstitialIfReady')) {
+    const bridge = getAdmobBridge();
+
+    // If Median bridge library is available, use it with retry
+    if (bridge?.showInterstitialIfReady) {
+      logAd('Calling showInterstitialIfReady via Median bridge');
+      
+      // Try up to 3 times with delays to allow preloading
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        logAd(`Interstitial attempt ${attempt}/3`);
+        bridge.showInterstitialIfReady();
+        
+        // Wait for ad to potentially display
+        await new Promise((r) => setTimeout(r, 1500));
+        
+        // If this wasn't the last attempt, wait before retrying
+        if (attempt < 3) {
+          await new Promise((r) => setTimeout(r, 2000));
+        }
+      }
+      return;
+    }
+
+    // Try native protocol with retry
+    if (!this.isDevMode()) {
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        logAd(`Native protocol attempt ${attempt}/3`);
+        if (await callNativeProtocol('admob/showInterstitialIfReady')) {
+          await new Promise((r) => setTimeout(r, 1500));
+          if (attempt < 3) {
+            await new Promise((r) => setTimeout(r, 2000));
+          }
+        }
+      }
       return;
     }
 
