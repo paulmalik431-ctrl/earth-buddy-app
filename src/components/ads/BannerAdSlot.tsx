@@ -16,9 +16,12 @@ export const BannerAdSlot = ({ className = '' }: BannerAdSlotProps) => {
   useEffect(() => {
     const checkDevMode = () => {
       const hostname = window.location.hostname;
+      const ua = (navigator.userAgent || '').toLowerCase();
+      const isWrapper = ua.includes('median') || ua.includes('gonative');
+
       return hostname === 'localhost' || 
-             hostname === '127.0.0.1' || 
-             hostname.includes('lovableproject.com');
+             hostname === '127.0.0.1' ||
+             (hostname.includes('lovableproject.com') && !isWrapper);
     };
     
     setIsDevMode(checkDevMode());
