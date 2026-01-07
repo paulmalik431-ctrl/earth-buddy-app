@@ -1,10 +1,15 @@
 /**
- * Universal Ad Service
+ * AdMob Service - Production Ready
  * Uses Median.co JS Bridge for GoNative wrapper apps
- * Includes simulator for browser/dev environments
+ * 
+ * CONFIGURATION REQUIRED IN MEDIAN DASHBOARD:
+ * - AdMob App ID must be set in Median dashboard under Native Plugins > AdMob
+ * - Ad unit IDs (banner, interstitial) configured there
+ * - Test mode enabled for debug builds
+ * 
+ * NOTE: Ads will NOT work in browser or emulator - physical device with updated Play Services required
  */
 
-// Check for Median JS Bridge
 declare global {
   interface Window {
     median?: {
@@ -27,7 +32,6 @@ declare global {
         };
       };
     };
-    __medianSimulatorInitialized?: boolean;
   }
 }
 
@@ -36,8 +40,12 @@ export interface AdMobRewardItem {
   amount: number;
 }
 
-// Always log in production for debugging ad issues
-const logAd = (message: string, data?: unknown) => {
+// Logging - log important events once per session
+const loggedMessages = new Set<string>();
+
+const logOnce = (key: string, message: string, data?: unknown) => {
+  if (loggedMessages.has(key)) return;
+  loggedMessages.add(key);
   const timestamp = new Date().toISOString();
   if (data !== undefined) {
     console.log(`[AdMob ${timestamp}] ${message}`, data);
@@ -46,9 +54,13 @@ const logAd = (message: string, data?: unknown) => {
   }
 };
 
-const logAdError = (message: string, error?: unknown) => {
+const logAd = (message: string, data?: unknown) => {
   const timestamp = new Date().toISOString();
-  console.error(`[AdMob ERROR ${timestamp}] ${message}`, error);
+  if (data !== undefined) {
+    console.log(`[AdMob ${timestamp}] ${message}`, data);
+  } else {
+    console.log(`[AdMob ${timestamp}] ${message}`);
+  }
 };
 
 // ============= ENV HELPERS =============
@@ -67,47 +79,47 @@ const getWrapperScheme = (): 'median' | 'gonative' | null => {
   if (typeof navigator === 'undefined') return null;
   const ua = (navigator.userAgent || '').toLowerCase();
 
-  // Prefer explicit UA markers
   if (ua.includes('gonative')) return 'gonative';
   if (ua.includes('median')) return 'median';
-
-  // Fallback to whichever global object exists
   if (typeof window !== 'undefined' && window.gonative && !window.median) return 'gonative';
   if (typeof window !== 'undefined' && (window.median || window.gonative)) return 'median';
 
   return null;
 };
 
-// Check for Median JS Bridge object (library)
 const isMedianOrGoNative = () => {
   if (typeof window === 'undefined') return false;
-  // Check both median and gonative objects
   return !!(window.median?.admob || window.gonative?.admob);
 };
 
 const getAdmobBridge = () => {
   if (typeof window === 'undefined') return null;
-  // Try median first, then gonative
   return window.median?.admob || window.gonative?.admob || null;
 };
 
-const callNativeProtocol = async (path: string): Promise<boolean> => {
-  if (typeof window === 'undefined') return false;
-  const scheme = getWrapperScheme();
-  if (!scheme) return false;
+// ============= RETRY STATE =============
+// Prevent rapid retry loops - minimum 30s between ad load attempts
+const MIN_RETRY_INTERVAL_MS = 30000;
+let lastInterstitialAttempt = 0;
+let interstitialFailCount = 0;
+const MAX_FAILURES_BEFORE_COOLDOWN = 3;
+const FAILURE_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
 
-  const href = `${scheme}://${path}`;
-  logAd('Calling native protocol', { href });
-
-  try {
-    // In Median/GoNative WebViews, this is intercepted by the native layer.
-    window.location.href = href;
-    await new Promise((r) => setTimeout(r, 400));
-    return true;
-  } catch (e) {
-    logAdError('Native protocol call failed', e);
-    return false;
+const canAttemptInterstitial = (): boolean => {
+  const now = Date.now();
+  
+  // If we've failed too many times, enforce a longer cooldown
+  if (interstitialFailCount >= MAX_FAILURES_BEFORE_COOLDOWN) {
+    const timeSinceLastAttempt = now - lastInterstitialAttempt;
+    if (timeSinceLastAttempt < FAILURE_COOLDOWN_MS) {
+      return false;
+    }
+    // Reset after cooldown
+    interstitialFailCount = 0;
   }
+  
+  // Normal minimum interval
+  return (now - lastInterstitialAttempt) >= MIN_RETRY_INTERVAL_MS;
 };
 
 // ============= WEB INTERSTITIAL FALLBACK =============
@@ -127,7 +139,7 @@ const createWebInterstitial = (): Promise<void> => {
       font-family: system-ui, -apple-system, sans-serif;
     `;
     
-    const duration = 3; // 3 second ad
+    const duration = 3;
     
     overlay.innerHTML = `
       <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 32px; border-radius: 20px; text-align: center; max-width: 340px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);">
@@ -170,7 +182,7 @@ const createWebInterstitial = (): Promise<void> => {
   });
 };
 
-// Dev mode simulator (shorter for testing)
+// Dev mode simulator
 const createSimulatedInterstitial = (): Promise<void> => {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
@@ -194,13 +206,13 @@ const createSimulatedInterstitial = (): Promise<void> => {
         </div>
         <div style="color: #fff; font-size: 18px; font-weight: 600; margin-bottom: 8px;">Simulated Ad</div>
         <div style="color: #94a3b8; font-size: 14px; margin-bottom: 20px;">Dev Mode</div>
-        <div id="sim-countdown" style="color: #4ade80; font-size: 24px; font-weight: bold;">3</div>
+        <div id="sim-countdown" style="color: #4ade80; font-size: 24px; font-weight: bold;">2</div>
       </div>
     `;
     
     document.body.appendChild(overlay);
     
-    let countdown = 3;
+    let countdown = 2;
     const countdownEl = overlay.querySelector('#sim-countdown');
     
     const interval = setInterval(() => {
@@ -216,22 +228,13 @@ const createSimulatedInterstitial = (): Promise<void> => {
   });
 };
 
-const createSimulatedBanner = () => {
-  // Disabled - no simulated banner in dev mode
-  return;
-};
-
-const removeSimulatedBanner = () => {
-  const banner = document.getElementById('admob-sim-banner');
-  if (banner) banner.remove();
-};
-
 class AdMobService {
   private static instance: AdMobService | null = null;
   private initialized = false;
 
   private constructor() {
-    logAd('AdMobService instance created');
+    // Log init once
+    logOnce('init', 'AdMobService instance created');
   }
 
   public static getInstance(): AdMobService {
@@ -245,9 +248,6 @@ class AdMobService {
     if (typeof window === 'undefined') return false;
     const hostname = window.location.hostname;
 
-    // IMPORTANT: our hosted preview domain is used inside wrapper apps.
-    // Treat it as "production" when running inside Median/GoNative so we don't
-    // accidentally show simulated ads instead of real ones.
     const onLovablePreview = hostname.includes('lovableproject.com');
 
     return (
@@ -260,21 +260,25 @@ class AdMobService {
   async initialize(): Promise<void> {
     if (this.initialized) return;
     
-    logAd('Initializing AdMob service...', {
-      userAgent: navigator.userAgent,
-      hostname: window.location.hostname,
-      isMedian: isMedianOrGoNative(),
+    // Log status once at init
+    logOnce('status', 'AdMob service initializing', {
+      isWrapper: isWrapperUserAgent(),
       isMobile: isMobileDevice(),
+      bridgeAvailable: isMedianOrGoNative(),
       isDevMode: this.isDevMode(),
     });
     
-    // Wait for bridge to be available (up to 10 seconds on mobile)
+    // Wait for bridge on mobile (but not too long)
     if (isMobileDevice() && !this.isDevMode()) {
-      await this.waitForBridge(10000);
+      await this.waitForBridge(5000);
     }
     
     this.initialized = true;
-    logAd('AdMob service initialized', { bridgeAvailable: isMedianOrGoNative() });
+    
+    logOnce('ready', 'AdMob service ready', { 
+      bridgeAvailable: isMedianOrGoNative(),
+      adsWillWork: isMedianOrGoNative() && isWrapperUserAgent()
+    });
   }
 
   private async waitForBridge(timeoutMs: number): Promise<void> {
@@ -282,117 +286,85 @@ class AdMobService {
     
     while (Date.now() - start < timeoutMs) {
       if (isMedianOrGoNative()) {
-        logAd('Median/GoNative bridge detected');
+        logOnce('bridge-found', 'Median/GoNative AdMob bridge detected');
         return;
       }
-      await new Promise(r => setTimeout(r, 200));
+      await new Promise(r => setTimeout(r, 500));
     }
     
-    logAd('Bridge wait timeout - bridge not found');
+    logOnce('bridge-timeout', 'AdMob bridge wait timeout - ads may not be available');
   }
 
   async showBannerAd(): Promise<void> {
-    logAd('showBannerAd called');
-
     if (this.isDevMode() && !isMedianOrGoNative()) {
-      createSimulatedBanner();
+      // No simulated banner in dev mode
       return;
     }
 
     const bridge = getAdmobBridge();
     if (bridge?.banner?.enable) {
-      logAd('Calling bridge.banner.enable()');
+      logOnce('banner-enable', 'Enabling banner ad');
       bridge.banner.enable();
-      return;
     }
-
-    // If the bridge library isn't injected, use the protocol handler.
-    if (!this.isDevMode() && (await callNativeProtocol('admob/banner/enable'))) {
-      return;
-    }
-
-    logAd('Banner not available', { bridge: !!bridge, banner: !!bridge?.banner });
   }
 
   async hideBannerAd(): Promise<void> {
-    logAd('hideBannerAd called');
-
     if (this.isDevMode() && !isMedianOrGoNative()) {
-      removeSimulatedBanner();
       return;
     }
 
     const bridge = getAdmobBridge();
     if (bridge?.banner?.disable) {
       bridge.banner.disable();
-      return;
-    }
-
-    if (!this.isDevMode()) {
-      await callNativeProtocol('admob/banner/disable');
     }
   }
 
   async showRewardedAd(): Promise<AdMobRewardItem | null> {
-    logAd('showRewardedAd called - using interstitial (rewarded not available on Median)');
-
-    // Use interstitial instead - rewarded is not available on Median
+    logOnce('rewarded-note', 'Rewarded ads use interstitial fallback on Median');
     await this.showInterstitialAd();
     return { type: 'coins', amount: 1 };
   }
 
   async showInterstitialAd(): Promise<void> {
-    logAd('showInterstitialAd called');
-
     // Dev mode - quick simulation
     if (this.isDevMode() && !isMedianOrGoNative()) {
       await createSimulatedInterstitial();
       return;
     }
 
+    // Check if we can attempt (rate limiting)
+    if (!canAttemptInterstitial()) {
+      logAd('Interstitial attempt rate-limited, skipping');
+      return;
+    }
+
+    lastInterstitialAttempt = Date.now();
+
     const bridge = getAdmobBridge();
 
-    // If Median bridge library is available, use it with retry
     if (bridge?.showInterstitialIfReady) {
-      logAd('Calling showInterstitialIfReady via Median bridge');
+      logAd('Calling showInterstitialIfReady');
+      bridge.showInterstitialIfReady();
       
-      // Try up to 3 times with delays to allow preloading
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        logAd(`Interstitial attempt ${attempt}/3`);
-        bridge.showInterstitialIfReady();
-        
-        // Wait for ad to potentially display
-        await new Promise((r) => setTimeout(r, 1500));
-        
-        // If this wasn't the last attempt, wait before retrying
-        if (attempt < 3) {
-          await new Promise((r) => setTimeout(r, 2000));
-        }
-      }
+      // We can't detect if it actually showed, so just wait a moment
+      await new Promise(r => setTimeout(r, 500));
       return;
     }
 
-    // Try native protocol with retry
-    if (!this.isDevMode()) {
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        logAd(`Native protocol attempt ${attempt}/3`);
-        if (await callNativeProtocol('admob/showInterstitialIfReady')) {
-          await new Promise((r) => setTimeout(r, 1500));
-          if (attempt < 3) {
-            await new Promise((r) => setTimeout(r, 2000));
-          }
-        }
-      }
+    // No bridge available
+    if (!isWrapperUserAgent()) {
+      // Web fallback
+      logOnce('web-fallback', 'Using web interstitial fallback');
+      await createWebInterstitial();
       return;
     }
 
-    // Web fallback - show web interstitial experience
-    logAd('WEB MODE: Showing web interstitial fallback');
-    await createWebInterstitial();
+    // In wrapper but no bridge - log once and fail silently
+    logOnce('no-bridge', 'In wrapper app but AdMob bridge not available - check Median dashboard config');
+    interstitialFailCount++;
   }
 
   async isAvailable(): Promise<boolean> {
-    // Always available: Median bridge, dev mode, or web fallback
     return true;
   }
   
@@ -413,10 +385,22 @@ class AdMobService {
       isDevMode: this.isDevMode(),
       userAgent: ua || 'N/A',
       hostname: typeof window !== 'undefined' ? window.location.hostname : 'N/A',
+      lastInterstitialAttempt: lastInterstitialAttempt ? new Date(lastInterstitialAttempt).toISOString() : 'never',
+      interstitialFailCount,
     };
 
-    logAd('=== BRIDGE STATUS DEBUG ===', status);
+    // Log once for debugging
+    logOnce('debug-status', '=== BRIDGE STATUS ===', status);
     return status;
+  }
+
+  /**
+   * Reset rate limiting (for testing)
+   */
+  resetRateLimits(): void {
+    lastInterstitialAttempt = 0;
+    interstitialFailCount = 0;
+    logAd('Rate limits reset');
   }
 }
 
@@ -451,5 +435,9 @@ export const admobService = {
   debugBridgeStatus: () => {
     if (!_instance) _instance = AdMobService.getInstance();
     return _instance.debugBridgeStatus();
+  },
+  resetRateLimits: () => {
+    if (!_instance) _instance = AdMobService.getInstance();
+    return _instance.resetRateLimits();
   }
 };

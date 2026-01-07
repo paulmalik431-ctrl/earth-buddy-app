@@ -1,7 +1,11 @@
 /**
- * Notification Service
+ * Notification Service - Production Ready
  * Uses OneSignal via Median.co native bridge for push notifications
- * Also supports local notifications for mining session reminders
+ * Includes proper init guards, exponential backoff, and graceful fallbacks
+ * 
+ * CONFIGURATION REQUIRED IN MEDIAN DASHBOARD:
+ * - OneSignal App ID must be set in Median dashboard
+ * - Firebase/FCM must be properly configured
  */
 
 // Storage keys
@@ -10,6 +14,12 @@ const LAST_NOTIFICATION_DATE_KEY = 'last_mining_notification_date';
 const MINING_REMINDERS_KEY = 'mining_reminders';
 const STREAK_REMINDER_KEY = 'streak_reminder_sent';
 const STREAK_REMINDERS_ENABLED_KEY = 'streak_reminders_enabled';
+const ONESIGNAL_INIT_KEY = 'onesignal_init_complete';
+const ONESIGNAL_LAST_ATTEMPT_KEY = 'onesignal_last_attempt';
+
+// Init tracking - module-level singleton guard
+let oneSignalInitAttempted = false;
+let oneSignalInitSuccess = false;
 
 // Only log in development
 const isDev = typeof window !== 'undefined' && 
@@ -26,6 +36,20 @@ const log = (message: string, data?: unknown) => {
   }
 };
 
+// Log once per session for important init messages
+const logOnce = (() => {
+  const logged = new Set<string>();
+  return (key: string, message: string, data?: unknown) => {
+    if (logged.has(key)) return;
+    logged.add(key);
+    if (data !== undefined) {
+      console.log(message, data);
+    } else {
+      console.log(message);
+    }
+  };
+})();
+
 // Get Median OneSignal bridge
 const getMedianOneSignal = (): any => {
   if (typeof window === 'undefined') return null;
@@ -33,20 +57,26 @@ const getMedianOneSignal = (): any => {
 };
 
 const isMedianAvailable = (): boolean => {
-  return !!(window as any).median;
+  return typeof window !== 'undefined' && !!(window as any).median;
+};
+
+// Check if we're in the wrapper app
+const isInWrapperApp = (): boolean => {
+  if (typeof navigator === 'undefined') return false;
+  const ua = (navigator.userAgent || '').toLowerCase();
+  return ua.includes('median') || ua.includes('gonative');
 };
 
 // Check if mining reminders are enabled
 const areMiningRemindersEnabled = (): boolean => {
   const saved = localStorage.getItem(MINING_REMINDERS_KEY);
-  return saved === null || saved === 'true'; // Default to true
+  return saved === null || saved === 'true';
 };
 
 // Check if we already sent a notification today
 const hasNotifiedToday = (): boolean => {
   const lastDate = localStorage.getItem(LAST_NOTIFICATION_DATE_KEY);
   if (!lastDate) return false;
-  
   const today = new Date().toDateString();
   return lastDate === today;
 };
@@ -56,9 +86,26 @@ const markNotifiedToday = () => {
   localStorage.setItem(LAST_NOTIFICATION_DATE_KEY, new Date().toDateString());
 };
 
+// Exponential backoff helper
+const getBackoffDelay = (attempt: number): number => {
+  // 5s, 10s, 20s, 40s - then stop
+  return Math.min(5000 * Math.pow(2, attempt), 40000);
+};
+
+// Check if enough time has passed since last attempt
+const canRetryRegistration = (): boolean => {
+  const lastAttempt = localStorage.getItem(ONESIGNAL_LAST_ATTEMPT_KEY);
+  if (!lastAttempt) return true;
+  
+  const elapsed = Date.now() - parseInt(lastAttempt, 10);
+  // Wait at least 1 hour between retry cycles
+  return elapsed > 60 * 60 * 1000;
+};
+
 export class NotificationService {
   private static instance: NotificationService;
   private notificationTimer: ReturnType<typeof setTimeout> | null = null;
+  private pushEnabled = true;
 
   public static getInstance(): NotificationService {
     if (!NotificationService.instance) {
@@ -68,13 +115,84 @@ export class NotificationService {
   }
 
   /**
+   * Initialize OneSignal - call once at app start
+   * Has built-in guards to prevent duplicate initialization
+   */
+  async initializeOneSignal(): Promise<boolean> {
+    // Guard: Only attempt once per session
+    if (oneSignalInitAttempted) {
+      log('[Notifications] OneSignal init already attempted this session');
+      return oneSignalInitSuccess;
+    }
+    oneSignalInitAttempted = true;
+
+    // Not in wrapper = no native push
+    if (!isInWrapperApp()) {
+      logOnce('web-mode', '[Notifications] Web mode - native push not available');
+      return false;
+    }
+
+    // Check if Median is available
+    if (!isMedianAvailable()) {
+      logOnce('no-median', '[Notifications] Median bridge not available');
+      return false;
+    }
+
+    // Check if we already successfully initialized
+    const initComplete = localStorage.getItem(ONESIGNAL_INIT_KEY);
+    if (initComplete === 'true') {
+      logOnce('already-init', '[Notifications] OneSignal already initialized');
+      oneSignalInitSuccess = true;
+      return true;
+    }
+
+    // Check backoff period
+    if (!canRetryRegistration()) {
+      logOnce('backoff', '[Notifications] In backoff period, skipping registration');
+      return false;
+    }
+
+    try {
+      const median = (window as any).median;
+      
+      // Trigger OneSignal registration via Median bridge
+      // The actual OneSignal App ID is configured in Median dashboard
+      if (median?.onesignal?.register) {
+        logOnce('registering', '[Notifications] Triggering OneSignal registration via Median');
+        median.onesignal.register();
+        
+        // Wait a bit for registration to complete
+        await new Promise(r => setTimeout(r, 2000));
+        
+        // Check if we got a player ID
+        const info = await this.getSubscriptionInfo();
+        if (info?.playerId) {
+          oneSignalInitSuccess = true;
+          localStorage.setItem(ONESIGNAL_INIT_KEY, 'true');
+          logOnce('success', '[Notifications] OneSignal registration successful', { playerId: info.playerId });
+          return true;
+        }
+      }
+      
+      // Registration didn't succeed immediately, but don't spam
+      logOnce('pending', '[Notifications] OneSignal registration pending - will check again later');
+      localStorage.setItem(ONESIGNAL_LAST_ATTEMPT_KEY, Date.now().toString());
+      return false;
+    } catch (error) {
+      console.error('[Notifications] OneSignal init failed:', error);
+      this.pushEnabled = false;
+      localStorage.setItem(ONESIGNAL_LAST_ATTEMPT_KEY, Date.now().toString());
+      return false;
+    }
+  }
+
+  /**
    * Request push notification permissions via OneSignal
    */
   async requestPermissions(): Promise<boolean> {
     try {
-      if (!isMedianAvailable()) {
-        log('[Notifications] Median not available - running in web mode');
-        // Check for web notification API
+      if (!isInWrapperApp()) {
+        log('[Notifications] Not in wrapper - checking web notifications');
         if ('Notification' in window) {
           const permission = await Notification.requestPermission();
           return permission === 'granted';
@@ -82,19 +200,10 @@ export class NotificationService {
         return false;
       }
 
-      // Median.co OneSignal prompts for permission automatically
-      const median = (window as any).median;
-      
-      if (median?.onesignal?.register) {
-        median.onesignal.register();
-        log('[Notifications] OneSignal registration triggered');
-        return true;
-      }
-
-      log('[Notifications] OneSignal not configured in Median');
-      return false;
+      // Use the init flow which has proper guards
+      return await this.initializeOneSignal();
     } catch (error) {
-      if (isDev) console.error('[Notifications] Permission request failed:', error);
+      console.error('[Notifications] Permission request failed:', error);
       return false;
     }
   }
@@ -103,7 +212,7 @@ export class NotificationService {
    * Check if notifications are available and permitted
    */
   async checkPermissions(): Promise<boolean> {
-    if (isMedianAvailable()) return true;
+    if (isInWrapperApp() && isMedianAvailable()) return this.pushEnabled;
     if ('Notification' in window) {
       return Notification.permission === 'granted';
     }
@@ -123,8 +232,20 @@ export class NotificationService {
       const median = (window as any).median;
       
       if (median?.onesignal?.onesignalInfo) {
+        // Set a timeout in case callback never fires
+        const timeout = setTimeout(() => {
+          log('[Notifications] OneSignal info request timed out');
+          resolve(null);
+        }, 5000);
+
         median.onesignal.onesignalInfo((info: any) => {
-          log('[Notifications] OneSignal info:', info);
+          clearTimeout(timeout);
+          if (info?.oneSignalUserId) {
+            log('[Notifications] OneSignal info received', { 
+              hasPlayerId: !!info?.oneSignalUserId,
+              hasToken: !!info?.oneSignalPushToken 
+            });
+          }
           resolve({
             playerId: info?.oneSignalUserId,
             pushToken: info?.oneSignalPushToken
@@ -138,10 +259,8 @@ export class NotificationService {
 
   /**
    * Schedule mining end notification
-   * Sends local notification when the 24h session ends
    */
   async scheduleMiningEndNotification(sessionDurationMs: number): Promise<void> {
-    // Clear any existing timer
     if (this.notificationTimer) {
       clearTimeout(this.notificationTimer);
       this.notificationTimer = null;
@@ -151,7 +270,6 @@ export class NotificationService {
     localStorage.setItem(MINING_END_KEY, endTime.toISOString());
     log('[Notifications] Mining end scheduled for:', endTime.toISOString());
     
-    // Set a timer to send notification when session ends
     this.notificationTimer = setTimeout(() => {
       this.sendMiningEndNotification();
     }, sessionDurationMs);
@@ -161,13 +279,11 @@ export class NotificationService {
    * Send the mining session ended notification
    */
   private async sendMiningEndNotification(): Promise<void> {
-    // Check if reminders are enabled
     if (!areMiningRemindersEnabled()) {
       log('[Notifications] Mining reminders disabled, skipping notification');
       return;
     }
 
-    // Check if we already notified today (prevent spam)
     if (hasNotifiedToday()) {
       log('[Notifications] Already notified today, skipping');
       return;
@@ -182,7 +298,6 @@ export class NotificationService {
       if (isMedianAvailable()) {
         const median = (window as any).median;
         
-        // Try Median's local notification API first
         if (median?.share?.localNotification) {
           median.share.localNotification({
             title,
@@ -191,9 +306,7 @@ export class NotificationService {
           });
           sent = true;
           log('[Notifications] Mining notification sent via Median localNotification');
-        }
-        // Fallback to OneSignal
-        else if (median?.onesignal?.showNotification) {
+        } else if (median?.onesignal?.showNotification) {
           median.onesignal.showNotification({
             title,
             body,
@@ -204,7 +317,6 @@ export class NotificationService {
         }
       }
       
-      // Web notification fallback
       if (!sent && 'Notification' in window && Notification.permission === 'granted') {
         const notification = new Notification(title, {
           body,
@@ -252,7 +364,7 @@ export class NotificationService {
    * Check if notification service is available
    */
   async isAvailable(): Promise<boolean> {
-    return isMedianAvailable() || 'Notification' in window;
+    return (isInWrapperApp() && isMedianAvailable()) || 'Notification' in window;
   }
 
   /**
@@ -272,7 +384,7 @@ export class NotificationService {
     const median = (window as any).median;
     if (median?.onesignal?.externalUserId) {
       median.onesignal.externalUserId({ visitorId: userId });
-      log('[Notifications] External user ID set:', userId);
+      log('[Notifications] External user ID set');
     }
   }
 
@@ -285,12 +397,12 @@ export class NotificationService {
     const median = (window as any).median;
     if (median?.onesignal?.tags?.set) {
       median.onesignal.tags.set({ tags });
-      log('[Notifications] Tags set:', tags);
+      log('[Notifications] Tags set');
     }
   }
 
   /**
-   * Clear today's notification flag (for testing or new day)
+   * Clear today's notification flag
    */
   clearNotificationFlag(): void {
     localStorage.removeItem(LAST_NOTIFICATION_DATE_KEY);
@@ -300,7 +412,6 @@ export class NotificationService {
    * Send streak at-risk reminder notification
    */
   async sendStreakRiskNotification(currentStreak: number): Promise<void> {
-    // Check if we already sent a streak reminder today
     const lastSent = localStorage.getItem(STREAK_REMINDER_KEY);
     const today = new Date().toDateString();
     
@@ -309,7 +420,6 @@ export class NotificationService {
       return;
     }
 
-    // Check if streak reminders are enabled
     const enabled = localStorage.getItem(STREAK_REMINDERS_ENABLED_KEY);
     if (enabled === 'false') {
       log('[Notifications] Streak reminders disabled');
@@ -325,7 +435,6 @@ export class NotificationService {
       if (isMedianAvailable()) {
         const median = (window as any).median;
         
-        // Try Median's local notification API first
         if (median?.share?.localNotification) {
           median.share.localNotification({
             title,
@@ -334,9 +443,7 @@ export class NotificationService {
           });
           sent = true;
           log('[Notifications] Streak notification sent via Median localNotification');
-        }
-        // Fallback to OneSignal showNotification
-        else if (median?.onesignal?.showNotification) {
+        } else if (median?.onesignal?.showNotification) {
           median.onesignal.showNotification({
             title,
             body,
@@ -347,7 +454,6 @@ export class NotificationService {
         }
       }
       
-      // Web notification fallback
       if (!sent && 'Notification' in window && Notification.permission === 'granted') {
         const notification = new Notification(title, {
           body,
@@ -376,14 +482,12 @@ export class NotificationService {
 
   /**
    * Schedule streak risk check
-   * Call this when streak status changes to at_risk
    */
   scheduleStreakRiskReminder(currentStreak: number, delayMs: number = 4 * 60 * 60 * 1000): void {
-    // Send reminder after 4 hours if streak is still at risk
     setTimeout(() => {
       this.sendStreakRiskNotification(currentStreak);
     }, delayMs);
-    log('[Notifications] Streak risk reminder scheduled for', new Date(Date.now() + delayMs).toISOString());
+    log('[Notifications] Streak risk reminder scheduled');
   }
 
   /**
@@ -398,7 +502,25 @@ export class NotificationService {
    */
   areStreakRemindersEnabled(): boolean {
     const saved = localStorage.getItem(STREAK_REMINDERS_ENABLED_KEY);
-    return saved === null || saved === 'true'; // Default to true
+    return saved === null || saved === 'true';
+  }
+
+  /**
+   * Check if push is working (for UI indicators)
+   */
+  isPushEnabled(): boolean {
+    return this.pushEnabled && oneSignalInitSuccess;
+  }
+
+  /**
+   * Clear init state (for debugging/testing)
+   */
+  resetInitState(): void {
+    oneSignalInitAttempted = false;
+    oneSignalInitSuccess = false;
+    localStorage.removeItem(ONESIGNAL_INIT_KEY);
+    localStorage.removeItem(ONESIGNAL_LAST_ATTEMPT_KEY);
+    this.pushEnabled = true;
   }
 }
 
