@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { admobService } from '@/services/admobService';
 import { notificationService } from '@/services/notificationService';
+import { pushService } from '@/services/pushService';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
 import { getCache, setCache, CACHE_KEYS } from '@/lib/cache';
 
@@ -290,9 +290,16 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         console.error('[useMiningSession] Failed to check in streak:', streakError);
       }
 
-      // Schedule push notification for when mining ends
+      // Schedule SERVER-SIDE push notification for when mining ends
+      // This will arrive even if the app is closed/backgrounded/killed
+      const sessionEndTime = new Date(data.session.ends_at);
+      pushService.scheduleMiningEndReminder(sessionEndTime).catch(e => {
+        console.log('[useMiningSession] Server push schedule failed, using local fallback');
+      });
+      
+      // Also schedule local notification as fallback (only works if app is open)
       const sessionLengthMs = data.session_length_hours * 60 * 60 * 1000;
-      await notificationService.scheduleMiningEndNotification(sessionLengthMs);
+      notificationService.scheduleMiningEndNotification(sessionLengthMs);
       // Check if this is user's first session and they were referred
       if (data.is_first_session) {
         try {

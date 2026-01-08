@@ -9,6 +9,52 @@ co.median.android.dyykxlr
 
 ---
 
+## 🚀 Performance Optimizations (Done in Code)
+
+The web side has been optimized for instant startup:
+
+1. **OneSignal early registration** - Runs in `main.tsx` BEFORE React mounts
+2. **Deferred ads** - AdMob banners load 3 seconds after initial render
+3. **Lazy loaded sections** - ProjectsSection, modals, and non-critical components
+4. **Cache-first data** - Instant display using cached values, then refresh
+5. **requestIdleCallback** - Page preloading during browser idle time
+
+---
+
+## 🔔 Background Push Notifications (Server-Side)
+
+**This is critical for Pi-style reminders!**
+
+Push notifications now use **server-side scheduling** via OneSignal REST API. This means:
+- ✅ Notifications arrive even when the app is **closed**
+- ✅ Notifications arrive when the app is **backgrounded**
+- ✅ Notifications arrive when the phone **screen is locked**
+- ✅ No dependency on client-side timers or visibility
+
+### How it works:
+
+1. When a mining session starts, the app calls `schedule-mining-reminder` edge function
+2. The edge function schedules a push via OneSignal REST API with a delay
+3. OneSignal delivers the notification at the scheduled time
+4. The notification wakes the user even if they never opened the app
+
+### Required Secrets (in Lovable Cloud):
+
+| Secret | Where to find it |
+|--------|------------------|
+| `ONESIGNAL_APP_ID` | OneSignal Dashboard → Settings → Keys & IDs |
+| `ONESIGNAL_REST_API_KEY` | OneSignal Dashboard → Settings → Keys & IDs → REST API Key |
+
+### Available Notification Types:
+
+| Type | When sent | Message |
+|------|-----------|---------|
+| `mining_end` | When mining session ends | "Your mining session has ended. Start a new session!" |
+| `streak_risk` | 4 hours before streak resets | "Don't lose your X-day streak!" |
+| `daily_reminder` | Scheduled time | "Time to mine ECOIN" |
+
+---
+
 ## A) Firebase Setup (REQUIRED)
 
 Firebase is required for:
@@ -52,17 +98,23 @@ Firebase is required for:
    - Enter your Firebase **Server Key** (from Firebase Console → Cloud Messaging)
    - Enter your Firebase **Sender ID**
 
-3. **Get OneSignal App ID**
+3. **Get OneSignal App ID & REST API Key**
    - Copy your OneSignal App ID (format: `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`)
+   - Copy your REST API Key (for server-side push)
 
 4. **Configure in Median Dashboard**
    - Median Dashboard → Native Plugins → Push Notifications
    - Select **OneSignal**
    - Enter your OneSignal App ID
 
+5. **Add Secrets in Lovable Cloud**
+   - Add `ONESIGNAL_APP_ID` secret
+   - Add `ONESIGNAL_REST_API_KEY` secret
+
 ### Important Notes:
 - **TOO_MANY_REGISTRATIONS error**: Usually caused by emulator or repeated app installs. Test on a real device.
-- The web code is designed to NOT spam registration calls - it attempts once per session with proper backoff.
+- The web code attempts registration once per session with proper backoff.
+- Early registration happens in `main.tsx` before React even loads.
 
 ---
 
@@ -103,6 +155,7 @@ Google's official test ad unit IDs:
   - Ad unit not properly linked to app
   - AdMob App ID mismatch
 - The web code has rate limiting - won't spam ad requests if they fail
+- Banner ads are deferred 3 seconds after page load for performance
 
 ---
 
@@ -139,7 +192,8 @@ Median handles this automatically based on build type when configured correctly.
 
 ### Clean logs should show:
 ```
-[Notifications] OneSignal registration successful
+[OneSignal] Early registration triggered
+[OneSignal] External user ID set
 [AdMob] AdMob service ready { bridgeAvailable: true }
 ```
 
@@ -164,6 +218,7 @@ Median handles this automatically based on build type when configured correctly.
 - [ ] `google-services.json` downloaded and uploaded to Median
 - [ ] OneSignal app created and FCM configured
 - [ ] OneSignal App ID entered in Median dashboard
+- [ ] OneSignal secrets added in Lovable Cloud (`ONESIGNAL_APP_ID`, `ONESIGNAL_REST_API_KEY`)
 - [ ] AdMob app created with package `co.median.android.dyykxlr`
 - [ ] AdMob App ID entered in Median dashboard
 - [ ] Banner and Interstitial ad unit IDs entered
@@ -180,5 +235,27 @@ Median handles this automatically based on build type when configured correctly.
 3. **Check logcat** for:
    - OneSignal registration success
    - AdMob initialization success
-4. **Trigger an interstitial** (e.g., after mining boost)
-5. **Verify push notifications** by sending test from OneSignal dashboard
+4. **Start a mining session** to trigger server-side push scheduling
+5. **Close the app completely**
+6. **Wait for mining session to end** - you should receive a push notification!
+7. **Verify streak reminders** work when app is closed
+
+---
+
+## I) Edge Functions for Push
+
+Two edge functions handle server-side push:
+
+### `send-push-notification`
+General-purpose push sender. Can target by:
+- `user_id` - Supabase user ID (uses external_user_id in OneSignal)
+- `player_ids` - OneSignal player IDs
+- `include_all` - All subscribers
+
+### `schedule-mining-reminder`
+Specialized for mining reminders. Supports:
+- `mining_end` - Sent when session ends
+- `streak_risk` - Sent when streak is at risk
+- `daily_reminder` - Daily check-in reminder
+
+Both use the OneSignal REST API for true background delivery.

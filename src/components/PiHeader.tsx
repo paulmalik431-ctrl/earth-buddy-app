@@ -128,12 +128,11 @@ const PiHeaderContent = memo(() => {
   }, []);
 
 
+  // Deferred data fetching and ad initialization
   useEffect(() => {
+    // Fetch data immediately (but non-blocking)
     fetchRealBalance();
     fetchUserProfile();
-
-    // Enable banner ad
-    admobService.showBannerAd();
 
     // Set up real-time subscription for balance updates
     const channel = supabase
@@ -147,7 +146,13 @@ const PiHeaderContent = memo(() => {
       })
       .subscribe();
 
+    // DEFER banner ad - not critical for initial render
+    const adTimer = setTimeout(() => {
+      admobService.showBannerAd();
+    }, 3000); // 3s delay
+
     return () => {
+      clearTimeout(adTimer);
       supabase.removeChannel(channel);
       admobService.hideBannerAd();
     };
