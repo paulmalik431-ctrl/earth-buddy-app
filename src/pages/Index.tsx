@@ -1,17 +1,41 @@
-import { useState, useEffect, useMemo } from "react";
-import ProjectsSection from "@/components/ProjectsSection";
+import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PiHeader } from "@/components/PiHeader";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
 import { StatsSkeleton } from "@/components/skeletons/PageSkeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
-// Preload commonly visited pages after initial render
+// Lazy load ProjectsSection - it's below the fold
+const ProjectsSection = lazy(() => import("@/components/ProjectsSection"));
+
+// Skeleton for projects section
+const ProjectsSkeleton = () => (
+  <div className="space-y-4 py-8">
+    <Skeleton className="h-6 w-48 mx-auto" />
+    <div className="grid gap-4">
+      <Skeleton className="h-32 w-full rounded-xl" />
+      <Skeleton className="h-32 w-full rounded-xl" />
+    </div>
+  </div>
+);
+
+// Preload commonly visited pages - DEFERRED
 const preloadPages = () => {
-  import("./Wallet");
-  import("./Profile");
-  import("./Team");
-  import("./Settings");
+  // Use requestIdleCallback if available
+  if ('requestIdleCallback' in window) {
+    (window as any).requestIdleCallback(() => {
+      import("./Wallet");
+      import("./Profile");
+      import("./Team");
+      import("./Settings");
+    }, { timeout: 5000 });
+  } else {
+    setTimeout(() => {
+      import("./Wallet");
+      import("./Profile");
+    }, 2000);
+  }
 };
 
 interface UserBalance {
@@ -146,11 +170,13 @@ const IndexContent = () => {
         </div>
       </section>
 
-      {/* Projects Section */}
+      {/* Projects Section - Lazy loaded (below fold) */}
       <main className="bg-background">
         <div className="container-app">
           <section aria-label="Verified Climate Projects">
-            <ProjectsSection />
+            <Suspense fallback={<ProjectsSkeleton />}>
+              <ProjectsSection />
+            </Suspense>
           </section>
         </div>
       </main>
