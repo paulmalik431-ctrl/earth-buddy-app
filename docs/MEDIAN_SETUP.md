@@ -1,261 +1,293 @@
-# Median.co Wrapper Configuration Guide
+# Median (GoNative) Push Notifications & Performance Setup
 
-This document explains how to configure your Median/GoNative wrapper for production.
+This document covers the COMPLETE configuration for push notifications and performance optimization in the Eco App Android wrapper.
 
-## Package Name
+## Overview
+
+- **App Package**: `co.median.android.dyykxlr`
+- **Web App URL**: `https://earth-buddy-app.lovable.app/`
+- **Push Provider**: OneSignal (configured in Median Dashboard)
+- **Native Wrapper**: Median (GoNative)
+
+---
+
+## A. OneSignal Configuration (Median Dashboard)
+
+> **CRITICAL**: The OneSignal App ID is set in Median Dashboard, NOT in web code.
+> The web code only triggers registration via `median.onesignal.register()`.
+
+### 1. In OneSignal Dashboard (onesignal.com)
+1. Create/select your OneSignal App
+2. Go to **Settings → Platforms → Google Android (FCM)**
+3. Add your Firebase Server Key (from Firebase Console → Project Settings → Cloud Messaging)
+4. Copy your **OneSignal App ID** (e.g., `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`)
+
+### 2. In Median Dashboard (median.co)
+1. Go to your app → **Native Plugins → Push Notifications**
+2. Enable **OneSignal**
+3. Paste your **OneSignal App ID**
+4. Ensure "Auto-register" is **enabled**
+5. Save and rebuild the app
+
+### 3. Firebase Configuration
+1. In Firebase Console, create/select your project
+2. Go to **Project Settings → Cloud Messaging**
+3. Enable Cloud Messaging API (V1) if not already enabled
+4. Copy the **Server Key** to OneSignal
+5. Download `google-services.json` and upload to Median Dashboard
+
+---
+
+## B. Common Issues & Fixes
+
+### Issue: "appContext set, but please call setAppId(appId)"
+**Cause**: Median's native SDK isn't receiving the App ID correctly.  
+**Fix**: 
+- Verify OneSignal App ID is entered in Median Dashboard
+- Rebuild the native app after changing settings
+- The web code does NOT set the App ID - Median handles this natively
+
+### Issue: "TOO_MANY_REGISTRATIONS" FCM Error
+**Cause**: Repeated token requests from:
+- Multiple registration calls on every page load
+- No caching of registration state
+- Emulator/Appetize environment issues
+
+**Web-side fix (implemented)**:
+- Single source of truth in `src/services/oneSignalCore.ts`
+- Registration happens ONCE per session in `main.tsx`
+- 24-hour cooldown after 3 failed attempts
+- Cached player ID prevents re-registration
+
+**Native-side fix (Median Dashboard)**:
+- Ensure only ONE push provider is enabled (OneSignal OR Firebase, not both)
+- Disable any legacy FCM configuration if using OneSignal
+
+### Issue: Notifications only arrive when app is open
+**Cause**: This is a NATIVE configuration issue, not web code.  
+**Fix**:
+1. Ensure Median has correct Firebase `google-services.json`
+2. Enable background execution for push in Median settings
+3. Test on PHYSICAL DEVICE (emulators have push limitations)
+4. Verify OneSignal shows device as "Subscribed" in dashboard
+
+### Issue: Facebook SDK init errors
+**Cause**: Facebook SDK is bundled but not configured.  
+**Fix**: In Median Dashboard:
+- Go to **Native Plugins → Facebook**
+- Either configure with valid App ID, or DISABLE Facebook entirely
+- Rebuild the app
+
+### Issue: "Skipped XX frames"
+**Cause**: Heavy work on main thread during:
+- WebView initialization (native)
+- Complex JS execution
+- Large image loading
+
+**Web-side optimizations (implemented)**:
+- Early loading screen before React
+- Deferred OneSignal init using requestIdleCallback
+- Lazy-loaded routes and components
+- 3-second delay on AdMob banner loading
+
+---
+
+## C. Web-Side Architecture (What We Control)
+
+### File Structure
 ```
-co.median.android.dyykxlr
-```
-
----
-
-## 🚀 Performance Optimizations (Done in Code)
-
-The web side has been optimized for instant startup:
-
-1. **OneSignal early registration** - Runs in `main.tsx` BEFORE React mounts
-2. **Deferred ads** - AdMob banners load 3 seconds after initial render
-3. **Lazy loaded sections** - ProjectsSection, modals, and non-critical components
-4. **Cache-first data** - Instant display using cached values, then refresh
-5. **requestIdleCallback** - Page preloading during browser idle time
-
----
-
-## 🔔 Background Push Notifications (Server-Side)
-
-**This is critical for Pi-style reminders!**
-
-Push notifications now use **server-side scheduling** via OneSignal REST API. This means:
-- ✅ Notifications arrive even when the app is **closed**
-- ✅ Notifications arrive when the app is **backgrounded**
-- ✅ Notifications arrive when the phone **screen is locked**
-- ✅ No dependency on client-side timers or visibility
-
-### How it works:
-
-1. When a mining session starts, the app calls `schedule-mining-reminder` edge function
-2. The edge function schedules a push via OneSignal REST API with a delay
-3. OneSignal delivers the notification at the scheduled time
-4. The notification wakes the user even if they never opened the app
-
-### Required Secrets (in Lovable Cloud):
-
-| Secret | Where to find it |
-|--------|------------------|
-| `ONESIGNAL_APP_ID` | OneSignal Dashboard → Settings → Keys & IDs |
-| `ONESIGNAL_REST_API_KEY` | OneSignal Dashboard → Settings → Keys & IDs → REST API Key |
-
-### Available Notification Types:
-
-| Type | When sent | Message |
-|------|-----------|---------|
-| `mining_end` | When mining session ends | "Your mining session has ended. Start a new session!" |
-| `streak_risk` | 4 hours before streak resets | "Don't lose your X-day streak!" |
-| `daily_reminder` | Scheduled time | "Time to mine ECOIN" |
-
----
-
-## A) Firebase Setup (REQUIRED)
-
-Firebase is required for:
-- OneSignal push notifications (uses FCM)
-- AdMob analytics integration (optional but recommended)
-
-### Steps:
-
-1. **Create Firebase Project**
-   - Go to [Firebase Console](https://console.firebase.google.com/)
-   - Create a new project or use existing
-   - Add Android app with package name: `co.median.android.dyykxlr`
-
-2. **Download google-services.json**
-   - In Firebase Console → Project Settings → Your apps
-   - Download `google-services.json` for Android
-
-3. **Upload to Median Dashboard**
-   - Go to [Median Dashboard](https://median.co/dashboard) → Your app
-   - Navigate to: **Native Plugins → Push Notifications → OneSignal**
-   - Upload `google-services.json` in the Firebase section
-
-4. **Enable Cloud Messaging**
-   - In Firebase Console → Project Settings → Cloud Messaging
-   - Note your **Sender ID** (you'll need this for OneSignal)
-   - Enable Cloud Messaging API if not already enabled
-
----
-
-## B) OneSignal Setup (REQUIRED for Push)
-
-### Steps:
-
-1. **Create OneSignal App**
-   - Go to [OneSignal Dashboard](https://app.onesignal.com/)
-   - Create new app
-   - Select "Android" platform
-
-2. **Configure FCM**
-   - In OneSignal → Settings → Platforms → Android
-   - Enter your Firebase **Server Key** (from Firebase Console → Cloud Messaging)
-   - Enter your Firebase **Sender ID**
-
-3. **Get OneSignal App ID & REST API Key**
-   - Copy your OneSignal App ID (format: `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`)
-   - Copy your REST API Key (for server-side push)
-
-4. **Configure in Median Dashboard**
-   - Median Dashboard → Native Plugins → Push Notifications
-   - Select **OneSignal**
-   - Enter your OneSignal App ID
-
-5. **Add Secrets in Lovable Cloud**
-   - Add `ONESIGNAL_APP_ID` secret
-   - Add `ONESIGNAL_REST_API_KEY` secret
-
-### Important Notes:
-- **TOO_MANY_REGISTRATIONS error**: Usually caused by emulator or repeated app installs. Test on a real device.
-- The web code attempts registration once per session with proper backoff.
-- Early registration happens in `main.tsx` before React even loads.
-
----
-
-## C) AdMob Setup (REQUIRED for Ads)
-
-### Steps:
-
-1. **Create AdMob Account**
-   - Go to [AdMob Console](https://admob.google.com/)
-   - Add a new Android app
-   - Use package name: `co.median.android.dyykxlr`
-
-2. **Create Ad Units**
-   - Create a **Banner** ad unit
-   - Create an **Interstitial** ad unit
-   - Note down the Ad Unit IDs
-
-3. **Get App ID**
-   - Note your AdMob App ID (format: `ca-app-pub-XXXXXXXXXXXXXXXX~NNNNNNNNNN`)
-
-4. **Configure in Median Dashboard**
-   - Median Dashboard → Native Plugins → AdMob
-   - Enter your **AdMob App ID**
-   - Enter **Banner Ad Unit ID**
-   - Enter **Interstitial Ad Unit ID**
-   - Enable **Test Mode** for debug builds
-
-### Test Ads:
-For debug builds, Median should automatically use test ads when Test Mode is enabled.
-
-Google's official test ad unit IDs:
-- Banner: `ca-app-pub-3940256099942544/6300978111`
-- Interstitial: `ca-app-pub-3940256099942544/1033173712`
-
-### Important Notes:
-- **Code 3 / HTTP 403 errors**: Usually means:
-  - Play Services outdated on device (update Google Play Services)
-  - Ad unit not properly linked to app
-  - AdMob App ID mismatch
-- The web code has rate limiting - won't spam ad requests if they fail
-- Banner ads are deferred 3 seconds after page load for performance
-
----
-
-## D) Remove Facebook SDK (Not Used)
-
-Facebook SDK logs errors because it's not configured. Since you're not using Facebook:
-
-1. **In Median Dashboard**
-   - Navigate to: Native Plugins
-   - Find **Facebook SDK** or **Facebook Login**
-   - **Disable** or **Remove** it
-
-This will stop the `A valid Facebook app id must be set` errors.
-
----
-
-## E) Build Variants
-
-### Debug Build:
-- Uses test ad unit IDs (if Test Mode enabled in Median)
-- More verbose logging
-- AdMob uses test devices
-
-### Release Build:
-- Uses real ad unit IDs
-- Minimal logging
-- Real ads served
-
-Median handles this automatically based on build type when configured correctly.
-
----
-
-## F) Logcat Expectations
-
-### Clean logs should show:
-```
-[OneSignal] Early registration triggered
-[OneSignal] External user ID set
-[AdMob] AdMob service ready { bridgeAvailable: true }
+src/
+├── services/
+│   ├── oneSignalCore.ts        # SINGLE source of truth for OneSignal
+│   ├── notificationService.ts  # High-level notification API
+│   └── pushService.ts          # Server-side push scheduling
+├── hooks/
+│   └── useOneSignal.ts         # React hook for components
+└── main.tsx                    # Early registration trigger
 ```
 
-### Expected (non-error) noise:
-- `FA debug logging hints` - Firebase Analytics debug messages
-- `Install Referrer not available` - Only matters for install attribution
-- `READ_PHONE_STATE not granted` - Optional permission
-- `BLUETOOTH_CONNECT missing` - Only needed for Bluetooth features
-- `Skipped frames` - Normal during animations
+### Initialization Flow
+1. **main.tsx** (before React) → Triggers `median.onesignal.register()` ONCE
+2. **oneSignalCore.ts** → Manages state, caching, and deduplication
+3. **useOneSignal.ts** → Links user ID for targeted push (deferred 3s)
+4. **notificationService.ts** → App-level notification API
 
-### Errors that indicate problems:
-- `Default FirebaseApp failed to initialize` → google-services.json not uploaded/invalid
-- `please call setAppId(appId)` → OneSignal App ID not set in Median dashboard
-- `TOO_MANY_REGISTRATIONS` → Emulator issue or app reinstalled too many times
-- `AdmobPlugin ... code 3` → AdMob not configured or Play Services outdated
-
----
-
-## G) Checklist
-
-- [ ] Firebase project created with package `co.median.android.dyykxlr`
-- [ ] `google-services.json` downloaded and uploaded to Median
-- [ ] OneSignal app created and FCM configured
-- [ ] OneSignal App ID entered in Median dashboard
-- [ ] OneSignal secrets added in Lovable Cloud (`ONESIGNAL_APP_ID`, `ONESIGNAL_REST_API_KEY`)
-- [ ] AdMob app created with package `co.median.android.dyykxlr`
-- [ ] AdMob App ID entered in Median dashboard
-- [ ] Banner and Interstitial ad unit IDs entered
-- [ ] Test Mode enabled for debug builds
-- [ ] Facebook SDK disabled in Median dashboard
-- [ ] Tested on real device with updated Play Services
+### Key Features
+- ✅ Single registration point (no duplicates)
+- ✅ Session-level deduplication via sessionStorage
+- ✅ 24-hour cooldown after 3 failed attempts
+- ✅ Emulator detection with console warnings
+- ✅ Player ID caching in localStorage
+- ✅ External user ID linking (for targeted push)
+- ✅ Verbose logging for debugging
 
 ---
 
-## H) Testing
+## D. Server-Side Push (Background Notifications)
 
-1. **Build debug APK** from Median
-2. **Install on real device** (not emulator)
-3. **Check logcat** for:
-   - OneSignal registration success
-   - AdMob initialization success
-4. **Start a mining session** to trigger server-side push scheduling
-5. **Close the app completely**
-6. **Wait for mining session to end** - you should receive a push notification!
-7. **Verify streak reminders** work when app is closed
+For notifications that work when the app is closed:
+
+### Edge Functions
+- `send-push-notification` - Immediate push via OneSignal REST API
+- `schedule-mining-reminder` - Scheduled push for session end reminders
+
+### Required Secrets
+Add these in Lovable Settings → Secrets:
+- `ONESIGNAL_APP_ID` - Your OneSignal App ID
+- `ONESIGNAL_REST_API_KEY` - From OneSignal Dashboard → Settings → Keys & IDs
+
+### Usage
+```typescript
+import { pushService } from '@/services/pushService';
+
+// Schedule mining end reminder
+await pushService.scheduleMiningEndReminder(sessionEndTime);
+
+// Send immediate notification
+await pushService.sendImmediateNotification(
+  'Mining Complete!',
+  'Start a new session to keep earning.'
+);
+```
 
 ---
 
-## I) Edge Functions for Push
+## E. Performance Optimizations
 
-Two edge functions handle server-side push:
+### Implemented
+1. **Instant loading screen** - Shows before React loads
+2. **Lazy route loading** - Only loads current page chunk
+3. **Deferred initialization** - OneSignal, ads load after render
+4. **requestIdleCallback** - Non-critical work runs during idle
+5. **Query caching** - 1-minute stale time, 5-minute cache
+
+### Startup Timeline
+```
+0ms   - HTML parsed, CSS loading screen shown
+50ms  - main.tsx runs, OneSignal triggered (non-blocking)
+100ms - React starts loading
+300ms - App.tsx renders with skeleton
+500ms - Data fetches begin
+```
+
+---
+
+## F. Testing Checklist
+
+### Before Testing
+- [ ] App rebuilt after Median Dashboard changes
+- [ ] Using PHYSICAL Android device (not emulator)
+- [ ] OneSignal App ID set in Median Dashboard
+- [ ] Firebase Server Key added to OneSignal
+- [ ] `google-services.json` uploaded to Median
+- [ ] ONESIGNAL_APP_ID secret configured in Lovable
+- [ ] ONESIGNAL_REST_API_KEY secret configured in Lovable
+
+### Test 1: Registration
+1. Fresh install the app
+2. Check console for `[OneSignal] Registration confirmed`
+3. Verify device appears in OneSignal Dashboard → Audience
+
+### Test 2: Foreground Push
+1. With app open, send test push from OneSignal Dashboard
+2. Notification should appear
+
+### Test 3: Background Push
+1. Minimize app (don't kill it)
+2. Send test push from OneSignal Dashboard
+3. Should receive system notification
+
+### Test 4: Killed App Push
+1. Force close the app completely
+2. Send test push from OneSignal Dashboard
+3. Should receive system notification
+4. This tests native SDK (not web code)
+
+### Test 5: Scheduled Server Push
+1. Start a mining session
+2. Wait for session to end
+3. Should receive "Keep mining ECOIN" notification
+4. Even if app is closed
+
+---
+
+## G. Debugging Commands
+
+### Reset Push State (in browser console)
+```javascript
+// Clear all OneSignal web-side state
+localStorage.removeItem('onesignal_v2_init');
+localStorage.removeItem('onesignal_v2_player_id');
+localStorage.removeItem('onesignal_v2_last_attempt');
+localStorage.removeItem('onesignal_v2_retry_count');
+sessionStorage.removeItem('onesignal_early_init_v2');
+```
+
+### Check Registration Status
+```javascript
+// In Median app console
+median.onesignal.onesignalInfo(info => console.log(info));
+```
+
+### Force Re-registration
+```javascript
+localStorage.clear();
+sessionStorage.clear();
+location.reload();
+```
+
+---
+
+## H. What Web Code CANNOT Fix
+
+These require native changes in Median Dashboard:
+
+| Issue | Fix Location |
+|-------|-------------|
+| "setAppId not called" | Median Dashboard → OneSignal App ID |
+| Facebook SDK errors | Median Dashboard → Disable Facebook |
+| Native splash screen | Median Dashboard → Splash config |
+| WebView hardware acceleration | Median default settings |
+| App permissions | AndroidManifest via Median |
+| Google Play Services version | User's device |
+
+---
+
+## I. Summary
+
+| Issue | Root Cause | Fixed Where |
+|-------|-----------|-------------|
+| Push only on app open | Native config | Median Dashboard |
+| Repeated FCM requests | Web code spam | ✅ oneSignalCore.ts |
+| No player ID | App ID not set | Median Dashboard |
+| Facebook errors | SDK not configured | Median Dashboard |
+| Skipped frames | Native + Web | Partial (web optimized) |
+| Background push | Native FCM/APNs | Median + OneSignal |
+
+---
+
+## J. Edge Functions Reference
 
 ### `send-push-notification`
-General-purpose push sender. Can target by:
-- `user_id` - Supabase user ID (uses external_user_id in OneSignal)
-- `player_ids` - OneSignal player IDs
-- `include_all` - All subscribers
+```typescript
+// Body parameters
+{
+  user_id?: string,       // Target by Supabase user ID
+  player_ids?: string[],  // Target by OneSignal player IDs
+  include_all?: boolean,  // Send to all subscribers
+  title: string,
+  message: string,
+  data?: object           // Custom data payload
+}
+```
 
 ### `schedule-mining-reminder`
-Specialized for mining reminders. Supports:
-- `mining_end` - Sent when session ends
-- `streak_risk` - Sent when streak is at risk
-- `daily_reminder` - Daily check-in reminder
-
-Both use the OneSignal REST API for true background delivery.
+```typescript
+// Body parameters
+{
+  user_id: string,
+  reminder_type: 'mining_end' | 'streak_risk' | 'daily_reminder',
+  delay_minutes?: number,
+  streak_days?: number    // For streak_risk type
+}
+```

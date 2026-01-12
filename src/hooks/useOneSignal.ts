@@ -1,5 +1,5 @@
 /**
- * OneSignal Push Notifications Hook - OPTIMIZED
+ * OneSignal Push Notifications Hook - LIGHTWEIGHT
  * 
  * IMPORTANT: Early registration happens in main.tsx BEFORE React loads.
  * This hook only handles:
@@ -8,24 +8,20 @@
  * - Checking push status
  * 
  * It does NOT do heavy initialization - that's already done.
+ * Uses oneSignalCore for all actual OneSignal operations.
  */
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { 
+  isInWrapperApp, 
+  getOneSignalInfo, 
+  setExternalUserId, 
+  addTags,
+  isInitialized 
+} from '@/services/oneSignalCore';
 
-// Session-level flags - prevent multiple registrations
+// Session-level flag - prevent multiple user ID sets per session
 let userIdSetThisSession = false;
-
-// Helpers
-const isInWrapperApp = (): boolean => {
-  if (typeof navigator === 'undefined') return false;
-  const ua = (navigator.userAgent || '').toLowerCase();
-  return ua.includes('median') || ua.includes('gonative');
-};
-
-const getMedianOneSignal = () => {
-  if (typeof window === 'undefined') return null;
-  return (window as any).median?.onesignal;
-};
 
 export const useOneSignal = () => {
   const [isRegistered, setIsRegistered] = useState(false);
@@ -39,46 +35,35 @@ export const useOneSignal = () => {
     // Skip if not in wrapper
     if (!isInWrapperApp()) return;
 
-    // Defer this work - not critical for initial render
+    // Defer user linking - not critical for initial render
     const timer = setTimeout(async () => {
       try {
         // Get current user
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
 
-        const onesignal = getMedianOneSignal();
-        if (!onesignal) return;
-
         // Set external user ID once per session (for server-side targeted push)
-        if (!userIdSetThisSession && onesignal.externalUserId) {
-          onesignal.externalUserId({ visitorId: user.id });
+        if (!userIdSetThisSession) {
+          setExternalUserId(user.id);
           userIdSetThisSession = true;
-          console.log('[OneSignal] External user ID set');
         }
 
-        // Add tags for segmentation
-        if (onesignal.tags?.set) {
-          onesignal.tags.set({
-            tags: {
-              app_user: 'true',
-              registered_at: new Date().toISOString().split('T')[0]
-            }
-          });
-        }
+        // Add tags for segmentation (lightweight, won't trigger re-registration)
+        addTags({
+          app_user: 'true',
+          registered_at: new Date().toISOString().split('T')[0]
+        });
 
         // Check subscription info
-        if (onesignal.onesignalInfo) {
-          onesignal.onesignalInfo((info: any) => {
-            if (info?.oneSignalUserId) {
-              setPlayerId(info.oneSignalUserId);
-              setIsRegistered(true);
-            }
-          });
+        const info = await getOneSignalInfo();
+        if (info?.playerId) {
+          setPlayerId(info.playerId);
+          setIsRegistered(true);
         }
       } catch (error) {
-        console.error('[OneSignal] Hook error:', error);
+        console.error('[OneSignal Hook] Error:', error);
       }
-    }, 2000); // 2s delay - not blocking initial render
+    }, 3000); // 3s delay - well after initial render
 
     return () => clearTimeout(timer);
   }, []);
@@ -86,13 +71,14 @@ export const useOneSignal = () => {
   return {
     isRegistered,
     playerId,
-    isPushAvailable: isInWrapperApp()
+    isPushAvailable: isInWrapperApp(),
+    isInitialized: isInitialized()
   };
 };
 
 /**
- * Reset state (for debugging)
+ * Reset session state (for debugging)
  */
-export const resetOneSignalState = () => {
+export const resetOneSignalSessionState = () => {
   userIdSetThisSession = false;
 };

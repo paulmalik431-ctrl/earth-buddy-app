@@ -10,6 +10,9 @@ import './index.css'
  * 2. Initialize OneSignal IMMEDIATELY (before React) for push registration
  * 3. Load app in background
  * 4. Defer all non-critical work
+ * 
+ * CRITICAL: OneSignal App ID is configured in Median Dashboard.
+ * We only trigger the native SDK registration from web code.
  */
 
 // ============= IMMEDIATE ONESIGNAL REGISTRATION =============
@@ -22,30 +25,67 @@ const initOneSignalEarly = () => {
   const isInWrapper = ua.includes('median') || ua.includes('gonative');
   if (!isInWrapper) return;
 
-  // Check if already initialized this session
-  const initKey = 'onesignal_early_init';
-  if (sessionStorage.getItem(initKey)) return;
+  // Check if already initialized this session (prevent duplicate calls)
+  const initKey = 'onesignal_early_init_v2';
+  if (sessionStorage.getItem(initKey)) {
+    console.log('[OneSignal] Early init already done this session');
+    return;
+  }
   sessionStorage.setItem(initKey, 'true');
+
+  // Warn about emulator limitations
+  if (ua.includes('appetize') || ua.includes('emulator') || ua.includes('sdk_gphone')) {
+    console.warn('[OneSignal] Running in emulator - push notifications may be unreliable. Test on physical device.');
+  }
 
   // Wait for Median bridge to be available
   const tryRegister = (attempts = 0) => {
     const median = (window as any).median;
     if (median?.onesignal?.register) {
       console.log('[OneSignal] Early registration triggered');
+      
+      // ONE-TIME registration - Median SDK handles the rest natively
       median.onesignal.register();
+      
+      // Log success info after a delay
+      setTimeout(() => {
+        if (median.onesignal.onesignalInfo) {
+          median.onesignal.onesignalInfo((info: any) => {
+            if (info?.oneSignalUserId) {
+              console.log('[OneSignal] Registration confirmed', {
+                playerId: info.oneSignalUserId?.slice(0, 8) + '...',
+                hasToken: !!info.oneSignalPushToken,
+                subscribed: info.oneSignalSubscribed
+              });
+            }
+          });
+        }
+      }, 3000);
       return;
     }
-    // Retry up to 3 times with increasing delay
+    
+    // Retry up to 3 times with increasing delay (no more than that to avoid spam)
     if (attempts < 3) {
       setTimeout(() => tryRegister(attempts + 1), 500 * (attempts + 1));
     }
   };
 
-  // Start trying immediately
+  // Start trying after page load to not block render
   if (document.readyState === 'complete') {
-    setTimeout(tryRegister, 100);
+    // Use requestIdleCallback if available, otherwise setTimeout
+    if ('requestIdleCallback' in window) {
+      (window as any).requestIdleCallback(() => tryRegister(), { timeout: 2000 });
+    } else {
+      setTimeout(tryRegister, 100);
+    }
   } else {
-    window.addEventListener('load', () => setTimeout(tryRegister, 100), { once: true });
+    window.addEventListener('load', () => {
+      if ('requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(() => tryRegister(), { timeout: 2000 });
+      } else {
+        setTimeout(tryRegister, 100);
+      }
+    }, { once: true });
   }
 };
 
