@@ -22,9 +22,15 @@ const STORAGE_KEYS = {
   RETRY_COUNT: 'onesignal_v2_retry_count',
 } as const;
 
+// Session key (prevents spam retries during a single WebView session)
+const SESSION_KEYS = {
+  ATTEMPTED: 'onesignal_v2_attempted_this_session',
+} as const;
+
 // Backoff config
 const MAX_RETRIES = 3;
 const COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
+const BRIDGE_WAIT_MS = 4000;
 
 // ============= ENVIRONMENT DETECTION =============
 export const isInWrapperApp = (): boolean => {
@@ -45,48 +51,34 @@ const getMedianBridge = () => {
 };
 
 // ============= LOGGING =============
-const isDev = typeof window !== 'undefined' && 
-  (window.location.hostname === 'localhost' || window.location.hostname.includes('lovableproject'));
-
 const log = (msg: string, data?: unknown) => {
   const prefix = '[OneSignal]';
-  if (data !== undefined) {
-    console.log(`${prefix} ${msg}`, data);
-  } else {
-    console.log(`${prefix} ${msg}`);
-  }
+  if (data !== undefined) console.log(`${prefix} ${msg}`, data);
+  else console.log(`${prefix} ${msg}`);
 };
 
 // ============= CORE INITIALIZATION =============
 /**
- * Initialize OneSignal - Call this ONCE on app startup.
- * Returns cached result if already initialized.
- * Has built-in deduplication and 24hr cooldown on failures.
+ * Initialize OneSignal - Call this once on app startup.
+ * - Dedupes concurrent calls
+ * - Avoids repeated init attempts within the same WebView session
+ * - Applies 24hr cooldown after repeated failures
  */
 export const initializeOneSignal = async (): Promise<boolean> => {
-  // Return cached promise if init in progress
-  if (initPromise) {
-    return initPromise;
-  }
+  if (initPromise) return initPromise;
+  if (initState === 'success') return true;
 
-  // Return cached result if already done
-  if (initState === 'success') {
-    return true;
-  }
-
-  // Not in wrapper app - no native push possible
   if (!isInWrapperApp()) {
     log('Not in wrapper app - native push unavailable');
     initState = 'failed';
     return false;
   }
 
-  // Warn about emulator limitations
   if (isEmulatorOrAppetize()) {
     console.warn('[OneSignal] Running in emulator/Appetize - push may be unreliable. Test on physical device.');
   }
 
-  // Check if already successfully initialized (persisted)
+  // If previously successful, reuse cached success
   const storedSuccess = localStorage.getItem(STORAGE_KEYS.INIT_SUCCESS);
   const storedPlayerId = localStorage.getItem(STORAGE_KEYS.PLAYER_ID);
   if (storedSuccess === 'true' && storedPlayerId) {
@@ -94,6 +86,12 @@ export const initializeOneSignal = async (): Promise<boolean> => {
     initState = 'success';
     log('Init success (cached)', { playerId: maskId(playerId) });
     return true;
+  }
+
+  // Prevent repeated calls in same session (reduces TOO_MANY_REGISTRATIONS risk)
+  if (sessionStorage.getItem(SESSION_KEYS.ATTEMPTED) === 'true') {
+    log('Init already attempted this session - skipping');
+    return false;
   }
 
   // Check cooldown after failures
@@ -108,63 +106,54 @@ export const initializeOneSignal = async (): Promise<boolean> => {
     return false;
   }
 
-  // Reset retry count if cooldown passed
   if (elapsed >= COOLDOWN_MS) {
     localStorage.setItem(STORAGE_KEYS.RETRY_COUNT, '0');
   }
 
-  // Start initialization
   initPromise = doInit();
   return initPromise;
 };
 
 async function doInit(): Promise<boolean> {
   initState = 'pending';
+  sessionStorage.setItem(SESSION_KEYS.ATTEMPTED, 'true');
+
   log('Init started');
   localStorage.setItem(STORAGE_KEYS.LAST_ATTEMPT, Date.now().toString());
 
   try {
-    const median = getMedianBridge();
-    
-    if (!median) {
-      log('Median bridge not available');
+    const median = await waitForMedianOnesignal(BRIDGE_WAIT_MS);
+
+    if (!median?.onesignal?.register) {
+      log('Median onesignal.register not available');
       incrementRetryCount();
       initState = 'failed';
       return false;
     }
 
-    // Trigger registration - OneSignal App ID is in Median dashboard
-    if (median.onesignal?.register) {
-      log('Triggering native registration...');
-      median.onesignal.register();
-    } else {
-      log('onesignal.register not available');
-      incrementRetryCount();
-      initState = 'failed';
-      return false;
-    }
+    log('Triggering native registration...');
+    median.onesignal.register();
 
-    // Wait for native SDK to complete (with timeout)
-    const info = await getInfoWithTimeout(5000);
-    
+    const info = await getInfoWithTimeout(8000);
+
     if (info?.playerId) {
       playerId = info.playerId;
       initState = 'success';
       localStorage.setItem(STORAGE_KEYS.INIT_SUCCESS, 'true');
       localStorage.setItem(STORAGE_KEYS.PLAYER_ID, playerId);
       localStorage.setItem(STORAGE_KEYS.RETRY_COUNT, '0');
-      
+
       log('Init complete', {
         playerId: maskId(playerId),
         hasToken: !!info.pushToken,
       });
       return true;
-    } else {
-      log('No player ID received - registration may be pending');
-      incrementRetryCount();
-      initState = 'failed';
-      return false;
     }
+
+    log('No player ID received - registration may still be pending');
+    incrementRetryCount();
+    initState = 'failed';
+    return false;
   } catch (error) {
     console.error('[OneSignal] Init error:', error);
     incrementRetryCount();
@@ -180,6 +169,20 @@ function incrementRetryCount(): void {
   localStorage.setItem(STORAGE_KEYS.RETRY_COUNT, (current + 1).toString());
 }
 
+async function waitForMedianOnesignal(timeoutMs: number): Promise<any | null> {
+  const start = Date.now();
+  const delays = [0, 100, 250, 500, 1000, 1000, 1000];
+
+  for (const delay of delays) {
+    if (delay) await new Promise((r) => setTimeout(r, delay));
+    const median = getMedianBridge();
+    if (median?.onesignal?.register) return median;
+    if (Date.now() - start > timeoutMs) break;
+  }
+
+  return getMedianBridge();
+}
+
 // ============= INFO RETRIEVAL =============
 interface OneSignalInfo {
   playerId?: string;
@@ -190,7 +193,7 @@ interface OneSignalInfo {
 function getInfoWithTimeout(timeoutMs: number): Promise<OneSignalInfo | null> {
   return new Promise((resolve) => {
     const median = getMedianBridge();
-    
+
     if (!median?.onesignal?.onesignalInfo) {
       resolve(null);
       return;
@@ -218,9 +221,7 @@ function getInfoWithTimeout(timeoutMs: number): Promise<OneSignalInfo | null> {
 }
 
 export const getOneSignalInfo = async (): Promise<OneSignalInfo | null> => {
-  if (playerId) {
-    return { playerId };
-  }
+  if (playerId) return { playerId };
   return getInfoWithTimeout(3000);
 };
 
@@ -267,10 +268,11 @@ export const resetOneSignalState = (): void => {
   playerId = null;
   initPromise = null;
   externalUserSetThisSession = false;
-  
-  Object.values(STORAGE_KEYS).forEach(key => {
+
+  Object.values(STORAGE_KEYS).forEach((key) => {
     localStorage.removeItem(key);
   });
-  
+  sessionStorage.removeItem(SESSION_KEYS.ATTEMPTED);
+
   log('State reset - next init will start fresh');
 };

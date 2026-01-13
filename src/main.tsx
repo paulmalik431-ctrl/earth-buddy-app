@@ -16,80 +16,26 @@ import './index.css'
  */
 
 // ============= IMMEDIATE ONESIGNAL REGISTRATION =============
-// This runs BEFORE React mounts - ensures push token is registered early
-// Even if the app closes, the token is already with OneSignal
+// Must run BEFORE React mounts.
+// NOTE: The OneSignal App ID is configured in Median Dashboard (native side).
+import { initializeOneSignal, isInWrapperApp, isEmulatorOrAppetize } from './services/oneSignalCore';
+
 const initOneSignalEarly = () => {
-  // Only in wrapper app
-  if (typeof navigator === 'undefined') return;
-  const ua = (navigator.userAgent || '').toLowerCase();
-  const isInWrapper = ua.includes('median') || ua.includes('gonative');
-  if (!isInWrapper) return;
+  try {
+    if (!isInWrapperApp()) return;
 
-  // Check if already initialized this session (prevent duplicate calls)
-  const initKey = 'onesignal_early_init_v2';
-  if (sessionStorage.getItem(initKey)) {
-    console.log('[OneSignal] Early init already done this session');
-    return;
-  }
-  sessionStorage.setItem(initKey, 'true');
-
-  // Warn about emulator limitations
-  if (ua.includes('appetize') || ua.includes('emulator') || ua.includes('sdk_gphone')) {
-    console.warn('[OneSignal] Running in emulator - push notifications may be unreliable. Test on physical device.');
-  }
-
-  // Wait for Median bridge to be available
-  const tryRegister = (attempts = 0) => {
-    const median = (window as any).median;
-    if (median?.onesignal?.register) {
-      console.log('[OneSignal] Early registration triggered');
-      
-      // ONE-TIME registration - Median SDK handles the rest natively
-      median.onesignal.register();
-      
-      // Log success info after a delay
-      setTimeout(() => {
-        if (median.onesignal.onesignalInfo) {
-          median.onesignal.onesignalInfo((info: any) => {
-            if (info?.oneSignalUserId) {
-              console.log('[OneSignal] Registration confirmed', {
-                playerId: info.oneSignalUserId?.slice(0, 8) + '...',
-                hasToken: !!info.oneSignalPushToken,
-                subscribed: info.oneSignalSubscribed
-              });
-            }
-          });
-        }
-      }, 3000);
-      return;
+    if (isEmulatorOrAppetize()) {
+      console.warn('[OneSignal] Emulator/Appetize detected - push may be unreliable. Test on a physical device.');
     }
-    
-    // Retry up to 3 times with increasing delay (no more than that to avoid spam)
-    if (attempts < 3) {
-      setTimeout(() => tryRegister(attempts + 1), 500 * (attempts + 1));
-    }
-  };
 
-  // Start trying after page load to not block render
-  if (document.readyState === 'complete') {
-    // Use requestIdleCallback if available, otherwise setTimeout
-    if ('requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(() => tryRegister(), { timeout: 2000 });
-    } else {
-      setTimeout(tryRegister, 100);
-    }
-  } else {
-    window.addEventListener('load', () => {
-      if ('requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(() => tryRegister(), { timeout: 2000 });
-      } else {
-        setTimeout(tryRegister, 100);
-      }
-    }, { once: true });
+    // Fire and forget: initialization includes dedupe + cooldown + bridge wait.
+    void initializeOneSignal();
+  } catch (e) {
+    console.warn('[OneSignal] Early init error (non-fatal):', e);
   }
 };
 
-// Run OneSignal init immediately - non-blocking
+// Run OneSignal init immediately (non-blocking)
 initOneSignalEarly();
 
 // ============= MINIMAL LOADING SCREEN =============
