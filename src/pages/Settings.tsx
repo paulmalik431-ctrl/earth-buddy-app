@@ -25,6 +25,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { notificationService } from "@/services/notificationService";
+import { PushDiagnosticsCard } from "@/components/PushDiagnosticsCard";
 import { admobService } from "@/services/admobService";
 
 const Settings = () => {
@@ -175,6 +176,8 @@ const Settings = () => {
             </div>
           </CardContent>
         </Card>
+
+        <PushDiagnosticsCard />
 
         {/* Language */}
         <LanguageCard 
