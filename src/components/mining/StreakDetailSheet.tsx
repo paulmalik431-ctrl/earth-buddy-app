@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { StreakFreezeCard } from './StreakFreezeCard';
 import { StreakCalendar } from './StreakCalendar';
-import type { StreakData } from './StreakAchievementCard';
+import type { StreakCardData as StreakData } from './StreakCardV2';
 
 interface StreakDetailSheetProps {
   open: boolean;

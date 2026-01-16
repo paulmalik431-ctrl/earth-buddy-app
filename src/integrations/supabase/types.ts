@@ -1068,16 +1068,22 @@ export type Database = {
         Row: {
           created_at: string
           current_streak_days: number
+          grace_deadline: string | null
           id: string
           impact_streak_best: number
           impact_streak_current: number
           impact_streak_last_counted_date: string | null
           last_activity_at: string
           last_ad_watched_at: string | null
+          last_mined_day_key: string | null
           last_recovery_used_at: string | null
           last_session_ended_at: string | null
           mining_streak_best: number
           mining_streak_last_counted_date: string | null
+          missed_day_key: string | null
+          recovery_count: number | null
+          recovery_used_for_day_key: string | null
+          streak_before_break: number | null
           streak_freezes_available: number
           streak_started_at: string
           streak_status: string
@@ -1090,16 +1096,22 @@ export type Database = {
         Insert: {
           created_at?: string
           current_streak_days?: number
+          grace_deadline?: string | null
           id?: string
           impact_streak_best?: number
           impact_streak_current?: number
           impact_streak_last_counted_date?: string | null
           last_activity_at?: string
           last_ad_watched_at?: string | null
+          last_mined_day_key?: string | null
           last_recovery_used_at?: string | null
           last_session_ended_at?: string | null
           mining_streak_best?: number
           mining_streak_last_counted_date?: string | null
+          missed_day_key?: string | null
+          recovery_count?: number | null
+          recovery_used_for_day_key?: string | null
+          streak_before_break?: number | null
           streak_freezes_available?: number
           streak_started_at?: string
           streak_status?: string
@@ -1112,16 +1124,22 @@ export type Database = {
         Update: {
           created_at?: string
           current_streak_days?: number
+          grace_deadline?: string | null
           id?: string
           impact_streak_best?: number
           impact_streak_current?: number
           impact_streak_last_counted_date?: string | null
           last_activity_at?: string
           last_ad_watched_at?: string | null
+          last_mined_day_key?: string | null
           last_recovery_used_at?: string | null
           last_session_ended_at?: string | null
           mining_streak_best?: number
           mining_streak_last_counted_date?: string | null
+          missed_day_key?: string | null
+          recovery_count?: number | null
+          recovery_used_for_day_key?: string | null
+          streak_before_break?: number | null
           streak_freezes_available?: number
           streak_started_at?: string
           streak_status?: string
@@ -1269,6 +1287,10 @@ export type Database = {
       }
       check_streak_decay: { Args: never; Returns: undefined }
       generate_referral_code: { Args: never; Returns: string }
+      get_streak_status: {
+        Args: { p_timezone?: string; p_user_id: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1280,6 +1302,11 @@ export type Database = {
         Args: { p_amount: number; p_user_id: string }
         Returns: undefined
       }
+      record_mining_day: {
+        Args: { p_day_key: string; p_timezone?: string; p_user_id: string }
+        Returns: Json
+      }
+      recover_mining_streak: { Args: { p_user_id: string }; Returns: Json }
       register_user: {
         Args: {
           name_input?: string
