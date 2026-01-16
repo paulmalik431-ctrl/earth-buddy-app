@@ -9,8 +9,8 @@ import { ThemeToggle } from "./ThemeToggle";
 import { BottomNav } from "./BottomNav";
 
 import { MiningHero } from "./mining/MiningHero";
-import { StreakAchievementCard } from "./mining/StreakAchievementCard";
-import { useStreak } from "@/hooks/useStreak";
+import { StreakCardV2 } from "./mining/StreakCardV2";
+import { useStreakV2 } from "@/hooks/useStreakV2";
 
 import { BalanceCard } from "./home/BalanceCard";
 import { QuickActionsRow } from "./home/QuickActionsRow";
@@ -46,7 +46,7 @@ const PiHeaderContent = memo(() => {
   const [userName, setUserName] = useState<string>('');
   
   // Use the streak hook
-  const { streakData, isLoading: isStreakLoading, checkin, recover, earnFreeze, milestoneReached, clearMilestone } = useStreak();
+  const { streak, streakData, graceFormatted, isLoading: isStreakLoading, recover, earnFreeze, milestoneReached, clearMilestone, checkin } = useStreakV2();
 
   // Animation states
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
@@ -304,9 +304,11 @@ const PiHeaderContent = memo(() => {
         />
 
         {/* Streak Card */}
-        <StreakAchievementCard
+        <StreakCardV2
           streakData={streakData}
-          onRecover={() => recover('mining')}
+          graceFormatted={graceFormatted}
+          streakBeforeBreak={streak.streakBeforeBreak}
+          onRecover={recover}
           onEarnFreeze={earnFreeze}
           isLoading={isStreakLoading}
         />

@@ -277,17 +277,18 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       // Refresh boosts after starting session
       fetchActiveBoosts();
 
-      // Increment streak when mining session STARTS (active today = started mining today)
+      // Check in streak when mining session STARTS
       try {
-        const { data: streakResponse } = await supabase.functions.invoke('manage-streak', {
-          body: { action: 'checkin', streakType: 'mining' }
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        const { data: streakResponse } = await supabase.functions.invoke('streak', {
+          body: { action: 'checkin', timezone }
         });
-        console.log('[useMiningSession] Streak checked in on mining start', streakResponse);
-        if (streakResponse?.streak?.miningStreak && onStreakUpdate) {
-          onStreakUpdate(streakResponse.streak.miningStreak);
+        console.log('[useMiningSession] Streak check-in response', streakResponse);
+        if (streakResponse?.streak?.current && onStreakUpdate) {
+          onStreakUpdate(streakResponse.streak.current);
         }
       } catch (streakError) {
-        console.error('[useMiningSession] Failed to check in streak:', streakError);
+        console.error('[useMiningSession] Streak check-in failed:', streakError);
       }
 
       // Schedule SERVER-SIDE push notification for when mining ends
