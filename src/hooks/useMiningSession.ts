@@ -277,19 +277,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       // Refresh boosts after starting session
       fetchActiveBoosts();
 
-      // Check in streak when mining session STARTS
-      try {
-        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-        const { data: streakResponse } = await supabase.functions.invoke('streak', {
-          body: { action: 'checkin', timezone }
-        });
-        console.log('[useMiningSession] Streak check-in response', streakResponse);
-        if (streakResponse?.streak?.current && onStreakUpdate) {
-          onStreakUpdate(streakResponse.streak.current);
-        }
-      } catch (streakError) {
-        console.error('[useMiningSession] Streak check-in failed:', streakError);
-      }
+      // Streak checkin is now handled by PiHeader after startMining completes
+      // This ensures the UI can properly await the checkin and update state
 
       // Schedule SERVER-SIDE push notification for when mining ends
       // This will arrive even if the app is closed/backgrounded/killed
