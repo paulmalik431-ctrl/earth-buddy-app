@@ -171,6 +171,14 @@ const PiHeaderContent = memo(() => {
       
       // Start mining after interstitial closes
       await startMining();
+      
+      // Call streak checkin after mining starts
+      try {
+        await checkin();
+      } catch (e) {
+        console.log('[PiHeader] Streak checkin failed:', e);
+      }
+      
       adFrequencyManager.resetSession();
     }
   };

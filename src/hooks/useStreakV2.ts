@@ -1,21 +1,19 @@
 /**
- * STREAK HOOK - Clean, real-time streak system
+ * STREAK HOOK V2 - Clean, real-time streak system
  * 
- * Uses server-side transactional functions for tamper resistance.
- * Client only computes display state - all mutations go through edge function.
+ * Uses server-side RPC functions for tamper resistance.
+ * ALWAYS revalidates from server - no stale cache override.
+ * Uses Africa/Nairobi timezone for day boundaries.
  */
 
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { admobService } from '@/services/admobService';
-import { getCache, setCache } from '@/lib/cache';
 
-// Milestones for celebration
-const MILESTONES = [3, 7, 14, 30, 60, 90, 180, 365];
-
-// Cache key
-const STREAK_CACHE_KEY = 'streak_v3';
+// Constants
+const TIMEZONE = 'Africa/Nairobi';
+const MILESTONES = [3, 7, 14, 30, 60, 90, 180, 365, 500, 730];
 
 // Streak data shape from API
 export interface StreakData {
@@ -33,6 +31,17 @@ export interface StreakData {
   currentBoost: number;
 }
 
+// Raw server response
+interface ServerStreakResponse {
+  today_day_key: string;
+  current_streak_days: number;
+  last_mined_day_key: string | null;
+  is_broken: boolean;
+  can_recover: boolean;
+  recovery_seconds_left: number;
+  diff_days: number | null;
+}
+
 const DEFAULT_STREAK: StreakData = {
   current: 0,
   best: 0,
@@ -48,26 +57,78 @@ const DEFAULT_STREAK: StreakData = {
   currentBoost: 0,
 };
 
-// Get user's timezone
-function getUserTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  } catch {
-    return 'UTC';
+// In-memory cache for instant initial render (short-lived)
+let memoryCache: { data: StreakData | null; timestamp: number; dayKey: string } = { 
+  data: null, 
+  timestamp: 0,
+  dayKey: '',
+};
+
+// Helper functions
+function getNextMilestone(currentStreak: number): number {
+  return MILESTONES.find(m => m > currentStreak) || currentStreak + 100;
+}
+
+function getStreakBoost(days: number): number {
+  if (days >= 365) return 0.50;
+  if (days >= 200) return 0.40;
+  if (days >= 100) return 0.30;
+  if (days >= 60) return 0.25;
+  if (days >= 30) return 0.20;
+  if (days >= 14) return 0.15;
+  if (days >= 7) return 0.10;
+  if (days >= 3) return 0.05;
+  return 0;
+}
+
+function parseServerResponse(data: ServerStreakResponse): StreakData {
+  const current = data.current_streak_days || 0;
+  const isBroken = data.is_broken;
+  const canRecover = data.can_recover;
+  const recoverySecondsLeft = data.recovery_seconds_left || 0;
+  const todayKey = data.today_day_key || '';
+  const lastMinedDayKey = data.last_mined_day_key || '';
+  
+  // Determine status
+  let status: 'full' | 'at_risk' | 'broken' | 'none' = 'none';
+  if (isBroken) {
+    status = 'broken';
+  } else if (current > 0) {
+    // Check if mined today
+    const minedToday = lastMinedDayKey === todayKey;
+    status = minedToday ? 'full' : 'at_risk';
   }
+  
+  const nextMilestone = getNextMilestone(current);
+  
+  return {
+    current,
+    best: current, // Server doesn't return best separately in new schema
+    status,
+    minedToday: lastMinedDayKey === todayKey,
+    canRecover,
+    streakBeforeBreak: 0, // Not tracked in new schema
+    graceRemainingMs: recoverySecondsLeft * 1000,
+    freezesAvailable: 0, // Not implemented yet
+    recoveryCount: 0, // Not returned by status
+    nextMilestone,
+    daysToNextMilestone: nextMilestone - current,
+    currentBoost: getStreakBoost(current),
+  };
 }
 
 export function useStreakV2() {
   const { toast } = useToast();
 
-  // Initialize from cache for instant display
-  const cachedStreak = useMemo(() => getCache<StreakData>(STREAK_CACHE_KEY), []);
-  const [streak, setStreak] = useState<StreakData>(cachedStreak || DEFAULT_STREAK);
-  const [isLoading, setIsLoading] = useState(!cachedStreak);
+  // Initialize from memory cache for instant display
+  const [streak, setStreak] = useState<StreakData>(memoryCache.data || DEFAULT_STREAK);
+  const [isLoading, setIsLoading] = useState(!memoryCache.data);
   const [milestoneReached, setMilestoneReached] = useState<number | null>(null);
-
-  const hasFetched = useRef(!!cachedStreak);
-  const timezone = useMemo(() => getUserTimezone(), []);
+  const [graceRemaining, setGraceRemaining] = useState(memoryCache.data?.graceRemainingMs || 0);
+  
+  const isMountedRef = useRef(true);
+  const lastFetchRef = useRef<number>(0);
+  const dayKeyRef = useRef<string>(memoryCache.dayKey);
 
   // Check for milestone
   const checkMilestone = useCallback((prev: number, next: number): number | null => {
@@ -79,46 +140,73 @@ export function useStreakV2() {
 
   const clearMilestone = useCallback(() => setMilestoneReached(null), []);
 
-  // Fetch streak status from server
-  const fetchStreak = useCallback(async () => {
+  // Fetch streak status from server - ALWAYS fetches fresh data
+  const fetchStreak = useCallback(async (force = false): Promise<StreakData | null> => {
+    const now = Date.now();
+    
+    // Debounce rapid calls (within 1 second) unless forced
+    if (!force && now - lastFetchRef.current < 1000) {
+      console.log('[StreakV2] Debouncing fetch');
+      return streak;
+    }
+    
+    lastFetchRef.current = now;
+
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        setIsLoading(false);
-        return;
+        console.log('[StreakV2] No authenticated user');
+        if (isMountedRef.current) setIsLoading(false);
+        return null;
       }
 
-      const { data, error } = await supabase.functions.invoke('streak', {
-        body: { action: 'status', timezone }
+      console.log('[StreakV2] Fetching streak_status from server...');
+      const { data, error } = await supabase.rpc('streak_status', {
+        p_timezone: TIMEZONE,
       });
 
       if (error) {
-        console.error('[useStreak] Fetch error:', error);
-        setIsLoading(false);
-        return;
+        console.error('[StreakV2] RPC error:', error);
+        if (isMountedRef.current) setIsLoading(false);
+        return null;
       }
 
-      if (data?.success && data?.streak) {
-        setStreak(data.streak);
-        setCache(STREAK_CACHE_KEY, data.streak, { ttl: 2 * 60 * 1000 });
+      const serverData = data as unknown as ServerStreakResponse;
+      const parsed = parseServerResponse(serverData);
+      console.log('[StreakV2] Server response:', parsed);
+      
+      // Update memory cache
+      memoryCache = { 
+        data: parsed, 
+        timestamp: now,
+        dayKey: serverData.today_day_key || '',
+      };
+      
+      if (isMountedRef.current) {
+        setStreak(parsed);
+        setGraceRemaining(parsed.graceRemainingMs);
+        
+        // Track day key for midnight detection
+        const newDayKey = serverData.today_day_key || '';
+        if (dayKeyRef.current && dayKeyRef.current !== newDayKey) {
+          console.log('[StreakV2] Day changed:', dayKeyRef.current, '->', newDayKey);
+        }
+        dayKeyRef.current = newDayKey;
       }
+      
+      return parsed;
     } catch (err) {
-      console.error('[useStreak] Error:', err);
+      console.error('[StreakV2] Fetch error:', err);
+      return null;
     } finally {
-      setIsLoading(false);
+      if (isMountedRef.current) setIsLoading(false);
     }
-  }, [timezone]);
+  }, [streak]);
 
   // Check in (called when mining starts)
   const checkin = useCallback(async (): Promise<boolean> => {
     const previousStreak = streak.current;
-
-    // Optimistic update
-    setStreak(prev => ({
-      ...prev,
-      minedToday: true,
-      status: 'full',
-    }));
+    console.log('[StreakV2] Calling streak_checkin...');
 
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -131,41 +219,61 @@ export function useStreakV2() {
         return false;
       }
 
-      const { data, error } = await supabase.functions.invoke('streak', {
-        body: { action: 'checkin', timezone }
+      const { data, error } = await supabase.rpc('streak_checkin', {
+        p_timezone: TIMEZONE,
       });
 
-      if (error || !data?.success) {
-        console.error('[useStreak] Checkin error:', error || data?.error);
-        await fetchStreak(); // Revert to server state
+      if (error) {
+        console.error('[StreakV2] Checkin RPC error:', error);
+        toast({
+          title: 'Streak update failed',
+          description: error.message,
+          variant: 'destructive',
+        });
         return false;
       }
 
-      if (data.streak) {
-        setStreak(data.streak);
-        setCache(STREAK_CACHE_KEY, data.streak, { ttl: 2 * 60 * 1000 });
-
+      const serverData = data as unknown as ServerStreakResponse;
+      const parsed = parseServerResponse(serverData);
+      console.log('[StreakV2] Checkin result:', parsed);
+      
+      memoryCache = { 
+        data: parsed, 
+        timestamp: Date.now(),
+        dayKey: serverData.today_day_key || '',
+      };
+      
+      if (isMountedRef.current) {
+        setStreak(parsed);
+        setGraceRemaining(parsed.graceRemainingMs);
+        
         // Check milestone
-        const milestone = checkMilestone(previousStreak, data.streak.current);
+        const milestone = checkMilestone(previousStreak, parsed.current);
         if (milestone) {
           setMilestoneReached(milestone);
         }
-      }
-
-      if (data.message && !milestoneReached) {
-        toast({
-          title: '🔥 Streak updated!',
-          description: data.message,
-        });
+        
+        // Show toast for streak update
+        if (parsed.current > previousStreak) {
+          toast({
+            title: '🔥 Streak updated!',
+            description: `You're on a ${parsed.current}-day streak!`,
+          });
+        } else if (parsed.status === 'broken' && parsed.canRecover) {
+          toast({
+            title: '⚠️ Streak at risk!',
+            description: 'You missed a day. Watch an ad to recover within 24 hours.',
+            variant: 'destructive',
+          });
+        }
       }
 
       return true;
     } catch (err) {
-      console.error('[useStreak] Checkin exception:', err);
-      await fetchStreak();
+      console.error('[StreakV2] Checkin error:', err);
       return false;
     }
-  }, [streak, timezone, toast, fetchStreak, checkMilestone, milestoneReached]);
+  }, [streak, toast, checkMilestone]);
 
   // Recover streak (requires watching ad)
   const recover = useCallback(async (): Promise<boolean> => {
@@ -178,6 +286,7 @@ export function useStreakV2() {
       return false;
     }
 
+    console.log('[StreakV2] Starting recovery...');
     setIsLoading(true);
 
     try {
@@ -190,35 +299,46 @@ export function useStreakV2() {
       try {
         await admobService.showInterstitialAd();
       } catch (e) {
-        console.log('[useStreak] Ad failed, allowing recovery:', e);
+        console.log('[StreakV2] Ad failed, allowing recovery:', e);
       }
 
-      const { data, error } = await supabase.functions.invoke('streak', {
-        body: { action: 'recover', timezone }
+      const { data, error } = await supabase.rpc('streak_recover', {
+        p_timezone: TIMEZONE,
       });
 
-      if (error || !data?.success) {
+      if (error) {
+        console.error('[StreakV2] Recover RPC error:', error);
         toast({
           title: 'Recovery failed',
-          description: data?.error || 'Please try again.',
+          description: error.message,
           variant: 'destructive',
         });
         return false;
       }
 
-      if (data.streak) {
-        setStreak(data.streak);
-        setCache(STREAK_CACHE_KEY, data.streak, { ttl: 2 * 60 * 1000 });
+      const serverData = data as unknown as ServerStreakResponse;
+      const parsed = parseServerResponse(serverData);
+      console.log('[StreakV2] Recover result:', parsed);
+      
+      memoryCache = { 
+        data: parsed, 
+        timestamp: Date.now(),
+        dayKey: serverData.today_day_key || '',
+      };
+      
+      if (isMountedRef.current) {
+        setStreak(parsed);
+        setGraceRemaining(0);
       }
 
       toast({
         title: '🔥 Streak Recovered!',
-        description: data.message || 'Your streak has been restored.',
+        description: `Your ${parsed.current}-day streak has been restored.`,
       });
 
       return true;
     } catch (err) {
-      console.error('[useStreak] Recovery error:', err);
+      console.error('[StreakV2] Recovery error:', err);
       toast({
         title: 'Recovery failed',
         description: 'Please try again.',
@@ -226,91 +346,101 @@ export function useStreakV2() {
       });
       return false;
     } finally {
-      setIsLoading(false);
+      if (isMountedRef.current) setIsLoading(false);
     }
-  }, [streak, timezone, toast]);
+  }, [streak, toast]);
 
-  // Earn a streak freeze
+  // Earn a streak freeze (placeholder - not implemented in new schema)
   const earnFreeze = useCallback(async (): Promise<boolean> => {
-    if (streak.freezesAvailable >= 2) {
-      toast({
-        title: 'Maximum freezes',
-        description: 'You already have 2 freezes stored.',
-      });
-      return false;
-    }
+    toast({
+      title: 'Coming soon',
+      description: 'Streak freezes will be available soon.',
+    });
+    return false;
+  }, [toast]);
 
-    setIsLoading(true);
-
-    try {
-      toast({
-        title: 'Watch a short video',
-        description: 'Complete the video to earn a streak freeze',
-      });
-
-      try {
-        await admobService.showRewardedAd();
-      } catch (e) {
-        console.log('[useStreak] Ad failed:', e);
-      }
-
-      const { data, error } = await supabase.functions.invoke('streak', {
-        body: { action: 'earn_freeze', timezone }
-      });
-
-      if (error || !data?.success) {
-        toast({
-          title: 'Could not earn freeze',
-          description: data?.error || 'Please try again.',
-          variant: 'destructive',
-        });
-        return false;
-      }
-
-      await fetchStreak();
-
-      toast({
-        title: '🧊 Streak Freeze Earned!',
-        description: data.message,
-      });
-
-      return true;
-    } catch (err) {
-      console.error('[useStreak] Earn freeze error:', err);
-      return false;
-    } finally {
+  // Initial fetch on mount - ALWAYS fetch fresh data (stale-while-revalidate)
+  useEffect(() => {
+    isMountedRef.current = true;
+    
+    // Show cached data immediately if available
+    if (memoryCache.data) {
+      setStreak(memoryCache.data);
+      setGraceRemaining(memoryCache.data.graceRemainingMs);
       setIsLoading(false);
     }
-  }, [streak, timezone, toast, fetchStreak]);
-
-  // Initial fetch (deferred)
-  useEffect(() => {
-    if (hasFetched.current) return;
-
-    const timer = setTimeout(() => {
-      hasFetched.current = true;
-      fetchStreak();
-    }, 500);
-
-    return () => clearTimeout(timer);
+    
+    // ALWAYS fetch fresh data on mount
+    fetchStreak(true);
+    
+    return () => {
+      isMountedRef.current = false;
+    };
   }, [fetchStreak]);
 
-  // Grace countdown timer
-  const [graceRemaining, setGraceRemaining] = useState(streak.graceRemainingMs);
-
+  // Revalidate on window focus, online, and visibility change
   useEffect(() => {
-    if (streak.graceRemainingMs <= 0) {
-      setGraceRemaining(0);
-      return;
-    }
+    const handleFocus = () => {
+      console.log('[StreakV2] Window focused, revalidating...');
+      fetchStreak(true);
+    };
 
-    setGraceRemaining(streak.graceRemainingMs);
+    const handleOnline = () => {
+      console.log('[StreakV2] Network online, revalidating...');
+      fetchStreak(true);
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        console.log('[StreakV2] App visible, revalidating...');
+        fetchStreak(true);
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [fetchStreak]);
+
+  // Midnight watcher - detect day change while app is open
+  useEffect(() => {
+    const checkMidnight = () => {
+      const now = new Date();
+      const formatter = new Intl.DateTimeFormat('en-CA', {
+        timeZone: TIMEZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      });
+      const todayKey = formatter.format(now);
+      
+      if (dayKeyRef.current && dayKeyRef.current !== todayKey) {
+        console.log('[StreakV2] Midnight crossed, refetching...');
+        fetchStreak(true);
+      }
+    };
+
+    // Check every minute for midnight crossing
+    const interval = setInterval(checkMidnight, 60000);
+    return () => clearInterval(interval);
+  }, [fetchStreak]);
+
+  // Grace/recovery countdown timer
+  useEffect(() => {
+    if (graceRemaining <= 0 || !streak.canRecover) return;
 
     const interval = setInterval(() => {
       setGraceRemaining(prev => {
         const next = prev - 1000;
         if (next <= 0) {
-          clearInterval(interval);
+          // Recovery window expired, refetch status
+          fetchStreak(true);
           return 0;
         }
         return next;
@@ -318,9 +448,9 @@ export function useStreakV2() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [streak.graceRemainingMs]);
+  }, [graceRemaining, streak.canRecover, fetchStreak]);
 
-  // Computed helpers
+  // Format grace remaining as HH:MM:SS
   const graceHours = Math.floor(graceRemaining / (1000 * 60 * 60));
   const graceMinutes = Math.floor((graceRemaining % (1000 * 60 * 60)) / (1000 * 60));
   const graceSeconds = Math.floor((graceRemaining % (1000 * 60)) / 1000);
@@ -343,7 +473,7 @@ export function useStreakV2() {
     earnFreeze,
     clearMilestone,
 
-    // Legacy compatibility
+    // Legacy compatibility for StreakCardV2
     streakData: {
       miningStreak: streak.current,
       miningStreakBest: streak.best,
@@ -355,7 +485,7 @@ export function useStreakV2() {
       daysToNextMilestone: streak.daysToNextMilestone,
       currentBoost: streak.currentBoost,
       canRecover: streak.canRecover,
-      recoveryExpiresIn: graceRemaining > 0 ? graceRemaining / (1000 * 60 * 60) : undefined,
+      recoveryExpiresIn: graceRemaining > 0 ? graceRemaining / 1000 : undefined,
     },
   };
 }
