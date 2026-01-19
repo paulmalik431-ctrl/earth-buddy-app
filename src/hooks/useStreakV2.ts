@@ -2,11 +2,16 @@
  * STREAK HOOK V2 - Clean, real-time streak system
  * 
  * Uses server-side RPC functions for tamper resistance.
- * ALWAYS revalidates from server - no stale cache override.
+ * ALWAYS revalidates from server - stale-while-revalidate pattern.
  * Uses Africa/Nairobi timezone for day boundaries.
+ * 
+ * Backend RPCs:
+ * - streak_status(p_timezone): Get current status
+ * - streak_checkin(p_timezone): Record mining for today
+ * - streak_recover(p_timezone): Recover broken streak after ad
  */
 
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { admobService } from '@/services/admobService';
@@ -14,8 +19,9 @@ import { admobService } from '@/services/admobService';
 // Constants
 const TIMEZONE = 'Africa/Nairobi';
 const MILESTONES = [3, 7, 14, 30, 60, 90, 180, 365, 500, 730];
+const CACHE_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes - cache is only for instant render
 
-// Streak data shape from API
+// Streak data shape for UI
 export interface StreakData {
   current: number;
   best: number;
@@ -29,9 +35,10 @@ export interface StreakData {
   nextMilestone: number;
   daysToNextMilestone: number;
   currentBoost: number;
+  todayDayKey: string;
 }
 
-// Raw server response
+// Raw server response from RPCs
 interface ServerStreakResponse {
   today_day_key: string;
   current_streak_days: number;
@@ -55,9 +62,10 @@ const DEFAULT_STREAK: StreakData = {
   nextMilestone: 3,
   daysToNextMilestone: 3,
   currentBoost: 0,
+  todayDayKey: '',
 };
 
-// In-memory cache for instant initial render (short-lived)
+// Clear memory cache on module load to prevent stale data across app restarts
 let memoryCache: { data: StreakData | null; timestamp: number; dayKey: string } = { 
   data: null, 
   timestamp: 0,
@@ -83,52 +91,84 @@ function getStreakBoost(days: number): number {
 
 function parseServerResponse(data: ServerStreakResponse): StreakData {
   const current = data.current_streak_days || 0;
-  const isBroken = data.is_broken;
-  const canRecover = data.can_recover;
+  const isBroken = data.is_broken === true;
+  const canRecover = data.can_recover === true;
   const recoverySecondsLeft = data.recovery_seconds_left || 0;
   const todayKey = data.today_day_key || '';
   const lastMinedDayKey = data.last_mined_day_key || '';
   
-  // Determine status
+  // Determine status based on server response
   let status: 'full' | 'at_risk' | 'broken' | 'none' = 'none';
+  const minedToday = lastMinedDayKey === todayKey;
+  
   if (isBroken) {
+    // Streak is broken - show recovery UI if available
     status = 'broken';
   } else if (current > 0) {
-    // Check if mined today
-    const minedToday = lastMinedDayKey === todayKey;
+    // Active streak - check if mined today
     status = minedToday ? 'full' : 'at_risk';
+  } else {
+    // No streak yet
+    status = 'none';
   }
   
   const nextMilestone = getNextMilestone(current);
   
+  console.log('[StreakV2] Parsed:', { 
+    current, isBroken, canRecover, status, minedToday, 
+    todayKey, lastMinedDayKey, recoverySecondsLeft 
+  });
+  
   return {
     current,
-    best: current, // Server doesn't return best separately in new schema
+    best: current, // Best streak could be fetched separately if needed
     status,
-    minedToday: lastMinedDayKey === todayKey,
+    minedToday,
     canRecover,
-    streakBeforeBreak: 0, // Not tracked in new schema
+    streakBeforeBreak: current, // Use current as the streak before break
     graceRemainingMs: recoverySecondsLeft * 1000,
-    freezesAvailable: 0, // Not implemented yet
-    recoveryCount: 0, // Not returned by status
+    freezesAvailable: 0,
+    recoveryCount: 0,
     nextMilestone,
     daysToNextMilestone: nextMilestone - current,
     currentBoost: getStreakBoost(current),
+    todayDayKey: todayKey,
   };
 }
 
 export function useStreakV2() {
   const { toast } = useToast();
 
-  // Initialize from memory cache for instant display
-  const [streak, setStreak] = useState<StreakData>(memoryCache.data || DEFAULT_STREAK);
-  const [isLoading, setIsLoading] = useState(!memoryCache.data);
+  // Get current day key for cache validation
+  const getCurrentDayKey = useCallback(() => {
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: TIMEZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    return formatter.format(new Date());
+  }, []);
+
+  // Check if cache is valid (same day and not too old)
+  const isCacheValid = useCallback(() => {
+    if (!memoryCache.data || !memoryCache.dayKey) return false;
+    const now = Date.now();
+    const isRecent = (now - memoryCache.timestamp) < CACHE_MAX_AGE_MS;
+    const isSameDay = memoryCache.dayKey === getCurrentDayKey();
+    return isRecent && isSameDay;
+  }, [getCurrentDayKey]);
+
+  // Initialize state - only use cache if it's valid for today
+  const initialStreak = isCacheValid() ? memoryCache.data! : DEFAULT_STREAK;
+  const [streak, setStreak] = useState<StreakData>(initialStreak);
+  const [isLoading, setIsLoading] = useState(!isCacheValid());
   const [milestoneReached, setMilestoneReached] = useState<number | null>(null);
-  const [graceRemaining, setGraceRemaining] = useState(memoryCache.data?.graceRemainingMs || 0);
+  const [graceRemaining, setGraceRemaining] = useState(initialStreak.graceRemainingMs);
   
   const isMountedRef = useRef(true);
   const lastFetchRef = useRef<number>(0);
-  const dayKeyRef = useRef<string>(memoryCache.dayKey);
+  const dayKeyRef = useRef<string>(getCurrentDayKey());
 
   // Check for milestone
   const checkMilestone = useCallback((prev: number, next: number): number | null => {
@@ -363,20 +403,30 @@ export function useStreakV2() {
   useEffect(() => {
     isMountedRef.current = true;
     
-    // Show cached data immediately if available
-    if (memoryCache.data) {
+    // Invalidate cache if it's from a different day
+    const currentDayKey = getCurrentDayKey();
+    if (memoryCache.dayKey && memoryCache.dayKey !== currentDayKey) {
+      console.log('[StreakV2] Cache from different day, invalidating...');
+      memoryCache = { data: null, timestamp: 0, dayKey: '' };
+    }
+    
+    // Show cached data immediately only if valid for today
+    if (isCacheValid() && memoryCache.data) {
       setStreak(memoryCache.data);
       setGraceRemaining(memoryCache.data.graceRemainingMs);
       setIsLoading(false);
+    } else {
+      setIsLoading(true);
     }
     
-    // ALWAYS fetch fresh data on mount
+    // ALWAYS fetch fresh data on mount - server is source of truth
+    console.log('[StreakV2] Mount: fetching fresh data...');
     fetchStreak(true);
     
     return () => {
       isMountedRef.current = false;
     };
-  }, [fetchStreak]);
+  }, [fetchStreak, getCurrentDayKey, isCacheValid]);
 
   // Revalidate on window focus, online, and visibility change
   useEffect(() => {
