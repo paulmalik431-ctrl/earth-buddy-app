@@ -223,7 +223,14 @@ const PiHeaderContent = memo(() => {
     }
   };
 
-  const handleTakeAction = () => {
+  const handleTakeAction = async () => {
+    // Show interstitial before navigating to projects (per requirement: project CTA always shows interstitial)
+    try {
+      await admobService.showInterstitialAd();
+      adFrequencyManager.recordProjectInterstitialShown();
+    } catch (e) {
+      console.log('[PiHeader] Project interstitial failed, continuing:', e);
+    }
     navigate('/projects');
   };
 
