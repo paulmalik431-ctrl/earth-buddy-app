@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, memo, useMemo, lazy, Suspense } from "react";
+import { useEffect, useState, useCallback, memo, useMemo, lazy, Suspense, useRef } from "react";
 import ecoLogo from "@/assets/eco-logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -21,11 +21,11 @@ import { Button } from "./ui/button";
 import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
-import { admobService } from "@/services/admobService";
-import { adFrequencyManager } from "@/services/adFrequencyManager";
+import { adManager } from "@/services/adManager";
 import { useOneSignal } from "@/hooks/useOneSignal";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
 import { Skeleton } from "./ui/skeleton";
+import { markPerf } from "@/lib/perfLogger";
 
 // Lazy load heavy modals - they're rarely used on initial load
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
@@ -127,6 +127,17 @@ const PiHeaderContent = memo(() => {
     }
   }, []);
 
+  // Track if component is mounted for cleanup
+  const isMountedRef = useRef(true);
+
+  // Mark first render for perf logging
+  useEffect(() => {
+    markPerf('first_render');
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // Deferred data fetching and ad initialization
   useEffect(() => {
@@ -134,7 +145,7 @@ const PiHeaderContent = memo(() => {
     fetchRealBalance();
     fetchUserProfile();
 
-    // Set up real-time subscription for balance updates
+    // Set up real-time subscription for balance updates (single instance)
     const channel = supabase
       .channel('balance-changes')
       .on('postgres_changes', {
@@ -142,48 +153,55 @@ const PiHeaderContent = memo(() => {
         schema: 'public',
         table: 'eco_balances'
       }, () => {
-        fetchRealBalance();
+        if (isMountedRef.current) {
+          fetchRealBalance();
+        }
       })
       .subscribe();
 
     // DEFER banner ad - not critical for initial render
-    const adTimer = setTimeout(() => {
-      admobService.showBannerAd();
-    }, 3000); // 3s delay
+    adManager.initBannerDeferred(3000);
 
     return () => {
-      clearTimeout(adTimer);
       supabase.removeChannel(channel);
-      admobService.hideBannerAd();
+      adManager.hideBanner();
     };
   }, [fetchRealBalance, fetchUserProfile]);
+
+  // Prevent double-tap during async operations
+  const isActionInProgressRef = useRef(false);
 
   const handleMiningToggle = async () => {
     if (isMining) {
       setShowMiningStats(true);
-    } else {
-      // Show interstitial BEFORE mining starts
-      try {
-        await admobService.showInterstitialAd();
-      } catch (e) {
-        console.log('[PiHeader] Interstitial failed, continuing:', e);
-      }
+      return;
+    }
+    
+    // Prevent double-tap
+    if (isActionInProgressRef.current) return;
+    isActionInProgressRef.current = true;
+    
+    try {
+      // Show interstitial BEFORE mining starts (non-blocking with timeout)
+      await adManager.showAdForContext('mining_start');
       
-      // Start mining after interstitial closes
+      // Start mining after ad (or timeout)
       await startMining();
       
       // Call streak checkin after mining starts
-      try {
-        await checkin();
-      } catch (e) {
-        console.log('[PiHeader] Streak checkin failed:', e);
-      }
+      await checkin().catch(e => console.log('[PiHeader] Streak checkin failed:', e));
       
-      adFrequencyManager.resetSession();
+      adManager.resetAdSession();
+    } finally {
+      isActionInProgressRef.current = false;
     }
   };
 
   const handleBoostClick = async () => {
+    // Prevent double-tap
+    if (isActionInProgressRef.current) return;
+    isActionInProgressRef.current = true;
+    
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
@@ -195,8 +213,8 @@ const PiHeaderContent = memo(() => {
         return;
       }
 
-      const result = await admobService.showRewardedAd();
-      if (result) {
+      const result = await adManager.showAdForContext('boost_activation');
+      if (result.shown || result.skipped) {
         const boostDurationMs = 30 * 60 * 1000; // 30 minutes
         const now = new Date();
         const expiresAt = new Date(now.getTime() + boostDurationMs);
@@ -220,18 +238,23 @@ const PiHeaderContent = memo(() => {
         description: "Please try again later.",
         variant: "destructive",
       });
+    } finally {
+      isActionInProgressRef.current = false;
     }
   };
 
   const handleTakeAction = async () => {
-    // Show interstitial before navigating to projects (per requirement: project CTA always shows interstitial)
+    // Prevent double-tap
+    if (isActionInProgressRef.current) return;
+    isActionInProgressRef.current = true;
+    
     try {
-      await admobService.showInterstitialAd();
-      adFrequencyManager.recordProjectInterstitialShown();
-    } catch (e) {
-      console.log('[PiHeader] Project interstitial failed, continuing:', e);
+      // Show interstitial with timeout (never blocks navigation)
+      await adManager.showAdForContext('project_action');
+      navigate('/projects');
+    } finally {
+      isActionInProgressRef.current = false;
     }
-    navigate('/projects');
   };
 
   const numericBalance = typeof realBalance === 'number' ? realBalance : 0;

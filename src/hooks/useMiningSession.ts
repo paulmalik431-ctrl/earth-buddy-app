@@ -171,42 +171,59 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   handleStopMiningRef.current = handleStopMining;
 
   // Update countdown timer and live earnings
+  // Use a single interval with ref to minimize rerenders
+  const updateCounterRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
   useEffect(() => {
     if (!currentSession || !isMining) {
       setTimeRemaining(0);
       setLiveEarnings(0);
+      if (updateCounterRef.current) {
+        clearInterval(updateCounterRef.current);
+        updateCounterRef.current = null;
+      }
       return;
     }
 
+    // Precompute static values once
+    const startedAt = new Date(currentSession.started_at).getTime();
+    const endsAt = new Date(currentSession.ends_at).getTime();
+
     const updateTimer = () => {
-      const now = new Date().getTime();
-      const startedAt = new Date(currentSession.started_at).getTime();
-      const endsAt = new Date(currentSession.ends_at).getTime();
+      const now = Date.now();
       const remaining = Math.max(0, endsAt - now);
       
-      setTimeRemaining(remaining);
+      // Only update state if values changed significantly
+      setTimeRemaining(prev => {
+        // Avoid unnecessary updates
+        if (Math.abs(prev - remaining) < 100) return prev;
+        return remaining;
+      });
 
-      // Calculate live earnings based on elapsed seconds (continuous formula)
-      // earnedThisSession = baseHourlyRate * hoursElapsed
+      // Calculate live earnings
       const elapsedMs = now - startedAt;
-      const elapsedSeconds = elapsedMs / 1000;
-      const elapsedHours = elapsedSeconds / 3600;
-      // Base mining only uses BASE_HOURLY_RATE, boosts are applied on top
-      const baseEarnings = BASE_HOURLY_RATE * elapsedHours;
-      const boostedEarnings = baseEarnings * boostMultiplier;
+      const elapsedHours = elapsedMs / 3600000; // Pre-divided for efficiency
+      const boostedEarnings = BASE_HOURLY_RATE * elapsedHours * boostMultiplier;
       setLiveEarnings(boostedEarnings);
 
       // Auto-stop when timer reaches 0
-      if (remaining === 0 && isMining) {
+      if (remaining <= 0 && isMining) {
         handleStopMiningRef.current();
       }
     };
 
+    // Initial update
     updateTimer();
-    // Update every second for smooth continuous earnings display
-    const interval = setInterval(updateTimer, 1000);
+    
+    // Update every second
+    updateCounterRef.current = setInterval(updateTimer, 1000);
 
-    return () => clearInterval(interval);
+    return () => {
+      if (updateCounterRef.current) {
+        clearInterval(updateCounterRef.current);
+        updateCounterRef.current = null;
+      }
+    };
   }, [currentSession, isMining, boostMultiplier]);
 
   const startMining = useCallback(async () => {
