@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState, useCallback } from "react";
+import { Suspense, useState, useCallback } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MiningProvider } from "@/contexts/MiningContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { StreakCelebration } from "@/components/mining/StreakCelebration";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { 
   HomeSkeleton, 
   WalletSkeleton, 
@@ -23,24 +24,24 @@ import { BottomNav } from "@/components/BottomNav";
 import Index from "./pages/Index";
 import Onboarding from "./pages/Onboarding";
 
-// Lazy load secondary pages
-const NotFound = lazy(() => import("./pages/NotFound"));
-const ProfileCompletion = lazy(() => import("./pages/ProfileCompletion"));
-const AuthPage = lazy(() => import("./pages/Auth"));
-const Profile = lazy(() => import("./pages/Profile"));
-const SubmitProject = lazy(() => import("./pages/SubmitProject"));
-const Projects = lazy(() => import("./pages/Projects"));
-const ClimateGigs = lazy(() => import("./pages/ClimateGigs"));
-const Wallet = lazy(() => import("./pages/Wallet"));
-const Team = lazy(() => import("./pages/Team"));
-const Chat = lazy(() => import("./pages/Chat"));
-const Settings = lazy(() => import("./pages/Settings"));
-const ClimateDashboard = lazy(() => import("./pages/ClimateDashboard"));
-const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
-const AdminControls = lazy(() => import("./pages/AdminControls"));
-const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
-const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+// Lazy load secondary pages with retry logic for iOS WebView stability
+const NotFound = lazyWithRetry(() => import("./pages/NotFound"), 'NotFound');
+const ProfileCompletion = lazyWithRetry(() => import("./pages/ProfileCompletion"), 'ProfileCompletion');
+const AuthPage = lazyWithRetry(() => import("./pages/Auth"), 'Auth');
+const Profile = lazyWithRetry(() => import("./pages/Profile"), 'Profile');
+const SubmitProject = lazyWithRetry(() => import("./pages/SubmitProject"), 'SubmitProject');
+const Projects = lazyWithRetry(() => import("./pages/Projects"), 'Projects');
+const ClimateGigs = lazyWithRetry(() => import("./pages/ClimateGigs"), 'ClimateGigs');
+const Wallet = lazyWithRetry(() => import("./pages/Wallet"), 'Wallet');
+const Team = lazyWithRetry(() => import("./pages/Team"), 'Team');
+const Chat = lazyWithRetry(() => import("./pages/Chat"), 'Chat');
+const Settings = lazyWithRetry(() => import("./pages/Settings"), 'Settings');
+const ClimateDashboard = lazyWithRetry(() => import("./pages/ClimateDashboard"), 'ClimateDashboard');
+const AdminDashboard = lazyWithRetry(() => import("./pages/AdminDashboard"), 'AdminDashboard');
+const AdminControls = lazyWithRetry(() => import("./pages/AdminControls"), 'AdminControls');
+const PrivacyPolicy = lazyWithRetry(() => import("./pages/PrivacyPolicy"), 'PrivacyPolicy');
+const ForgotPassword = lazyWithRetry(() => import("./pages/ForgotPassword"), 'ForgotPassword');
+const ResetPassword = lazyWithRetry(() => import("./pages/ResetPassword"), 'ResetPassword');
 
 const queryClient = new QueryClient({
   defaultOptions: {
