@@ -4,11 +4,14 @@ import FullscreenVideo from "@/components/FullscreenVideo";
 import OnboardingQuiz from "@/components/OnboardingQuiz";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { supabase } from "@/integrations/supabase/client";
+import { clearAuthState } from "@/lib/authHelpers";
 import ecoEarthLogo from "@/assets/eco-earth-logo.png";
 
 const Onboarding = () => {
   const [started, setStarted] = useState(false);
   const [result, setResult] = useState<number | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const navigate = useNavigate();
   const { t, currentLanguage } = useLanguage();
 
@@ -16,12 +19,52 @@ const Onboarding = () => {
     document.title = "Eco App – Calculate your footprint";
   }, []);
 
+  // Check for existing session on mount - silent redirect if valid
+  useEffect(() => {
+    const checkExistingSession = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (session?.user) {
+          // Try to verify session is still valid
+          const { data: { user }, error } = await supabase.auth.getUser();
+          
+          if (user && !error) {
+            // Valid session - redirect to home immediately
+            navigate("/home", { replace: true });
+            return;
+          }
+          
+          // Session invalid - clear it silently
+          await clearAuthState();
+        }
+      } catch (e) {
+        // On any error, just clear and show onboarding
+        console.debug("[Onboarding] Session check error:", e);
+        await clearAuthState();
+      } finally {
+        setCheckingAuth(false);
+      }
+    };
+    
+    checkExistingSession();
+  }, [navigate]);
+
   // Force re-render when language changes
   useEffect(() => {
     // This ensures component re-renders when currentLanguage changes
   }, [currentLanguage]);
 
   const handleFinish = (r: number) => setResult(r);
+
+  // Show nothing while checking auth (prevents flash)
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-16 h-16 rounded-full bg-primary/20 animate-pulse" />
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-screen">
