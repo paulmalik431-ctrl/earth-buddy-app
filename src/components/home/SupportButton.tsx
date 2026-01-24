@@ -49,7 +49,7 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
     return (
       <Button 
         disabled 
-        className={`w-full h-12 ${className}`}
+        className={`w-full h-10 ${className}`}
         variant="outline"
       >
         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -62,11 +62,11 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
     return (
       <Button 
         disabled 
-        className={`w-full h-12 bg-muted/50 border-border/50 ${className}`}
+        className={`w-full h-10 bg-muted/50 border-border/50 ${className}`}
         variant="outline"
       >
         <CheckCircle className="w-4 h-4 mr-2 text-primary" />
-        <span className="text-muted-foreground">
+        <span className="text-muted-foreground text-sm">
           Supported today
         </span>
         <span className="ml-2 flex items-center text-xs text-muted-foreground">
@@ -81,7 +81,7 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
     <Button 
       onClick={handleClick}
       disabled={isCheckinLoading}
-      className={`w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground ${className}`}
+      className={`w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground ${className}`}
     >
       {isCheckinLoading ? (
         <>

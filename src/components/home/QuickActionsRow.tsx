@@ -50,13 +50,13 @@ export const QuickActionsRow = memo(({
   };
 
   return (
-    <div className={cn('grid grid-cols-3 gap-3', className)}>
+    <div className={cn('grid grid-cols-3 gap-2', className)}>
       {actions.map((action) => (
         <button
           key={action.label}
           onClick={action.onClick}
           className={cn(
-            'flex flex-col items-center gap-2 p-4 rounded-xl',
+            'flex flex-col items-center gap-1.5 py-3 px-2 rounded-lg',
             'border border-border/40',
             'transition-all duration-200',
             'active:scale-[0.97]',

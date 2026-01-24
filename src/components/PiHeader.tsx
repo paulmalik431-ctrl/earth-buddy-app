@@ -250,9 +250,9 @@ const PiHeaderContent = memo(() => {
   const sessionExpired = isMining && timeRemaining <= 0;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      {/* Main Content */}
-      <div className="container-app py-4 space-y-5 safe-top">
+    <div className="bg-background pb-20">
+      {/* Main Content - Tight spacing */}
+      <div className="container-app py-3 space-y-3 safe-top">
         
         {/* Header Bar - Minimal */}
         <header className="flex items-center justify-between">
@@ -280,9 +280,9 @@ const PiHeaderContent = memo(() => {
           </div>
         </header>
 
-        {/* Welcome text */}
+        {/* Welcome text - only show if name exists */}
         {userName && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground -mt-1">
             Welcome back, <span className="text-foreground font-medium">{userName.split(' ')[0]}</span>
           </p>
         )}
@@ -294,9 +294,9 @@ const PiHeaderContent = memo(() => {
           onWalletClick={() => navigate('/wallet')}
         />
 
-        {/* Boost indicator */}
+        {/* Boost indicator - compact */}
         {boostMultiplier > 1 && (
-          <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-primary/5 border border-primary/15">
+          <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-primary/5 border border-primary/15">
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-primary" />
               <span className="text-sm font-medium text-primary">
@@ -321,23 +321,23 @@ const PiHeaderContent = memo(() => {
           onBoost={handleBoostClick}
         />
 
-        {/* Quick Actions - removed Take Action, now use SupportButton below */}
+        {/* Quick Actions */}
         <QuickActionsRow
           onBoost={handleBoostClick}
           onTakeAction={() => navigate('/projects')}
           onInvite={() => setShowInviteModal(true)}
         />
 
-        {/* Streak Card - Simple, always server truth */}
+        {/* Streak Card */}
         <StreakCardSimple
           streak={streak}
           isLoading={isStreakLoading}
         />
 
-        {/* Support Climate Action - SINGLE consolidated button */}
+        {/* Support Climate Action */}
         <SupportButton />
 
-        {/* Featured Project - now just navigates to /projects */}
+        {/* Featured Project */}
         <FeaturedProjectCard
           onClick={() => navigate('/projects')}
         />
