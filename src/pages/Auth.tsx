@@ -132,21 +132,31 @@ const AuthPage = () => {
   };
 
   const checkProfileCompletion = async (userId: string) => {
+    // CRITICAL: Navigate to Home FIRST with skeleton, then check profile in background
+    // This ensures seamless experience - no blank screen or long spinner
+    navigate("/home");
+    
+    // Check profile completion in background (non-blocking)
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      
       const { data: profile } = await supabase
         .from('profiles')
         .select('first_name, last_name, country')
         .eq('id', userId)
+        .abortSignal(controller.signal)
         .single();
+      
+      clearTimeout(timeoutId);
 
       if (!profile?.first_name || !profile?.last_name || !profile?.country) {
-        navigate("/profile-completion");
-      } else {
-        navigate("/home");
+        // Redirect to profile completion only if needed
+        navigate("/profile-completion", { replace: true });
       }
     } catch (error) {
+      // On timeout or error, stay on Home - user can complete profile later
       console.error("Error checking profile:", error);
-      navigate("/home");
     }
   };
 

@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Zap, Leaf, Users } from 'lucide-react';
+import { Zap, Globe, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface QuickAction {
@@ -30,8 +30,8 @@ export const QuickActionsRow = memo(({
       variant: 'primary',
     },
     {
-      icon: <Leaf className="w-5 h-5" />,
-      label: 'Take Action',
+      icon: <Globe className="w-5 h-5" />,
+      label: 'Projects',
       onClick: onTakeAction,
       variant: 'default',
     },
