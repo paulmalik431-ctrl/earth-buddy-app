@@ -9,8 +9,8 @@ import { ThemeToggle } from "./ThemeToggle";
 import { BottomNav } from "./BottomNav";
 
 import { MiningHero } from "./mining/MiningHero";
-import { StreakCardV2 } from "./mining/StreakCardV2";
-import { useStreakV2 } from "@/hooks/useStreakV2";
+import { StreakCardSimple } from "./mining/StreakCardSimple";
+import { useStreakSimple } from "@/hooks/useStreakSimple";
 
 import { BalanceCard } from "./home/BalanceCard";
 import { QuickActionsRow } from "./home/QuickActionsRow";
@@ -25,14 +25,12 @@ import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { adManager } from "@/services/adManager";
 import { useOneSignal } from "@/hooks/useOneSignal";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
-import { Skeleton } from "./ui/skeleton";
 import { markPerf } from "@/lib/perfLogger";
 
 // Lazy load heavy modals - they're rarely used on initial load
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
 const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
 const MiningStatsModal = lazy(() => import("./MiningStatsModal").then(m => ({ default: m.MiningStatsModal })));
-const MilestoneCelebration = lazy(() => import("./mining/MilestoneCelebration").then(m => ({ default: m.MilestoneCelebration })));
 const BannerAdSlot = lazy(() => import("./ads/BannerAdSlot").then(m => ({ default: m.BannerAdSlot })));
 
 const PiHeaderContent = memo(() => {
@@ -46,8 +44,8 @@ const PiHeaderContent = memo(() => {
   const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
   const [userName, setUserName] = useState<string>('');
   
-  // Use the streak hook
-  const { streak, streakData, graceFormatted, isLoading: isStreakLoading, recover, earnFreeze, milestoneReached, clearMilestone, checkin } = useStreakV2();
+  // Use the SIMPLE streak hook - no caching, always server truth
+  const { streak, isLoading: isStreakLoading, checkin } = useStreakSimple();
 
   // Animation states
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
@@ -330,13 +328,9 @@ const PiHeaderContent = memo(() => {
           onInvite={() => setShowInviteModal(true)}
         />
 
-        {/* Streak Card */}
-        <StreakCardV2
-          streakData={streakData}
-          graceFormatted={graceFormatted}
-          streakBeforeBreak={streak.streakBeforeBreak}
-          onRecover={recover}
-          onEarnFreeze={earnFreeze}
+        {/* Streak Card - Simple, always server truth */}
+        <StreakCardSimple
+          streak={streak}
           isLoading={isStreakLoading}
         />
 
@@ -404,17 +398,6 @@ const PiHeaderContent = memo(() => {
         show={showReferralSuccess} 
         onComplete={() => setShowReferralSuccess(false)} 
       />
-
-      {/* Milestone Celebration - Lazy loaded */}
-      <Suspense fallback={null}>
-        {milestoneReached !== null && (
-          <MilestoneCelebration
-            show={milestoneReached !== null}
-            milestone={milestoneReached || 0}
-            onComplete={clearMilestone}
-          />
-        )}
-      </Suspense>
     </div>
   );
 });

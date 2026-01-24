@@ -412,6 +412,24 @@ export type Database = {
         }
         Relationships: []
       }
+      mining_checkins: {
+        Row: {
+          checked_in_at: string
+          day_key: string
+          user_id: string
+        }
+        Insert: {
+          checked_in_at?: string
+          day_key: string
+          user_id: string
+        }
+        Update: {
+          checked_in_at?: string
+          day_key?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       mining_configs: {
         Row: {
           base_rate_per_hour: number
@@ -1178,6 +1196,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_streaks_simple: {
+        Row: {
+          current_streak_days: number
+          last_mined_day_key: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          current_streak_days?: number
+          last_mined_day_key?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          current_streak_days?: number
+          last_mined_day_key?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_usd_balances: {
         Row: {
           available_balance: number
@@ -1347,8 +1386,10 @@ export type Database = {
         }[]
       }
       streak_checkin: { Args: { p_timezone?: string }; Returns: Json }
+      streak_checkin_simple: { Args: { p_timezone?: string }; Returns: Json }
       streak_recover: { Args: { p_timezone?: string }; Returns: Json }
       streak_status: { Args: { p_timezone?: string }; Returns: Json }
+      streak_status_simple: { Args: { p_timezone?: string }; Returns: Json }
       support_checkin: { Args: never; Returns: Json }
       support_status: { Args: never; Returns: Json }
     }
