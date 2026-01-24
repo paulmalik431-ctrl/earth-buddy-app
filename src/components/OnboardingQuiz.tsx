@@ -182,7 +182,7 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-center pt-14">
         <div className="text-center">
-          <div className="text-5xl font-extrabold tracking-tight text-white drop-shadow">{estimate.toFixed(2)}</div>
+          <div className="text-5xl font-extrabold tracking-tight text-white">{estimate.toFixed(2)}</div>
           <div className="text-white/90 text-sm">Tons CO₂e</div>
         </div>
         {current > 0 && (
@@ -205,8 +205,8 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
 
       {/* Question card - transparent for background visibility */}
       <main className="absolute inset-x-0 bottom-28 z-10 px-4">
-        <div className="mx-auto max-w-md rounded-3xl bg-background/50 backdrop-blur-lg shadow-xl border border-white/20 p-4 sm:p-6 animate-fade-in">
-          <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-4 drop-shadow-md">{q.question}</h3>
+        <div className="mx-auto max-w-md rounded-2xl bg-background/90 border border-border p-4 sm:p-6">
+          <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-4">{q.question}</h3>
           <div className="space-y-3">
             {q.options.map((opt, idx) => {
               const active = answers[current] === idx;
@@ -214,10 +214,10 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
                 <button
                   key={idx}
                   onClick={() => setAnswer(idx)}
-                  className={`group w-full text-left rounded-2xl border px-5 py-4 transition-all duration-200 ${
+                  className={`w-full text-left rounded-xl border px-4 py-3 transition-colors ${
                     active 
-                      ? "border-primary bg-gradient-to-r from-primary/30 to-primary/20 backdrop-blur-md shadow-lg shadow-primary/20 ring-2 ring-primary/40" 
-                      : "border-border/40 bg-background/40 backdrop-blur-md hover:border-primary/50 hover:bg-primary/10 hover:shadow-md hover:scale-[1.02]"
+                      ? "border-primary bg-primary/10 ring-1 ring-primary" 
+                      : "border-border bg-background hover:border-primary/50 hover:bg-primary/5"
                   }`}
                 >
                   <div className="flex items-center justify-between">

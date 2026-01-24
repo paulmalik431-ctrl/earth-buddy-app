@@ -90,7 +90,7 @@ const Team = () => {
   return (
     <>
       {/* Header */}
-      <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border px-4 py-4">
+      <div className="sticky top-0 z-40 bg-background border-b border-border px-4 py-4">
         <div className="max-w-md mx-auto">
           <h1 className="text-2xl font-bold text-center text-foreground flex items-center justify-center gap-2">
             <Trophy className="w-6 h-6 text-primary" />

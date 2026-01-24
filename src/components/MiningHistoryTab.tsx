@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { motion } from "framer-motion";
 import { TrendingUp, Award, Zap, Calendar } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -51,6 +50,7 @@ export const MiningHistoryTab = () => {
   };
 
   const chartData: ChartData[] = sessions
+    .slice()
     .reverse()
     .map((session) => ({
       date: new Date(session.started_at).toLocaleDateString('en-US', { 
@@ -68,7 +68,7 @@ export const MiningHistoryTab = () => {
   const CustomTooltip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-card/95 backdrop-blur-xl border border-primary/30 rounded-lg p-3 shadow-[0_0_20px_rgba(0,255,156,0.3)]">
+        <div className="bg-card border border-border rounded-lg p-3 shadow-md">
           <p className="text-sm font-semibold text-foreground">{payload[0].payload.date}</p>
           <p className="text-xs text-muted-foreground">Day {payload[0].payload.day}</p>
           <p className="text-sm font-bold text-primary mt-1">
@@ -83,7 +83,7 @@ export const MiningHistoryTab = () => {
   if (loading) {
     return (
       <div className="py-12 text-center">
-        <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4" />
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4 animate-spin" />
         <p className="text-sm text-muted-foreground">Loading mining history...</p>
       </div>
     );
@@ -104,12 +104,7 @@ export const MiningHistoryTab = () => {
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="space-y-6 py-4"
-    >
+    <div className="space-y-6 py-4">
       {/* Header */}
       <div className="text-center">
         <h3 className="text-xl font-bold text-foreground mb-1">
@@ -172,7 +167,7 @@ export const MiningHistoryTab = () => {
       </div>
 
       {/* Line Chart */}
-      <div className="bg-muted/20 rounded-2xl p-4 border border-primary/10">
+      <div className="bg-muted/20 rounded-xl p-4 border border-border">
         <h4 className="text-sm font-semibold text-foreground mb-4">Earnings Trend</h4>
         <ResponsiveContainer width="100%" height={200}>
           <LineChart data={chartData}>
@@ -184,8 +179,8 @@ export const MiningHistoryTab = () => {
             </defs>
             <CartesianGrid 
               strokeDasharray="3 3" 
-              stroke="hsl(var(--primary))" 
-              opacity={0.15}
+              stroke="hsl(var(--border))" 
+              opacity={0.5}
             />
             <XAxis 
               dataKey="date" 
@@ -204,17 +199,9 @@ export const MiningHistoryTab = () => {
               type="monotone" 
               dataKey="ecoin" 
               stroke="hsl(var(--primary))" 
-              strokeWidth={3}
-              dot={{ 
-                fill: "hsl(var(--primary))", 
-                strokeWidth: 2, 
-                r: 5,
-                filter: "drop-shadow(0 0 6px hsl(var(--primary)))"
-              }}
-              activeDot={{ 
-                r: 8, 
-                filter: "drop-shadow(0 0 10px hsl(var(--primary)))"
-              }}
+              strokeWidth={2}
+              dot={{ fill: "hsl(var(--primary))", strokeWidth: 2, r: 4 }}
+              activeDot={{ r: 6 }}
               fill="url(#colorEco)"
             />
           </LineChart>
@@ -222,19 +209,15 @@ export const MiningHistoryTab = () => {
       </div>
 
       {/* Streak Visualization */}
-      <div className="bg-muted/20 rounded-2xl p-4 border border-primary/10">
+      <div className="bg-muted/20 rounded-xl p-4 border border-border">
         <h4 className="text-sm font-semibold text-foreground mb-3">Session Streak</h4>
         <div className="flex gap-1 mb-3">
-          {sessions.reverse().map((session, index) => (
+          {sessions.slice().reverse().map((session) => (
             <div
               key={session.id}
-              className="flex-1 h-8 rounded-md bg-primary/80 border border-primary transition-all hover:scale-105 cursor-pointer relative group"
-              title={`Day ${session.streak_day} – ${session.status === 'ended' ? 'Active ✅' : 'Missed ❌'}`}
-            >
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-card/95 backdrop-blur-xl border border-primary/30 rounded px-2 py-1 text-xs whitespace-nowrap shadow-lg z-10">
-                Day {session.streak_day}
-              </div>
-            </div>
+              className="flex-1 h-8 rounded-md bg-primary/80 border border-primary"
+              title={`Day ${session.streak_day}`}
+            />
           ))}
         </div>
         <div className="text-xs text-muted-foreground">
@@ -243,12 +226,7 @@ export const MiningHistoryTab = () => {
       </div>
 
       {/* Performance Insight */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.2 }}
-        className="bg-gradient-to-r from-primary/10 via-primary-bright/10 to-primary/10 rounded-2xl p-4 border border-primary/20"
-      >
+      <div className="bg-primary/5 rounded-xl p-4 border border-primary/10">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
             <TrendingUp className="w-5 h-5 text-primary" />
@@ -264,7 +242,7 @@ export const MiningHistoryTab = () => {
             </p>
           </div>
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 };
