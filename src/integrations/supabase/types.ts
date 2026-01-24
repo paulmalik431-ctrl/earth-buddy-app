@@ -178,6 +178,24 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_supports: {
+        Row: {
+          day_key: string
+          supported_at: string
+          user_id: string
+        }
+        Insert: {
+          day_key: string
+          supported_at?: string
+          user_id: string
+        }
+        Update: {
+          day_key?: string
+          supported_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       devices: {
         Row: {
           created_at: string
@@ -1331,6 +1349,8 @@ export type Database = {
       streak_checkin: { Args: { p_timezone?: string }; Returns: Json }
       streak_recover: { Args: { p_timezone?: string }; Returns: Json }
       streak_status: { Args: { p_timezone?: string }; Returns: Json }
+      support_checkin: { Args: never; Returns: Json }
+      support_status: { Args: never; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"

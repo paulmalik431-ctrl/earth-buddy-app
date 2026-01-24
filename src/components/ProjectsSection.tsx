@@ -2,69 +2,16 @@ import { useState, Fragment } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award, Heart } from "lucide-react";
-import { toast } from "sonner";
-import { admobService } from "@/services/admobService";
-import { adFrequencyManager } from "@/services/adFrequencyManager";
-import { supabase } from "@/integrations/supabase/client";
+import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useToast } from "@/hooks/use-toast";
-import { NativeAdCard } from "@/components/ads/NativeAdCard";
+
+// REMOVED: NativeAdCard (unused eco-product ad), admobService direct calls, adFrequencyManager
+// REMOVED: watchAdForProject function - Support button is now consolidated in SupportButton component
+// The Take Action buttons on individual projects now just expand details
 
 const ProjectsSection = () => {
   const navigate = useNavigate();
   const [expandedProject, setExpandedProject] = useState<number | null>(null);
-  const [isWatchingAd, setIsWatchingAd] = useState(false);
-  const { toast: toastHook } = useToast();
-
-  // Watch ad for project support - shows interstitial with frequency cap
-  const watchAdForProject = async (project: any) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      if (!user) {
-        toastHook({
-          title: "Sign in required",
-          description: "Please sign in to support climate action.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      setIsWatchingAd(true);
-      
-      // Always show interstitial for project CTA (no cooldown)
-      try {
-        await admobService.showInterstitialAd();
-      } catch (e) {
-        console.log('[ProjectsSection] Interstitial failed, continuing:', e);
-      }
-      
-      // Log the ad support for climate action
-      await supabase.from('ad_support_history').insert({
-        user_id: user.id,
-        reward_amount_ecoin: 0,
-        boost_created: false,
-        project_id: project?.id?.toString() || null,
-      });
-      
-      // Thank the user for their climate action
-      toast.success(
-        `🌍 Thank you for supporting ${project?.title || 'climate action'}!`,
-        { duration: 3000 }
-      );
-      
-      setIsWatchingAd(false);
-    } catch (error) {
-      console.error('[ProjectsSection] Ad error:', error);
-      toastHook({
-        title: "Ad Error",
-        description: String(error),
-        variant: "destructive",
-      });
-      setIsWatchingAd(false);
-    }
-  };
 
   const projects = [{
     id: 1,
@@ -198,14 +145,14 @@ const ProjectsSection = () => {
     switch (type) {
       case "Reforestation":
       case "Conservation":
-        return "bg-green-100 text-green-800 border-green-200";
+        return "bg-primary/10 text-primary border-primary/20";
       case "Renewable Energy":
-        return "bg-blue-100 text-blue-800 border-blue-200";
+        return "bg-info/10 text-info border-info/20";
       case "Marine Conservation":
       case "Restoration":
-        return "bg-cyan-100 text-cyan-800 border-cyan-200";
+        return "bg-accent/50 text-accent-foreground border-accent";
       default:
-        return "bg-gray-100 text-gray-800 border-gray-200";
+        return "bg-muted text-muted-foreground border-border";
     }
   };
 
@@ -222,17 +169,15 @@ const ProjectsSection = () => {
 
         {/* Projects Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-          {projects.map((project, index) => {
+          {projects.map((project) => {
             const IconComponent = project.icon;
-            // Insert native ad every 4 projects
-            const showAdAfter = (index + 1) % 4 === 0 && index < projects.length - 1;
             return (
               <Fragment key={project.id}>
-              <Card key={project.id} className="group hover:shadow-lg transition-all duration-300 border-border/50">
+              <Card className="group hover:shadow-lg transition-all duration-300 border-border/50">
                 <div className="relative">
                   <img src={project.image} alt={project.title} className="w-full h-48 object-cover rounded-t-lg" />
                   {project.verified && (
-                    <Badge className="absolute top-3 right-3 bg-green-600 text-white">
+                    <Badge className="absolute top-3 right-3 bg-primary text-primary-foreground">
                       Verified
                     </Badge>
                   )}
@@ -278,17 +223,6 @@ const ProjectsSection = () => {
                     <div>
                       <p className="text-xs text-muted-foreground">Impact</p>
                       <p className="font-semibold text-sm text-primary">{project.impact}</p>
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <Button 
-                        size="sm" 
-                        onClick={() => watchAdForProject(project)} 
-                        disabled={isWatchingAd}
-                        className="bg-primary hover:bg-primary/90 disabled:opacity-50"
-                      >
-                        <Heart className="w-4 h-4 mr-1" />
-                        {isWatchingAd ? 'Loading...' : 'Take Action'}
-                      </Button>
                     </div>
                   </div>
 
@@ -355,7 +289,6 @@ const ProjectsSection = () => {
                   </Button>
                 </CardContent>
               </Card>
-              {showAdAfter && <NativeAdCard />}
               </Fragment>
             );
           })}

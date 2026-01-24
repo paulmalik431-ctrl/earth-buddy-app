@@ -15,6 +15,7 @@ import { useStreakV2 } from "@/hooks/useStreakV2";
 import { BalanceCard } from "./home/BalanceCard";
 import { QuickActionsRow } from "./home/QuickActionsRow";
 import { FeaturedProjectCard } from "./home/FeaturedProjectCard";
+import { SupportButton } from "./home/SupportButton";
 
 import { Shield, Zap } from "lucide-react";
 import { Button } from "./ui/button";
@@ -243,19 +244,7 @@ const PiHeaderContent = memo(() => {
     }
   };
 
-  const handleTakeAction = async () => {
-    // Prevent double-tap
-    if (isActionInProgressRef.current) return;
-    isActionInProgressRef.current = true;
-    
-    try {
-      // Show interstitial with timeout (never blocks navigation)
-      await adManager.showAdForContext('project_action');
-      navigate('/projects');
-    } finally {
-      isActionInProgressRef.current = false;
-    }
-  };
+  // handleTakeAction removed - now handled by SupportButton component
 
   const numericBalance = typeof realBalance === 'number' ? realBalance : 0;
   const displayBalance = numericBalance + (isMining ? liveEarnings : 0);
@@ -334,10 +323,10 @@ const PiHeaderContent = memo(() => {
           onBoost={handleBoostClick}
         />
 
-        {/* Quick Actions */}
+        {/* Quick Actions - removed Take Action, now use SupportButton below */}
         <QuickActionsRow
           onBoost={handleBoostClick}
-          onTakeAction={handleTakeAction}
+          onTakeAction={() => navigate('/projects')}
           onInvite={() => setShowInviteModal(true)}
         />
 
@@ -351,9 +340,12 @@ const PiHeaderContent = memo(() => {
           isLoading={isStreakLoading}
         />
 
-        {/* Featured Project */}
+        {/* Support Climate Action - SINGLE consolidated button */}
+        <SupportButton />
+
+        {/* Featured Project - now just navigates to /projects */}
         <FeaturedProjectCard
-          onClick={handleTakeAction}
+          onClick={() => navigate('/projects')}
         />
       </div>
 
