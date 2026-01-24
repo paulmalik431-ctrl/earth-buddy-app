@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -29,20 +28,18 @@ export default function ClimateDashboard() {
 
   useEffect(() => {
     fetchGlobalStats();
-    const interval = setInterval(fetchGlobalStats, 10000); // Update every 10 seconds
+    const interval = setInterval(fetchGlobalStats, 10000);
     return () => clearInterval(interval);
   }, []);
 
   const fetchGlobalStats = async () => {
     try {
-      // Fetch total ECO mined from all balances
       const { data: balances } = await supabase
         .from("eco_balances")
         .select("lifetime_points");
 
       const totalEco = balances?.reduce((sum, b) => sum + Number(b.lifetime_points || 0), 0) || 0;
 
-      // Fetch active mining sessions
       const { data: sessions } = await supabase
         .from("mining_sessions")
         .select("id")
@@ -50,7 +47,6 @@ export default function ClimateDashboard() {
 
       const activeCount = sessions?.length || 0;
 
-      // Fetch continental stats for leading continent
       const { data: continents } = await supabase
         .from("continental_stats")
         .select("*")
@@ -62,9 +58,9 @@ export default function ClimateDashboard() {
 
       setStats({
         totalEcoMined: totalEco,
-        co2Offset: totalEco * 2, // 1 ECO = 2kg CO₂
+        co2Offset: totalEco * 2,
         activeMiners: activeCount,
-        renewablePower: totalEco * 0.66, // Approximate kWh conversion
+        renewablePower: totalEco * 0.66,
         leadingContinent: leading,
       });
     } catch (error) {
@@ -78,7 +74,7 @@ export default function ClimateDashboard() {
       label: "Total ECO Mined",
       value: stats.totalEcoMined.toLocaleString(),
       suffix: "ECO",
-      color: "text-green-400",
+      color: "text-green-500",
       bgColor: "bg-green-500/10",
     },
     {
@@ -86,7 +82,7 @@ export default function ClimateDashboard() {
       label: "CO₂ Offset",
       value: stats.co2Offset.toLocaleString(),
       suffix: "tons",
-      color: "text-blue-400",
+      color: "text-blue-500",
       bgColor: "bg-blue-500/10",
     },
     {
@@ -94,7 +90,7 @@ export default function ClimateDashboard() {
       label: "Active Miners",
       value: stats.activeMiners.toLocaleString(),
       suffix: "",
-      color: "text-purple-400",
+      color: "text-purple-500",
       bgColor: "bg-purple-500/10",
     },
     {
@@ -102,7 +98,7 @@ export default function ClimateDashboard() {
       label: "Renewable Power",
       value: Math.floor(stats.renewablePower).toLocaleString(),
       suffix: "kWh",
-      color: "text-yellow-400",
+      color: "text-yellow-500",
       bgColor: "bg-yellow-500/10",
     },
     {
@@ -116,9 +112,9 @@ export default function ClimateDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background/95 to-primary/5 pb-24">
+    <div className="min-h-screen bg-background pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b">
+      <div className="sticky top-0 z-50 bg-background border-b border-border">
         <div className="container mx-auto px-4 py-4">
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Globe className="w-6 h-6 text-primary" />
@@ -133,51 +129,34 @@ export default function ClimateDashboard() {
       <div className="container mx-auto px-4 py-6 space-y-6">
         {/* Live Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-          {metrics.map((metric, index) => (
-            <motion.div
-              key={metric.label}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-            >
-              <Card className={`p-4 ${metric.bgColor} border-none`}>
-                <div className="flex items-start justify-between">
-                  <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground">{metric.label}</p>
-                    <div className="flex items-baseline gap-1">
-                      <motion.span
-                        key={metric.value}
-                        initial={{ scale: 1.2 }}
-                        animate={{ scale: 1 }}
-                        className={`text-2xl font-bold ${metric.color}`}
-                      >
-                        {metric.value}
-                      </motion.span>
-                      {metric.suffix && (
-                        <span className="text-xs text-muted-foreground">
-                          {metric.suffix}
-                        </span>
-                      )}
-                    </div>
+          {metrics.map((metric) => (
+            <Card key={metric.label} className={`p-4 ${metric.bgColor} border-none`}>
+              <div className="flex items-start justify-between">
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground">{metric.label}</p>
+                  <div className="flex items-baseline gap-1">
+                    <span className={`text-2xl font-bold ${metric.color}`}>
+                      {metric.value}
+                    </span>
+                    {metric.suffix && (
+                      <span className="text-xs text-muted-foreground">
+                        {metric.suffix}
+                      </span>
+                    )}
                   </div>
-                  <metric.icon className={`w-8 h-8 ${metric.color} opacity-50`} />
                 </div>
-              </Card>
-            </motion.div>
+                <metric.icon className={`w-8 h-8 ${metric.color} opacity-50`} />
+              </div>
+            </Card>
           ))}
         </div>
 
         {/* Eco Message */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          className="text-center py-4"
-        >
-          <p className="text-lg font-medium text-primary animate-pulse">
+        <div className="text-center py-4">
+          <p className="text-lg font-medium text-primary">
             "Every ECO mined moves the planet closer to net-zero."
           </p>
-        </motion.div>
+        </div>
 
         {/* Continental Stats */}
         {continentalData.length > 0 && (

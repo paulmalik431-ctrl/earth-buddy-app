@@ -2,7 +2,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Zap, Clock, TrendingUp, Flame } from "lucide-react";
 import { useMining } from "@/contexts/MiningContext";
-import { motion } from "framer-motion";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MiningHistoryTab } from "./MiningHistoryTab";
@@ -26,27 +25,17 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto bg-card/95 backdrop-blur-xl border-primary/30 shadow-[0_0_40px_rgba(0,255,156,0.2)] rounded-3xl">
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto bg-card border-border rounded-2xl">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-center bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
+          <DialogTitle className="text-xl font-bold text-center text-foreground">
             Mining Dashboard
           </DialogTitle>
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-4 bg-muted/30 p-1 rounded-xl">
-            <TabsTrigger 
-              value="current" 
-              className="data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:shadow-[0_0_10px_rgba(0,255,156,0.3)] transition-all"
-            >
-              Current Session
-            </TabsTrigger>
-            <TabsTrigger 
-              value="history"
-              className="data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:shadow-[0_0_10px_rgba(0,255,156,0.3)] transition-all"
-            >
-              Mining History
-            </TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 mb-4">
+            <TabsTrigger value="current">Current Session</TabsTrigger>
+            <TabsTrigger value="history">Mining History</TabsTrigger>
           </TabsList>
 
           <TabsContent value="current" className="mt-0">
@@ -80,22 +69,14 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
     const circumference = 2 * Math.PI * radius;
     const strokeDashoffset = circumference - (progress / 100) * circumference;
 
-    // Calculate timestamps
     const now = new Date();
     const elapsedMs = 24 * 60 * 60 * 1000 - timeRemaining;
     const startTime = new Date(now.getTime() - elapsedMs);
     const endTime = new Date(startTime.getTime() + 24 * 60 * 60 * 1000);
-
-    // Expected 24h earnings
     const expectedEarnings = miningRate * 24;
 
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className="space-y-6 py-4"
-      >
+      <div className="space-y-6 py-4">
         {/* Progress Ring */}
         <div className="flex flex-col items-center justify-center py-4">
           <div className="relative">
@@ -119,11 +100,10 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
                 strokeDasharray={circumference}
                 strokeDashoffset={strokeDashoffset}
                 strokeLinecap="round"
-                className="transition-all duration-500 drop-shadow-[0_0_8px_rgba(0,255,156,0.4)]"
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <div className="text-3xl font-mono font-bold text-primary drop-shadow-[0_0_8px_rgba(0,255,156,0.3)]">
+              <div className="text-3xl font-mono font-bold text-primary">
                 {formatTimeRemaining()}
               </div>
               <div className="text-sm text-muted-foreground mt-1">
@@ -134,7 +114,7 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
         </div>
 
         {/* Mining Details */}
-        <div className="space-y-4 bg-muted/20 rounded-2xl p-4 border border-primary/10">
+        <div className="space-y-4 bg-muted/20 rounded-xl p-4 border border-border">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
               <div className="text-xs text-muted-foreground flex items-center gap-1">
@@ -171,13 +151,13 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
             </div>
           </div>
 
-          <div className="pt-2 border-t border-primary/10 space-y-2">
+          <div className="pt-2 border-t border-border space-y-2">
             <div className="flex items-center justify-between">
               <div className="text-sm text-muted-foreground flex items-center gap-1">
                 <TrendingUp className="w-4 h-4" />
                 Earned So Far
               </div>
-              <div className="text-lg font-bold text-primary animate-pulse">
+              <div className="text-lg font-bold text-primary">
                 +{liveEarnings.toFixed(6)} E-coins
               </div>
             </div>
@@ -193,7 +173,7 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
         </div>
 
         {/* Streak Info */}
-        <div className="bg-primary/10 rounded-2xl p-4 border border-primary/20">
+        <div className="bg-primary/10 rounded-xl p-4 border border-primary/20">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <Flame className="w-5 h-5 text-primary" />
@@ -215,10 +195,7 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
         </div>
 
         {/* Upgrade Prompt */}
-        <motion.div
-          whileHover={{ scale: 1.02 }}
-          className="bg-gradient-to-r from-primary/10 via-primary-bright/10 to-primary/10 rounded-2xl p-4 border border-primary/30 shadow-[0_0_20px_rgba(0,255,156,0.15)]"
-        >
+        <div className="bg-primary/5 rounded-xl p-4 border border-primary/20">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-sm font-semibold mb-1">Upgrade Mining Speed</div>
@@ -226,25 +203,17 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
                 Increase your earnings by up to 25%
               </div>
             </div>
-            <Button
-              onClick={onUpgrade}
-              size="sm"
-              className="bg-primary hover:bg-primary-dark shadow-[0_0_20px_rgba(0,255,156,0.3)] hover:shadow-[0_0_30px_rgba(0,255,156,0.5)] transition-all"
-            >
+            <Button onClick={onUpgrade} size="sm" className="bg-primary hover:bg-primary/90">
               <Zap className="w-4 h-4 mr-1" />
               Upgrade
             </Button>
           </div>
-        </motion.div>
+        </div>
 
-        <Button
-          onClick={onClose}
-          variant="outline"
-          className="w-full border-primary/30 hover:bg-primary/10"
-        >
+        <Button onClick={onClose} variant="outline" className="w-full">
           Close
         </Button>
-      </motion.div>
+      </div>
     );
   }
 };

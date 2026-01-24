@@ -218,7 +218,7 @@ const AdminDashboard = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#012E1A] to-[#001109] pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-40 bg-card/95 backdrop-blur-sm border-b border-primary/20 px-4 py-4">
+      <div className="sticky top-0 z-40 bg-card border-b border-primary/20 px-4 py-4">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -232,7 +232,7 @@ const AdminDashboard = () => {
                 Back
               </Button>
               <div className="flex items-center gap-3">
-                <Shield className="w-8 h-8 text-primary animate-pulse" />
+                <Shield className="w-8 h-8 text-primary" />
                 <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
                   Admin Dashboard
                 </h1>
@@ -258,7 +258,7 @@ const AdminDashboard = () => {
             <TabsTrigger value="pending" className="relative">
               Pending
               {pendingWithdrawals.length > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-yellow-500 text-black text-xs rounded-full flex items-center justify-center animate-pulse">
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-yellow-500 text-black text-xs rounded-full flex items-center justify-center">
                   {pendingWithdrawals.length}
                 </span>
               )}
