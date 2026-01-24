@@ -24,7 +24,6 @@ import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
-import { markStartup, startTiming, endTiming, reportStartup } from "@/lib/startupProfiler";
 
 // Lazy load heavy modals and ads - they're rarely used on initial load
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
@@ -137,33 +136,22 @@ const PiHeaderContent = memo(() => {
   // Track if component is mounted for cleanup
   const isMountedRef = useRef(true);
 
-  // Mark first render for perf logging
+  // Track mounted state
   useEffect(() => {
-    markStartup('home_rendered');
     isMountedRef.current = true;
-    
-    // Report startup timing after a short delay
-    const reportTimer = setTimeout(() => {
-      markStartup('interactive');
-      reportStartup();
-    }, 1000);
-    
     return () => {
       isMountedRef.current = false;
-      clearTimeout(reportTimer);
     };
   }, []);
 
   // Deferred data fetching - non-blocking
   useEffect(() => {
-    markStartup('balance_fetch_start');
-    fetchRealBalance().then(() => markStartup('balance_fetch_done'));
+    fetchRealBalance();
     fetchUserProfile();
 
-    // DEFER realtime subscription - not needed for first paint
+    // DEFER realtime subscription
     let channel: ReturnType<typeof supabase.channel> | null = null;
     const realtimeTimer = setTimeout(() => {
-      markStartup('realtime_subscribe_start');
       channel = supabase
         .channel('balance-changes')
         .on('postgres_changes', {
@@ -176,15 +164,12 @@ const PiHeaderContent = memo(() => {
           }
         })
         .subscribe();
-      markStartup('realtime_subscribe_done');
     }, 2000);
 
-    // DEFER banner ad - not critical for initial render
+    // DEFER banner ad
     const adTimer = setTimeout(async () => {
-      markStartup('ads_init_start');
       const mgr = await getAdManager();
       mgr.initBannerDeferred(500);
-      markStartup('ads_init_done');
     }, 3000);
 
     return () => {
