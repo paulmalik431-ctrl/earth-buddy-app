@@ -57,12 +57,10 @@ const Onboarding = () => {
 
   const handleFinish = (r: number) => setResult(r);
 
-  // Show nothing while checking auth (prevents flash)
+  // Show simple gradient background while checking auth (instant, no blocking)
   if (checkingAuth) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="w-16 h-16 rounded-full bg-primary/20 animate-pulse" />
-      </div>
+      <div className="min-h-screen bg-gradient-to-b from-background to-muted" />
     );
   }
 
@@ -77,19 +75,16 @@ const Onboarding = () => {
 
       {!started && result === null && (
         <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center">
-          <div className="animate-fade-in">
-            <div className="relative inline-block">
-              <div className="absolute inset-0 bg-blue-500/30 blur-2xl rounded-full animate-pulse"></div>
-              <img
-                src={ecoEarthLogo}
-                alt="Eco App logo"
-                className="relative mx-auto h-40 w-40 drop-shadow-2xl transition-transform duration-500 hover:scale-110"
-                style={{ filter: 'drop-shadow(0 0 20px rgba(59, 130, 246, 0.5))' }}
-                width={160}
-                height={160}
-              />
-            </div>
-            <h1 className="mt-6 text-4xl font-bold text-white drop-shadow-lg">{t('app.title')}</h1>
+          <div>
+            <img
+              src={ecoEarthLogo}
+              alt="Eco App logo"
+              className="mx-auto h-36 w-36"
+              width={144}
+              height={144}
+              loading="eager"
+            />
+            <h1 className="mt-4 text-3xl font-bold text-white">{t('app.title')}</h1>
           </div>
           <div className="absolute bottom-16 w-full px-6">
             <Button
@@ -137,7 +132,7 @@ const Onboarding = () => {
           )}
 
           <div className="mx-auto w-full max-w-md">
-            <div className="rounded-3xl bg-background/90 backdrop-blur-md border border-white/10 p-6 text-center shadow-2xl animate-fade-in">
+            <div className="rounded-2xl bg-background/95 border border-border p-6 text-center shadow-lg">
               {result <= 5 ? (
                 <div className="mb-4">
                   <div className="text-2xl mb-2">{t('onboarding.congratulations')}</div>

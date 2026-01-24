@@ -1,5 +1,4 @@
-import React from "react";
-
+import React, { useState, useEffect } from "react";
 
 interface FullscreenVideoProps {
   src: string;
@@ -8,32 +7,43 @@ interface FullscreenVideoProps {
 }
 
 const FullscreenVideo: React.FC<FullscreenVideoProps> = ({ src, poster, className }) => {
+  // Defer video loading until after first paint
+  const [showVideo, setShowVideo] = useState(false);
+  
+  useEffect(() => {
+    // Load video after 2 seconds to prioritize first paint
+    const timer = setTimeout(() => setShowVideo(true), 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
-    <div className={"fixed inset-0 -z-10 overflow-hidden " + (className ?? "") } aria-hidden="true">
-      {poster ? (
-        <div className="h-full w-full animate-kenburns">
-          <img 
-            src={poster} 
-            alt="" 
-            className="h-full w-full object-cover"
-            style={{ filter: 'contrast(1.25) saturate(1.6) brightness(0.95) hue-rotate(-8deg)' }}
-          />
-        </div>
-      ) : (
+    <div className={"fixed inset-0 -z-10 overflow-hidden " + (className ?? "")} aria-hidden="true">
+      {/* Always show poster first for instant load */}
+      {poster && (
+        <img 
+          src={poster} 
+          alt="" 
+          className="h-full w-full object-cover"
+          loading="eager"
+        />
+      )}
+      
+      {/* Lazy load video only after first paint */}
+      {showVideo && !poster && (
         <video
           className="h-full w-full object-cover"
           autoPlay
           loop
           muted
           playsInline
-          preload="auto"
-          poster={poster}
+          preload="none"
         >
           <source src={src} type="video/mp4" />
-          <source src={src.replace('.mp4', '.webm')} type="video/webm" />
         </video>
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/20 pointer-events-none" />
+      
+      {/* Simple gradient overlay - no blur */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/10 to-black/30 pointer-events-none" />
     </div>
   );
 };
