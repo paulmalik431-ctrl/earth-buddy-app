@@ -14,7 +14,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { getCache, setCache } from '@/lib/cache';
-import { markStartup } from '@/lib/startupProfiler';
 
 interface StreakStatus {
   today_day_key: string;
@@ -66,8 +65,6 @@ export function useStreakSimple(): UseStreakSimpleReturn {
     setError(null);
 
     try {
-      markStartup('streak_fetch_start');
-      
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session?.user) {
         setStreak(0);
@@ -85,7 +82,6 @@ export function useStreakSimple(): UseStreakSimpleReturn {
       });
 
       clearTimeout(timeoutId);
-      markStartup('streak_fetch_done');
 
       if (rpcError) {
         console.error('[StreakSimple] fetch error:', rpcError);
