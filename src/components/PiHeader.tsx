@@ -16,6 +16,7 @@ import { BalanceCard } from "./home/BalanceCard";
 import { QuickActionsRow } from "./home/QuickActionsRow";
 import { FeaturedProjectCard } from "./home/FeaturedProjectCard";
 import { SupportButton } from "./home/SupportButton";
+import { ImpactStatsRow } from "./home/ImpactStatsRow";
 
 import { Shield, Zap } from "lucide-react";
 import { Button } from "./ui/button";
@@ -336,6 +337,9 @@ const PiHeaderContent = memo(() => {
 
         {/* Support Climate Action */}
         <SupportButton />
+
+        {/* Environmental Impact Stats */}
+        <ImpactStatsRow />
 
         {/* Featured Project */}
         <FeaturedProjectCard
