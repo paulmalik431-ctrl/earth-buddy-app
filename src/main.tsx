@@ -2,41 +2,25 @@ import { createRoot } from 'react-dom/client'
 import React from 'react'
 import './index.css'
 
+// STARTUP PROFILER - Import immediately for accurate timing
+import { markStartup } from './lib/startupProfiler';
+markStartup('main_tsx_start');
+
 /**
  * PERFORMANCE-OPTIMIZED MAIN ENTRY
  * 
  * Strategy:
  * 1. Show loading screen INSTANTLY (no JS blocking)
- * 2. Initialize OneSignal IMMEDIATELY (before React) for push registration
+ * 2. DEFER OneSignal init until AFTER first paint (was blocking)
  * 3. Load app in background
- * 4. Defer all non-critical work
+ * 4. Defer all non-critical work using requestIdleCallback
  * 
  * CRITICAL: OneSignal App ID is configured in Median Dashboard.
  * We only trigger the native SDK registration from web code.
  */
 
-// ============= IMMEDIATE ONESIGNAL REGISTRATION =============
-// Must run BEFORE React mounts.
-// NOTE: The OneSignal App ID is configured in Median Dashboard (native side).
-import { initializeOneSignal, isInWrapperApp, isEmulatorOrAppetize } from './services/oneSignalCore';
-
-const initOneSignalEarly = () => {
-  try {
-    if (!isInWrapperApp()) return;
-
-    if (isEmulatorOrAppetize()) {
-      console.warn('[OneSignal] Emulator/Appetize detected - push may be unreliable. Test on a physical device.');
-    }
-
-    // Fire and forget: initialization includes dedupe + cooldown + bridge wait.
-    void initializeOneSignal();
-  } catch (e) {
-    console.warn('[OneSignal] Early init error (non-fatal):', e);
-  }
-};
-
-// Run OneSignal init immediately (non-blocking)
-initOneSignalEarly();
+// DO NOT IMPORT ONESIGNAL HERE - IT DELAYS FIRST PAINT
+// Moved to deferred init after app renders
 
 // ============= MINIMAL LOADING SCREEN =============
 // Pure CSS animation - no JS overhead
@@ -114,27 +98,43 @@ const renderApp = async () => {
   }
 
   const root = createRoot(rootElement);
+  markStartup('react_root_created');
 
   // Show loading state immediately
   root.render(<LoadingScreen />);
+  markStartup('loading_screen_rendered');
 
   try {
     // Dynamic import for code splitting
     const { default: App } = await import('./App.tsx');
+    markStartup('app_bundle_loaded');
     
     // Use startTransition for smoother hydration
     React.startTransition(() => {
       root.render(<App />);
+      markStartup('app_rendered');
     });
 
     // ============= DEFERRED NON-CRITICAL WORK =============
     // Run these AFTER app is rendered and interactive
     if ('requestIdleCallback' in window) {
       (window as any).requestIdleCallback(() => {
+        markStartup('idle_callback_start');
+        
+        // DEFER OneSignal init - was blocking startup
+        import('./services/oneSignalCore').then(({ initializeOneSignal, isInWrapperApp }) => {
+          if (isInWrapperApp()) {
+            markStartup('push_init_start');
+            initializeOneSignal().then(() => {
+              markStartup('push_init_done');
+            }).catch(() => {});
+          }
+        });
+        
         // Preload other chunks during idle time
         import('./pages/Wallet');
         import('./pages/Profile');
-      }, { timeout: 5000 });
+      }, { timeout: 3000 });
     }
   } catch (error) {
     console.error("App initialization error:", error);

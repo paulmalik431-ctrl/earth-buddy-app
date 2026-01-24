@@ -23,16 +23,24 @@ import { Button } from "./ui/button";
 import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
-import { adManager } from "@/services/adManager";
-import { useOneSignal } from "@/hooks/useOneSignal";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
-import { markPerf } from "@/lib/perfLogger";
+import { markStartup, startTiming, endTiming, reportStartup } from "@/lib/startupProfiler";
 
-// Lazy load heavy modals - they're rarely used on initial load
+// Lazy load heavy modals and ads - they're rarely used on initial load
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
 const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
 const MiningStatsModal = lazy(() => import("./MiningStatsModal").then(m => ({ default: m.MiningStatsModal })));
 const BannerAdSlot = lazy(() => import("./ads/BannerAdSlot").then(m => ({ default: m.BannerAdSlot })));
+
+// DEFER adManager import - don't load on initial bundle
+let adManager: typeof import('@/services/adManager').adManager | null = null;
+const getAdManager = async () => {
+  if (!adManager) {
+    const module = await import('@/services/adManager');
+    adManager = module.adManager;
+  }
+  return adManager;
+};
 
 const PiHeaderContent = memo(() => {
   const { toast } = useToast();
@@ -65,8 +73,7 @@ const PiHeaderContent = memo(() => {
     startMining,
   } = useMining();
 
-  // Register for OneSignal push notifications
-  useOneSignal();
+  // OneSignal is now deferred in main.tsx - removed from here to speed up first paint
 
   // Modal states
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -132,39 +139,61 @@ const PiHeaderContent = memo(() => {
 
   // Mark first render for perf logging
   useEffect(() => {
-    markPerf('first_render');
+    markStartup('home_rendered');
     isMountedRef.current = true;
+    
+    // Report startup timing after a short delay
+    const reportTimer = setTimeout(() => {
+      markStartup('interactive');
+      reportStartup();
+    }, 1000);
+    
     return () => {
       isMountedRef.current = false;
+      clearTimeout(reportTimer);
     };
   }, []);
 
-  // Deferred data fetching and ad initialization
+  // Deferred data fetching - non-blocking
   useEffect(() => {
-    // Fetch data immediately (but non-blocking)
-    fetchRealBalance();
+    markStartup('balance_fetch_start');
+    fetchRealBalance().then(() => markStartup('balance_fetch_done'));
     fetchUserProfile();
 
-    // Set up real-time subscription for balance updates (single instance)
-    const channel = supabase
-      .channel('balance-changes')
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'eco_balances'
-      }, () => {
-        if (isMountedRef.current) {
-          fetchRealBalance();
-        }
-      })
-      .subscribe();
+    // DEFER realtime subscription - not needed for first paint
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    const realtimeTimer = setTimeout(() => {
+      markStartup('realtime_subscribe_start');
+      channel = supabase
+        .channel('balance-changes')
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'eco_balances'
+        }, () => {
+          if (isMountedRef.current) {
+            fetchRealBalance();
+          }
+        })
+        .subscribe();
+      markStartup('realtime_subscribe_done');
+    }, 2000);
 
     // DEFER banner ad - not critical for initial render
-    adManager.initBannerDeferred(3000);
+    const adTimer = setTimeout(async () => {
+      markStartup('ads_init_start');
+      const mgr = await getAdManager();
+      mgr.initBannerDeferred(500);
+      markStartup('ads_init_done');
+    }, 3000);
 
     return () => {
-      supabase.removeChannel(channel);
-      adManager.hideBanner();
+      clearTimeout(realtimeTimer);
+      clearTimeout(adTimer);
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
+      getAdManager().then(mgr => mgr.hideBanner()).catch(() => {});
     };
   }, [fetchRealBalance, fetchUserProfile]);
 
@@ -183,7 +212,8 @@ const PiHeaderContent = memo(() => {
     
     try {
       // Show interstitial BEFORE mining starts (non-blocking with timeout)
-      await adManager.showAdForContext('mining_start');
+      const mgr = await getAdManager();
+      await mgr.showAdForContext('mining_start');
       
       // Start mining after ad (or timeout)
       await startMining();
@@ -191,7 +221,7 @@ const PiHeaderContent = memo(() => {
       // Call streak checkin after mining starts
       await checkin().catch(e => console.log('[PiHeader] Streak checkin failed:', e));
       
-      adManager.resetAdSession();
+      mgr.resetAdSession();
     } finally {
       isActionInProgressRef.current = false;
     }
@@ -213,7 +243,8 @@ const PiHeaderContent = memo(() => {
         return;
       }
 
-      const result = await adManager.showAdForContext('boost_activation');
+      const mgr = await getAdManager();
+      const result = await mgr.showAdForContext('boost_activation');
       if (result.shown || result.skipped) {
         const boostDurationMs = 30 * 60 * 1000; // 30 minutes
         const now = new Date();

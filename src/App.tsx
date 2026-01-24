@@ -1,4 +1,4 @@
-import { Suspense, useState, useCallback } from "react";
+import { Suspense, useState, useCallback, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,6 +10,7 @@ import { MiningProvider } from "@/contexts/MiningContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { StreakCelebration } from "@/components/mining/StreakCelebration";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
+import { markStartup } from "@/lib/startupProfiler";
 import { 
   HomeSkeleton, 
   WalletSkeleton, 
@@ -19,6 +20,9 @@ import {
 } from "@/components/skeletons/TabSkeletons";
 import { PageSkeleton } from "@/components/skeletons/PageSkeleton";
 import { BottomNav } from "@/components/BottomNav";
+
+// Mark App.tsx load
+markStartup('app_tsx_start');
 
 // Eager load main pages for instant navigation
 import Index from "./pages/Index";
