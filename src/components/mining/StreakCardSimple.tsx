@@ -55,13 +55,13 @@ export const StreakCardSimple = memo(({
 
   if (isLoading) {
     return (
-      <div className={cn('card-premium p-4', className)}>
-        <div className="flex items-start gap-4">
-          <Skeleton className="w-12 h-12 rounded-full" />
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-5 w-24" />
-            <Skeleton className="h-8 w-16" />
-            <Skeleton className="h-1.5 w-full" />
+      <div className={cn('card-premium p-3', className)}>
+        <div className="flex items-center gap-3">
+          <Skeleton className="w-10 h-10 rounded-full flex-shrink-0" />
+          <div className="flex-1 space-y-1.5">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-6 w-14" />
+            <Skeleton className="h-1 w-full" />
           </div>
         </div>
       </div>
@@ -71,76 +71,69 @@ export const StreakCardSimple = memo(({
   return (
     <div
       className={cn(
-        'w-full card-premium p-4',
+        'w-full card-premium p-3',
         'transition-all duration-200',
         className
       )}
     >
-      <div className="flex items-start gap-4">
-        {/* Flame Icon */}
+      <div className="flex items-center gap-3">
+        {/* Flame Icon - Compact */}
         <div className={cn(
-          'relative w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0',
+          'relative w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0',
           isActive 
             ? 'bg-gradient-to-br from-orange-500/20 to-yellow-500/10' 
             : 'bg-muted'
         )}>
           <Flame 
             className={cn(
-              'w-7 h-7 transition-all',
+              'w-5 h-5 transition-all',
               isActive 
-                ? 'text-orange-500 drop-shadow-[0_0_8px_rgba(251,146,60,0.6)]' 
+                ? 'text-orange-500 drop-shadow-[0_0_6px_rgba(251,146,60,0.5)]' 
                 : 'text-muted-foreground/40'
             )} 
             fill={isActive ? 'currentColor' : 'none'}
           />
           {/* Streak number badge */}
           <div className={cn(
-            'absolute -bottom-1 -right-1 min-w-[22px] h-[22px] px-1',
-            'rounded-full text-[11px] font-bold',
+            'absolute -bottom-0.5 -right-0.5 min-w-[18px] h-[18px] px-0.5',
+            'rounded-full text-[10px] font-bold',
             'flex items-center justify-center',
             isActive 
-              ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/30' 
+              ? 'bg-orange-500 text-white shadow-sm shadow-orange-500/30' 
               : 'bg-muted-foreground/20 text-muted-foreground'
           )}>
             {streak}
           </div>
         </div>
 
-        {/* Content */}
+        {/* Content - Compact */}
         <div className="flex-1 min-w-0">
           {/* Header row */}
-          <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-foreground">Daily Streak</span>
-              {badge && (
-                <span className={cn('text-xs px-2 py-0.5 rounded-full bg-primary/10', badge.color)}>
-                  {badge.emoji} {badge.label}
-                </span>
-              )}
-            </div>
+          <div className="flex items-center gap-2 mb-0.5">
+            <span className="font-semibold text-sm text-foreground">Daily Streak</span>
+            {badge && (
+              <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10', badge.color)}>
+                {badge.emoji} {badge.label}
+              </span>
+            )}
           </div>
 
-          {/* Main value */}
-          <div className="flex items-baseline gap-1 mb-2">
+          {/* Main value + progress inline */}
+          <div className="flex items-center gap-2">
             <span className={cn(
-              'text-3xl font-bold tabular-nums',
+              'text-xl font-bold tabular-nums',
               isActive ? 'text-orange-500' : 'text-muted-foreground'
             )}>
               {streak}
             </span>
-            <span className="text-sm text-muted-foreground">days</span>
-          </div>
-
-          {/* Progress to next milestone */}
-          <div className="space-y-1.5">
-            <Progress value={progress} className="h-1.5" />
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{isActive ? 'Keep it going!' : 'Start mining to begin'}</span>
-              <span className="flex items-center gap-1">
-                <Award className="w-3 h-3" />
-                {daysToNext} to {next}-day
-              </span>
+            <span className="text-xs text-muted-foreground">days</span>
+            <div className="flex-1 ml-2">
+              <Progress value={progress} className="h-1" />
             </div>
+            <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+              <Award className="w-3 h-3" />
+              {daysToNext}→{next}
+            </span>
           </div>
         </div>
       </div>
