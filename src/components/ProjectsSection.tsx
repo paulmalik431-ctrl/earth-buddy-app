@@ -1,4 +1,4 @@
-import { useState, Fragment } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -185,8 +185,7 @@ const ProjectsSection = () => {
           {projects.map((project) => {
             const IconComponent = project.icon;
             return (
-              <Fragment key={project.id}>
-              <Card className="group hover:shadow-lg transition-all duration-300 border-border/50">
+              <Card key={project.id} className="group hover:shadow-lg transition-all duration-300 border-border/50">
                 <div className="relative">
                   <img src={project.image} alt={project.title} className="w-full h-48 object-cover rounded-t-lg" />
                   {project.verified && (
@@ -302,7 +301,6 @@ const ProjectsSection = () => {
                   </Button>
                 </CardContent>
               </Card>
-              </Fragment>
             );
           })}
         </div>
