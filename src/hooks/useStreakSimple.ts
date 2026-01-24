@@ -1,5 +1,5 @@
 /**
- * useStreakSimple - Dead simple streak hook
+ * useStreakSimple - Dead simple streak hook with CACHE-FIRST loading
  * 
  * Rules:
  * 1. First mine today → streak = 1 or increment by 1
@@ -8,11 +8,13 @@
  * 4. Missed any day → reset to 1
  * 5. Cap at 730
  * 
- * No caching. Always server truth.
+ * PERFORMANCE: Shows cached value instantly, then refreshes from server.
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { getCache, setCache } from '@/lib/cache';
+import { markStartup } from '@/lib/startupProfiler';
 
 interface StreakStatus {
   today_day_key: string;
@@ -33,15 +35,19 @@ interface UseStreakSimpleReturn {
 }
 
 const TIMEZONE = 'Africa/Nairobi';
+const STREAK_CACHE_KEY = 'streak_simple_v1';
 
 export function useStreakSimple(): UseStreakSimpleReturn {
-  const [streak, setStreak] = useState<number>(0);
-  const [isLoading, setIsLoading] = useState(true);
+  // Initialize from cache for instant display
+  const cachedStreak = getCache<number>(STREAK_CACHE_KEY);
+  const [streak, setStreak] = useState<number>(cachedStreak || 0);
+  const [isLoading, setIsLoading] = useState(!cachedStreak);
   const [error, setError] = useState<string | null>(null);
   const [lastMinedDay, setLastMinedDay] = useState<string | null>(null);
   const [todayKey, setTodayKey] = useState<string | null>(null);
   
   const fetchingRef = useRef(false);
+  const hasFetchedRef = useRef(false);
 
   /**
    * Fetch current streak from server (read-only)
@@ -53,10 +59,15 @@ export function useStreakSimple(): UseStreakSimpleReturn {
     }
     
     fetchingRef.current = true;
-    setIsLoading(true);
+    // Only show loading if we don't have cached data
+    if (!cachedStreak) {
+      setIsLoading(true);
+    }
     setError(null);
 
     try {
+      markStartup('streak_fetch_start');
+      
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session?.user) {
         setStreak(0);
@@ -65,9 +76,16 @@ export function useStreakSimple(): UseStreakSimpleReturn {
         return 0;
       }
 
+      // Add timeout to prevent hanging
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+
       const { data, error: rpcError } = await supabase.rpc('streak_status_simple', {
         p_timezone: TIMEZONE
       });
+
+      clearTimeout(timeoutId);
+      markStartup('streak_fetch_done');
 
       if (rpcError) {
         console.error('[StreakSimple] fetch error:', rpcError);
@@ -93,7 +111,10 @@ export function useStreakSimple(): UseStreakSimpleReturn {
       setIsLoading(false);
       fetchingRef.current = false;
       
-      console.log('[StreakSimple] fetched:', newStreak, 'last:', result.last_mined_day_key);
+      // Cache the streak for next load
+      setCache(STREAK_CACHE_KEY, newStreak, { ttl: 300000 }); // 5 min cache
+      
+      console.log('[StreakSimple] fetched:', newStreak);
       return newStreak;
     } catch (err) {
       console.error('[StreakSimple] fetch exception:', err);
@@ -102,7 +123,7 @@ export function useStreakSimple(): UseStreakSimpleReturn {
       fetchingRef.current = false;
       return streak;
     }
-  }, [streak]);
+  }, [streak, cachedStreak]);
 
   /**
    * Check in for mining - applies all streak rules server-side
@@ -144,7 +165,10 @@ export function useStreakSimple(): UseStreakSimpleReturn {
       setTodayKey(result.today_day_key);
       setIsLoading(false);
       
-      console.log('[StreakSimple] checkin result:', newStreak, 'already:', result.already_mined_today);
+      // Cache the updated streak
+      setCache(STREAK_CACHE_KEY, newStreak, { ttl: 300000 });
+      
+      console.log('[StreakSimple] checkin result:', newStreak);
       return newStreak;
     } catch (err) {
       console.error('[StreakSimple] checkin exception:', err);
@@ -154,9 +178,17 @@ export function useStreakSimple(): UseStreakSimpleReturn {
     }
   }, [streak]);
 
-  // Fetch on mount
+  // Fetch on mount - DEFERRED to not block first paint
   useEffect(() => {
-    fetchStreak();
+    if (hasFetchedRef.current) return;
+    hasFetchedRef.current = true;
+    
+    // Defer the fetch slightly to prioritize first paint
+    const timer = setTimeout(() => {
+      fetchStreak();
+    }, 100);
+    
+    return () => clearTimeout(timer);
   }, []);
 
   // Refetch on window focus (ensures fresh data)

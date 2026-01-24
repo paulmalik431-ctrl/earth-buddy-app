@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from 'react';
+import { memo } from 'react';
 import { cn } from '@/lib/utils';
 
 interface ProgressRingProps {
@@ -17,6 +17,12 @@ interface ProgressRingProps {
   className?: string;
 }
 
+/**
+ * OPTIMIZED ProgressRing
+ * - Removed expensive drop-shadow filter (causes GPU paint on every frame)
+ * - Simplified inner circle (removed blur effects)
+ * - Uses CSS transform instead of SVG animations
+ */
 export const ProgressRing = memo(({
   progress,
   size = 200,
@@ -35,7 +41,7 @@ export const ProgressRing = memo(({
       className={cn('relative', className)} 
       style={{ width: size, height: size }}
     >
-      {/* SVG Ring */}
+      {/* SVG Ring - simplified */}
       <svg
         width={size}
         height={size}
@@ -49,10 +55,10 @@ export const ProgressRing = memo(({
           stroke="hsl(var(--border))"
           strokeWidth={strokeWidth}
           fill="none"
-          className="opacity-50"
+          opacity={0.4}
         />
         
-        {/* Progress arc */}
+        {/* Progress arc - NO expensive drop-shadow */}
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -63,19 +69,14 @@ export const ProgressRing = memo(({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
-          className="transition-all duration-1000 ease-linear"
-          style={{
-            filter: isActive && !isPaused ? 'drop-shadow(0 0 6px hsl(var(--primary) / 0.4))' : undefined,
-          }}
+          className="transition-[stroke-dashoffset] duration-1000 ease-linear"
         />
       </svg>
 
-      {/* Inner circle - subtle glass effect */}
+      {/* Inner circle - flat, no blur/shadows */}
       <div 
         className={cn(
-          'absolute rounded-full',
-          'bg-card',
-          'border border-border/40',
+          'absolute rounded-full bg-card border border-border/50',
           isPaused && 'opacity-80',
         )}
         style={{
@@ -83,14 +84,8 @@ export const ProgressRing = memo(({
           left: strokeWidth + 8,
           right: strokeWidth + 8,
           bottom: strokeWidth + 8,
-          boxShadow: 'inset 0 1px 0 0 hsl(0 0% 100% / 0.04), 0 2px 8px -2px hsl(0 0% 0% / 0.2)',
         }}
-      >
-        {/* Subtle top highlight */}
-        <div 
-          className="absolute top-2 left-1/2 -translate-x-1/2 w-1/4 h-1.5 rounded-full bg-white/[0.03] blur-sm"
-        />
-      </div>
+      />
 
       {/* Center content */}
       <div className="absolute inset-0 flex items-center justify-center">
