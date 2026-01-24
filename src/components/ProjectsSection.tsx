@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { SupportButton } from "@/components/home/SupportButton";
 
 // REMOVED: NativeAdCard (unused eco-product ad), admobService direct calls, adFrequencyManager
 // REMOVED: watchAdForProject function - Support button is now consolidated in SupportButton component
@@ -159,12 +160,24 @@ const ProjectsSection = () => {
   return (
     <section id="projects" className="py-1 bg-muted/30">
       <div className="container mx-auto px-4 py-[20px]">
-        {/* Submit Your Project Section */}
-        <div className="mb-4 max-w-4xl mx-auto text-center">
-          <Button size="sm" variant="outline" onClick={() => navigate('/submit-project')} className="bg-primary/5 hover:bg-primary/10 border-primary/20">
-            Submit Your Climate Project
-            <ArrowRight className="w-4 h-4 ml-2" />
-          </Button>
+        {/* Section Header with Support Button */}
+        <div className="mb-6 max-w-4xl mx-auto">
+          <h2 className="text-lg font-bold text-center mb-2">Verified Climate Projects</h2>
+          <p className="text-sm text-muted-foreground text-center mb-4">
+            Support real climate projects making a difference worldwide
+          </p>
+          
+          {/* Support Climate Action Button - THE ONLY ONE IN THE APP */}
+          <div className="max-w-md mx-auto mb-4">
+            <SupportButton />
+          </div>
+          
+          <div className="text-center">
+            <Button size="sm" variant="outline" onClick={() => navigate('/submit-project')} className="bg-primary/5 hover:bg-primary/10 border-primary/20">
+              Submit Your Climate Project
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
+          </div>
         </div>
 
         {/* Projects Grid */}
