@@ -9,8 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Upload, ArrowLeft, LogOut, History, User } from "lucide-react";
-import Navigation from "@/components/Navigation";
 import { MiningHistoryTab } from "@/components/MiningHistoryTab";
+import { BottomNav } from "@/components/BottomNav";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -187,19 +187,20 @@ const Profile = () => {
   const initials = `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navigation />
-      
-      <main className="container max-w-2xl mx-auto px-4 py-8">
+    <div className="min-h-screen bg-background pb-20">
+      {/* Simple Header */}
+      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border px-4 py-3 flex items-center gap-3">
         <Button
           variant="ghost"
-          size="sm"
+          size="icon-sm"
           onClick={() => navigate("/home")}
-          className="mb-4"
         >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Home
+          <ArrowLeft className="w-4 h-4" />
         </Button>
+        <h1 className="text-lg font-semibold text-foreground">Profile</h1>
+      </header>
+      
+      <main className="container max-w-2xl mx-auto px-4 py-6">
 
         <Tabs defaultValue="profile" className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-4">
@@ -355,6 +356,8 @@ const Profile = () => {
           </TabsContent>
         </Tabs>
       </main>
+      
+      <BottomNav />
     </div>
   );
 };
