@@ -1,13 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
-import { Session, User } from "@supabase/supabase-js";
+import { User } from "@supabase/supabase-js";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import ecoLogo from "@/assets/eco-logo.png";
+import { 
+  clearAuthState, 
+  getUserFriendlyError, 
+  withTimeout 
+} from "@/lib/authHelpers";
 
 // Google icon SVG component
 const GoogleIcon = () => (
@@ -32,13 +37,13 @@ const GoogleIcon = () => (
 );
 
 // Validation schemas
-const emailSchema = z.string().email({ message: "Invalid email address" }).max(255);
+const emailSchema = z.string().email({ message: "Please enter a valid email" }).max(255);
 const passwordSchema = z.string().min(8, { message: "Password must be at least 8 characters" }).max(72);
 const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max(100);
 const phoneSchema = z.string()
   .min(10, { message: "Phone number must be at least 10 digits" })
   .max(15, { message: "Phone number too long" })
-  .regex(/^\+?[0-9]+$/, { message: "Invalid phone number format" });
+  .regex(/^\+?[0-9]+$/, { message: "Please enter a valid phone number" });
 
 const AuthPage = () => {
   const [email, setEmail] = useState("");
@@ -49,8 +54,7 @@ const AuthPage = () => {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<User | null>(null);
+  const [inlineError, setInlineError] = useState<string | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -58,29 +62,23 @@ const AuthPage = () => {
   // Get referral code from URL if present
   const referralCode = searchParams.get("ref");
 
+  // Clear inline error when user starts typing
+  const clearError = useCallback(() => {
+    if (inlineError) setInlineError(null);
+  }, [inlineError]);
+
   useEffect(() => {
     document.title = mode === "signup" ? "Sign up – Eco App" : "Log in – Eco App";
   }, [mode]);
 
+  // Single auth listener - handles all auth state changes
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, currentSession) => {
-      setSession(currentSession);
-      setUser(currentSession?.user ?? null);
-      
-      if (currentSession?.user) {
+      // Only handle sign in events - ignore others to prevent loops
+      if (event === 'SIGNED_IN' && currentSession?.user) {
+        // Defer navigation to avoid React state update conflicts
         setTimeout(() => {
           handlePostSignup(currentSession.user);
-        }, 0);
-      }
-    });
-    
-    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
-      setSession(currentSession);
-      setUser(currentSession?.user ?? null);
-      
-      if (currentSession?.user) {
-        setTimeout(() => {
-          checkProfileCompletion(currentSession.user.id);
         }, 0);
       }
     });
@@ -89,12 +87,14 @@ const AuthPage = () => {
   }, [navigate]);
 
   const handlePostSignup = async (signedInUser: User) => {
-    // Check if this is a new signup with a referral code
+    // CRITICAL: Navigate to Home FIRST - instant feedback
+    navigate("/home");
+    
+    // Process referral in background (non-blocking)
     const storedReferralCode = localStorage.getItem("referral_code");
     
     if (storedReferralCode) {
       try {
-        // Find the inviter by referral code
         const { data: inviter } = await supabase
           .from("profiles")
           .select("id")
@@ -102,7 +102,6 @@ const AuthPage = () => {
           .maybeSingle();
 
         if (inviter) {
-          // Award boost time to both users
           const authToken = (await supabase.auth.getSession()).data.session?.access_token;
           
           await fetch(
@@ -124,19 +123,15 @@ const AuthPage = () => {
         
         localStorage.removeItem("referral_code");
       } catch (error) {
-        console.error("Error processing referral:", error);
+        console.debug("Referral processing error:", error);
       }
     }
     
+    // Check profile completion in background (non-blocking)
     checkProfileCompletion(signedInUser.id);
   };
 
   const checkProfileCompletion = async (userId: string) => {
-    // CRITICAL: Navigate to Home FIRST with skeleton, then check profile in background
-    // This ensures seamless experience - no blank screen or long spinner
-    navigate("/home");
-    
-    // Check profile completion in background (non-blocking)
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
@@ -151,20 +146,21 @@ const AuthPage = () => {
       clearTimeout(timeoutId);
 
       if (!profile?.first_name || !profile?.last_name || !profile?.country) {
-        // Redirect to profile completion only if needed
         navigate("/profile-completion", { replace: true });
       }
     } catch (error) {
-      // On timeout or error, stay on Home - user can complete profile later
-      console.error("Error checking profile:", error);
+      // On error, stay on Home - user can complete profile later
+      console.debug("Profile check error:", error);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setInlineError(null);
 
     try {
+      // Validate inputs
       const emailValidation = emailSchema.safeParse(email);
       if (!emailValidation.success) {
         throw new Error(emailValidation.error.errors[0].message);
@@ -191,68 +187,83 @@ const AuthPage = () => {
           localStorage.setItem("referral_code", referralCode);
         }
 
+        // Clear any stale session before signup
+        await clearAuthState();
+
         const nameParts = fullName.trim().split(" ");
         const firstName = nameParts[0] || "";
         const lastName = nameParts.slice(1).join(" ") || "";
 
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { 
-            emailRedirectTo: `${window.location.origin}/home`,
-            data: {
-              first_name: firstName,
-              last_name: lastName,
-              full_name: fullName.trim(),
-              phone: phone,
-            }
-          },
-        });
+        const { data, error } = await withTimeout(
+          supabase.auth.signUp({
+            email,
+            password,
+            options: { 
+              emailRedirectTo: `${window.location.origin}/home`,
+              data: {
+                first_name: firstName,
+                last_name: lastName,
+                full_name: fullName.trim(),
+                phone: phone,
+              }
+            },
+          }),
+          12000,
+          'Request timed out'
+        );
         
         if (error) {
-          if (error.message.includes("already registered")) {
-            throw new Error("This email is already registered. Please log in instead.");
-          }
           throw error;
         }
         
-        // Update profile with phone number
-        if (data.user) {
-          await supabase
+        // Update profile with phone number in background
+        if (data?.user) {
+          supabase
             .from('profiles')
             .update({ recovery_phone: phone })
-            .eq('id', data.user.id);
+            .eq('id', data.user.id)
+            .then(() => {});
         }
         
-        if (data.session) {
-          toast({ 
-            title: "Welcome to Eco App!",
-            description: referralCode ? "You've been referred! You'll both get bonus boost time." : undefined
-          });
-        } else {
+        if (!data?.session) {
+          // Email confirmation required
           toast({ 
             title: "Check your email", 
             description: "We sent you a confirmation link." 
           });
+          setLoading(false);
+          return;
         }
+        
+        // Session created - auth listener will handle navigation
+        toast({ 
+          title: "Welcome to Eco App!",
+          description: referralCode ? "You've been referred! You'll both get bonus boost time." : undefined
+        });
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        // SIGN IN
+        // Clear stale session before new login
+        await clearAuthState();
+        
+        const { error } = await withTimeout(
+          supabase.auth.signInWithPassword({ email, password }),
+          12000,
+          'Request timed out'
+        );
         
         if (error) {
-          if (error.message.includes("Invalid login credentials")) {
-            throw new Error("Invalid email or password.");
-          }
           throw error;
         }
         
+        // Success - auth listener will handle navigation
         toast({ title: "Welcome back!" });
       }
-    } catch (err: any) {
-      toast({ 
-        title: "Error", 
-        description: err.message || "Something went wrong", 
-        variant: "destructive" 
-      });
+    } catch (err: unknown) {
+      const friendlyMessage = getUserFriendlyError(err);
+      setInlineError(friendlyMessage);
+      
+      // Auto-clear error after 5 seconds
+      setTimeout(() => setInlineError(null), 5000);
     } finally {
       setLoading(false);
     }
@@ -260,11 +271,16 @@ const AuthPage = () => {
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
+    setInlineError(null);
+    
     try {
       // Store referral code before OAuth redirect
       if (referralCode) {
         localStorage.setItem("referral_code", referralCode);
       }
+
+      // Clear stale session before new login
+      await clearAuthState();
 
       // Check if running inside Median native app
       const isMedian = typeof (window as any).median !== 'undefined';
@@ -276,32 +292,24 @@ const AuthPage = () => {
             success: boolean; 
             idToken?: string; 
             error?: string;
-            email?: string;
-            givenName?: string;
-            familyName?: string;
           }) => {
             if (result.success && result.idToken) {
-              // Sign in to Supabase with the Google ID token
               const { error } = await supabase.auth.signInWithIdToken({
                 provider: 'google',
                 token: result.idToken,
               });
               
               if (error) {
-                toast({ 
-                  title: "Error", 
-                  description: error.message || "Failed to sign in with Google", 
-                  variant: "destructive" 
-                });
-              } else {
-                toast({ title: "Welcome!" });
+                setInlineError(getUserFriendlyError(error));
+                setTimeout(() => setInlineError(null), 5000);
               }
+              // Success handled by auth listener
             } else {
-              toast({ 
-                title: "Error", 
-                description: result.error || "Google sign in was cancelled", 
-                variant: "destructive" 
-              });
+              const msg = result.error === 'cancelled' 
+                ? 'Sign in was cancelled.' 
+                : getUserFriendlyError(result.error);
+              setInlineError(msg);
+              setTimeout(() => setInlineError(null), 5000);
             }
             setGoogleLoading(false);
           }
@@ -316,13 +324,12 @@ const AuthPage = () => {
         });
         
         if (error) throw error;
+        // Will redirect - no need to set loading false
       }
-    } catch (err: any) {
-      toast({ 
-        title: "Error", 
-        description: err.message || "Failed to sign in with Google", 
-        variant: "destructive" 
-      });
+    } catch (err: unknown) {
+      const friendlyMessage = getUserFriendlyError(err);
+      setInlineError(friendlyMessage);
+      setTimeout(() => setInlineError(null), 5000);
       setGoogleLoading(false);
     }
   };
@@ -348,7 +355,7 @@ const AuthPage = () => {
                 type="text"
                 placeholder="Full name"
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={(e) => { setFullName(e.target.value); clearError(); }}
                 required
                 maxLength={100}
                 disabled={loading}
@@ -360,7 +367,7 @@ const AuthPage = () => {
                 type="tel"
                 placeholder="Phone number (e.g. +1234567890)"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => { setPhone(e.target.value); clearError(); }}
                 required
                 maxLength={15}
                 disabled={loading}
@@ -371,7 +378,7 @@ const AuthPage = () => {
               type="email"
               placeholder="Email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => { setEmail(e.target.value); clearError(); }}
               required
               maxLength={255}
               disabled={loading}
@@ -382,7 +389,7 @@ const AuthPage = () => {
                 type={showPassword ? "text" : "password"}
                 placeholder="Password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => { setPassword(e.target.value); clearError(); }}
                 required
                 minLength={8}
                 maxLength={72}
@@ -397,12 +404,27 @@ const AuthPage = () => {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            
+            {/* Inline Error Message */}
+            {inlineError && (
+              <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-sm text-destructive animate-in fade-in slide-in-from-top-1 duration-200">
+                {inlineError}
+              </div>
+            )}
+            
             <Button 
               type="submit" 
               className="w-full h-11 font-semibold" 
-              disabled={loading}
+              disabled={loading || googleLoading}
             >
-              {loading ? "Please wait..." : mode === "signup" ? "Sign up" : "Log in"}
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  {mode === "signup" ? "Creating account..." : "Signing in..."}
+                </>
+              ) : (
+                mode === "signup" ? "Sign up" : "Log in"
+              )}
             </Button>
             
             {/* Divider */}
@@ -424,7 +446,10 @@ const AuthPage = () => {
               disabled={loading || googleLoading}
             >
               {googleLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  Connecting...
+                </>
               ) : (
                 <>
                   <GoogleIcon />
@@ -454,7 +479,8 @@ const AuthPage = () => {
               Don't have an account?{" "}
               <button 
                 className="text-primary font-semibold hover:opacity-80 transition-opacity" 
-                onClick={() => setMode("signup")}
+                onClick={() => { setMode("signup"); clearError(); }}
+                disabled={loading || googleLoading}
               >
                 Sign up
               </button>
@@ -464,7 +490,8 @@ const AuthPage = () => {
               Have an account?{" "}
               <button 
                 className="text-primary font-semibold hover:opacity-80 transition-opacity" 
-                onClick={() => setMode("signin")}
+                onClick={() => { setMode("signin"); clearError(); }}
+                disabled={loading || googleLoading}
               >
                 Log in
               </button>
