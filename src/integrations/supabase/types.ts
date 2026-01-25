@@ -638,6 +638,33 @@ export type Database = {
         }
         Relationships: []
       }
+      project_support_events: {
+        Row: {
+          ad_shown: boolean
+          id: string
+          project_id: string
+          reason: string
+          supported_at: string
+          user_id: string
+        }
+        Insert: {
+          ad_shown?: boolean
+          id?: string
+          project_id: string
+          reason?: string
+          supported_at?: string
+          user_id: string
+        }
+        Update: {
+          ad_shown?: boolean
+          id?: string
+          project_id?: string
+          reason?: string
+          supported_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       purchase_orders: {
         Row: {
           amount_usd: number
@@ -1079,6 +1106,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_mining_boosts: {
+        Row: {
+          boost_expires_at: string | null
+          boost_multiplier: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          boost_expires_at?: string | null
+          boost_multiplier?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          boost_expires_at?: string | null
+          boost_multiplier?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -1353,6 +1401,7 @@ export type Database = {
       }
       check_streak_decay: { Args: never; Returns: undefined }
       generate_referral_code: { Args: never; Returns: string }
+      get_mining_boost_status: { Args: never; Returns: Json }
       get_streak_status: {
         Args: { p_timezone?: string; p_user_id: string }
         Returns: Json
@@ -1391,6 +1440,10 @@ export type Database = {
       streak_status: { Args: { p_timezone?: string }; Returns: Json }
       streak_status_simple: { Args: { p_timezone?: string }; Returns: Json }
       support_checkin: { Args: never; Returns: Json }
+      support_project_and_boost: {
+        Args: { p_ad_shown?: boolean; p_project_id: string }
+        Returns: Json
+      }
       support_status: { Args: never; Returns: Json }
     }
     Enums: {

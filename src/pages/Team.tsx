@@ -12,6 +12,8 @@ import { LeaderboardContinental } from "@/components/leaderboard/LeaderboardCont
 import { LeaderboardArchive } from "@/components/leaderboard/LeaderboardArchive";
 import { LeaderboardReferral } from "@/components/leaderboard/LeaderboardReferral";
 import { ReferralStats } from "@/components/ReferralStats";
+import { BannerAdSlot } from "@/components/ads/BannerAdSlot";
+import { BottomNav } from "@/components/BottomNav";
 
 const Team = () => {
   const navigate = useNavigate();
@@ -289,6 +291,11 @@ const Team = () => {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Banner ad above bottom nav */}
+      <BannerAdSlot className="fixed bottom-16 left-0 right-0 z-30" />
+      
+      <BottomNav />
     </>
   );
 };
