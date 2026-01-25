@@ -267,19 +267,24 @@ const PiHeaderContent = memo(() => {
   const sessionExpired = isMining && timeRemaining <= 0;
 
   return (
-    <div className="bg-background pb-20">
-      {/* Main Content - Tight spacing */}
-      <div className="container-app py-3 space-y-3 safe-top">
+    <div className="bg-background pb-20 min-h-screen">
+      {/* Main Content - Tight spacing, no gaps */}
+      <div className="container-app py-2 space-y-2 safe-top">
         
-        {/* Header Bar - Minimal */}
-        <header className="flex items-center justify-between">
+        {/* Header Bar - Compact */}
+        <header className="flex items-center justify-between py-1">
           <div className="flex items-center gap-2">
             <img 
               src={ecoLogo} 
               alt="ECOIN" 
-              className="w-7 h-7 object-contain"
+              className="w-6 h-6 object-contain"
             />
             <span className="text-sm font-bold text-primary">ECOIN</span>
+            {userName && (
+              <span className="text-xs text-muted-foreground">
+                • {userName.split(' ')[0]}
+              </span>
+            )}
           </div>
           
           <div className="flex items-center gap-1">
@@ -297,13 +302,6 @@ const PiHeaderContent = memo(() => {
           </div>
         </header>
 
-        {/* Welcome text - only show if name exists */}
-        {userName && (
-          <p className="text-sm text-muted-foreground -mt-1">
-            Welcome back, <span className="text-foreground font-medium">{userName.split(' ')[0]}</span>
-          </p>
-        )}
-
         {/* Balance Card */}
         <BalanceCard
           balance={displayBalance}
@@ -311,14 +309,12 @@ const PiHeaderContent = memo(() => {
           onWalletClick={() => navigate('/wallet')}
         />
 
-        {/* Boost indicator - compact */}
+        {/* Boost indicator - inline compact */}
         {boostMultiplier > 1 && (
-          <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-primary/5 border border-primary/15">
-            <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-primary">
-                {boostMultiplier}x Boost Active
-              </span>
+          <div className="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-primary/5 border border-primary/10">
+            <div className="flex items-center gap-1.5">
+              <Zap className="w-3.5 h-3.5 text-primary" />
+              <span className="text-xs font-medium text-primary">{boostMultiplier}x Active</span>
             </div>
             <BoostCountdown boostMultiplier={boostMultiplier} />
           </div>

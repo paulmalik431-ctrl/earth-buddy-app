@@ -71,69 +71,56 @@ export const StreakCardSimple = memo(({
   return (
     <div
       className={cn(
-        'w-full card-premium p-3',
-        'transition-all duration-200',
+        'w-full rounded-md border border-border/50 bg-card p-2.5',
         className
       )}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         {/* Flame Icon - Compact */}
         <div className={cn(
-          'relative w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0',
+          'relative w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0',
           isActive 
-            ? 'bg-gradient-to-br from-orange-500/20 to-yellow-500/10' 
-            : 'bg-muted'
+            ? 'bg-warning/10' 
+            : 'bg-muted/50'
         )}>
           <Flame 
             className={cn(
-              'w-5 h-5 transition-all',
-              isActive 
-                ? 'text-orange-500 drop-shadow-[0_0_6px_rgba(251,146,60,0.5)]' 
-                : 'text-muted-foreground/40'
+              'w-4 h-4 transition-colors',
+              isActive ? 'text-warning' : 'text-muted-foreground/40'
             )} 
             fill={isActive ? 'currentColor' : 'none'}
           />
-          {/* Streak number badge */}
-          <div className={cn(
-            'absolute -bottom-0.5 -right-0.5 min-w-[18px] h-[18px] px-0.5',
-            'rounded-full text-[10px] font-bold',
-            'flex items-center justify-center',
-            isActive 
-              ? 'bg-orange-500 text-white shadow-sm shadow-orange-500/30' 
-              : 'bg-muted-foreground/20 text-muted-foreground'
-          )}>
-            {streak}
-          </div>
         </div>
 
-        {/* Content - Compact */}
+        {/* Content */}
         <div className="flex-1 min-w-0">
           {/* Header row */}
-          <div className="flex items-center gap-2 mb-0.5">
-            <span className="font-semibold text-sm text-foreground">Daily Streak</span>
-            {badge && (
-              <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10', badge.color)}>
-                {badge.emoji} {badge.label}
-              </span>
-            )}
-          </div>
-
-          {/* Main value + progress inline */}
-          <div className="flex items-center gap-2">
-            <span className={cn(
-              'text-xl font-bold tabular-nums',
-              isActive ? 'text-orange-500' : 'text-muted-foreground'
-            )}>
-              {streak}
-            </span>
-            <span className="text-xs text-muted-foreground">days</span>
-            <div className="flex-1 ml-2">
-              <Progress value={progress} className="h-1" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="font-medium text-xs text-foreground">Daily Streak</span>
+              {badge && (
+                <span className={cn('text-[10px] px-1 py-0.5 rounded bg-muted', badge.color)}>
+                  {badge.emoji}
+                </span>
+              )}
             </div>
             <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
               <Award className="w-3 h-3" />
               {daysToNext}→{next}
             </span>
+          </div>
+
+          {/* Progress inline */}
+          <div className="flex items-center gap-2 mt-1">
+            <span className={cn(
+              'text-sm font-bold tabular-nums',
+              isActive ? 'text-warning' : 'text-muted-foreground'
+            )}>
+              {streak} days
+            </span>
+            <div className="flex-1">
+              <Progress value={progress} className="h-1" />
+            </div>
           </div>
         </div>
       </div>

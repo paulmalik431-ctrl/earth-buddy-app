@@ -12,21 +12,24 @@ interface ImpactStatsRowProps {
  */
 export const ImpactStatsRow = memo(({ className }: ImpactStatsRowProps) => {
   const stats = [
-    { icon: Users, value: '125K+', label: 'Active Users', color: 'text-primary' },
-    { icon: Leaf, value: '2.3M', label: 'CO₂ Offset', color: 'text-emerald-500' },
-    { icon: TreePine, value: '450+', label: 'Projects', color: 'text-green-600' },
+    { icon: Users, value: '125K+', label: 'Users', color: 'text-foreground' },
+    { icon: Leaf, value: '2.3M', label: 'CO₂ kg', color: 'text-primary' },
+    { icon: TreePine, value: '450+', label: 'Projects', color: 'text-foreground' },
   ];
 
   return (
     <div className={cn(
-      'grid grid-cols-3 gap-2 p-3 rounded-lg bg-muted/30 border border-border/30',
+      'flex items-center justify-between py-2 px-3 rounded-md bg-card border border-border/50',
       className
     )}>
-      {stats.map((stat) => (
-        <div key={stat.label} className="text-center">
-          <stat.icon className={cn('w-4 h-4 mx-auto mb-1', stat.color)} />
-          <div className="text-sm font-bold text-foreground">{stat.value}</div>
-          <div className="text-[10px] text-muted-foreground">{stat.label}</div>
+      {stats.map((stat, index) => (
+        <div key={stat.label} className="flex items-center gap-1.5">
+          <stat.icon className="w-3.5 h-3.5 text-muted-foreground" />
+          <span className={cn('text-xs font-semibold', stat.color)}>{stat.value}</span>
+          <span className="text-[10px] text-muted-foreground">{stat.label}</span>
+          {index < stats.length - 1 && (
+            <span className="ml-2 w-px h-3 bg-border/50" />
+          )}
         </div>
       ))}
     </div>

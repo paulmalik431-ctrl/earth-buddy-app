@@ -49,10 +49,11 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
     return (
       <Button 
         disabled 
-        className={`w-full h-10 ${className}`}
+        className={`w-full h-9 ${className}`}
         variant="outline"
+        size="sm"
       >
-        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+        <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />
         Loading...
       </Button>
     );
@@ -62,15 +63,16 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
     return (
       <Button 
         disabled 
-        className={`w-full h-10 bg-muted/50 border-border/50 ${className}`}
+        className={`w-full h-9 bg-muted/30 border-border/40 ${className}`}
         variant="outline"
+        size="sm"
       >
-        <CheckCircle className="w-4 h-4 mr-2 text-primary" />
-        <span className="text-muted-foreground text-sm">
+        <CheckCircle className="w-3.5 h-3.5 mr-1.5 text-primary" />
+        <span className="text-muted-foreground text-xs">
           Supported today
         </span>
-        <span className="ml-2 flex items-center text-xs text-muted-foreground">
-          <Clock className="w-3 h-3 mr-1" />
+        <span className="ml-auto flex items-center text-[10px] text-muted-foreground">
+          <Clock className="w-3 h-3 mr-0.5" />
           {formatTimeUntilMidnight(secondsUntilMidnight)}
         </span>
       </Button>
@@ -81,17 +83,18 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
     <Button 
       onClick={handleClick}
       disabled={isCheckinLoading}
-      className={`w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground ${className}`}
+      className={`w-full h-9 bg-primary hover:bg-primary/90 text-primary-foreground touch-manipulation ${className}`}
+      size="sm"
     >
       {isCheckinLoading ? (
         <>
-          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          Supporting...
+          <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+          <span className="text-xs">Supporting...</span>
         </>
       ) : (
         <>
-          <Heart className="w-4 h-4 mr-2" />
-          Support Climate Action
+          <Heart className="w-3.5 h-3.5 mr-1.5" />
+          <span className="text-xs font-medium">Support Climate Action</span>
         </>
       )}
     </Button>
