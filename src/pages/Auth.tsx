@@ -498,6 +498,20 @@ const AuthPage = () => {
             </span>
           )}
         </div>
+
+        {/* Privacy & Terms footer */}
+        <div className="mt-4 text-center">
+          <p className="text-xs text-muted-foreground">
+            By continuing, you agree to our{' '}
+            <Link to="/privacy-policy" className="text-primary hover:underline">
+              Privacy Policy
+            </Link>
+            {' '}and{' '}
+            <Link to="/privacy-policy" className="text-primary hover:underline">
+              Terms of Service
+            </Link>
+          </p>
+        </div>
       </section>
     </main>
   );

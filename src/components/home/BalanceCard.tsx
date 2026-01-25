@@ -19,19 +19,19 @@ export const BalanceCard = memo(({
   return (
     <div
       className={cn(
-        'card-premium p-4',
+        'rounded-lg border border-border/50 bg-card p-3',
         className
       )}
     >
       <div className="flex items-center justify-between">
         <div className="space-y-0.5">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
             ECOIN Balance
           </p>
           {isLoading ? (
-            <Skeleton className="h-8 w-28" />
+            <Skeleton className="h-7 w-24" />
           ) : (
-            <div className="font-mono text-2xl font-bold text-foreground tracking-tight">
+            <div className="font-mono text-xl font-bold text-foreground tracking-tight">
               {balance.toFixed(6)}
             </div>
           )}
@@ -41,11 +41,12 @@ export const BalanceCard = memo(({
         <button
           onClick={onWalletClick}
           className={cn(
-            'w-10 h-10 rounded-lg',
+            'w-9 h-9 rounded-md',
             'bg-primary/10 text-primary',
             'flex items-center justify-center',
-            'transition-all duration-200',
-            'hover:bg-primary/15 active:scale-95'
+            'transition-all duration-150',
+            'hover:bg-primary/15 active:scale-95',
+            'touch-manipulation'
           )}
         >
           <Wallet className="w-4 h-4" />

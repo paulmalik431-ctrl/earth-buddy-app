@@ -24,47 +24,47 @@ export const QuickActionsRow = memo(({
 }: QuickActionsRowProps) => {
   const actions: QuickAction[] = [
     {
-      icon: <Zap className="w-5 h-5" />,
-      label: 'Boost Rate',
+      icon: <Zap className="w-4 h-4" />,
+      label: 'Boost',
       onClick: onBoost,
       variant: 'primary',
     },
     {
-      icon: <Globe className="w-5 h-5" />,
+      icon: <Globe className="w-4 h-4" />,
       label: 'Projects',
       onClick: onTakeAction,
       variant: 'default',
     },
     {
-      icon: <Users className="w-5 h-5" />,
-      label: 'Invite Team',
+      icon: <Users className="w-4 h-4" />,
+      label: 'Invite',
       onClick: onInvite,
       variant: 'info',
     },
   ];
 
   const variantStyles = {
-    default: 'text-foreground bg-card hover:bg-muted',
-    primary: 'text-primary bg-primary/10 hover:bg-primary/15',
-    info: 'text-info bg-info/10 hover:bg-info/15',
+    default: 'text-foreground bg-card hover:bg-muted border-border/50',
+    primary: 'text-primary bg-primary/5 hover:bg-primary/10 border-primary/20',
+    info: 'text-info bg-info/5 hover:bg-info/10 border-info/20',
   };
 
   return (
-    <div className={cn('grid grid-cols-3 gap-2', className)}>
+    <div className={cn('grid grid-cols-3 gap-1.5', className)}>
       {actions.map((action) => (
         <button
           key={action.label}
           onClick={action.onClick}
           className={cn(
-            'flex flex-col items-center gap-1.5 py-3 px-2 rounded-lg',
-            'border border-border/40',
-            'transition-all duration-200',
-            'active:scale-[0.97]',
+            'flex flex-col items-center gap-1 py-2 px-1.5 rounded-md',
+            'border',
+            'transition-all duration-150',
+            'active:scale-[0.97] touch-manipulation',
             variantStyles[action.variant || 'default']
           )}
         >
           {action.icon}
-          <span className="text-xs font-medium">{action.label}</span>
+          <span className="text-[10px] font-medium">{action.label}</span>
         </button>
       ))}
     </div>

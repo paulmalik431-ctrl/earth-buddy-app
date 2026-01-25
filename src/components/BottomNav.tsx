@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { Home, Wallet, Users, Compass, Settings } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export const BottomNav = () => {
   const navigate = useNavigate();
@@ -16,9 +17,9 @@ export const BottomNav = () => {
   const isActive = (href: string) => location.pathname === href;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border shadow-lg safe-bottom">
-      <div className="max-w-md mx-auto px-2 py-2">
-        <div className="flex items-center justify-around">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border safe-bottom">
+      <div className="max-w-md mx-auto px-1">
+        <div className="flex items-center justify-around py-1.5">
           {navItems.map((item) => {
             const IconComponent = item.icon;
             const active = isActive(item.href);
@@ -27,16 +28,17 @@ export const BottomNav = () => {
               <button
                 key={item.href}
                 onClick={() => navigate(item.href)}
-                className={`relative flex flex-col items-center gap-0.5 px-4 py-2 rounded-lg transition-all duration-200 active:scale-95 ${
+                className={cn(
+                  'relative flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-md transition-colors duration-150 touch-manipulation',
                   active
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                    ? 'text-primary'
+                    : 'text-muted-foreground hover:text-foreground active:text-foreground'
+                )}
               >
                 <IconComponent className="w-5 h-5" />
-                <span className="text-2xs font-medium">{item.label}</span>
+                <span className="text-[10px] font-medium">{item.label}</span>
                 {active && (
-                  <div className="absolute -bottom-1 w-8 h-0.5 bg-primary rounded-full" />
+                  <div className="absolute -bottom-0.5 w-6 h-0.5 bg-primary rounded-full" />
                 )}
               </button>
             );

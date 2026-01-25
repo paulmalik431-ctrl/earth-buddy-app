@@ -58,7 +58,7 @@ export const MiningHero = memo(({
   };
 
   return (
-    <div className={cn('space-y-3', className)}>
+    <div className={cn('space-y-2', className)}>
       {/* Mining Ring Section */}
       <div className="relative flex flex-col items-center">
         {/* Clickable Ring */}
@@ -67,43 +67,41 @@ export const MiningHero = memo(({
           disabled={isLoading}
           className={cn(
             'relative focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-full',
-            'transition-transform duration-200',
-            !isLoading && 'active:scale-[0.97] hover:scale-[1.01]',
-            isLoading && 'cursor-wait'
+            'transition-transform duration-150',
+            !isLoading && 'active:scale-[0.98]',
+            isLoading && 'cursor-wait',
+            'touch-manipulation'
           )}
         >
           <ProgressRing
             progress={isActive ? progress : 0}
-            size={180}
-            strokeWidth={5}
+            size={160}
+            strokeWidth={4}
             isActive={isActive && !showPausedState}
             isPaused={showPausedState}
           >
             {/* Center content */}
-            <div className="flex flex-col items-center justify-center text-center px-4">
+            <div className="flex flex-col items-center justify-center text-center px-3">
               {isLoading ? (
                 <div className="animate-pulse">
-                  <div className="w-7 h-7 rounded-full bg-muted mb-1.5" />
-                  <div className="w-12 h-2 bg-muted rounded" />
+                  <div className="w-6 h-6 rounded-full bg-muted mb-1" />
+                  <div className="w-10 h-2 bg-muted rounded" />
                 </div>
               ) : isActive && !showPausedState ? (
                 <>
-                  <Zap className="w-7 h-7 text-primary mb-0.5" strokeWidth={1.5} />
-                  <span className="font-mono text-lg font-bold text-foreground">
+                  <Zap className="w-6 h-6 text-primary mb-0.5" strokeWidth={1.5} />
+                  <span className="font-mono text-base font-bold text-foreground">
                     {earned.toFixed(4)}
                   </span>
-                  <span className="text-2xs text-muted-foreground uppercase tracking-wider">
-                    ECOIN earned
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                    ECOIN
                   </span>
                 </>
               ) : (
                 <>
-                  <Play className="w-9 h-9 text-primary mb-0.5 ml-0.5" strokeWidth={1.5} />
+                  <Play className="w-8 h-8 text-primary mb-0.5 ml-0.5" strokeWidth={1.5} />
                   <span className="text-xs font-medium text-foreground">
-                    {showPausedState ? 'Continue' : 'Start Mining'}
-                  </span>
-                  <span className="text-2xs text-muted-foreground">
-                    Tap to begin
+                    {showPausedState ? 'Continue' : 'Start'}
                   </span>
                 </>
               )}
@@ -111,15 +109,15 @@ export const MiningHero = memo(({
           </ProgressRing>
         </button>
 
-        {/* Status chip - inline with ring */}
+        {/* Status chip - compact */}
         <div className={cn(
-          'mt-2 px-3 py-1 rounded-full text-xs font-medium',
+          'mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium',
           'border',
           isActive && !showPausedState 
             ? 'bg-primary/10 text-primary border-primary/20' 
-            : 'bg-muted/50 text-muted-foreground border-border/40'
+            : 'bg-muted/30 text-muted-foreground border-border/40'
         )}>
-          {isActive && !showPausedState ? 'Mining Active' : 'Mining Ready'}
+          {isActive && !showPausedState ? 'Mining' : 'Ready'}
         </div>
       </div>
 
@@ -128,25 +126,15 @@ export const MiningHero = memo(({
         <SessionTimer 
           timeRemaining={timeRemaining} 
           isActive={!showPausedState}
-          className="py-1"
+          className="py-0.5"
         />
       )}
 
-      {/* Reminder message when paused - compact */}
+      {/* Reminder message when paused */}
       {showPausedState && (
-        <p className="text-center text-xs text-muted-foreground py-1">
-          Check in to keep earning today
+        <p className="text-center text-[10px] text-muted-foreground">
+          Check in to keep earning
         </p>
-      )}
-
-      {/* Rate breakdown link - compact */}
-      {isActive && !showPausedState && (
-        <button
-          onClick={() => setShowBreakdown(true)}
-          className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors"
-        >
-          How your rate is calculated →
-        </button>
       )}
 
       {/* Breakdown Sheet */}
