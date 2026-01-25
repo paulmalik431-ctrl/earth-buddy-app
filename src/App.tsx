@@ -44,6 +44,7 @@ const AdminControls = lazyWithRetry(() => import("./pages/AdminControls"), 'Admi
 const PrivacyPolicy = lazyWithRetry(() => import("./pages/PrivacyPolicy"), 'PrivacyPolicy');
 const ForgotPassword = lazyWithRetry(() => import("./pages/ForgotPassword"), 'ForgotPassword');
 const ResetPassword = lazyWithRetry(() => import("./pages/ResetPassword"), 'ResetPassword');
+const Support = lazyWithRetry(() => import("./pages/Support"), 'Support');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -190,6 +191,11 @@ const App = () => {
                     <Route path="/reset-password" element={
                       <Suspense fallback={<PageSkeleton />}>
                         <ResetPassword />
+                      </Suspense>
+                    } />
+                    <Route path="/support" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <Support />
                       </Suspense>
                     } />
                     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
