@@ -9,7 +9,6 @@ import {
   Globe,
   HelpCircle,
   FileText,
-  Mail,
   Moon,
   Sun,
   Monitor,
@@ -17,6 +16,8 @@ import {
   Check,
   LogOut,
   Bell,
+  Shield,
+  ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage, languages } from "@/contexts/LanguageContext";
@@ -134,7 +135,7 @@ const Settings = () => {
                       variant={theme === option.value ? "default" : "outline"}
                       size="sm"
                       onClick={() => setTheme(option.value as any)}
-                      className="flex flex-col items-center gap-2 h-auto py-3"
+                      className="flex flex-col items-center gap-2 h-auto py-3 touch-manipulation"
                     >
                       <Icon className="w-5 h-5" />
                       <span className="text-xs">{option.label}</span>
@@ -180,39 +181,46 @@ const Settings = () => {
           changeLanguage={changeLanguage} 
         />
 
-        {/* Help & Resources */}
+        {/* Help & Legal - Clean section */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Help & Resources</CardTitle>
+            <CardTitle className="text-lg">Help & Legal</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-2">
             <Button
-              variant="outline"
-              className="w-full justify-start"
-              onClick={() => window.open("https://docs.ecoapp.example/faq", "_blank")}
+              variant="ghost"
+              className="w-full justify-between h-auto py-3 px-3 touch-manipulation"
+              onClick={() => navigate('/support')}
             >
-              <HelpCircle className="w-5 h-5 mr-3 text-primary" />
-              FAQ
+              <span className="flex items-center gap-3">
+                <HelpCircle className="w-5 h-5 text-primary" />
+                <span>Support & FAQ</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </Button>
 
             <Button
-              variant="outline"
-              className="w-full justify-start"
-              onClick={() =>
-                window.open("https://docs.ecoapp.example/whitepaper", "_blank")
-              }
+              variant="ghost"
+              className="w-full justify-between h-auto py-3 px-3 touch-manipulation"
+              onClick={() => navigate('/privacy-policy')}
             >
-              <FileText className="w-5 h-5 mr-3 text-primary" />
-              White Paper
+              <span className="flex items-center gap-3">
+                <Shield className="w-5 h-5 text-primary" />
+                <span>Privacy Policy</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </Button>
 
             <Button
-              variant="outline"
-              className="w-full justify-start"
-              onClick={() => navigate("/chat")}
+              variant="ghost"
+              className="w-full justify-between h-auto py-3 px-3 touch-manipulation"
+              onClick={() => navigate('/privacy-policy')}
             >
-              <Mail className="w-5 h-5 mr-3 text-primary" />
-              Support Team
+              <span className="flex items-center gap-3">
+                <FileText className="w-5 h-5 text-primary" />
+                <span>Terms of Service</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </Button>
           </CardContent>
         </Card>
@@ -222,7 +230,7 @@ const Settings = () => {
           <CardContent className="pt-6">
             <Button
               variant="outline"
-              className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
+              className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30 touch-manipulation"
               onClick={handleLogout}
             >
               <LogOut className="w-5 h-5 mr-3" />
@@ -235,8 +243,8 @@ const Settings = () => {
         <Card className="bg-muted/10">
           <CardContent className="pt-6 text-center">
             <div className="text-sm text-muted-foreground space-y-1">
-              <p>Eco App v1.0.0</p>
-              <p className="text-xs">Mining for a greener future 🌱</p>
+              <p>Earth Buddy v1.0</p>
+              <p className="text-xs">© 2026 Earth Buddy. All rights reserved.</p>
             </div>
           </CardContent>
         </Card>
@@ -275,7 +283,7 @@ const LanguageCard = ({
         {/* Current Language Display */}
         <Button
           variant="outline"
-          className="w-full justify-between"
+          className="w-full justify-between touch-manipulation"
           onClick={() => setIsExpanded(!isExpanded)}
         >
           <span className="flex items-center gap-2">
@@ -306,7 +314,7 @@ const LanguageCard = ({
                     key={lang.code}
                     variant={currentLanguage.code === lang.code ? "secondary" : "ghost"}
                     size="sm"
-                    className="w-full justify-between h-auto py-2"
+                    className="w-full justify-between h-auto py-2 touch-manipulation"
                     onClick={() => {
                       changeLanguage(lang);
                       setIsExpanded(false);

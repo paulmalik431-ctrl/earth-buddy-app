@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import OnboardingQuiz from "@/components/OnboardingQuiz";
 import { Button } from "@/components/ui/button";
@@ -7,46 +7,45 @@ import { supabase } from "@/integrations/supabase/client";
 import { clearAuthState } from "@/lib/authHelpers";
 import ecoEarthLogo from "@/assets/eco-earth-logo.png";
 
+/**
+ * ONBOARDING - Renders INSTANTLY, checks auth in background
+ * Never blocks UI for network calls
+ */
 const Onboarding = () => {
   const [started, setStarted] = useState(false);
   const [result, setResult] = useState<number | null>(null);
-  const [checkingAuth, setCheckingAuth] = useState(true);
   const navigate = useNavigate();
   const { t, currentLanguage } = useLanguage();
+  
+  // Track if already redirecting to prevent double-redirect
+  const isRedirectingRef = useRef(false);
 
   useEffect(() => {
     document.title = "Eco App – Calculate your footprint";
   }, []);
 
-  // Check for existing session on mount - silent redirect if valid
+  // Background auth check - DOES NOT block render
   useEffect(() => {
-    const checkExistingSession = async () => {
+    const checkSession = async () => {
+      if (isRedirectingRef.current) return;
+      
       try {
+        // Single fast call - getSession is cached locally
         const { data: { session } } = await supabase.auth.getSession();
         
-        if (session?.user) {
-          // Try to verify session is still valid
-          const { data: { user }, error } = await supabase.auth.getUser();
-          
-          if (user && !error) {
-            // Valid session - redirect to home immediately
-            navigate("/home", { replace: true });
-            return;
-          }
-          
-          // Session invalid - clear it silently
-          await clearAuthState();
+        if (session?.user && !isRedirectingRef.current) {
+          isRedirectingRef.current = true;
+          navigate("/home", { replace: true });
         }
       } catch (e) {
-        // On any error, just clear and show onboarding
-        console.debug("[Onboarding] Session check error:", e);
-        await clearAuthState();
-      } finally {
-        setCheckingAuth(false);
+        // Silently clear on any error
+        console.debug("[Onboarding] Session check failed:", e);
+        await clearAuthState().catch(() => {});
       }
     };
     
-    checkExistingSession();
+    // Run immediately but don't block render
+    checkSession();
   }, [navigate]);
 
   // Force re-render when language changes
@@ -56,13 +55,7 @@ const Onboarding = () => {
 
   const handleFinish = (r: number) => setResult(r);
 
-  // Show simple gradient background while checking auth (instant, no blocking)
-  if (checkingAuth) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-background to-muted" />
-    );
-  }
-
+  // ALWAYS render UI immediately - no loading state
   return (
     <div className="relative min-h-screen bg-gradient-to-b from-background to-muted">
 
@@ -77,22 +70,22 @@ const Onboarding = () => {
               height={144}
               loading="eager"
             />
-            <h1 className="mt-4 text-3xl font-bold text-white">{t('app.title')}</h1>
+            <h1 className="mt-4 text-3xl font-bold text-foreground">{t('app.title')}</h1>
           </div>
           <div className="absolute bottom-16 w-full px-6">
             <Button
               onClick={() => setStarted(true)}
-              className="mx-auto block w-full max-w-md rounded-full h-12 text-base bg-primary-bright text-primary-bright-foreground hover:bg-primary-bright/90"
+              className="mx-auto block w-full max-w-md rounded-full h-12 text-base bg-primary text-primary-foreground hover:bg-primary/90 touch-manipulation active:scale-[0.97] transition-transform"
             >
               {t('onboarding.calculate')}
             </Button>
-            <p className="mt-4 text-white/80">
+            <p className="mt-4 text-muted-foreground">
               {t('onboarding.member')}
               <Button
                 onClick={() => navigate("/auth")}
                 variant="ghost"
                 size="sm"
-                className="ml-2 h-auto p-2 text-white font-semibold underline hover:bg-white/10 hover:no-underline"
+                className="ml-2 h-auto p-2 text-foreground font-semibold underline hover:bg-muted hover:no-underline touch-manipulation"
               >
                 {t('onboarding.login')}
               </Button>
@@ -125,11 +118,11 @@ const Onboarding = () => {
           )}
 
           <div className="mx-auto w-full max-w-md">
-            <div className="rounded-2xl bg-background/95 border border-border p-6 text-center shadow-lg">
+            <div className="rounded-2xl bg-card border border-border p-6 text-center shadow-lg">
               {result <= 5 ? (
                 <div className="mb-4">
                   <div className="text-2xl mb-2">{t('onboarding.congratulations')}</div>
-                  <h2 className="text-green-600 dark:text-green-400 text-lg font-semibold mb-2">
+                  <h2 className="text-success text-lg font-semibold mb-2">
                     {t('onboarding.low_footprint')}
                   </h2>
                   <p className="text-sm text-muted-foreground mb-4">
@@ -139,7 +132,7 @@ const Onboarding = () => {
               ) : result > 10 ? (
                 <div className="mb-4">
                   <div className="text-2xl mb-2">{t('onboarding.action_time')}</div>
-                  <h2 className="text-red-600 dark:text-red-400 text-lg font-semibold mb-2">
+                  <h2 className="text-destructive text-lg font-semibold mb-2">
                     {t('onboarding.high_footprint')}
                   </h2>
                   <p className="text-sm text-muted-foreground mb-4">
@@ -149,7 +142,7 @@ const Onboarding = () => {
               ) : (
                 <div className="mb-4">
                   <div className="text-2xl mb-2">{t('onboarding.good_progress')}</div>
-                  <h2 className="text-blue-600 dark:text-blue-400 text-lg font-semibold mb-2">
+                  <h2 className="text-info text-lg font-semibold mb-2">
                     {t('onboarding.average_footprint')}
                   </h2>
                   <p className="text-sm text-muted-foreground mb-4">
@@ -159,18 +152,21 @@ const Onboarding = () => {
               )}
               
               <div className="text-foreground text-lg mb-2">{t('onboarding.personal_footprint')}</div>
-              <div className="mx-auto mt-2 rounded-2xl bg-background p-6 shadow">
+              <div className="mx-auto mt-2 rounded-2xl bg-muted p-6 shadow">
                 <div className={`text-5xl font-extrabold ${
-                  result <= 5 ? 'text-green-600 dark:text-green-400' :
-                  result > 10 ? 'text-red-600 dark:text-red-400' :
-                  'text-blue-600 dark:text-blue-400'
+                  result <= 5 ? 'text-success' :
+                  result > 10 ? 'text-destructive' :
+                  'text-info'
                 }`}>
                   {result.toFixed(2)}
                 </div>
                 <div className="text-muted-foreground">Tons CO₂e</div>
               </div>
               <div className="mt-6">
-                <Button onClick={() => navigate("/auth", { state: { result } })} className="w-full rounded-full h-12 text-base">
+                <Button 
+                  onClick={() => navigate("/auth", { state: { result } })} 
+                  className="w-full rounded-full h-12 text-base touch-manipulation active:scale-[0.97] transition-transform"
+                >
                   {t('onboarding.create_account')}
                 </Button>
               </div>
