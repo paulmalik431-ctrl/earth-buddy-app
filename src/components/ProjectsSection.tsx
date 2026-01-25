@@ -5,10 +5,7 @@ import { Button } from "@/components/ui/button";
 import { MapPin, TreePine, Zap, Waves, ArrowRight, ChevronDown, ChevronUp, Calendar, Users, Award } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { SupportButton } from "@/components/home/SupportButton";
-
-// REMOVED: NativeAdCard (unused eco-product ad), admobService direct calls, adFrequencyManager
-// REMOVED: watchAdForProject function - Support button is now consolidated in SupportButton component
-// The Take Action buttons on individual projects now just expand details
+import { ProjectSupportButton } from "@/components/projects/ProjectSupportButton";
 
 const ProjectsSection = () => {
   const navigate = useNavigate();
@@ -280,6 +277,14 @@ const ProjectsSection = () => {
                       </div>
                     </div>
                   )}
+
+                  {/* Support & Boost Button - Available 24/7 */}
+                  <div className="pt-2">
+                    <ProjectSupportButton 
+                      projectId={project.id.toString()} 
+                      projectTitle={project.title} 
+                    />
+                  </div>
 
                   <Button 
                     variant="ghost" 

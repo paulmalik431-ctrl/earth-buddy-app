@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import ProjectsSection from "@/components/ProjectsSection";
+import { BannerAdSlot } from "@/components/ads/BannerAdSlot";
+import { BottomNav } from "@/components/BottomNav";
 
 const Projects = () => {
   const navigate = useNavigate();
@@ -24,7 +26,7 @@ const Projects = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-24">
       {/* Header */}
       <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4">
@@ -48,6 +50,11 @@ const Projects = () => {
       <main>
         <ProjectsSection />
       </main>
+
+      {/* Banner ad above bottom nav */}
+      <BannerAdSlot className="fixed bottom-16 left-0 right-0 z-30" />
+      
+      <BottomNav />
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { BottomNav } from "@/components/BottomNav";
+import { BannerAdSlot } from "@/components/ads/BannerAdSlot";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -538,6 +539,9 @@ const Wallet = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Banner ad above bottom nav */}
+      <BannerAdSlot className="fixed bottom-16 left-0 right-0 z-30" />
+      
       <BottomNav />
     </div>
   );

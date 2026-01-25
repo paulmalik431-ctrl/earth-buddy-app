@@ -25,6 +25,8 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { notificationService } from "@/services/notificationService";
+import { BannerAdSlot } from "@/components/ads/BannerAdSlot";
+import { BottomNav } from "@/components/BottomNav";
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -249,6 +251,11 @@ const Settings = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Banner ad above bottom nav */}
+      <BannerAdSlot className="fixed bottom-16 left-0 right-0 z-30" />
+      
+      <BottomNav />
     </>
   );
 };

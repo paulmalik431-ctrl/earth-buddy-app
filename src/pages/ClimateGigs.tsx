@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { BannerAdSlot } from "@/components/ads/BannerAdSlot";
+import { BottomNav } from "@/components/BottomNav";
 
 interface Gig {
   id: string;
@@ -291,6 +293,11 @@ const ClimateGigs = () => {
           </div>
         </div>
       </main>
+
+      {/* Banner ad above bottom nav */}
+      <BannerAdSlot className="fixed bottom-16 left-0 right-0 z-30" />
+      
+      <BottomNav />
     </div>
   );
 };
