@@ -69,6 +69,8 @@ const Onboarding = () => {
               width={144}
               height={144}
               loading="eager"
+              fetchPriority="high"
+              decoding="sync"
             />
             <h1 className="mt-4 text-3xl font-bold text-foreground">{t('app.title')}</h1>
           </div>

@@ -283,7 +283,8 @@ const AuthPage = () => {
       await clearAuthState();
 
       // Check if running inside Median native app
-      const isMedian = typeof (window as any).median !== 'undefined';
+      const isMedian = typeof (window as any).median !== 'undefined' && 
+                       typeof (window as any).median?.socialLogin?.google?.login === 'function';
       
       if (isMedian) {
         // Use Median's native Google Sign In
@@ -293,25 +294,40 @@ const AuthPage = () => {
             idToken?: string; 
             error?: string;
           }) => {
-            if (result.success && result.idToken) {
-              const { error } = await supabase.auth.signInWithIdToken({
-                provider: 'google',
-                token: result.idToken,
-              });
-              
-              if (error) {
-                setInlineError(getUserFriendlyError(error));
+            try {
+              if (result.success && result.idToken) {
+                const { data, error } = await withTimeout(
+                  supabase.auth.signInWithIdToken({
+                    provider: 'google',
+                    token: result.idToken,
+                  }),
+                  12000,
+                  'Google sign-in timed out'
+                );
+                
+                if (error) {
+                  console.debug('[Google Auth] signInWithIdToken error:', error);
+                  setInlineError(getUserFriendlyError(error));
+                  setTimeout(() => setInlineError(null), 5000);
+                } else if (!data?.user) {
+                  setInlineError('Google sign-in failed. Please try again.');
+                  setTimeout(() => setInlineError(null), 5000);
+                }
+                // Success handled by auth listener
+              } else {
+                const msg = result.error === 'cancelled' 
+                  ? 'Sign in was cancelled.' 
+                  : getUserFriendlyError(result.error || 'Google sign-in failed');
+                setInlineError(msg);
                 setTimeout(() => setInlineError(null), 5000);
               }
-              // Success handled by auth listener
-            } else {
-              const msg = result.error === 'cancelled' 
-                ? 'Sign in was cancelled.' 
-                : getUserFriendlyError(result.error);
-              setInlineError(msg);
+            } catch (e) {
+              console.debug('[Google Auth] Callback error:', e);
+              setInlineError(getUserFriendlyError(e));
               setTimeout(() => setInlineError(null), 5000);
+            } finally {
+              setGoogleLoading(false);
             }
-            setGoogleLoading(false);
           }
         });
       } else {
@@ -323,10 +339,14 @@ const AuthPage = () => {
           },
         });
         
-        if (error) throw error;
+        if (error) {
+          console.debug('[Google Auth] OAuth error:', error);
+          throw error;
+        }
         // Will redirect - no need to set loading false
       }
     } catch (err: unknown) {
+      console.debug('[Google Auth] Error:', err);
       const friendlyMessage = getUserFriendlyError(err);
       setInlineError(friendlyMessage);
       setTimeout(() => setInlineError(null), 5000);
@@ -342,6 +362,9 @@ const AuthPage = () => {
           src={ecoLogo} 
           alt="Eco App Logo" 
           className="w-24 h-24 object-contain mb-3"
+          loading="eager"
+          fetchPriority="high"
+          decoding="sync"
         />
         <h1 className="text-2xl font-semibold text-foreground">Eco App</h1>
       </div>
