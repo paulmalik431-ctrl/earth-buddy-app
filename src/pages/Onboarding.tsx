@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import FullscreenVideo from "@/components/FullscreenVideo";
 import OnboardingQuiz from "@/components/OnboardingQuiz";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -65,13 +64,7 @@ const Onboarding = () => {
   }
 
   return (
-    <div className="relative min-h-screen">
-      {(!started || result !== null) && (
-        <FullscreenVideo 
-          src="/videos/forest-loop.mp4" 
-          poster="/videos/tropical-mountains-poster-new.jpg"
-        />
-      )}
+    <div className="relative min-h-screen bg-gradient-to-b from-background to-muted">
 
       {!started && result === null && (
         <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center">

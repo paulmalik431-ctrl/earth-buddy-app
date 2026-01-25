@@ -20,9 +20,11 @@ import {
 import { PageSkeleton } from "@/components/skeletons/PageSkeleton";
 import { BottomNav } from "@/components/BottomNav";
 
-// Eager load main pages for instant navigation
-import Index from "./pages/Index";
+// Onboarding eager-loaded for instant first screen
 import Onboarding from "./pages/Onboarding";
+
+// Lazy load Index/Home to reduce initial bundle
+const Index = lazyWithRetry(() => import("./pages/Index"), 'Index');
 
 // Lazy load secondary pages with retry logic for iOS WebView stability
 const NotFound = lazyWithRetry(() => import("./pages/NotFound"), 'NotFound');
@@ -97,7 +99,9 @@ const App = () => {
                     <Route path="/" element={<Onboarding />} />
                     <Route path="/home" element={
                       <TabShell skeleton={<HomeSkeleton />}>
-                        <Index />
+                        <Suspense fallback={<HomeSkeleton />}>
+                          <Index />
+                        </Suspense>
                       </TabShell>
                     } />
                     <Route path="/wallet" element={
