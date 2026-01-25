@@ -44,6 +44,7 @@ const ERROR_MAP: Record<string, string> = {
   'Invalid login credentials': 'Invalid email or password. Please try again.',
   'Email not confirmed': 'Please check your email and confirm your account first.',
   'User already registered': 'This email is already registered. Please log in instead.',
+  'already registered': 'This email is already registered. Please log in instead.',
   'invalid_grant': 'Your session has expired. Please log in again.',
   'refresh_token_not_found': 'Your session has expired. Please log in again.',
   'invalid_refresh_token': 'Your session has expired. Please log in again.',
@@ -55,9 +56,18 @@ const ERROR_MAP: Record<string, string> = {
   'NetworkError': 'Unable to connect. Please check your internet connection.',
   'AbortError': 'Request timed out. Please try again.',
   'Request timed out': 'Request timed out. Please try again.',
+  'fetch': 'Unable to connect. Please check your internet connection.',
   // Google auth
   'popup_closed_by_user': 'Sign in was cancelled.',
   'access_denied': 'Sign in was denied. Please try again.',
+  'cancelled': 'Sign in was cancelled.',
+  'provider is not enabled': 'Google sign-in is not configured. Please use email instead.',
+  'No id_token': 'Google sign-in failed. Please try again.',
+  'invalid_id_token': 'Google sign-in failed. Please try again.',
+  'oauth_callback': 'Sign-in failed. Please try again.',
+  // Password
+  'password should be at least': 'Password must be at least 8 characters.',
+  'Password should be at least': 'Password must be at least 8 characters.',
   // Generic
   'default': 'Something went wrong. Please try again.',
 };
