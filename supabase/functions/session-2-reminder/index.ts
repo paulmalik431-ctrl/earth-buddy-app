@@ -4,7 +4,7 @@
  * Scheduled job that checks for users who completed Session 1 more than 2 hours ago
  * but haven't started Session 2 yet. Sends a reminder push notification.
  * 
- * Should be triggered by a cron job or pg_cron every hour.
+ * Should be triggered by a cron job every hour.
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
@@ -17,6 +17,12 @@ const corsHeaders = {
 // Send reminder 2 hours after Session 1 ends
 const REMINDER_DELAY_HOURS = 2;
 const BATCH_SIZE = 50;
+
+// Exact notification copy
+const REMINDER_NOTIFICATION = {
+  title: 'Keep your streak alive',
+  body: 'You still have Session 2 waiting. Tap to continue mining and earn more ECOIN.',
+};
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -120,11 +126,11 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           app_id: ONESIGNAL_APP_ID,
           include_player_ids: [pushToken],
-          headings: { en: '⚠️ Session 2 waiting' },
-          contents: { en: "You haven't started Session 2 yet. Tap to continue earning ECOIN" },
+          headings: { en: REMINDER_NOTIFICATION.title },
+          contents: { en: REMINDER_NOTIFICATION.body },
           data: {
             type: 'session_2_reminder',
-            deepLink: 'ecoapp://home',
+            deepLink: 'eco://mining',
           },
           url: 'https://earth-buddy-app.lovable.app/home',
         }),

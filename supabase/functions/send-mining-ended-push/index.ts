@@ -1,11 +1,12 @@
 /**
- * Send Mining Ended Push Notification
+ * Send Mining Push Notification
  * 
- * Called when a mining session ends to send an immediate push notification.
- * Supports different notification types for the 2x12h session system:
+ * Sends push notifications for mining session events:
  * - session_1_ended: Prompts user to continue to Session 2
  * - daily_complete: Session 2 ended, daily cycle complete
  * - session_2_reminder: 2 hours after Session 1, user hasn't started Session 2
+ * 
+ * Deep links to eco://mining for native app
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
@@ -17,9 +18,23 @@ const corsHeaders = {
 
 interface RequestBody {
   type?: 'session_1_ended' | 'daily_complete' | 'session_2_reminder';
-  title?: string;
-  body?: string;
 }
+
+// Exact notification copy as specified
+const NOTIFICATIONS = {
+  session_1_ended: {
+    title: 'Mining paused',
+    body: 'Session 1 is complete. Tap Continue Mining to start Session 2 and keep earning ECOIN.',
+  },
+  daily_complete: {
+    title: 'Daily mining complete',
+    body: 'You finished today\'s mining. Come back tomorrow to start Session 1 again.',
+  },
+  session_2_reminder: {
+    title: 'Keep your streak alive',
+    body: 'You still have Session 2 waiting. Tap to continue mining and earn more ECOIN.',
+  },
+};
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -66,33 +81,13 @@ Deno.serve(async (req) => {
     let payload: RequestBody = {};
     try {
       payload = await req.json();
-    } catch (e) {
-      // Default to generic mining ended
+    } catch {
+      // Default to session_1_ended if no body
     }
 
-    // Determine notification content based on type
-    let title = payload.title || '⛏️ Mining session ended';
-    let body = payload.body || 'Your 12-hour mining session has finished. Check your earnings!';
-    let eventType = 'mining_ended_push';
+    const notificationType = payload.type || 'session_1_ended';
+    const notification = NOTIFICATIONS[notificationType] || NOTIFICATIONS.session_1_ended;
     
-    switch (payload.type) {
-      case 'session_1_ended':
-        title = '⏸️ Mining paused';
-        body = 'Tap Continue Mining to start Session 2 and keep earning ECOIN';
-        eventType = 'session_1_ended_push';
-        break;
-      case 'daily_complete':
-        title = '🎉 Daily mining complete';
-        body = 'Come back tomorrow to start Session 1 again';
-        eventType = 'daily_complete_push';
-        break;
-      case 'session_2_reminder':
-        title = '⚠️ Session 2 waiting';
-        body = "You haven't started Session 2 yet. Tap to continue earning ECOIN";
-        eventType = 'session_2_reminder_push';
-        break;
-    }
-
     // Check if push is enabled for user
     const { data: status } = await supabase
       .from('user_mining_status')
@@ -123,9 +118,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    console.log(`[Push] Sending ${payload.type || 'mining_ended'} to user:`, userId);
+    console.log(`[Push] Sending ${notificationType} to user:`, userId);
 
-    // Send push notification
+    // Send push notification via OneSignal
     const response = await fetch('https://onesignal.com/api/v1/notifications', {
       method: 'POST',
       headers: {
@@ -135,11 +130,11 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         app_id: ONESIGNAL_APP_ID,
         include_player_ids: [pushToken],
-        headings: { en: title },
-        contents: { en: body },
+        headings: { en: notification.title },
+        contents: { en: notification.body },
         data: {
-          type: payload.type || 'mining_ended',
-          deepLink: 'ecoapp://home',
+          type: notificationType,
+          deepLink: 'eco://mining',
         },
         url: 'https://earth-buddy-app.lovable.app/home',
       }),
@@ -153,13 +148,13 @@ Deno.serve(async (req) => {
       .from('notification_events')
       .insert({
         user_id: userId,
-        event_type: eventType,
+        event_type: `${notificationType}_push`,
         channel: 'push',
-        meta: { onesignal_id: result.id, type: payload.type },
+        meta: { onesignal_id: result.id, type: notificationType },
       });
 
     return new Response(
-      JSON.stringify({ success: response.ok, notification_id: result.id, type: payload.type }),
+      JSON.stringify({ success: response.ok, notification_id: result.id, type: notificationType }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {

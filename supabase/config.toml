@@ -3,6 +3,9 @@ project_id = "wihlzxhvqjjacictzzjb"
 [functions.award-referral-boost]
 verify_jwt = false
 
+[functions.daily-mining-reminder]
+verify_jwt = false
+
 [functions.inactivity-nudge]
 verify_jwt = false
 
