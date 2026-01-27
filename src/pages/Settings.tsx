@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Switch } from "@/components/ui/switch";
 import {
   Globe,
   HelpCircle,
@@ -28,37 +27,52 @@ import { notificationService } from "@/services/notificationService";
 import { BannerAdSlot } from "@/components/ads/BannerAdSlot";
 import { BottomNav } from "@/components/BottomNav";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 const Settings = () => {
   const navigate = useNavigate();
   const { currentLanguage, changeLanguage } = useLanguage();
   const { theme, setTheme } = useTheme();
+  const { userId, isLoading: authLoading, isAuthenticated } = useAuthSession();
   const [userName, setUserName] = useState("");
   const [miningReminders, setMiningReminders] = useState(true);
   const [notificationsAvailable, setNotificationsAvailable] = useState(false);
 
   useEffect(() => {
-    checkAuth();
     loadNotificationSettings();
   }, []);
 
-  const checkAuth = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
+  // Fast auth gate (no network): if not signed in, redirect.
+  useEffect(() => {
+    if (authLoading) return;
+    if (!isAuthenticated) {
       navigate("/auth");
-      return;
     }
+  }, [authLoading, isAuthenticated, navigate]);
 
-    const { data: profileData } = await supabase
-      .from("profiles")
-      .select("full_name, first_name")
-      .eq("id", user.id)
-      .maybeSingle();
+  // Fetch display name in background once we have a userId.
+  useEffect(() => {
+    if (!userId) return;
 
-    if (profileData) {
-      setUserName(profileData.full_name || profileData.first_name || "User");
+    const run = async () => {
+      const { data: profileData } = await supabase
+        .from("profiles")
+        .select("full_name, first_name")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (profileData) {
+        setUserName(profileData.full_name || profileData.first_name || "User");
+      }
+    };
+
+    // Defer so Settings UI can paint instantly.
+    if ("requestIdleCallback" in window) {
+      (window as any).requestIdleCallback(run, { timeout: 2000 });
+    } else {
+      setTimeout(run, 250);
     }
-  };
+  }, [userId]);
 
   const loadNotificationSettings = async () => {
     const isAvailable = await notificationService.isAvailable();

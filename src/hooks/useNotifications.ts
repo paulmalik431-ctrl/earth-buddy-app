@@ -8,6 +8,7 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { getOneSignalInfo, isInWrapperApp } from '@/services/oneSignalCore';
+import { useAuthSession } from '@/hooks/useAuthSession';
 
 // Type for platform detection
 type Platform = 'android' | 'ios' | 'web';
@@ -24,15 +25,15 @@ function detectPlatform(): Platform {
  */
 export function useNotificationRegistration() {
   const registeredRef = useRef(false);
+  const { userId, isLoading: authLoading } = useAuthSession();
 
   useEffect(() => {
     if (registeredRef.current) return;
+    if (authLoading) return;
+    if (!userId) return;
 
     const registerToken = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
-
         // Check if in wrapper app
         if (!isInWrapperApp()) {
           console.log('[Notification] Not in wrapper app - skipping token registration');
@@ -54,7 +55,7 @@ export function useNotificationRegistration() {
         const { error } = await supabase
           .from('user_push_tokens')
           .upsert({
-            user_id: user.id,
+            user_id: userId,
             token: playerId,
             platform,
             last_seen_at: new Date().toISOString(),
@@ -74,7 +75,7 @@ export function useNotificationRegistration() {
         await supabase
           .from('notification_events')
           .insert({
-            user_id: user.id,
+            user_id: userId,
             event_type: 'push_token_registered',
             channel: 'push',
             meta: { platform },
@@ -88,7 +89,7 @@ export function useNotificationRegistration() {
     // Delay registration to not block initial render
     const timer = setTimeout(registerToken, 3000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [authLoading, userId]);
 }
 
 /**
@@ -127,13 +128,14 @@ export async function logNotificationEvent(
   meta?: Record<string, any>
 ): Promise<void> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    const { data: { session } } = await supabase.auth.getSession();
+    const uid = session?.user?.id;
+    if (!uid) return;
 
     await supabase
       .from('notification_events')
       .insert({
-        user_id: user.id,
+        user_id: uid,
         event_type: eventType,
         channel,
         meta: meta || {},
