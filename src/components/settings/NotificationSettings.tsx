@@ -6,14 +6,14 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Bell, Mail, MessageSquare, Phone, Check, Loader2, X } from 'lucide-react';
+import { Bell, Mail, MessageSquare, Check, Loader2, X } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { cn } from '@/lib/utils';
+import { useAuthSession } from '@/hooks/useAuthSession';
 
 interface NotificationPreferences {
   push_enabled: boolean;
@@ -24,6 +24,7 @@ interface NotificationPreferences {
 }
 
 export function NotificationSettings() {
+  const { userId, isLoading: authLoading } = useAuthSession();
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -36,18 +37,21 @@ export function NotificationSettings() {
   const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
-    fetchPreferences();
-  }, []);
+    if (authLoading) return;
+    if (!userId) {
+      setIsLoading(false);
+      return;
+    }
+    fetchPreferences(userId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, userId]);
 
-  const fetchPreferences = async () => {
+  const fetchPreferences = async (uid: string) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
       const { data, error } = await supabase
         .from('user_mining_status')
         .select('push_enabled, email_enabled, sms_enabled, phone_e164, phone_verified')
-        .eq('user_id', user.id)
+        .eq('user_id', uid)
         .maybeSingle();
 
       if (error) throw error;
@@ -69,6 +73,10 @@ export function NotificationSettings() {
 
   const updatePreference = async (key: keyof NotificationPreferences, value: boolean) => {
     if (!preferences) return;
+    if (!userId) {
+      toast.error('Not authenticated');
+      return;
+    }
 
     // For SMS, require phone verification first
     if (key === 'sms_enabled' && value && !preferences.phone_verified) {
@@ -78,13 +86,10 @@ export function NotificationSettings() {
 
     setIsSaving(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
       const { error } = await supabase
         .from('user_mining_status')
         .upsert({
-          user_id: user.id,
+          user_id: userId,
           [key]: value,
         }, { onConflict: 'user_id' });
 
@@ -145,7 +150,7 @@ export function NotificationSettings() {
       if (response.error) throw response.error;
 
       // Refresh preferences
-      await fetchPreferences();
+      if (userId) await fetchPreferences(userId);
       
       setShowPhoneInput(false);
       setIsOtpSent(false);
@@ -171,7 +176,7 @@ export function NotificationSettings() {
     return (
       <div className="space-y-4">
         {[1, 2, 3].map(i => (
-          <div key={i} className="h-16 bg-card rounded-[14px] animate-pulse" />
+          <div key={i} className="h-16 bg-card rounded-[14px]" />
         ))}
       </div>
     );
