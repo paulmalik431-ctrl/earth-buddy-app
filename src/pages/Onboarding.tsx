@@ -57,10 +57,10 @@ const Onboarding = () => {
 
   // ALWAYS render UI immediately - no loading state
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-background to-muted">
+    <div className="relative min-h-screen bg-background">
 
       {!started && result === null && (
-        <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center">
+        <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center px-4">
           <div>
             <img
               src={ecoEarthLogo}
@@ -69,7 +69,6 @@ const Onboarding = () => {
               width={144}
               height={144}
               loading="eager"
-              fetchPriority="high"
               decoding="sync"
             />
             <h1 className="mt-4 text-3xl font-bold text-foreground">{t('app.title')}</h1>
@@ -77,7 +76,7 @@ const Onboarding = () => {
           <div className="absolute bottom-16 w-full px-6">
             <Button
               onClick={() => setStarted(true)}
-              className="mx-auto block w-full max-w-md rounded-full h-12 text-base bg-primary text-primary-foreground hover:bg-primary/90 touch-manipulation active:scale-[0.97] transition-transform"
+              className="mx-auto block w-full max-w-md rounded-full h-14 text-base font-semibold btn-gradient touch-manipulation active:scale-[0.97] transition-transform"
             >
               {t('onboarding.calculate')}
             </Button>
@@ -120,7 +119,7 @@ const Onboarding = () => {
           )}
 
           <div className="mx-auto w-full max-w-md">
-            <div className="rounded-2xl bg-card border border-border p-6 text-center shadow-lg">
+            <div className="rounded-[20px] bg-card border border-border p-6 text-center">
               {result <= 5 ? (
                 <div className="mb-4">
                   <div className="text-2xl mb-2">{t('onboarding.congratulations')}</div>
@@ -154,7 +153,7 @@ const Onboarding = () => {
               )}
               
               <div className="text-foreground text-lg mb-2">{t('onboarding.personal_footprint')}</div>
-              <div className="mx-auto mt-2 rounded-2xl bg-muted p-6 shadow">
+              <div className="mx-auto mt-2 rounded-[20px] bg-surface-elevated p-6">
                 <div className={`text-5xl font-extrabold ${
                   result <= 5 ? 'text-success' :
                   result > 10 ? 'text-destructive' :
@@ -167,7 +166,7 @@ const Onboarding = () => {
               <div className="mt-6">
                 <Button 
                   onClick={() => navigate("/auth", { state: { result } })} 
-                  className="w-full rounded-full h-12 text-base touch-manipulation active:scale-[0.97] transition-transform"
+                  className="w-full rounded-full h-14 text-base font-semibold btn-gradient touch-manipulation active:scale-[0.97] transition-transform"
                 >
                   {t('onboarding.create_account')}
                 </Button>

@@ -103,11 +103,11 @@ const Settings = () => {
   ];
 
   return (
-    <>
+    <div className="min-h-screen bg-background pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-40 bg-card/95 backdrop-blur-sm border-b border-border px-4 py-4">
+      <div className="sticky top-0 z-40 bg-card border-b border-border px-4 py-4">
         <div className="max-w-md mx-auto">
-          <h1 className="text-2xl font-bold text-center bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
+          <h1 className="text-2xl font-bold text-center text-foreground">
             Settings
           </h1>
           {userName && (
@@ -119,7 +119,7 @@ const Settings = () => {
       </div>
 
       {/* Content */}
-      <div className="max-w-md mx-auto px-4 py-6 space-y-6">
+      <div className="max-w-md mx-auto px-4 py-6 space-y-4">
         {/* Appearance */}
         <Card>
           <CardHeader>
@@ -256,7 +256,7 @@ const Settings = () => {
       <BannerAdSlot className="fixed bottom-16 left-0 right-0 z-30" />
       
       <BottomNav />
-    </>
+    </div>
   );
 };
 

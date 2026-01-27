@@ -152,9 +152,9 @@ const ClimateGigs = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-24">
       {/* Header */}
-      <header className="bg-white border-b border-border sticky top-0 z-50">
+      <header className="bg-card border-b border-border sticky top-0 z-50">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between py-4">
             <div className="flex items-center space-x-4">
@@ -175,7 +175,7 @@ const ClimateGigs = () => {
             {/* Earnings Widget */}
             <div className="flex items-center space-x-4">
               <div className="text-right">
-                <div className="text-sm font-semibold text-green-600">
+                <div className="text-sm font-semibold text-primary">
                   {earnings.totalApproved.toFixed(1)} Ecoin
                 </div>
                 <div className="text-xs text-muted-foreground">Approved</div>

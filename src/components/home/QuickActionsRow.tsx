@@ -44,19 +44,19 @@ export const QuickActionsRow = memo(({
   ];
 
   const variantStyles = {
-    default: 'text-foreground bg-card hover:bg-muted border-border/50',
-    primary: 'text-primary bg-primary/5 hover:bg-primary/10 border-primary/20',
-    info: 'text-info bg-info/5 hover:bg-info/10 border-info/20',
+    default: 'text-foreground bg-card hover:bg-muted border-border',
+    primary: 'text-primary bg-primary/10 hover:bg-primary/15 border-primary/30',
+    info: 'text-info bg-info/10 hover:bg-info/15 border-info/30',
   };
 
   return (
-    <div className={cn('grid grid-cols-3 gap-1.5', className)}>
+    <div className={cn('grid grid-cols-3 gap-3', className)}>
       {actions.map((action) => (
         <button
           key={action.label}
           onClick={action.onClick}
           className={cn(
-            'flex flex-col items-center gap-1 py-2 px-1.5 rounded-md',
+            'flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl',
             'border',
             'transition-all duration-150',
             'active:scale-[0.97] touch-manipulation',
@@ -64,7 +64,7 @@ export const QuickActionsRow = memo(({
           )}
         >
           {action.icon}
-          <span className="text-[10px] font-medium">{action.label}</span>
+          <span className="text-xs font-medium">{action.label}</span>
         </button>
       ))}
     </div>

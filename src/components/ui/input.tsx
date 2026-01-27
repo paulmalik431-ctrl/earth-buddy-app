@@ -22,14 +22,16 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <input
           type={type}
           className={cn(
-            // Base styles
-            "flex h-10 w-full rounded-lg border bg-background px-3 py-2",
+            // Base styles - dark background, light border
+            "flex h-10 w-full rounded-xl border bg-input px-3 py-2",
             "text-sm text-foreground",
             "transition-all duration-200",
-            // Placeholder
+            // Border color
+            "border-border",
+            // Placeholder - gray text
             "placeholder:text-muted-foreground",
-            // Focus
-            "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background",
+            // Focus - green border
+            "focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary",
             // Disabled
             "disabled:cursor-not-allowed disabled:opacity-50",
             // File input

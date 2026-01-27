@@ -17,9 +17,9 @@ export const BottomNav = () => {
   const isActive = (href: string) => location.pathname === href;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border safe-bottom">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border safe-bottom">
       <div className="max-w-md mx-auto px-1">
-        <div className="flex items-center justify-around py-1.5">
+        <div className="flex items-center justify-around py-2">
           {navItems.map((item) => {
             const IconComponent = item.icon;
             const active = isActive(item.href);
@@ -29,16 +29,24 @@ export const BottomNav = () => {
                 key={item.href}
                 onClick={() => navigate(item.href)}
                 className={cn(
-                  'relative flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-md transition-colors duration-150 touch-manipulation',
+                  'relative flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors duration-150 touch-manipulation',
                   active
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground active:text-foreground'
                 )}
               >
-                <IconComponent className="w-5 h-5" />
-                <span className="text-[10px] font-medium">{item.label}</span>
+                <IconComponent className={cn(
+                  "w-5 h-5 transition-colors",
+                  active ? "text-primary" : "text-muted-foreground"
+                )} />
+                <span className={cn(
+                  "text-[10px] font-medium",
+                  active ? "text-primary" : "text-muted-foreground"
+                )}>
+                  {item.label}
+                </span>
                 {active && (
-                  <div className="absolute -bottom-0.5 w-6 h-0.5 bg-primary rounded-full" />
+                  <div className="absolute -bottom-1 w-8 h-0.5 bg-primary rounded-full" />
                 )}
               </button>
             );

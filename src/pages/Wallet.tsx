@@ -270,11 +270,11 @@ const Wallet = () => {
   const effectiveMiningRate = miningRate * (1 + (boostStatus.active ? boostStatus.value : 0));
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#012E1A] to-[#001109] pb-24">
+    <div className="min-h-screen bg-background pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-40 bg-card/95 backdrop-blur-sm border-b border-border px-4 py-4">
+      <div className="sticky top-0 z-40 bg-card border-b border-border px-4 py-4">
         <div className="max-w-md mx-auto">
-          <h1 className="text-2xl font-bold text-center bg-gradient-to-r from-primary to-primary-bright bg-clip-text text-transparent">
+          <h1 className="text-2xl font-bold text-center text-foreground">
             My Wallet
           </h1>
           {userName && (
@@ -286,9 +286,9 @@ const Wallet = () => {
       </div>
 
       {/* Content */}
-      <div className="max-w-md mx-auto px-4 py-6 space-y-6">
+      <div className="max-w-md mx-auto px-4 py-6 space-y-4">
         {/* Balance Card */}
-        <Card className="bg-gradient-to-br from-primary/10 via-card to-primary-dark/10 border-primary/30">
+        <Card className="bg-card border-border rounded-[20px]">
           <CardHeader>
             <CardTitle className="text-center text-muted-foreground text-sm">
               Total ECOIN Balance

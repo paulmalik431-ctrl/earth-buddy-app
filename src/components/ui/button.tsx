@@ -29,15 +29,16 @@ const buttonVariants = cva(
           "shadow-sm",
         ].join(" "),
         outline: [
-          "border border-input bg-background",
-          "hover:bg-accent hover:text-accent-foreground",
+          "border border-primary/50 bg-secondary",
+          "hover:bg-primary/10 hover:border-primary",
+          "text-foreground",
         ].join(" "),
         secondary: [
           "bg-secondary text-secondary-foreground",
           "hover:bg-secondary/80",
         ].join(" "),
         ghost: [
-          "hover:bg-accent/50 hover:text-accent-foreground",
+          "hover:bg-muted hover:text-foreground",
         ].join(" "),
         link: [
           "text-primary underline-offset-4",
@@ -55,9 +56,9 @@ const buttonVariants = cva(
           "shadow-glow-sm hover:shadow-glow",
         ].join(" "),
         glass: [
-          "bg-background/10 backdrop-blur-sm",
-          "text-foreground border border-border/20",
-          "hover:bg-background/20",
+          "bg-muted/50",
+          "text-foreground border border-border/30",
+          "hover:bg-muted",
         ].join(" "),
         success: [
           "bg-success text-success-foreground",

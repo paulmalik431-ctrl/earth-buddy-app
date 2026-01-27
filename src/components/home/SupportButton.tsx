@@ -63,16 +63,16 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
     return (
       <Button 
         disabled 
-        className={`w-full h-9 bg-muted/30 border-border/40 ${className}`}
+        className={`w-full h-12 rounded-xl bg-card border-border ${className}`}
         variant="outline"
-        size="sm"
+        size="lg"
       >
-        <CheckCircle className="w-3.5 h-3.5 mr-1.5 text-primary" />
-        <span className="text-muted-foreground text-xs">
+        <CheckCircle className="w-4 h-4 mr-2 text-primary" />
+        <span className="text-muted-foreground text-sm">
           Supported today
         </span>
-        <span className="ml-auto flex items-center text-[10px] text-muted-foreground">
-          <Clock className="w-3 h-3 mr-0.5" />
+        <span className="ml-auto flex items-center text-xs text-muted-foreground">
+          <Clock className="w-3.5 h-3.5 mr-1" />
           {formatTimeUntilMidnight(secondsUntilMidnight)}
         </span>
       </Button>
@@ -83,18 +83,18 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
     <Button 
       onClick={handleClick}
       disabled={isCheckinLoading}
-      className={`w-full h-9 bg-primary hover:bg-primary/90 text-primary-foreground touch-manipulation ${className}`}
-      size="sm"
+      className={`w-full h-12 rounded-xl btn-gradient touch-manipulation ${className}`}
+      size="lg"
     >
       {isCheckinLoading ? (
         <>
-          <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-          <span className="text-xs">Supporting...</span>
+          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+          <span className="text-sm">Supporting...</span>
         </>
       ) : (
         <>
-          <Heart className="w-3.5 h-3.5 mr-1.5" />
-          <span className="text-xs font-medium">Support Climate Action</span>
+          <Heart className="w-4 h-4 mr-2" />
+          <span className="text-sm font-semibold">Support Climate Action</span>
         </>
       )}
     </Button>

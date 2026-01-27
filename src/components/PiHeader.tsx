@@ -268,8 +268,8 @@ const PiHeaderContent = memo(() => {
 
   return (
     <div className="bg-background pb-20 min-h-screen">
-      {/* Main Content - Tight spacing, no gaps */}
-      <div className="container-app py-2 space-y-2 safe-top">
+      {/* Main Content - 12px spacing between components */}
+      <div className="container-app py-4 space-y-3 safe-top">
         
         {/* Header Bar - Compact */}
         <header className="flex items-center justify-between py-1">
