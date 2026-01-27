@@ -1,0 +1,137 @@
+/**
+ * Hook to register push tokens and handle mining-end notifications
+ */
+
+import { useEffect, useRef } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+
+// Type for platform detection
+type Platform = 'android' | 'ios' | 'web';
+
+function detectPlatform(): Platform {
+  const userAgent = navigator.userAgent.toLowerCase();
+  if (/android/.test(userAgent)) return 'android';
+  if (/iphone|ipad|ipod/.test(userAgent)) return 'ios';
+  return 'web';
+}
+
+/**
+ * Registers the push token with our backend when available
+ */
+export function useNotificationRegistration() {
+  const registeredRef = useRef(false);
+
+  useEffect(() => {
+    if (registeredRef.current) return;
+
+    const registerToken = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        // Check if OneSignal is available
+        const OneSignal = (window as any).OneSignal;
+        if (!OneSignal) {
+          console.log('[Notification] OneSignal not available');
+          return;
+        }
+
+        // Wait for OneSignal to be ready
+        await OneSignal.User?.PushSubscription?.getIdAsync?.();
+        
+        const playerId = OneSignal.User?.PushSubscription?.id;
+        if (!playerId) {
+          console.log('[Notification] No push subscription ID available');
+          return;
+        }
+
+        const platform = detectPlatform();
+
+        // Upsert token to database
+        const { error } = await supabase
+          .from('user_push_tokens')
+          .upsert({
+            user_id: user.id,
+            token: playerId,
+            platform,
+            last_seen_at: new Date().toISOString(),
+          }, {
+            onConflict: 'user_id,token',
+          });
+
+        if (error) {
+          console.error('[Notification] Failed to register token:', error);
+          return;
+        }
+
+        console.log('[Notification] Token registered:', playerId.slice(0, 8) + '...');
+        registeredRef.current = true;
+
+        // Log analytics event
+        await supabase
+          .from('notification_events')
+          .insert({
+            user_id: user.id,
+            event_type: 'push_token_registered',
+            channel: 'push',
+            meta: { platform },
+          });
+
+      } catch (error) {
+        console.error('[Notification] Registration error:', error);
+      }
+    };
+
+    // Delay registration to not block initial render
+    const timer = setTimeout(registerToken, 3000);
+    return () => clearTimeout(timer);
+  }, []);
+}
+
+/**
+ * Sends a push notification when mining session ends
+ */
+export async function sendMiningEndedNotification(): Promise<boolean> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return false;
+
+    const response = await supabase.functions.invoke('send-mining-ended-push');
+    
+    if (response.error) {
+      console.error('[Notification] Failed to send mining ended push:', response.error);
+      return false;
+    }
+
+    console.log('[Notification] Mining ended push sent:', response.data);
+    return response.data?.success ?? false;
+  } catch (error) {
+    console.error('[Notification] Error sending mining ended push:', error);
+    return false;
+  }
+}
+
+/**
+ * Logs a notification analytics event
+ */
+export async function logNotificationEvent(
+  eventType: string,
+  channel?: 'push' | 'email' | 'sms',
+  meta?: Record<string, any>
+): Promise<void> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    await supabase
+      .from('notification_events')
+      .insert({
+        user_id: user.id,
+        event_type: eventType,
+        channel,
+        meta: meta || {},
+      });
+  } catch (error) {
+    console.error('[Notification] Failed to log event:', error);
+  }
+}

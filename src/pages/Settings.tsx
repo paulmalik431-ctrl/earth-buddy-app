@@ -27,6 +27,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { notificationService } from "@/services/notificationService";
 import { BannerAdSlot } from "@/components/ads/BannerAdSlot";
 import { BottomNav } from "@/components/BottomNav";
+import { NotificationSettings } from "@/components/settings/NotificationSettings";
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -152,28 +153,16 @@ const Settings = () => {
           </CardContent>
         </Card>
 
-        {/* Notifications */}
+        {/* Notifications - New Comprehensive Settings */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Bell className="w-5 h-5 text-primary" />
+              <Bell className="w-5 h-5 text-primary" strokeWidth={2} />
               Notifications
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label htmlFor="mining-reminders">Mining reminders</Label>
-                <p className="text-xs text-muted-foreground">
-                  Get notified when your mining session ends
-                </p>
-              </div>
-              <Switch
-                id="mining-reminders"
-                checked={miningReminders}
-                onCheckedChange={handleMiningRemindersChange}
-              />
-            </div>
+          <CardContent>
+            <NotificationSettings />
           </CardContent>
         </Card>
 

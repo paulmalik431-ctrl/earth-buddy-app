@@ -5,6 +5,7 @@ import { notificationService } from '@/services/notificationService';
 import { pushService } from '@/services/pushService';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
 import { getCache, setCache, CACHE_KEYS } from '@/lib/cache';
+import { sendMiningEndedNotification, logNotificationEvent } from '@/hooks/useNotifications';
 
 type RewardCallback = (amount: number) => void;
 type StreakCallback = (newStreak: number) => void;
@@ -208,6 +209,14 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
 
       // Auto-stop when timer reaches 0
       if (remaining <= 0 && isMining) {
+        // Send push notification via edge function before stopping
+        sendMiningEndedNotification().catch(e => 
+          console.log('[useMiningSession] Mining ended push failed:', e)
+        );
+        
+        // Log analytics event
+        logNotificationEvent('mining_ended', 'push', { triggered_by: 'timer' }).catch(() => {});
+        
         handleStopMiningRef.current();
       }
     };

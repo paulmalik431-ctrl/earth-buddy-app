@@ -1,0 +1,202 @@
+/**
+ * Phone Verification Edge Function
+ * 
+ * Handles sending and verifying OTP codes for SMS notification setup.
+ */
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+interface SendOtpRequest {
+  action: 'send';
+  phone: string;
+}
+
+interface VerifyOtpRequest {
+  action: 'verify';
+  phone: string;
+  code: string;
+}
+
+type RequestBody = SendOtpRequest | VerifyOtpRequest;
+
+function generateOtp(): string {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+function isValidE164(phone: string): boolean {
+  return /^\+[1-9]\d{6,14}$/.test(phone);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const TWILIO_ACCOUNT_SID = Deno.env.get('TWILIO_ACCOUNT_SID');
+    const TWILIO_AUTH_TOKEN = Deno.env.get('TWILIO_AUTH_TOKEN');
+    const TWILIO_PHONE_NUMBER = Deno.env.get('TWILIO_PHONE_NUMBER');
+
+    // Get user from auth header
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    
+    const token = authHeader.replace('Bearer ', '');
+    const { data: claimsData, error: claimsError } = await supabase.auth.getUser(token);
+    
+    if (claimsError || !claimsData?.user) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const userId = claimsData.user.id;
+    const body: RequestBody = await req.json();
+
+    if (body.action === 'send') {
+      // Validate phone format
+      if (!isValidE164(body.phone)) {
+        return new Response(
+          JSON.stringify({ error: 'Invalid phone number format. Use E.164 format (e.g., +1234567890)' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_PHONE_NUMBER) {
+        return new Response(
+          JSON.stringify({ error: 'SMS service not configured' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Generate OTP and save
+      const otp = generateOtp();
+      const expiresAt = new Date();
+      expiresAt.setMinutes(expiresAt.getMinutes() + 10); // 10 minute expiry
+
+      await supabase
+        .from('user_mining_status')
+        .upsert({
+          user_id: userId,
+          phone_e164: body.phone,
+          phone_verification_code: otp,
+          phone_verification_expires_at: expiresAt.toISOString(),
+          phone_verified: false,
+        }, { onConflict: 'user_id' });
+
+      // Send SMS via Twilio
+      const smsResponse = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Authorization': 'Basic ' + btoa(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`),
+          },
+          body: new URLSearchParams({
+            To: body.phone,
+            From: TWILIO_PHONE_NUMBER,
+            Body: `Your Eco App verification code is: ${otp}. Valid for 10 minutes.`,
+          }).toString(),
+        }
+      );
+
+      const smsResult = await smsResponse.json();
+      
+      if (!smsResponse.ok) {
+        console.error('[SMS] Twilio error:', smsResult);
+        return new Response(
+          JSON.stringify({ error: 'Failed to send verification code' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      console.log('[SMS] Verification code sent to', body.phone);
+
+      return new Response(
+        JSON.stringify({ success: true, message: 'Verification code sent' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+
+    } else if (body.action === 'verify') {
+      // Get stored code
+      const { data: status } = await supabase
+        .from('user_mining_status')
+        .select('phone_e164, phone_verification_code, phone_verification_expires_at')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (!status) {
+        return new Response(
+          JSON.stringify({ error: 'No verification pending' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (status.phone_e164 !== body.phone) {
+        return new Response(
+          JSON.stringify({ error: 'Phone number mismatch' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (new Date() > new Date(status.phone_verification_expires_at)) {
+        return new Response(
+          JSON.stringify({ error: 'Verification code expired' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (status.phone_verification_code !== body.code) {
+        return new Response(
+          JSON.stringify({ error: 'Invalid verification code' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Mark as verified
+      await supabase
+        .from('user_mining_status')
+        .update({
+          phone_verified: true,
+          phone_verification_code: null,
+          phone_verification_expires_at: null,
+          sms_enabled: true,
+        })
+        .eq('user_id', userId);
+
+      console.log('[SMS] Phone verified for user', userId);
+
+      return new Response(
+        JSON.stringify({ success: true, message: 'Phone verified successfully' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    return new Response(
+      JSON.stringify({ error: 'Invalid action' }),
+      { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('[Phone] Error:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
