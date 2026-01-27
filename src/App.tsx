@@ -19,6 +19,7 @@ import {
 } from "@/components/skeletons/TabSkeletons";
 import { PageSkeleton } from "@/components/skeletons/PageSkeleton";
 import { BottomNav } from "@/components/BottomNav";
+import { useNotificationRegistration } from "@/hooks/useNotifications";
 
 // Onboarding eager-loaded for instant first screen
 import Onboarding from "./pages/Onboarding";
@@ -75,6 +76,9 @@ const TabShell = ({
 const App = () => {
   const [showStreakCelebration, setShowStreakCelebration] = useState(false);
   const [celebrationStreak, setCelebrationStreak] = useState(0);
+  
+  // Register push token for notifications (deferred, non-blocking)
+  useNotificationRegistration();
   
   const handleStreakUpdate = useCallback((newStreak: number) => {
     setCelebrationStreak(newStreak);

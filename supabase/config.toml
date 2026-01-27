@@ -2,3 +2,12 @@ project_id = "wihlzxhvqjjacictzzjb"
 
 [functions.award-referral-boost]
 verify_jwt = false
+
+[functions.inactivity-nudge]
+verify_jwt = false
+
+[functions.send-mining-ended-push]
+verify_jwt = false
+
+[functions.verify-phone]
+verify_jwt = false
