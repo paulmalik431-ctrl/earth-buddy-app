@@ -13,6 +13,35 @@ import {
   getUserFriendlyError, 
   withTimeout 
 } from "@/lib/authHelpers";
+import { CountrySelector, countries } from "@/components/CountrySelector";
+
+// Country dial codes mapping
+const countryDialCodes: Record<string, string> = {
+  AF: "+93", AL: "+355", DZ: "+213", AD: "+376", AO: "+244", AG: "+1268", AR: "+54", AM: "+374",
+  AU: "+61", AT: "+43", AZ: "+994", BS: "+1242", BH: "+973", BD: "+880", BB: "+1246", BY: "+375",
+  BE: "+32", BZ: "+501", BJ: "+229", BT: "+975", BO: "+591", BA: "+387", BW: "+267", BR: "+55",
+  BN: "+673", BG: "+359", BF: "+226", BI: "+257", KH: "+855", CM: "+237", CA: "+1", CV: "+238",
+  CF: "+236", TD: "+235", CL: "+56", CN: "+86", CO: "+57", KM: "+269", CG: "+242", CR: "+506",
+  HR: "+385", CU: "+53", CY: "+357", CZ: "+420", DK: "+45", DJ: "+253", DM: "+1767", DO: "+1809",
+  EC: "+593", EG: "+20", SV: "+503", GQ: "+240", ER: "+291", EE: "+372", ET: "+251", FJ: "+679",
+  FI: "+358", FR: "+33", GA: "+241", GM: "+220", GE: "+995", DE: "+49", GH: "+233", GR: "+30",
+  GD: "+1473", GT: "+502", GN: "+224", GW: "+245", GY: "+592", HT: "+509", HN: "+504", HU: "+36",
+  IS: "+354", IN: "+91", ID: "+62", IR: "+98", IQ: "+964", IE: "+353", IL: "+972", IT: "+39",
+  JM: "+1876", JP: "+81", JO: "+962", KZ: "+7", KE: "+254", KI: "+686", KW: "+965", KG: "+996",
+  LA: "+856", LV: "+371", LB: "+961", LS: "+266", LR: "+231", LY: "+218", LI: "+423", LT: "+370",
+  LU: "+352", MG: "+261", MW: "+265", MY: "+60", MV: "+960", ML: "+223", MT: "+356", MH: "+692",
+  MR: "+222", MU: "+230", MX: "+52", FM: "+691", MD: "+373", MC: "+377", MN: "+976", ME: "+382",
+  MA: "+212", MZ: "+258", MM: "+95", NA: "+264", NR: "+674", NP: "+977", NL: "+31", NZ: "+64",
+  NI: "+505", NE: "+227", NG: "+234", KP: "+850", MK: "+389", NO: "+47", OM: "+968", PK: "+92",
+  PW: "+680", PA: "+507", PG: "+675", PY: "+595", PE: "+51", PH: "+63", PL: "+48", PT: "+351",
+  QA: "+974", RO: "+40", RU: "+7", RW: "+250", KN: "+1869", LC: "+1758", VC: "+1784", WS: "+685",
+  SM: "+378", ST: "+239", SA: "+966", SN: "+221", RS: "+381", SC: "+248", SL: "+232", SG: "+65",
+  SK: "+421", SI: "+386", SB: "+677", SO: "+252", ZA: "+27", KR: "+82", SS: "+211", ES: "+34",
+  LK: "+94", SD: "+249", SR: "+597", SE: "+46", CH: "+41", SY: "+963", TW: "+886", TJ: "+992",
+  TZ: "+255", TH: "+66", TL: "+670", TG: "+228", TO: "+676", TT: "+1868", TN: "+216", TR: "+90",
+  TM: "+993", TV: "+688", UG: "+256", UA: "+380", AE: "+971", GB: "+44", US: "+1", UY: "+598",
+  UZ: "+998", VU: "+678", VA: "+379", VE: "+58", VN: "+84", YE: "+967", ZM: "+260", ZW: "+263",
+};
 
 // Google icon SVG component
 const GoogleIcon = () => (
@@ -40,15 +69,17 @@ const GoogleIcon = () => (
 const emailSchema = z.string().email({ message: "Please enter a valid email" }).max(255);
 const passwordSchema = z.string().min(8, { message: "Password must be at least 8 characters" }).max(72);
 const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max(100);
+const countrySchema = z.string().length(2, { message: "Please select a country" });
 const phoneSchema = z.string()
-  .min(10, { message: "Phone number must be at least 10 digits" })
+  .min(4, { message: "Phone number is required" })
   .max(15, { message: "Phone number too long" })
-  .regex(/^\+?[0-9]+$/, { message: "Please enter a valid phone number" });
+  .regex(/^[0-9]+$/, { message: "Please enter digits only (without country code)" });
 
 const AuthPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [country, setCountry] = useState("");
   const [phone, setPhone] = useState("");
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [loading, setLoading] = useState(false);
@@ -61,6 +92,9 @@ const AuthPage = () => {
   
   // Get referral code from URL if present
   const referralCode = searchParams.get("ref");
+
+  // Get dial code for selected country
+  const dialCode = country ? countryDialCodes[country] || "" : "";
 
   // Clear inline error when user starts typing
   const clearError = useCallback(() => {
@@ -177,6 +211,11 @@ const AuthPage = () => {
           throw new Error(nameValidation.error.errors[0].message);
         }
 
+        const countryValidation = countrySchema.safeParse(country);
+        if (!countryValidation.success) {
+          throw new Error(countryValidation.error.errors[0].message);
+        }
+
         const phoneValidation = phoneSchema.safeParse(phone);
         if (!phoneValidation.success) {
           throw new Error(phoneValidation.error.errors[0].message);
@@ -193,18 +232,21 @@ const AuthPage = () => {
         const nameParts = fullName.trim().split(" ");
         const firstName = nameParts[0] || "";
         const lastName = nameParts.slice(1).join(" ") || "";
+        
+        // Format full phone number with country dial code
+        const fullPhoneNumber = `${dialCode}${phone}`;
 
         const { data, error } = await withTimeout(
           supabase.auth.signUp({
             email,
             password,
             options: { 
-              emailRedirectTo: `${window.location.origin}/home`,
               data: {
                 first_name: firstName,
                 last_name: lastName,
                 full_name: fullName.trim(),
-                phone: phone,
+                phone: fullPhoneNumber,
+                country: country,
               }
             },
           }),
@@ -216,23 +258,19 @@ const AuthPage = () => {
           throw error;
         }
         
-        // Update profile with phone number in background
+        // Update profile with phone and country in background
         if (data?.user) {
           supabase
             .from('profiles')
-            .update({ recovery_phone: phone })
+            .update({ 
+              recovery_phone: fullPhoneNumber,
+              country: country,
+              first_name: firstName,
+              last_name: lastName,
+              full_name: fullName.trim(),
+            })
             .eq('id', data.user.id)
             .then(() => {});
-        }
-        
-        if (!data?.session) {
-          // Email confirmation required
-          toast({ 
-            title: "Check your email", 
-            description: "We sent you a confirmation link." 
-          });
-          setLoading(false);
-          return;
         }
         
         // Session created - auth listener will handle navigation
@@ -386,16 +424,35 @@ const AuthPage = () => {
               />
             )}
             {mode === "signup" && (
-              <Input 
-                type="tel"
-                placeholder="Phone number (e.g. +1234567890)"
-                value={phone}
-                onChange={(e) => { setPhone(e.target.value); clearError(); }}
-                required
-                maxLength={15}
-                disabled={loading}
-                className="h-11"
-              />
+              <div>
+                <CountrySelector
+                  value={country}
+                  onChange={(val) => { setCountry(val); clearError(); }}
+                  disabled={loading}
+                />
+              </div>
+            )}
+            {mode === "signup" && (
+              <div className="flex gap-2">
+                <div className="flex items-center justify-center h-11 px-3 bg-muted border border-border rounded-md text-sm text-muted-foreground min-w-[60px]">
+                  {dialCode || "+---"}
+                </div>
+                <Input 
+                  type="tel"
+                  placeholder="Phone number"
+                  value={phone}
+                  onChange={(e) => { 
+                    // Only allow digits
+                    const digits = e.target.value.replace(/\D/g, '');
+                    setPhone(digits); 
+                    clearError(); 
+                  }}
+                  required
+                  maxLength={12}
+                  disabled={loading || !country}
+                  className="h-11 flex-1"
+                />
+              </div>
             )}
             <Input 
               type="email"
