@@ -71,12 +71,12 @@ export const StreakCardSimple = memo(({
   return (
     <div
       className={cn(
-        'w-full rounded-[20px] border border-border bg-card p-4',
+        'w-full rounded-[20px] border border-border bg-card p-4 shadow-card',
         className
       )}
     >
       <div className="flex items-center gap-3">
-        {/* Flame Icon */}
+        {/* Flame Icon - 24px, 2px stroke */}
         <div className={cn(
           'relative w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0',
           isActive 
@@ -85,9 +85,10 @@ export const StreakCardSimple = memo(({
         )}>
           <Flame 
             className={cn(
-              'w-5 h-5 transition-colors',
-              isActive ? 'text-warning' : 'text-muted-foreground/40'
+              'w-6 h-6 transition-colors',
+              isActive ? 'text-warning icon-glow' : 'text-muted-foreground/40'
             )} 
+            strokeWidth={2}
             fill={isActive ? 'currentColor' : 'none'}
           />
         </div>
@@ -105,7 +106,7 @@ export const StreakCardSimple = memo(({
               )}
             </div>
             <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <Award className="w-3.5 h-3.5" />
+              <Award className="w-4 h-4" strokeWidth={2} />
               {daysToNext}→{next}
             </span>
           </div>

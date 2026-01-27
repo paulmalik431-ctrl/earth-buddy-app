@@ -3,7 +3,7 @@ import { Zap, Globe, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface QuickAction {
-  icon: React.ReactNode;
+  icon: typeof Zap;
   label: string;
   onClick: () => void;
   variant?: 'default' | 'primary' | 'info';
@@ -24,19 +24,19 @@ export const QuickActionsRow = memo(({
 }: QuickActionsRowProps) => {
   const actions: QuickAction[] = [
     {
-      icon: <Zap className="w-4 h-4" />,
+      icon: Zap,
       label: 'Boost',
       onClick: onBoost,
       variant: 'primary',
     },
     {
-      icon: <Globe className="w-4 h-4" />,
+      icon: Globe,
       label: 'Projects',
       onClick: onTakeAction,
       variant: 'default',
     },
     {
-      icon: <Users className="w-4 h-4" />,
+      icon: Users,
       label: 'Invite',
       onClick: onInvite,
       variant: 'info',
@@ -51,22 +51,34 @@ export const QuickActionsRow = memo(({
 
   return (
     <div className={cn('grid grid-cols-3 gap-3', className)}>
-      {actions.map((action) => (
-        <button
-          key={action.label}
-          onClick={action.onClick}
-          className={cn(
-            'flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl',
-            'border',
-            'transition-all duration-150',
-            'active:scale-[0.97] touch-manipulation',
-            variantStyles[action.variant || 'default']
-          )}
-        >
-          {action.icon}
-          <span className="text-xs font-medium">{action.label}</span>
-        </button>
-      ))}
+      {actions.map((action) => {
+        const IconComponent = action.icon;
+        const isActive = action.variant === 'primary';
+        
+        return (
+          <button
+            key={action.label}
+            onClick={action.onClick}
+            className={cn(
+              'flex flex-col items-center gap-1.5 py-3 px-2 rounded-[14px]',
+              'border shadow-card',
+              'transition-all duration-150',
+              'active:scale-[0.97] touch-manipulation',
+              variantStyles[action.variant || 'default']
+            )}
+          >
+            {/* Rounded outline icon - 24px, 2px stroke */}
+            <IconComponent 
+              className={cn(
+                "w-6 h-6",
+                isActive && "icon-glow"
+              )} 
+              strokeWidth={2}
+            />
+            <span className="text-xs font-medium">{action.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 });

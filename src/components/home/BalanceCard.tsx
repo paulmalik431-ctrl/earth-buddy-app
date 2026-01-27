@@ -19,7 +19,7 @@ export const BalanceCard = memo(({
   return (
     <div
       className={cn(
-        'rounded-[20px] border border-border bg-card p-4',
+        'rounded-[20px] border border-border bg-card p-4 shadow-card',
         className
       )}
     >
@@ -31,25 +31,26 @@ export const BalanceCard = memo(({
           {isLoading ? (
             <Skeleton className="h-8 w-28" />
           ) : (
-            <div className="font-mono text-[28px] font-bold text-foreground tracking-tight">
+            <div className="font-mono text-[28px] font-bold text-foreground tracking-tight tabular-nums">
               {balance.toFixed(6)}
             </div>
           )}
         </div>
 
-        {/* Wallet quick action */}
+        {/* Wallet quick action - rounded outline icon */}
         <button
           onClick={onWalletClick}
           className={cn(
-            'w-10 h-10 rounded-xl',
+            'w-10 h-10 rounded-[14px]',
             'bg-primary/10 text-primary',
             'flex items-center justify-center',
             'transition-all duration-150',
-            'hover:bg-primary/20 active:scale-95',
+            'hover:bg-primary/20 active:scale-[0.97]',
             'touch-manipulation'
           )}
         >
-          <Wallet className="w-5 h-5" />
+          {/* 24px, 2px stroke, glow when active */}
+          <Wallet className="w-6 h-6 icon-glow" strokeWidth={2} />
         </button>
       </div>
     </div>
