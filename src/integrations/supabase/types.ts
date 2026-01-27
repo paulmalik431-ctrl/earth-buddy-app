@@ -549,6 +549,33 @@ export type Database = {
           },
         ]
       }
+      notification_events: {
+        Row: {
+          channel: string | null
+          created_at: string
+          event_type: string
+          id: string
+          meta: Json | null
+          user_id: string
+        }
+        Insert: {
+          channel?: string | null
+          created_at?: string
+          event_type: string
+          id?: string
+          meta?: Json | null
+          user_id: string
+        }
+        Update: {
+          channel?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          meta?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       payouts: {
         Row: {
           amount: number
@@ -1123,6 +1150,99 @@ export type Database = {
           boost_expires_at?: string | null
           boost_multiplier?: number
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_mining_status: {
+        Row: {
+          created_at: string
+          email_enabled: boolean
+          is_mining: boolean
+          last_activity_at: string
+          last_checkin_day_key: string | null
+          last_mining_ended_at: string | null
+          last_mining_started_at: string | null
+          last_nudge_channel: string | null
+          last_nudge_sent_at: string | null
+          mining_end_at: string | null
+          phone_e164: string | null
+          phone_verification_code: string | null
+          phone_verification_expires_at: string | null
+          phone_verified: boolean
+          push_enabled: boolean
+          sms_enabled: boolean
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email_enabled?: boolean
+          is_mining?: boolean
+          last_activity_at?: string
+          last_checkin_day_key?: string | null
+          last_mining_ended_at?: string | null
+          last_mining_started_at?: string | null
+          last_nudge_channel?: string | null
+          last_nudge_sent_at?: string | null
+          mining_end_at?: string | null
+          phone_e164?: string | null
+          phone_verification_code?: string | null
+          phone_verification_expires_at?: string | null
+          phone_verified?: boolean
+          push_enabled?: boolean
+          sms_enabled?: boolean
+          timezone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email_enabled?: boolean
+          is_mining?: boolean
+          last_activity_at?: string
+          last_checkin_day_key?: string | null
+          last_mining_ended_at?: string | null
+          last_mining_started_at?: string | null
+          last_nudge_channel?: string | null
+          last_nudge_sent_at?: string | null
+          mining_end_at?: string | null
+          phone_e164?: string | null
+          phone_verification_code?: string | null
+          phone_verification_expires_at?: string | null
+          phone_verified?: boolean
+          push_enabled?: boolean
+          sms_enabled?: boolean
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_push_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          last_seen_at: string
+          platform: string
+          token: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          platform: string
+          token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          platform?: string
+          token?: string
           user_id?: string
         }
         Relationships: []
