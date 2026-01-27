@@ -42,9 +42,12 @@ export async function withTimeout<T>(
 const ERROR_MAP: Record<string, string> = {
   // Supabase auth errors
   'Invalid login credentials': 'Invalid email or password. Please try again.',
-  'Email not confirmed': 'Please check your email and confirm your account first.',
+  'Email not confirmed': 'Please check your email and click the confirmation link to activate your account.',
+  'email_not_confirmed': 'Please check your email and click the confirmation link to activate your account.',
   'User already registered': 'This email is already registered. Please log in instead.',
   'already registered': 'This email is already registered. Please log in instead.',
+  'over_email_send_rate_limit': 'Too many attempts. Please wait a moment and try again.',
+  'For security purposes': 'Too many attempts. Please wait a moment and try again.',
   'invalid_grant': 'Your session has expired. Please log in again.',
   'refresh_token_not_found': 'Your session has expired. Please log in again.',
   'invalid_refresh_token': 'Your session has expired. Please log in again.',
@@ -61,10 +64,12 @@ const ERROR_MAP: Record<string, string> = {
   'popup_closed_by_user': 'Sign in was cancelled.',
   'access_denied': 'Sign in was denied. Please try again.',
   'cancelled': 'Sign in was cancelled.',
-  'provider is not enabled': 'Google sign-in is not configured. Please use email instead.',
+  'provider is not enabled': 'Google sign-in is not available. Please use email instead.',
+  'Provider not found': 'Google sign-in is not configured. Please use email instead.',
   'No id_token': 'Google sign-in failed. Please try again.',
   'invalid_id_token': 'Google sign-in failed. Please try again.',
   'oauth_callback': 'Sign-in failed. Please try again.',
+  'requested path is invalid': 'Sign-in configuration issue. Please try email login.',
   // Password
   'password should be at least': 'Password must be at least 8 characters.',
   'Password should be at least': 'Password must be at least 8 characters.',
