@@ -19,16 +19,16 @@ export const ImpactStatsRow = memo(({ className }: ImpactStatsRowProps) => {
 
   return (
     <div className={cn(
-      'flex items-center justify-between py-2 px-3 rounded-md bg-card border border-border/50',
+      'flex items-center justify-between py-3 px-4 rounded-xl bg-card border border-border',
       className
     )}>
       {stats.map((stat, index) => (
-        <div key={stat.label} className="flex items-center gap-1.5">
-          <stat.icon className="w-3.5 h-3.5 text-muted-foreground" />
-          <span className={cn('text-xs font-semibold', stat.color)}>{stat.value}</span>
-          <span className="text-[10px] text-muted-foreground">{stat.label}</span>
+        <div key={stat.label} className="flex items-center gap-2">
+          <stat.icon className="w-4 h-4 text-muted-foreground" />
+          <span className={cn('text-sm font-semibold', stat.color)}>{stat.value}</span>
+          <span className="text-xs text-muted-foreground">{stat.label}</span>
           {index < stats.length - 1 && (
-            <span className="ml-2 w-px h-3 bg-border/50" />
+            <span className="ml-3 w-px h-4 bg-border" />
           )}
         </div>
       ))}

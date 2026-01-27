@@ -42,6 +42,7 @@ export default {
 					DEFAULT: 'hsl(var(--primary))',
 					foreground: 'hsl(var(--primary-foreground))',
 					bright: 'hsl(var(--primary-bright))',
+					muted: 'hsl(var(--primary-muted))',
 				},
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
@@ -94,6 +95,8 @@ export default {
 					DEFAULT: 'hsl(var(--info))',
 					foreground: 'hsl(var(--info-foreground))',
 				},
+				// Divider color
+				divider: 'hsl(var(--divider))',
 			},
 			borderRadius: {
 				lg: 'var(--radius)',
@@ -101,6 +104,7 @@ export default {
 				sm: 'calc(var(--radius) - 4px)',
 				xl: 'calc(var(--radius) + 4px)',
 				'2xl': 'calc(var(--radius) + 8px)',
+				'3xl': '1.5rem',
 			},
 			// Box shadows
 			boxShadow: {

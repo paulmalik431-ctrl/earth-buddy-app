@@ -141,7 +141,7 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
     <section className="fixed inset-0 z-50 onboarding-bg flex flex-col">
       {/* Header with progress */}
       <header className="flex-shrink-0 px-4 pt-12 pb-4 safe-top">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-6">
           {current > 0 ? (
             <button
               onClick={prevStep}
@@ -155,7 +155,7 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
           )}
           
           {/* Estimate display */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border">
             <Leaf className="w-4 h-4 text-primary" />
             <span className="text-lg font-bold text-foreground">{estimate.toFixed(1)}</span>
             <span className="text-xs text-muted-foreground">t CO₂</span>
@@ -178,12 +178,12 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
       <main className="flex-1 flex items-center justify-center px-4 pb-4 overflow-y-auto">
         <div className="w-full max-w-md">
           <QuizCard animationKey={current}>
-            {/* Question */}
-            <h2 className="text-lg sm:text-xl font-semibold text-foreground mb-5 leading-snug">
+            {/* Question - 18sp semi bold, white */}
+            <h2 className="text-lg font-semibold text-foreground mb-6 leading-snug">
               {q.question}
             </h2>
             
-            {/* Options */}
+            {/* Options - 12px spacing */}
             <div className="space-y-3">
               {q.options.map((opt, idx) => (
                 <QuizOption
@@ -198,13 +198,13 @@ const OnboardingQuiz = ({ onFinish }: OnboardingQuizProps) => {
         </div>
       </main>
 
-      {/* Footer with Continue button - sticky */}
-      <footer className="flex-shrink-0 px-4 pb-6 pt-2 safe-bottom">
+      {/* Footer with Continue button - sticky, 56px height */}
+      <footer className="flex-shrink-0 px-4 pb-6 pt-4 safe-bottom bg-background">
         <div className="max-w-md mx-auto space-y-3">
           <Button
             onClick={nextStep}
             disabled={!hasAnswer || isCalculating}
-            className="w-full h-14 rounded-full text-base font-semibold bg-gradient-to-r from-primary to-primary-bright text-primary-foreground disabled:opacity-50 disabled:from-muted disabled:to-muted disabled:text-muted-foreground touch-manipulation active:scale-[0.98] transition-transform"
+            className="w-full h-14 rounded-full text-base font-semibold btn-gradient disabled:opacity-100 touch-manipulation active:scale-[0.98] transition-transform"
           >
             {isCalculating ? (
               "Calculating..."

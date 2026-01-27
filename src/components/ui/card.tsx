@@ -8,7 +8,7 @@ const Card = React.forwardRef<
   }
 >(({ className, variant = 'default', ...props }, ref) => {
   const variants = {
-    default: 'bg-card border border-border shadow-card',
+    default: 'bg-card border border-border',
     glass: 'bg-card/80 backdrop-blur-xl border border-border/50',
     elevated: 'bg-card shadow-card hover:shadow-card-hover transition-shadow duration-200',
     outline: 'bg-transparent border border-border',
@@ -18,7 +18,7 @@ const Card = React.forwardRef<
     <div
       ref={ref}
       className={cn(
-        'rounded-xl text-card-foreground',
+        'rounded-[20px] text-card-foreground',
         variants[variant],
         className
       )}

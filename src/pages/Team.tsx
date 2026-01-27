@@ -90,9 +90,9 @@ const Team = () => {
   };
 
   return (
-    <>
+    <div className="min-h-screen bg-background pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-40 bg-background border-b border-border px-4 py-4">
+      <div className="sticky top-0 z-40 bg-card border-b border-border px-4 py-4">
         <div className="max-w-md mx-auto">
           <h1 className="text-2xl font-bold text-center text-foreground flex items-center justify-center gap-2">
             <Trophy className="w-6 h-6 text-primary" />
@@ -100,7 +100,7 @@ const Team = () => {
           </h1>
           <button
             onClick={() => window.location.href = "/climate-dashboard"}
-            className="mt-2 w-full flex items-center justify-center gap-2 py-2 px-4 bg-surface hover:bg-surface-elevated text-primary rounded-lg transition-colors text-sm font-medium border border-border/50"
+            className="mt-2 w-full flex items-center justify-center gap-2 py-2 px-4 bg-muted hover:bg-muted/80 text-primary rounded-xl transition-colors text-sm font-medium border border-border"
           >
             🌍 View Live Climate Dashboard
           </button>
@@ -108,7 +108,7 @@ const Team = () => {
       </div>
 
       {/* Content */}
-      <div className="max-w-md mx-auto px-4 py-6 space-y-6">
+      <div className="max-w-md mx-auto px-4 py-6 space-y-4">
         <Tabs defaultValue="my-team" className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-6">
             <TabsTrigger value="my-team" className="flex items-center gap-2">
@@ -296,7 +296,7 @@ const Team = () => {
       <BannerAdSlot className="fixed bottom-16 left-0 right-0 z-30" />
       
       <BottomNav />
-    </>
+    </div>
   );
 };
 
