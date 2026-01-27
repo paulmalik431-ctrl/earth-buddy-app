@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuthSession } from '@/hooks/useAuthSession';
 
 /**
  * Hook to check if the current user has admin privileges.
+ * Uses centralized auth to prevent duplicate network calls.
  * 
  * ╔══════════════════════════════════════════════════════════════════════════════╗
  * ║  SECURITY ARCHITECTURE - READ CAREFULLY                                       ║
@@ -39,6 +41,9 @@ const ADMIN_CACHE_KEY = 'user_is_admin';
 const ADMIN_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 export const useAdminCheck = () => {
+  // Use centralized auth session
+  const { userId, isAuthenticated, isLoading: authLoading } = useAuthSession();
+  
   // Check localStorage cache first for instant result
   const getCachedAdmin = (): boolean | null => {
     try {
@@ -56,27 +61,14 @@ export const useAdminCheck = () => {
   const [isAdmin, setIsAdmin] = useState(cachedValue ?? false);
   const [isLoading, setIsLoading] = useState(cachedValue === null);
 
-  useEffect(() => {
-    // If we have a cached value, skip the API call initially
-    if (cachedValue !== null) {
+  const checkAdminStatus = async () => {
+    if (!userId) {
+      setIsAdmin(false);
       setIsLoading(false);
       return;
     }
-    
-    // Defer admin check to reduce initial load
-    const timer = setTimeout(checkAdminStatus, 1500);
-    return () => clearTimeout(timer);
-  }, []);
 
-  const checkAdminStatus = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setIsAdmin(false);
-        setIsLoading(false);
-        return;
-      }
-
       // Server-side admin verification (still used only for UI gating)
       const { data, error: adminError } = await supabase.functions.invoke('admin-status', {
         body: {},
@@ -101,6 +93,25 @@ export const useAdminCheck = () => {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    // If we have a cached value, skip the API call initially
+    if (cachedValue !== null) {
+      setIsLoading(false);
+      return;
+    }
+    
+    // Wait for auth to be ready, then defer admin check
+    if (authLoading) return;
+    if (!isAuthenticated) {
+      setIsAdmin(false);
+      setIsLoading(false);
+      return;
+    }
+    
+    const timer = setTimeout(checkAdminStatus, 1500);
+    return () => clearTimeout(timer);
+  }, [authLoading, isAuthenticated, userId]);
 
   return { isAdmin, isLoading, checkAdminStatus };
 };

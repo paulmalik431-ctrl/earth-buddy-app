@@ -24,6 +24,7 @@ import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 // Lazy load heavy modals and ads - they're rarely used on initial load
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
@@ -45,6 +46,9 @@ const PiHeaderContent = memo(() => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { isAdmin } = useAdminCheck();
+  
+  // CENTRALIZED AUTH - prevents duplicate auth calls
+  const { user, userId, isAuthenticated } = useAuthSession();
   
   // Cache-first data loading with useMemo for initial value
   const cachedBalance = useMemo(() => getCache<number>(CACHE_KEYS.DASHBOARD_BALANCE), []);
@@ -81,19 +85,18 @@ const PiHeaderContent = memo(() => {
   const [showSpeedModal, setShowSpeedModal] = useState(false);
   const [showMiningStats, setShowMiningStats] = useState(false);
 
-  // Fetch real balance from Supabase
+  // Fetch real balance from Supabase - uses cached userId
   const fetchRealBalance = useCallback(async () => {
+    if (!userId) {
+      setIsBalanceLoading(false);
+      return;
+    }
+    
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setIsBalanceLoading(false);
-        return;
-      }
-      
       const { data, error } = await supabase
         .from('eco_balances')
         .select('balance_points')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .maybeSingle();
         
       if (error) {
@@ -110,18 +113,17 @@ const PiHeaderContent = memo(() => {
     } finally {
       setIsBalanceLoading(false);
     }
-  }, []);
+  }, [userId]);
 
-  // Fetch user profile data
+  // Fetch user profile data - uses cached userId
   const fetchUserProfile = useCallback(async () => {
+    if (!userId) return;
+    
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      
       const { data } = await supabase
         .from('profiles')
         .select('full_name, first_name, last_name')
-        .eq('id', user.id)
+        .eq('id', userId)
         .maybeSingle();
         
       if (data) {
@@ -133,7 +135,7 @@ const PiHeaderContent = memo(() => {
     } catch (error) {
       console.error('Error fetching user profile:', error);
     }
-  }, []);
+  }, [userId]);
 
   // Track if component is mounted for cleanup
   const isMountedRef = useRef(true);
@@ -146,8 +148,10 @@ const PiHeaderContent = memo(() => {
     };
   }, []);
 
-  // Deferred data fetching - non-blocking
+  // Deferred data fetching - non-blocking, only when authenticated
   useEffect(() => {
+    if (!isAuthenticated) return;
+    
     fetchRealBalance();
     fetchUserProfile();
 
@@ -220,13 +224,13 @@ const PiHeaderContent = memo(() => {
     isActionInProgressRef.current = true;
     
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      if (!userId) {
         toast({
           title: "Sign in required",
           description: "Please sign in to watch ads and earn boosts.",
           variant: "destructive",
         });
+        isActionInProgressRef.current = false;
         return;
       }
 
@@ -238,7 +242,7 @@ const PiHeaderContent = memo(() => {
         const expiresAt = new Date(now.getTime() + boostDurationMs);
 
         await supabase.from('boosts').insert({
-          user_id: user.id,
+          user_id: userId,
           type: 'ad_reward',
           value: 1.5,
           expires_at: expiresAt.toISOString(),

@@ -65,8 +65,9 @@ export function useStreakSimple(): UseStreakSimpleReturn {
     setError(null);
 
     try {
-      const { data: session } = await supabase.auth.getSession();
-      if (!session?.session?.user) {
+      // Use getSession (cached by Supabase SDK) instead of getUser (network call)
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) {
         setStreak(0);
         setIsLoading(false);
         fetchingRef.current = false;
@@ -129,8 +130,9 @@ export function useStreakSimple(): UseStreakSimpleReturn {
     setError(null);
 
     try {
-      const { data: session } = await supabase.auth.getSession();
-      if (!session?.session?.user) {
+      // Use getSession (cached) instead of getUser (network call)
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) {
         setError('Not authenticated');
         setIsLoading(false);
         return streak;

@@ -67,14 +67,15 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   // Fetch active boosts - DEFERRED, runs only once after initial render
   const fetchActiveBoosts = useCallback(async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      // Use getSession (cached) instead of getUser (network call)
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) return;
 
       const now = new Date().toISOString();
       const { data: boosts } = await supabase
         .from('boosts')
         .select('value, expires_at')
-        .eq('user_id', user.id)
+        .eq('user_id', session.user.id)
         .gt('expires_at', now)
         .order('value', { ascending: false })
         .limit(1);
@@ -145,8 +146,10 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       if (!token) return;
 
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
+        // Use getSession (cached) instead of getUser (network call)
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user) return;
+        const user = session.user;
 
         // Check day anchor and get session number
         const { sessionNumber: sn } = await checkAndResetDayAnchor(user.id);
@@ -321,8 +324,9 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   const startMining = useCallback(async () => {
     setIsLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      // Use getSession (cached) instead of getUser (network call)
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) {
         toast({
           title: "Authentication required",
           description: "Please sign in to start mining",
@@ -331,6 +335,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         setIsLoading(false);
         return;
       }
+      const user = session.user;
 
       // Initialize push notifications on first mining tap if not already done
       // Per spec: trigger permission prompt after onboarding OR on first Start Mining tap
