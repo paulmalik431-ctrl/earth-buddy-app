@@ -13,7 +13,8 @@ const QuizCard = ({ children, className, animationKey }: QuizCardProps) => {
       key={animationKey}
       className={cn(
         // Dark card styling with 16px padding and 20px radius
-        "onboarding-card p-4 animate-slide-in-question",
+        // No faded overlay text - clean dark background
+        "onboarding-card p-5 animate-slide-in-question",
         className
       )}
     >

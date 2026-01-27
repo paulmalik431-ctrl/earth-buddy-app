@@ -1,15 +1,20 @@
 import { memo, useState } from 'react';
-import { Zap, Play } from 'lucide-react';
+import { Zap, Play, Pause } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ProgressRing } from './ProgressRing';
 import { SessionTimer } from './SessionTimer';
 import { RateBreakdownSheet } from './RateBreakdownSheet';
+import { SessionIndicator } from './SessionIndicator';
 
 interface MiningHeroProps {
   /** Whether a session is currently active */
   isActive: boolean;
   /** Whether the session is paused/expired */
   isPaused?: boolean;
+  /** Whether waiting for user to start session 2 */
+  isSessionPaused?: boolean;
+  /** Current session number (1 or 2) */
+  sessionNumber?: 1 | 2;
   /** Whether loading */
   isLoading?: boolean;
   /** Progress percentage 0-100 */
@@ -32,6 +37,8 @@ interface MiningHeroProps {
 export const MiningHero = memo(({
   isActive,
   isPaused = false,
+  isSessionPaused = false,
+  sessionNumber = 1,
   isLoading = false,
   progress,
   timeRemaining,
@@ -44,7 +51,14 @@ export const MiningHero = memo(({
 }: MiningHeroProps) => {
   const [showBreakdown, setShowBreakdown] = useState(false);
   const sessionExpired = isActive && timeRemaining <= 0;
-  const showPausedState = isPaused || sessionExpired;
+  const showPausedState = isPaused || sessionExpired || isSessionPaused;
+
+  // Determine button label
+  const getButtonLabel = () => {
+    if (isSessionPaused) return 'Continue Mining';
+    if (showPausedState) return 'Continue';
+    return 'Start Mining';
+  };
 
   // Make the ring tappable for starting/viewing stats
   const handleRingClick = () => {
@@ -59,6 +73,14 @@ export const MiningHero = memo(({
 
   return (
     <div className={cn('space-y-2', className)}>
+      {/* Session Indicator - show which session we're on */}
+      <div className="flex justify-center mb-2">
+        <SessionIndicator 
+          sessionNumber={sessionNumber} 
+          isActive={isActive && !showPausedState}
+        />
+      </div>
+
       {/* Mining Ring Section */}
       <div className="relative flex flex-col items-center">
         {/* Clickable Ring */}
@@ -91,11 +113,20 @@ export const MiningHero = memo(({
                 <>
                   {/* Rounded outline icon - 24px, 2px stroke with glow */}
                   <Zap className="w-6 h-6 text-primary mb-0.5 icon-glow" strokeWidth={2} />
+                  {/* 6 decimal places for granular display */}
                   <span className="font-mono text-base font-bold text-foreground">
-                    {earned.toFixed(4)}
+                    {earned.toFixed(6)}
                   </span>
                   <span className="text-[10px] text-muted-foreground uppercase tracking-wide">
                     ECOIN
+                  </span>
+                </>
+              ) : isSessionPaused ? (
+                <>
+                  {/* Pause icon for session paused state */}
+                  <Pause className="w-8 h-8 text-primary mb-0.5" strokeWidth={2} />
+                  <span className="text-xs font-medium text-foreground">
+                    Continue
                   </span>
                 </>
               ) : (
@@ -103,7 +134,7 @@ export const MiningHero = memo(({
                   {/* Rounded outline icon - 24px, 2px stroke */}
                   <Play className="w-8 h-8 text-primary mb-0.5 ml-0.5" strokeWidth={2} />
                   <span className="text-xs font-medium text-foreground">
-                    {showPausedState ? 'Continue' : 'Start'}
+                    {getButtonLabel()}
                   </span>
                 </>
               )}
@@ -117,9 +148,11 @@ export const MiningHero = memo(({
           'border',
           isActive && !showPausedState 
             ? 'bg-primary/10 text-primary border-primary/20' 
+            : isSessionPaused
+            ? 'bg-warning/10 text-warning border-warning/20'
             : 'bg-muted/30 text-muted-foreground border-border/40'
         )}>
-          {isActive && !showPausedState ? 'Mining' : 'Ready'}
+          {isActive && !showPausedState ? 'Mining' : isSessionPaused ? 'Paused' : 'Ready'}
         </div>
       </div>
 
@@ -133,7 +166,13 @@ export const MiningHero = memo(({
       )}
 
       {/* Reminder message when paused */}
-      {showPausedState && (
+      {isSessionPaused && (
+        <p className="text-center text-xs text-warning">
+          Session 1 complete! Tap to start Session 2
+        </p>
+      )}
+      
+      {showPausedState && !isSessionPaused && (
         <p className="text-center text-[10px] text-muted-foreground">
           Check in to keep earning
         </p>

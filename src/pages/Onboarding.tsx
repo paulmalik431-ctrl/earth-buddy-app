@@ -57,10 +57,10 @@ const Onboarding = () => {
 
   // ALWAYS render UI immediately - no loading state
   return (
-    <div className="relative min-h-screen bg-background">
+    <div className="relative min-h-screen" style={{ background: 'hsl(0 0% 0%)' }}>
 
       {!started && result === null && (
-        <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center px-4">
+        <section className="relative z-10 flex min-h-screen flex-col items-center justify-center text-center px-4 safe-top safe-bottom">
           <div>
             <img
               src={ecoEarthLogo}
@@ -71,22 +71,22 @@ const Onboarding = () => {
               loading="eager"
               decoding="sync"
             />
-            <h1 className="mt-4 text-3xl font-bold text-foreground">{t('app.title')}</h1>
+            <h1 className="mt-4 text-3xl font-bold text-white">{t('app.title')}</h1>
           </div>
-          <div className="absolute bottom-16 w-full px-6">
+          <div className="absolute bottom-16 w-full px-6 safe-bottom">
             <Button
               onClick={() => setStarted(true)}
-              className="mx-auto block w-full max-w-md rounded-full h-14 text-base font-semibold btn-gradient touch-manipulation active:scale-[0.97] transition-transform"
+              className="mx-auto block w-full max-w-md rounded-full h-14 text-base font-bold onboarding-continue-btn touch-manipulation active:scale-[0.97] transition-transform"
             >
               {t('onboarding.calculate')}
             </Button>
-            <p className="mt-4 text-muted-foreground">
+            <p className="mt-4 text-white/60">
               {t('onboarding.member')}
               <Button
                 onClick={() => navigate("/auth")}
                 variant="ghost"
                 size="sm"
-                className="ml-2 h-auto p-2 text-foreground font-semibold underline hover:bg-muted hover:no-underline touch-manipulation"
+                className="ml-2 h-auto p-2 text-white font-semibold underline hover:bg-white/10 hover:no-underline touch-manipulation"
               >
                 {t('onboarding.login')}
               </Button>
@@ -100,7 +100,7 @@ const Onboarding = () => {
       )}
 
       {result !== null && (
-        <section className="relative z-10 min-h-screen px-4 flex items-end pb-24">
+        <section className="relative z-10 min-h-screen px-4 flex items-end pb-24 safe-bottom" style={{ background: 'hsl(0 0% 0%)' }}>
           {result > 10 && (
             <div className="fixed inset-0 pointer-events-none z-0">
               <div className="lightning-container">
@@ -119,14 +119,14 @@ const Onboarding = () => {
           )}
 
           <div className="mx-auto w-full max-w-md">
-            <div className="rounded-[20px] bg-card border border-border p-6 text-center">
+            <div className="rounded-[20px] bg-[hsl(0_0%_10%)] border border-white/10 p-6 text-center">
               {result <= 5 ? (
                 <div className="mb-4">
                   <div className="text-2xl mb-2">{t('onboarding.congratulations')}</div>
-                  <h2 className="text-success text-lg font-semibold mb-2">
+                  <h2 className="text-primary text-lg font-semibold mb-2">
                     {t('onboarding.low_footprint')}
                   </h2>
-                  <p className="text-sm text-muted-foreground mb-4">
+                  <p className="text-sm text-white/60 mb-4">
                     {t('onboarding.low_description')}
                   </p>
                 </div>
@@ -136,7 +136,7 @@ const Onboarding = () => {
                   <h2 className="text-destructive text-lg font-semibold mb-2">
                     {t('onboarding.high_footprint')}
                   </h2>
-                  <p className="text-sm text-muted-foreground mb-4">
+                  <p className="text-sm text-white/60 mb-4">
                     {t('onboarding.high_description')}
                   </p>
                 </div>
@@ -146,27 +146,27 @@ const Onboarding = () => {
                   <h2 className="text-info text-lg font-semibold mb-2">
                     {t('onboarding.average_footprint')}
                   </h2>
-                  <p className="text-sm text-muted-foreground mb-4">
+                  <p className="text-sm text-white/60 mb-4">
                     {t('onboarding.average_description')}
                   </p>
                 </div>
               )}
               
-              <div className="text-foreground text-lg mb-2">{t('onboarding.personal_footprint')}</div>
-              <div className="mx-auto mt-2 rounded-[20px] bg-surface-elevated p-6">
+              <div className="text-white text-lg mb-2">{t('onboarding.personal_footprint')}</div>
+              <div className="mx-auto mt-2 rounded-[20px] bg-[hsl(0_0%_15%)] p-6">
                 <div className={`text-5xl font-extrabold ${
-                  result <= 5 ? 'text-success' :
+                  result <= 5 ? 'text-primary' :
                   result > 10 ? 'text-destructive' :
                   'text-info'
                 }`}>
                   {result.toFixed(2)}
                 </div>
-                <div className="text-muted-foreground">Tons CO₂e</div>
+                <div className="text-white/60">Tons CO₂e</div>
               </div>
               <div className="mt-6">
                 <Button 
                   onClick={() => navigate("/auth", { state: { result } })} 
-                  className="w-full rounded-full h-14 text-base font-semibold btn-gradient touch-manipulation active:scale-[0.97] transition-transform"
+                  className="w-full rounded-full h-14 text-base font-bold onboarding-continue-btn touch-manipulation active:scale-[0.97] transition-transform"
                 >
                   {t('onboarding.create_account')}
                 </Button>
