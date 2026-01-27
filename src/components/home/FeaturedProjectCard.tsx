@@ -23,16 +23,16 @@ export const FeaturedProjectCard = memo(({
     <button
       onClick={onClick}
       className={cn(
-        'w-full text-left rounded-[20px] border border-border bg-card p-4',
+        'w-full text-left rounded-[20px] border border-border bg-card p-4 shadow-card',
         'transition-all duration-150',
-        'hover:bg-muted/50 active:scale-[0.99] touch-manipulation',
+        'hover:bg-muted/50 active:scale-[0.97] touch-manipulation',
         className
       )}
     >
       <div className="flex items-center gap-3">
-        {/* Icon */}
-        <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-          <TreePine className="w-5 h-5 text-primary" />
+        {/* Icon - 24px, 2px stroke with glow */}
+        <div className="w-12 h-12 rounded-[14px] bg-primary/10 flex items-center justify-center flex-shrink-0">
+          <TreePine className="w-6 h-6 text-primary icon-glow" strokeWidth={2} />
         </div>
 
         {/* Content */}
@@ -43,10 +43,10 @@ export const FeaturedProjectCard = memo(({
                 {title}
               </h3>
               <p className="text-xs text-muted-foreground flex items-center gap-1">
-                <span className="text-primary font-semibold">{impactValue}</span> {impactLabel}
+                <span className="text-primary font-semibold tabular-nums">{impactValue}</span> {impactLabel}
               </p>
             </div>
-            <ArrowRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+            <ArrowRight className="w-5 h-5 text-muted-foreground flex-shrink-0" strokeWidth={2} />
           </div>
         </div>
       </div>

@@ -35,10 +35,14 @@ export const BottomNav = () => {
                     : 'text-muted-foreground hover:text-foreground active:text-foreground'
                 )}
               >
-                <IconComponent className={cn(
-                  "w-5 h-5 transition-colors",
-                  active ? "text-primary" : "text-muted-foreground"
-                )} />
+                {/* Rounded outline icons - 24px size, 2px stroke */}
+                <IconComponent 
+                  className={cn(
+                    "w-6 h-6 transition-all",
+                    active ? "text-primary icon-glow" : "text-muted-foreground"
+                  )} 
+                  strokeWidth={2}
+                />
                 <span className={cn(
                   "text-[10px] font-medium",
                   active ? "text-primary" : "text-muted-foreground"

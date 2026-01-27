@@ -53,7 +53,7 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
         variant="outline"
         size="sm"
       >
-        <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />
+        <Loader2 className="w-4 h-4 mr-2 animate-spin" strokeWidth={2} />
         Loading...
       </Button>
     );
@@ -63,16 +63,17 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
     return (
       <Button 
         disabled 
-        className={`w-full h-12 rounded-xl bg-card border-border ${className}`}
+        className={`w-full h-12 rounded-[14px] bg-card border-border ${className}`}
         variant="outline"
         size="lg"
       >
-        <CheckCircle className="w-4 h-4 mr-2 text-primary" />
+        {/* 24px, 2px stroke icons */}
+        <CheckCircle className="w-5 h-5 mr-2 text-primary" strokeWidth={2} />
         <span className="text-muted-foreground text-sm">
           Supported today
         </span>
         <span className="ml-auto flex items-center text-xs text-muted-foreground">
-          <Clock className="w-3.5 h-3.5 mr-1" />
+          <Clock className="w-4 h-4 mr-1" strokeWidth={2} />
           {formatTimeUntilMidnight(secondsUntilMidnight)}
         </span>
       </Button>
@@ -83,17 +84,18 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
     <Button 
       onClick={handleClick}
       disabled={isCheckinLoading}
-      className={`w-full h-12 rounded-xl btn-gradient touch-manipulation ${className}`}
+      className={`w-full h-14 rounded-[14px] btn-gradient touch-manipulation ${className}`}
       size="lg"
     >
       {isCheckinLoading ? (
         <>
-          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+          <Loader2 className="w-5 h-5 mr-2 animate-spin" strokeWidth={2} />
           <span className="text-sm">Supporting...</span>
         </>
       ) : (
         <>
-          <Heart className="w-4 h-4 mr-2" />
+          {/* 24px, 2px stroke icon */}
+          <Heart className="w-5 h-5 mr-2" strokeWidth={2} />
           <span className="text-sm font-semibold">Support Climate Action</span>
         </>
       )}

@@ -5,65 +5,59 @@ import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
   [
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap",
     "text-sm font-medium select-none",
     "ring-offset-background transition-all duration-150",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
     "disabled:pointer-events-none disabled:opacity-50",
     // Enhanced press feedback - instant visual response
-    "active:scale-[0.97] active:opacity-90 active:transition-none",
+    "active:scale-[0.97] active:transition-none",
     "touch-manipulation", // Prevents 300ms delay on mobile
     "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   ].join(" "),
   {
     variants: {
       variant: {
+        // Primary gradient: Top #00E676 → Bottom #00C853
         default: [
-          "bg-primary text-primary-foreground",
-          "hover:bg-primary/90",
-          "shadow-sm hover:shadow-md",
+          "btn-gradient",
         ].join(" "),
+        // Danger: Dark red bg with red text
         destructive: [
-          "bg-destructive text-destructive-foreground",
-          "hover:bg-destructive/90",
-          "shadow-sm",
+          "btn-danger",
         ].join(" "),
+        // Secondary outline: Dark bg with green border
         outline: [
-          "border border-primary/50 bg-secondary",
-          "hover:bg-primary/10 hover:border-primary",
-          "text-foreground",
+          "btn-secondary-outline",
         ].join(" "),
         secondary: [
-          "bg-secondary text-secondary-foreground",
+          "bg-secondary text-secondary-foreground rounded-[14px]",
           "hover:bg-secondary/80",
         ].join(" "),
         ghost: [
-          "hover:bg-muted hover:text-foreground",
+          "hover:bg-muted hover:text-foreground rounded-[14px]",
         ].join(" "),
         link: [
           "text-primary underline-offset-4",
           "hover:underline",
         ].join(" "),
-        // Eco-specific variants
+        // Eco-specific variants - Primary gradient with glow
         hero: [
-          "bg-gradient-to-r from-primary to-primary-bright",
-          "text-primary-foreground",
+          "btn-gradient",
           "shadow-lg hover:shadow-xl",
           "hover:scale-[1.02]",
         ].join(" "),
         eco: [
-          "bg-primary text-primary-foreground",
-          "shadow-glow-sm hover:shadow-glow",
+          "btn-gradient",
+          "eco-glow-sm hover:eco-glow",
         ].join(" "),
         glass: [
-          "bg-muted/50",
+          "bg-muted/50 rounded-[14px]",
           "text-foreground border border-border/30",
           "hover:bg-muted",
         ].join(" "),
         success: [
-          "bg-success text-success-foreground",
-          "hover:bg-success/90",
-          "shadow-sm",
+          "btn-gradient",
         ].join(" "),
       },
       size: {
@@ -71,9 +65,9 @@ const buttonVariants = cva(
         sm: "h-9 px-3 text-xs",
         lg: "h-12 px-6 text-base",
         xl: "h-14 px-8 text-lg",
-        icon: "h-10 w-10",
-        "icon-sm": "h-8 w-8",
-        "icon-lg": "h-12 w-12",
+        icon: "h-10 w-10 rounded-[14px]",
+        "icon-sm": "h-8 w-8 rounded-[12px]",
+        "icon-lg": "h-12 w-12 rounded-[14px]",
       },
     },
     defaultVariants: {

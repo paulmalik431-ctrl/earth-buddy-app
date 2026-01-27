@@ -89,7 +89,8 @@ export const MiningHero = memo(({
                 </div>
               ) : isActive && !showPausedState ? (
                 <>
-                  <Zap className="w-6 h-6 text-primary mb-0.5" strokeWidth={1.5} />
+                  {/* Rounded outline icon - 24px, 2px stroke with glow */}
+                  <Zap className="w-6 h-6 text-primary mb-0.5 icon-glow" strokeWidth={2} />
                   <span className="font-mono text-base font-bold text-foreground">
                     {earned.toFixed(4)}
                   </span>
@@ -99,7 +100,8 @@ export const MiningHero = memo(({
                 </>
               ) : (
                 <>
-                  <Play className="w-8 h-8 text-primary mb-0.5 ml-0.5" strokeWidth={1.5} />
+                  {/* Rounded outline icon - 24px, 2px stroke */}
+                  <Play className="w-8 h-8 text-primary mb-0.5 ml-0.5" strokeWidth={2} />
                   <span className="text-xs font-medium text-foreground">
                     {showPausedState ? 'Continue' : 'Start'}
                   </span>
