@@ -241,6 +241,7 @@ const AuthPage = () => {
             email,
             password,
             options: { 
+              emailRedirectTo: `${window.location.origin}/home`,
               data: {
                 first_name: firstName,
                 last_name: lastName,
@@ -253,6 +254,17 @@ const AuthPage = () => {
           12000,
           'Request timed out'
         );
+        
+        // Check if email confirmation is required (session will be null)
+        if (data?.user && !data?.session) {
+          // Email confirmation is enabled - show helpful message
+          toast({ 
+            title: "Check your email",
+            description: "We sent you a confirmation link. Please check your inbox.",
+          });
+          setLoading(false);
+          return; // Don't proceed - wait for email confirmation
+        }
         
         if (error) {
           throw error;
