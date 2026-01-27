@@ -8,6 +8,8 @@ interface MiningContextType {
   liveEarnings: number;
   miningRate: number;
   boostMultiplier: number;
+  sessionNumber: 1 | 2;
+  isSessionPaused: boolean;
   formatTimeRemaining: () => string;
   getProgress: () => number;
   startMining: () => Promise<void>;

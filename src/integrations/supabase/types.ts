@@ -1165,7 +1165,11 @@ export type Database = {
           last_mining_started_at: string | null
           last_nudge_channel: string | null
           last_nudge_sent_at: string | null
+          mining_day_anchor_date: string | null
           mining_end_at: string | null
+          mining_session_ends_at: string | null
+          mining_session_number: number | null
+          mining_session_started_at: string | null
           phone_e164: string | null
           phone_verification_code: string | null
           phone_verification_expires_at: string | null
@@ -1186,7 +1190,11 @@ export type Database = {
           last_mining_started_at?: string | null
           last_nudge_channel?: string | null
           last_nudge_sent_at?: string | null
+          mining_day_anchor_date?: string | null
           mining_end_at?: string | null
+          mining_session_ends_at?: string | null
+          mining_session_number?: number | null
+          mining_session_started_at?: string | null
           phone_e164?: string | null
           phone_verification_code?: string | null
           phone_verification_expires_at?: string | null
@@ -1207,7 +1215,11 @@ export type Database = {
           last_mining_started_at?: string | null
           last_nudge_channel?: string | null
           last_nudge_sent_at?: string | null
+          mining_day_anchor_date?: string | null
           mining_end_at?: string | null
+          mining_session_ends_at?: string | null
+          mining_session_number?: number | null
+          mining_session_started_at?: string | null
           phone_e164?: string | null
           phone_verification_code?: string | null
           phone_verification_expires_at?: string | null

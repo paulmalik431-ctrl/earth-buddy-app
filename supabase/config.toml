@@ -9,5 +9,8 @@ verify_jwt = false
 [functions.send-mining-ended-push]
 verify_jwt = false
 
+[functions.session-2-reminder]
+verify_jwt = false
+
 [functions.verify-phone]
 verify_jwt = false

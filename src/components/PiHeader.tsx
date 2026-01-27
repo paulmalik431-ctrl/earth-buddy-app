@@ -68,6 +68,8 @@ const PiHeaderContent = memo(() => {
     liveEarnings,
     miningRate,
     boostMultiplier,
+    sessionNumber,
+    isSessionPaused,
     getProgress,
     startMining,
   } = useMining();
@@ -320,10 +322,12 @@ const PiHeaderContent = memo(() => {
           </div>
         )}
 
-        {/* Mining Hero - Tappable ring */}
+        {/* Mining Hero - Tappable ring with session indicator */}
         <MiningHero
           isActive={isMining}
           isPaused={sessionExpired}
+          isSessionPaused={isSessionPaused}
+          sessionNumber={sessionNumber}
           isLoading={isLoading}
           progress={progress}
           timeRemaining={timeRemaining}

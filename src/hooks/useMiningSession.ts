@@ -6,6 +6,7 @@ import { pushService } from '@/services/pushService';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
 import { getCache, setCache, CACHE_KEYS } from '@/lib/cache';
 import { sendMiningEndedNotification, logNotificationEvent } from '@/hooks/useNotifications';
+import { showAdForContext } from '@/services/adManager';
 
 type RewardCallback = (amount: number) => void;
 type StreakCallback = (newStreak: number) => void;
@@ -19,8 +20,17 @@ interface MiningSession {
   streak_day: number;
 }
 
+interface MiningStatus {
+  mining_session_number: number;
+  mining_session_started_at: string | null;
+  mining_session_ends_at: string | null;
+  mining_day_anchor_date: string | null;
+  is_mining: boolean;
+}
+
 // Cache key for boost multiplier
 const BOOST_CACHE_KEY = 'user_boost_multiplier';
+const SESSION_STATUS_CACHE_KEY = 'mining_session_status';
 
 export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: StreakCallback) => {
   const [isMining, setIsMining] = useState(false);
@@ -29,8 +39,13 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   const [timeRemaining, setTimeRemaining] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(false);
   const [liveEarnings, setLiveEarnings] = useState<number>(0);
+  
+  // Session tracking: 1 or 2
+  const [sessionNumber, setSessionNumber] = useState<1 | 2>(1);
+  const [isSessionPaused, setIsSessionPaused] = useState(false);
+  
   // Base rate: 0.1 ECOIN per 24h = 0.004166666666666667 ECOIN/hour
-  // 10 consecutive days = 1.0 ECOIN from base mining
+  // With 2x12h sessions, each session earns 0.05 ECOIN
   const BASE_DAILY_ECOIN = 0.1;
   const BASE_HOURLY_RATE = BASE_DAILY_ECOIN / 24; // 0.004166666666666667
   
@@ -83,6 +98,44 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     return () => clearTimeout(timer);
   }, [fetchActiveBoosts]);
 
+  // Check if it's a new day and reset session number if needed
+  const checkAndResetDayAnchor = useCallback(async (userId: string) => {
+    try {
+      const { data: status } = await supabase
+        .from('user_mining_status')
+        .select('mining_session_number, mining_day_anchor_date, is_mining, mining_session_ends_at')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (!status) return { sessionNumber: 1 as const, needsReset: true };
+
+      const today = new Date().toISOString().split('T')[0];
+      const anchorDate = status.mining_day_anchor_date;
+
+      // If no anchor or anchor is from a previous day, reset to session 1
+      if (!anchorDate || anchorDate !== today) {
+        return { sessionNumber: 1 as const, needsReset: true };
+      }
+
+      // Check if session 1 ended and waiting for session 2
+      if (status.mining_session_number === 1 && !status.is_mining) {
+        const endsAt = status.mining_session_ends_at;
+        if (endsAt && new Date(endsAt).getTime() <= Date.now()) {
+          setIsSessionPaused(true);
+          return { sessionNumber: 2 as const, needsReset: false };
+        }
+      }
+
+      return { 
+        sessionNumber: (status.mining_session_number || 1) as 1 | 2, 
+        needsReset: false 
+      };
+    } catch (error) {
+      console.error('Error checking day anchor:', error);
+      return { sessionNumber: 1 as const, needsReset: true };
+    }
+  }, []);
+
   // Load existing session on mount
   useEffect(() => {
     const loadSession = async () => {
@@ -92,6 +145,10 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
+
+        // Check day anchor and get session number
+        const { sessionNumber: sn } = await checkAndResetDayAnchor(user.id);
+        setSessionNumber(sn);
 
         const { data: sessions } = await supabase
           .from('mining_sessions')
@@ -103,9 +160,18 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
 
         if (sessions && sessions.length > 0) {
           const session = sessions[0];
-          setCurrentSession(session);
-          setSessionToken(token);
-          setIsMining(true);
+          const endsAt = new Date(session.ends_at).getTime();
+          
+          if (endsAt > Date.now()) {
+            setCurrentSession(session);
+            setSessionToken(token);
+            setIsMining(true);
+            setIsSessionPaused(false);
+          } else {
+            // Session ended, check if it was session 1
+            setIsSessionPaused(sn === 1);
+            localStorage.removeItem('mining_session_token');
+          }
         } else {
           localStorage.removeItem('mining_session_token');
         }
@@ -115,7 +181,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     };
 
     loadSession();
-  }, []);
+  }, [checkAndResetDayAnchor]);
 
   const handleStopMining = useCallback(async () => {
     if (!sessionToken) return;
@@ -142,13 +208,57 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       
       // Log the mining earnings
       if (earnedAmount > 0) {
-        await logTransaction(earnedAmount, 'mining', `Completed 24-hour mining session`);
+        await logTransaction(earnedAmount, 'mining', `Completed 12-hour mining session ${sessionNumber}`);
       }
       
       setIsMining(false);
       setCurrentSession(null);
       setSessionToken(null);
       localStorage.removeItem('mining_session_token');
+
+      // If this was session 1, pause and wait for user to start session 2
+      if (sessionNumber === 1) {
+        setIsSessionPaused(true);
+        
+        // Send push notification for session 1 end
+        try {
+          await supabase.functions.invoke('send-mining-ended-push', {
+            body: {
+              type: 'session_1_ended',
+              title: '⏸️ Mining paused',
+              body: 'Tap Continue Mining to start Session 2 and keep earning ECOIN',
+            },
+          });
+        } catch (e) {
+          console.log('[useMiningSession] Session 1 end push failed:', e);
+        }
+        
+        toast({
+          title: "⏸️ Session 1 Complete!",
+          description: `Earned ${earnedAmount.toFixed(6)} ECOIN. Tap to start Session 2.`,
+        });
+      } else {
+        // Session 2 complete - daily cycle done
+        setIsSessionPaused(false);
+        
+        // Send push notification for daily mining complete
+        try {
+          await supabase.functions.invoke('send-mining-ended-push', {
+            body: {
+              type: 'daily_complete',
+              title: '🎉 Daily mining complete',
+              body: 'Come back tomorrow to start Session 1 again',
+            },
+          });
+        } catch (e) {
+          console.log('[useMiningSession] Daily complete push failed:', e);
+        }
+        
+        toast({
+          title: "🎉 Daily Mining Complete!",
+          description: `Earned ${earnedAmount.toFixed(6)} ECOIN today. See you tomorrow!`,
+        });
+      }
 
       // Trigger reward animation
       if (onReward && earnedAmount > 0) {
@@ -158,21 +268,16 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       // Cancel scheduled mining notifications
       await notificationService.cancelAllNotifications();
 
-      toast({
-        title: "✨ Mining Complete!",
-        description: `Earned ${earnedAmount.toFixed(6)} ECOIN`,
-      });
     } catch (error) {
       console.error('Error stopping mining:', error);
     }
-  }, [sessionToken, toast, onReward, logTransaction]);
+  }, [sessionToken, sessionNumber, toast, onReward, logTransaction]);
 
   // Store handleStopMining in a ref to avoid dependency issues
   const handleStopMiningRef = useRef(handleStopMining);
   handleStopMiningRef.current = handleStopMining;
 
   // Update countdown timer and live earnings
-  // Use a single interval with ref to minimize rerenders
   const updateCounterRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -194,29 +299,19 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       const now = Date.now();
       const remaining = Math.max(0, endsAt - now);
       
-      // Only update state if values changed significantly
       setTimeRemaining(prev => {
-        // Avoid unnecessary updates
         if (Math.abs(prev - remaining) < 100) return prev;
         return remaining;
       });
 
-      // Calculate live earnings
+      // Calculate live earnings with 6 decimal precision
       const elapsedMs = now - startedAt;
-      const elapsedHours = elapsedMs / 3600000; // Pre-divided for efficiency
+      const elapsedHours = elapsedMs / 3600000;
       const boostedEarnings = BASE_HOURLY_RATE * elapsedHours * boostMultiplier;
       setLiveEarnings(boostedEarnings);
 
       // Auto-stop when timer reaches 0
       if (remaining <= 0 && isMining) {
-        // Send push notification via edge function before stopping
-        sendMiningEndedNotification().catch(e => 
-          console.log('[useMiningSession] Mining ended push failed:', e)
-        );
-        
-        // Log analytics event
-        logNotificationEvent('mining_ended', 'push', { triggered_by: 'timer' }).catch(() => {});
-        
         handleStopMiningRef.current();
       }
     };
@@ -224,7 +319,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     // Initial update
     updateTimer();
     
-    // Update every second
+    // Update every second for live display
     updateCounterRef.current = setInterval(updateTimer, 1000);
 
     return () => {
@@ -249,6 +344,35 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         return;
       }
 
+      // Show interstitial ad before starting - with retry logic
+      console.log('[useMiningSession] Showing interstitial ad before mining...');
+      let adResult = await showAdForContext('mining_start');
+      
+      // Retry once if failed
+      if (!adResult.shown && !adResult.skipped) {
+        console.log('[useMiningSession] First ad attempt failed, retrying...');
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        adResult = await showAdForContext('mining_start');
+      }
+      
+      // Log ad result for analytics
+      if (!adResult.shown && !adResult.skipped) {
+        console.log('[useMiningSession] Ad failed after retry, proceeding with mining');
+        try {
+          await supabase.from('notification_events').insert({
+            user_id: user.id,
+            event_type: 'ad_failed',
+            channel: 'interstitial',
+            meta: { context: 'mining_start', error: adResult.error || 'unknown' },
+          });
+        } catch (e) {
+          console.log('[useMiningSession] Failed to log ad failure:', e);
+        }
+      }
+
+      // Check day anchor and determine which session to start
+      const { sessionNumber: targetSession, needsReset } = await checkAndResetDayAnchor(user.id);
+      
       // Check for existing active session first
       const { data: existingSessions } = await supabase
         .from('mining_sessions')
@@ -267,23 +391,29 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         if (endsAt > now) {
           setCurrentSession(session);
           setIsMining(true);
+          setIsSessionPaused(false);
           const storedToken = localStorage.getItem('mining_session_token');
           if (storedToken) {
             setSessionToken(storedToken);
           }
           toast({
             title: '⚡ Session Resumed',
-            description: 'Your mining session is continuing in the background',
+            description: `Session ${sessionNumber} continuing in the background`,
           });
           setIsLoading(false);
           return;
         }
       }
 
+      // Start new session
+      const newSessionNumber = isSessionPaused ? 2 : targetSession;
+      setSessionNumber(newSessionNumber as 1 | 2);
+
       const { data, error: startErr } = await supabase.functions.invoke('start_session', {
         body: {
           device_key: 'web_dashboard',
           fingerprint: navigator.userAgent,
+          session_number: newSessionNumber,
         },
       });
 
@@ -297,25 +427,34 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       setSessionToken(data.session_token);
       setCurrentSession(data.session);
       setIsMining(true);
+      setIsSessionPaused(false);
       localStorage.setItem('mining_session_token', data.session_token);
 
       setBaseMiningRate(data.effective_rate_per_hour || BASE_HOURLY_RATE);
-      // Refresh boosts after starting session
       fetchActiveBoosts();
 
-      // Streak checkin is now handled by PiHeader after startMining completes
-      // This ensures the UI can properly await the checkin and update state
+      // Update mining status in database
+      const today = new Date().toISOString().split('T')[0];
+      await supabase.from('user_mining_status').upsert({
+        user_id: user.id,
+        mining_session_number: newSessionNumber,
+        mining_session_started_at: data.session.started_at,
+        mining_session_ends_at: data.session.ends_at,
+        mining_day_anchor_date: today,
+        is_mining: true,
+        last_activity_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' });
 
       // Schedule SERVER-SIDE push notification for when mining ends
-      // This will arrive even if the app is closed/backgrounded/killed
       const sessionEndTime = new Date(data.session.ends_at);
       pushService.scheduleMiningEndReminder(sessionEndTime).catch(e => {
         console.log('[useMiningSession] Server push schedule failed, using local fallback');
       });
       
-      // Also schedule local notification as fallback (only works if app is open)
+      // Also schedule local notification as fallback
       const sessionLengthMs = data.session_length_hours * 60 * 60 * 1000;
       notificationService.scheduleMiningEndNotification(sessionLengthMs);
+
       // Check if this is user's first session and they were referred
       if (data.is_first_session) {
         try {
@@ -326,7 +465,6 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
             .maybeSingle();
 
           if (userData?.referred_by) {
-            // Award boost to both inviter and invitee
             const { data: boostData, error: boostErr } = await supabase.functions.invoke(
               'award-referral-boost',
               {
@@ -354,9 +492,10 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         }
       }
       
+      const sessionLabel = newSessionNumber === 1 ? 'Session 1' : 'Session 2';
       toast({
-        title: "⚡ Mining Started!",
-        description: `Mining at ${data.effective_rate_per_hour.toFixed(6)} ECOIN/hour`,
+        title: `⚡ ${sessionLabel} Started!`,
+        description: `Mining at ${data.effective_rate_per_hour.toFixed(6)} ECOIN/hour for 12 hours`,
       });
     } catch (error: any) {
       console.error('Error starting mining:', error);
@@ -370,7 +509,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     } finally {
       setIsLoading(false);
     }
-  }, [toast, logTransaction, fetchActiveBoosts]);
+  }, [toast, logTransaction, fetchActiveBoosts, checkAndResetDayAnchor, sessionNumber, isSessionPaused]);
 
   const formatTimeRemaining = useCallback(() => {
     if (!timeRemaining) return '00:00:00';
@@ -402,6 +541,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     liveEarnings,
     miningRate,
     boostMultiplier,
+    sessionNumber,
+    isSessionPaused,
     formatTimeRemaining,
     getProgress,
     startMining,

@@ -2,7 +2,10 @@
  * Send Mining Ended Push Notification
  * 
  * Called when a mining session ends to send an immediate push notification.
- * This is triggered by the client when the countdown reaches zero.
+ * Supports different notification types for the 2x12h session system:
+ * - session_1_ended: Prompts user to continue to Session 2
+ * - daily_complete: Session 2 ended, daily cycle complete
+ * - session_2_reminder: 2 hours after Session 1, user hasn't started Session 2
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
@@ -13,7 +16,9 @@ const corsHeaders = {
 };
 
 interface RequestBody {
-  user_id?: string;
+  type?: 'session_1_ended' | 'daily_complete' | 'session_2_reminder';
+  title?: string;
+  body?: string;
 }
 
 Deno.serve(async (req) => {
@@ -57,6 +62,37 @@ Deno.serve(async (req) => {
 
     const userId = claimsData.user.id;
 
+    // Parse request body for notification type
+    let payload: RequestBody = {};
+    try {
+      payload = await req.json();
+    } catch (e) {
+      // Default to generic mining ended
+    }
+
+    // Determine notification content based on type
+    let title = payload.title || '⛏️ Mining session ended';
+    let body = payload.body || 'Your 12-hour mining session has finished. Check your earnings!';
+    let eventType = 'mining_ended_push';
+    
+    switch (payload.type) {
+      case 'session_1_ended':
+        title = '⏸️ Mining paused';
+        body = 'Tap Continue Mining to start Session 2 and keep earning ECOIN';
+        eventType = 'session_1_ended_push';
+        break;
+      case 'daily_complete':
+        title = '🎉 Daily mining complete';
+        body = 'Come back tomorrow to start Session 1 again';
+        eventType = 'daily_complete_push';
+        break;
+      case 'session_2_reminder':
+        title = '⚠️ Session 2 waiting';
+        body = "You haven't started Session 2 yet. Tap to continue earning ECOIN";
+        eventType = 'session_2_reminder_push';
+        break;
+    }
+
     // Check if push is enabled for user
     const { data: status } = await supabase
       .from('user_mining_status')
@@ -87,6 +123,8 @@ Deno.serve(async (req) => {
       );
     }
 
+    console.log(`[Push] Sending ${payload.type || 'mining_ended'} to user:`, userId);
+
     // Send push notification
     const response = await fetch('https://onesignal.com/api/v1/notifications', {
       method: 'POST',
@@ -97,10 +135,10 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         app_id: ONESIGNAL_APP_ID,
         include_player_ids: [pushToken],
-        headings: { en: 'Mining session ended' },
-        contents: { en: 'Your session ended. Start mining again to keep earning ECOIN!' },
+        headings: { en: title },
+        contents: { en: body },
         data: {
-          type: 'mining_ended',
+          type: payload.type || 'mining_ended',
           deepLink: 'ecoapp://home',
         },
         url: 'https://earth-buddy-app.lovable.app/home',
@@ -115,13 +153,13 @@ Deno.serve(async (req) => {
       .from('notification_events')
       .insert({
         user_id: userId,
-        event_type: 'mining_ended_push',
+        event_type: eventType,
         channel: 'push',
-        meta: { onesignal_id: result.id },
+        meta: { onesignal_id: result.id, type: payload.type },
       });
 
     return new Response(
-      JSON.stringify({ success: response.ok, notification_id: result.id }),
+      JSON.stringify({ success: response.ok, notification_id: result.id, type: payload.type }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
