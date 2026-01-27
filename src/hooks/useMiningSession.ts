@@ -7,6 +7,8 @@ import { useTransactionLogger } from '@/hooks/useTransactionLogger';
 import { getCache, setCache, CACHE_KEYS } from '@/lib/cache';
 import { sendMiningEndedNotification, logNotificationEvent } from '@/hooks/useNotifications';
 import { showAdForContext } from '@/services/adManager';
+import { isPushInitializedAfterOnboarding } from '@/hooks/useOneSignal';
+import { initializeOneSignal, setExternalUserId, isInWrapperApp } from '@/services/oneSignalCore';
 
 type RewardCallback = (amount: number) => void;
 type StreakCallback = (newStreak: number) => void;
@@ -221,17 +223,10 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         setIsSessionPaused(true);
         
         // Send push notification for session 1 end
-        try {
-          await supabase.functions.invoke('send-mining-ended-push', {
-            body: {
-              type: 'session_1_ended',
-              title: '⏸️ Mining paused',
-              body: 'Tap Continue Mining to start Session 2 and keep earning ECOIN',
-            },
-          });
-        } catch (e) {
+        // Uses exact copy: "Mining paused" / "Session 1 is complete. Tap Continue Mining..."
+        sendMiningEndedNotification('session_1_ended').catch(e => {
           console.log('[useMiningSession] Session 1 end push failed:', e);
-        }
+        });
         
         toast({
           title: "⏸️ Session 1 Complete!",
@@ -242,17 +237,10 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         setIsSessionPaused(false);
         
         // Send push notification for daily mining complete
-        try {
-          await supabase.functions.invoke('send-mining-ended-push', {
-            body: {
-              type: 'daily_complete',
-              title: '🎉 Daily mining complete',
-              body: 'Come back tomorrow to start Session 1 again',
-            },
-          });
-        } catch (e) {
+        // Uses exact copy: "Daily mining complete" / "You finished today's mining..."
+        sendMiningEndedNotification('daily_complete').catch(e => {
           console.log('[useMiningSession] Daily complete push failed:', e);
-        }
+        });
         
         toast({
           title: "🎉 Daily Mining Complete!",
@@ -342,6 +330,22 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         });
         setIsLoading(false);
         return;
+      }
+
+      // Initialize push notifications on first mining tap if not already done
+      // Per spec: trigger permission prompt after onboarding OR on first Start Mining tap
+      if (isInWrapperApp() && !isPushInitializedAfterOnboarding()) {
+        console.log('[useMiningSession] First mining tap - initializing push notifications...');
+        try {
+          const pushSuccess = await initializeOneSignal();
+          if (pushSuccess) {
+            // Set external user ID = Supabase user ID for targeting
+            setExternalUserId(user.id);
+            localStorage.setItem('push_initialized_after_onboarding', 'true');
+          }
+        } catch (e) {
+          console.log('[useMiningSession] Push init failed (non-blocking):', e);
+        }
       }
 
       // Show interstitial ad before starting - with retry logic

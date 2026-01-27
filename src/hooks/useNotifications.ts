@@ -1,9 +1,13 @@
 /**
- * Hook to register push tokens and handle mining-end notifications
+ * Hook to register push tokens and handle mining notifications
+ * 
+ * Registers OneSignal player ID with our backend for server-side push targeting.
+ * Uses Supabase user ID as external user ID for reliable targeting.
  */
 
 import { useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { getOneSignalInfo, isInWrapperApp } from '@/services/oneSignalCore';
 
 // Type for platform detection
 type Platform = 'android' | 'ios' | 'web';
@@ -29,19 +33,18 @@ export function useNotificationRegistration() {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
 
-        // Check if OneSignal is available
-        const OneSignal = (window as any).OneSignal;
-        if (!OneSignal) {
-          console.log('[Notification] OneSignal not available');
+        // Check if in wrapper app
+        if (!isInWrapperApp()) {
+          console.log('[Notification] Not in wrapper app - skipping token registration');
           return;
         }
 
-        // Wait for OneSignal to be ready
-        await OneSignal.User?.PushSubscription?.getIdAsync?.();
+        // Get OneSignal info
+        const info = await getOneSignalInfo();
+        const playerId = info?.playerId;
         
-        const playerId = OneSignal.User?.PushSubscription?.id;
         if (!playerId) {
-          console.log('[Notification] No push subscription ID available');
+          console.log('[Notification] No OneSignal player ID available');
           return;
         }
 
@@ -91,22 +94,26 @@ export function useNotificationRegistration() {
 /**
  * Sends a push notification when mining session ends
  */
-export async function sendMiningEndedNotification(): Promise<boolean> {
+export async function sendMiningEndedNotification(
+  type: 'session_1_ended' | 'daily_complete' = 'session_1_ended'
+): Promise<boolean> {
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return false;
 
-    const response = await supabase.functions.invoke('send-mining-ended-push');
+    const response = await supabase.functions.invoke('send-mining-ended-push', {
+      body: { type }
+    });
     
     if (response.error) {
-      console.error('[Notification] Failed to send mining ended push:', response.error);
+      console.error('[Notification] Failed to send mining push:', response.error);
       return false;
     }
 
-    console.log('[Notification] Mining ended push sent:', response.data);
+    console.log('[Notification] Mining push sent:', response.data);
     return response.data?.success ?? false;
   } catch (error) {
-    console.error('[Notification] Error sending mining ended push:', error);
+    console.error('[Notification] Error sending mining push:', error);
     return false;
   }
 }

@@ -22,8 +22,52 @@ const NUDGE_COOLDOWN_HOURS = 24;
 const BATCH_SIZE = 50;
 
 // Deep links
-const APP_DEEP_LINK = 'ecoapp://home';
+const APP_DEEP_LINK = 'eco://mining';
 const WEB_FALLBACK = 'https://earth-buddy-app.lovable.app/home';
+
+// Push notification copy
+const PUSH_NOTIFICATION = {
+  title: "We miss you! 🌍",
+  body: "You haven't mined in 3 days. Open the app and tap Start Mining to keep earning ECOIN.",
+};
+
+// Email templates - Option A
+const EMAIL_SUBJECT = 'Your ECOIN is waiting';
+const EMAIL_HTML = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0; background-color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; padding: 48px 24px;">
+    <tr>
+      <td align="center">
+        <h1 style="color: #00E676; font-size: 32px; margin-bottom: 8px; font-weight: 700;">🌍 ECOIN</h1>
+        <h2 style="color: #FFFFFF; font-size: 24px; margin-bottom: 32px; font-weight: 600;">Hey there,</h2>
+        <p style="color: #E0E0E0; font-size: 16px; line-height: 1.7; margin-bottom: 24px; text-align: left;">
+          We noticed you haven't mined in a few days. Your next session is ready whenever you are.
+        </p>
+        <p style="color: #E0E0E0; font-size: 16px; line-height: 1.7; margin-bottom: 40px; text-align: left;">
+          Open Eco App and tap <strong style="color: #00E676;">Start Mining</strong> to keep earning ECOIN and protect your streak.
+        </p>
+        <a href="${WEB_FALLBACK}" style="display: inline-block; background: linear-gradient(180deg, #00E676 0%, #00C853 100%); color: #000000; font-size: 16px; font-weight: 700; text-decoration: none; padding: 18px 56px; border-radius: 16px; box-shadow: 0 4px 16px rgba(0, 230, 118, 0.3);">
+          Open Eco App
+        </a>
+        <p style="color: #666666; font-size: 12px; margin-top: 56px; line-height: 1.6;">
+          You're receiving this because you have an Eco App account.<br>
+          <a href="${WEB_FALLBACK}/settings" style="color: #666666; text-decoration: underline;">Manage notification preferences</a>
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+`;
+
+// SMS copy - Option A
+const SMS_MESSAGE = "Eco App reminder: You haven't mined in 3 days. Open the app and tap Start Mining to keep earning ECOIN.";
 
 interface InactiveUser {
   user_id: string;
@@ -39,9 +83,7 @@ interface InactiveUser {
 
 async function sendPushNotification(
   userId: string,
-  token: string,
-  title: string,
-  body: string
+  token: string
 ): Promise<boolean> {
   const ONESIGNAL_APP_ID = Deno.env.get('ONESIGNAL_APP_ID');
   const ONESIGNAL_REST_API_KEY = Deno.env.get('ONESIGNAL_REST_API_KEY');
@@ -61,8 +103,8 @@ async function sendPushNotification(
       body: JSON.stringify({
         app_id: ONESIGNAL_APP_ID,
         include_player_ids: [token],
-        headings: { en: title },
-        contents: { en: body },
+        headings: { en: PUSH_NOTIFICATION.title },
+        contents: { en: PUSH_NOTIFICATION.body },
         data: {
           type: 'inactivity_nudge',
           deepLink: APP_DEEP_LINK,
@@ -88,37 +130,8 @@ async function sendEmailNudge(
     const { error } = await resend.emails.send({
       from: 'Eco App <noreply@earth-buddy-app.lovable.app>',
       to: [email],
-      subject: 'We miss you — Keep earning ECOIN today! 🌍',
-      html: `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-</head>
-<body style="margin: 0; padding: 0; background-color: #0B0B0B; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
-    <tr>
-      <td align="center">
-        <h1 style="color: #00E676; font-size: 28px; margin-bottom: 16px;">🌍 ECOIN</h1>
-        <h2 style="color: #FFFFFF; font-size: 22px; margin-bottom: 24px;">We miss you!</h2>
-        <p style="color: #B0B0B0; font-size: 16px; line-height: 1.6; margin-bottom: 32px;">
-          You haven't mined ECOIN in a few days. Your daily streak is waiting — 
-          tap below to start mining again and keep earning!
-        </p>
-        <a href="${WEB_FALLBACK}" style="display: inline-block; background: linear-gradient(180deg, #00E676 0%, #00C853 100%); color: #000000; font-size: 16px; font-weight: 600; text-decoration: none; padding: 16px 48px; border-radius: 14px;">
-          Start Mining
-        </a>
-        <p style="color: #7A7A7A; font-size: 12px; margin-top: 48px; line-height: 1.5;">
-          You're receiving this because you have an Eco App account.<br>
-          <a href="${WEB_FALLBACK}/settings" style="color: #7A7A7A;">Manage notification preferences</a>
-        </p>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-      `,
+      subject: EMAIL_SUBJECT,
+      html: EMAIL_HTML,
     });
 
     if (error) {
@@ -145,8 +158,6 @@ async function sendSmsNudge(
   }
 
   try {
-    const message = 'Eco App: You haven\'t mined in 3 days. Open Eco App and tap Start Mining to keep earning ECOIN.';
-    
     const response = await fetch(
       `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`,
       {
@@ -158,7 +169,7 @@ async function sendSmsNudge(
         body: new URLSearchParams({
           To: phone,
           From: TWILIO_PHONE_NUMBER,
-          Body: message,
+          Body: SMS_MESSAGE,
         }).toString(),
       }
     );
@@ -241,12 +252,7 @@ Deno.serve(async (req) => {
 
       // Priority 1: Push
       if (!sent && user.push_enabled && pushToken) {
-        sent = await sendPushNotification(
-          user.user_id,
-          pushToken,
-          'Mining session ended',
-          'Your session ended. Start mining again to keep earning ECOIN!'
-        );
+        sent = await sendPushNotification(user.user_id, pushToken);
         if (sent) {
           channel = 'push';
           stats.push++;
@@ -286,7 +292,7 @@ Deno.serve(async (req) => {
           .from('notification_events')
           .insert({
             user_id: user.user_id,
-            event_type: `reminder_sent_${channel}`,
+            event_type: `inactivity_${channel}`,
             channel,
             meta: { reason: 'inactivity', days_inactive: INACTIVITY_DAYS },
           });
