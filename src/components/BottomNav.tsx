@@ -1,17 +1,19 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { Home, Wallet, Users, Compass, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export const BottomNav = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLanguage();
 
   const navItems = [
-    { href: "/home", label: "Home", icon: Home },
-    { href: "/wallet", label: "Wallet", icon: Wallet },
-    { href: "/team", label: "Team", icon: Users },
-    { href: "/climate-gigs", label: "Hub", icon: Compass },
-    { href: "/settings", label: "Settings", icon: Settings },
+    { href: "/home", labelKey: "nav.home", icon: Home },
+    { href: "/wallet", labelKey: "nav.wallet", icon: Wallet },
+    { href: "/team", labelKey: "nav.team", icon: Users },
+    { href: "/climate-gigs", labelKey: "nav.hub", icon: Compass },
+    { href: "/settings", labelKey: "nav.settings", icon: Settings },
   ];
 
   const isActive = (href: string) => location.pathname === href;
@@ -47,7 +49,7 @@ export const BottomNav = () => {
                   "text-[10px] font-medium",
                   active ? "text-primary" : "text-muted-foreground"
                 )}>
-                  {item.label}
+                  {t(item.labelKey)}
                 </span>
                 {active && (
                   <div className="absolute -bottom-1 w-8 h-0.5 bg-primary rounded-full" />
