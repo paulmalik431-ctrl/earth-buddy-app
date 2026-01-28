@@ -14,6 +14,7 @@ import {
   withTimeout 
 } from "@/lib/authHelpers";
 import { CountrySelector, countries } from "@/components/CountrySelector";
+import { useLanguage, languages } from "@/contexts/LanguageContext";
 
 // Country dial codes mapping
 const countryDialCodes: Record<string, string> = {
@@ -43,27 +44,40 @@ const countryDialCodes: Record<string, string> = {
   UZ: "+998", VU: "+678", VA: "+379", VE: "+58", VN: "+84", YE: "+967", ZM: "+260", ZW: "+263",
 };
 
-// Google icon SVG component
-const GoogleIcon = () => (
-  <svg className="w-5 h-5" viewBox="0 0 24 24">
-    <path
-      fill="#4285F4"
-      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-    />
-    <path
-      fill="#34A853"
-      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-    />
-    <path
-      fill="#FBBC05"
-      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-    />
-    <path
-      fill="#EA4335"
-      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-    />
-  </svg>
-);
+// Country to language mapping (primary language only, no duplicates)
+const countryToLanguage: Record<string, string> = {
+  // English-speaking countries
+  US: "en", GB: "en", AU: "en", NZ: "en", IE: "en", ZA: "en", NG: "en", GH: "en", KE: "en", UG: "en", TZ: "en", ZM: "en", ZW: "en", JM: "en", TT: "en", SG: "en", PH: "en",
+  // Spanish-speaking countries
+  ES: "es", MX: "es", AR: "es", CO: "es", PE: "es", VE: "es", CL: "es", EC: "es", GT: "es", CU: "es", BO: "es", DO: "es", HN: "es", PY: "es", SV: "es", NI: "es", CR: "es", PA: "es", UY: "es",
+  // French-speaking countries
+  FR: "fr", SN: "fr", CI: "fr", ML: "fr", BF: "fr", NE: "fr", TG: "fr", BJ: "fr", CM: "fr", MG: "fr", HT: "fr",
+  // Portuguese-speaking countries
+  BR: "pt", PT: "pt", AO: "pt", MZ: "pt", GW: "pt", CV: "pt", ST: "pt",
+  // German-speaking countries
+  DE: "de", AT: "de", LI: "de",
+  // Multilingual countries (pick primary)
+  CA: "en", CH: "de", BE: "fr",
+  // Chinese
+  CN: "zh", TW: "zh", HK: "zh", MO: "zh",
+  // Japanese & Korean
+  JP: "ja",
+  KR: "ko", KP: "ko",
+  // Russian
+  RU: "ru", BY: "ru", KG: "ru",
+  // Arabic
+  SA: "ar", EG: "ar", IQ: "ar", MA: "ar", DZ: "ar", SD: "ar", YE: "ar", SY: "ar", TN: "ar", JO: "ar", AE: "ar", LB: "ar", LY: "ar", OM: "ar", KW: "ar", QA: "ar", BH: "ar",
+  // South Asian
+  IN: "hi", NP: "ne", BD: "bn", PK: "ur", LK: "si",
+  // Southeast Asian
+  ID: "id", MY: "ms", BN: "ms", TH: "th", VN: "vi", MM: "my", KH: "km", LA: "lo",
+  // Other European
+  TR: "tr", PL: "pl", NL: "nl", SE: "sv", NO: "no", DK: "da", FI: "fi", IS: "is", CZ: "cs", SK: "sk", HU: "hu", RO: "ro", MD: "ro", BG: "bg", HR: "hr", RS: "sr", BA: "sr", ME: "sr", SI: "sl", EE: "et", LV: "lv", LT: "lt", GR: "el", CY: "el",
+  // Middle East & Central Asia
+  IL: "he", IR: "fa", AF: "fa", GE: "ka", AM: "hy", AZ: "az", KZ: "ru", UZ: "uz", TM: "tk", TJ: "tg", MN: "mn",
+  // African
+  ET: "am",
+};
 
 // Validation schemas
 const emailSchema = z.string().email({ message: "Please enter a valid email" }).max(255);
@@ -81,14 +95,14 @@ const AuthPage = () => {
   const [fullName, setFullName] = useState("");
   const [country, setCountry] = useState("");
   const [phone, setPhone] = useState("");
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup">("signup"); // Default to signup for new users
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [inlineError, setInlineError] = useState<string | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { changeLanguage } = useLanguage();
   
   // Get referral code from URL if present
   const referralCode = searchParams.get("ref");
@@ -100,6 +114,17 @@ const AuthPage = () => {
   const clearError = useCallback(() => {
     if (inlineError) setInlineError(null);
   }, [inlineError]);
+
+  // Auto-set language when country changes
+  useEffect(() => {
+    if (country && countryToLanguage[country]) {
+      const langCode = countryToLanguage[country];
+      const matchedLang = languages.find(l => l.code === langCode);
+      if (matchedLang) {
+        changeLanguage(matchedLang);
+      }
+    }
+  }, [country, changeLanguage]);
 
   useEffect(() => {
     document.title = mode === "signup" ? "Sign up – Eco App" : "Log in – Eco App";
@@ -319,90 +344,6 @@ const AuthPage = () => {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setGoogleLoading(true);
-    setInlineError(null);
-    
-    try {
-      // Store referral code before OAuth redirect
-      if (referralCode) {
-        localStorage.setItem("referral_code", referralCode);
-      }
-
-      // Clear stale session before new login
-      await clearAuthState();
-
-      // Check if running inside Median native app
-      const isMedian = typeof (window as any).median !== 'undefined' && 
-                       typeof (window as any).median?.socialLogin?.google?.login === 'function';
-      
-      if (isMedian) {
-        // Use Median's native Google Sign In
-        (window as any).median.socialLogin.google.login({
-          callback: async (result: { 
-            success: boolean; 
-            idToken?: string; 
-            error?: string;
-          }) => {
-            try {
-              if (result.success && result.idToken) {
-                const { data, error } = await withTimeout(
-                  supabase.auth.signInWithIdToken({
-                    provider: 'google',
-                    token: result.idToken,
-                  }),
-                  12000,
-                  'Google sign-in timed out'
-                );
-                
-                if (error) {
-                  console.debug('[Google Auth] signInWithIdToken error:', error);
-                  setInlineError(getUserFriendlyError(error));
-                  setTimeout(() => setInlineError(null), 5000);
-                } else if (!data?.user) {
-                  setInlineError('Google sign-in failed. Please try again.');
-                  setTimeout(() => setInlineError(null), 5000);
-                }
-                // Success handled by auth listener
-              } else {
-                const msg = result.error === 'cancelled' 
-                  ? 'Sign in was cancelled.' 
-                  : getUserFriendlyError(result.error || 'Google sign-in failed');
-                setInlineError(msg);
-                setTimeout(() => setInlineError(null), 5000);
-              }
-            } catch (e) {
-              console.debug('[Google Auth] Callback error:', e);
-              setInlineError(getUserFriendlyError(e));
-              setTimeout(() => setInlineError(null), 5000);
-            } finally {
-              setGoogleLoading(false);
-            }
-          }
-        });
-      } else {
-        // Fallback to web OAuth for browser
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: {
-            redirectTo: `${window.location.origin}/home`,
-          },
-        });
-        
-        if (error) {
-          console.debug('[Google Auth] OAuth error:', error);
-          throw error;
-        }
-        // Will redirect - no need to set loading false
-      }
-    } catch (err: unknown) {
-      console.debug('[Google Auth] Error:', err);
-      const friendlyMessage = getUserFriendlyError(err);
-      setInlineError(friendlyMessage);
-      setTimeout(() => setInlineError(null), 5000);
-      setGoogleLoading(false);
-    }
-  };
 
   return (
     <main className="min-h-screen bg-background flex flex-col items-center justify-center px-4">
@@ -417,11 +358,18 @@ const AuthPage = () => {
           decoding="sync"
         />
         <h1 className="text-2xl font-semibold text-foreground">Eco App</h1>
+        {mode === "signup" && (
+          <p className="text-sm text-muted-foreground mt-1">Join the climate action movement</p>
+        )}
       </div>
 
       {/* Auth Card */}
       <section className="w-full max-w-sm">
         <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+          {/* Mode-specific header */}
+          <h2 className="text-lg font-semibold text-center mb-4 text-foreground">
+            {mode === "signup" ? "Create your account" : "Welcome back"}
+          </h2>
           <form onSubmit={handleSubmit} className="space-y-3">
             {mode === "signup" && (
               <Input 
@@ -506,8 +454,8 @@ const AuthPage = () => {
             
             <Button 
               type="submit" 
-              className="w-full h-11 font-semibold" 
-              disabled={loading || googleLoading}
+              className="w-full h-12 font-semibold text-base" 
+              disabled={loading}
             >
               {loading ? (
                 <>
@@ -515,38 +463,7 @@ const AuthPage = () => {
                   {mode === "signup" ? "Creating account..." : "Signing in..."}
                 </>
               ) : (
-                mode === "signup" ? "Sign up" : "Log in"
-              )}
-            </Button>
-            
-            {/* Divider */}
-            <div className="relative my-4">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-border" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
-              </div>
-            </div>
-            
-            {/* Google Sign In Button */}
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full h-11 font-medium"
-              onClick={handleGoogleSignIn}
-              disabled={loading || googleLoading}
-            >
-              {googleLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  Connecting...
-                </>
-              ) : (
-                <>
-                  <GoogleIcon />
-                  <span className="ml-2">Continue with Google</span>
-                </>
+                mode === "signup" ? "Create Account" : "Log in"
               )}
             </Button>
             
@@ -572,7 +489,7 @@ const AuthPage = () => {
               <button 
                 className="text-primary font-semibold hover:opacity-80 transition-opacity" 
                 onClick={() => { setMode("signup"); clearError(); }}
-                disabled={loading || googleLoading}
+                disabled={loading}
               >
                 Sign up
               </button>
@@ -583,7 +500,7 @@ const AuthPage = () => {
               <button 
                 className="text-primary font-semibold hover:opacity-80 transition-opacity" 
                 onClick={() => { setMode("signin"); clearError(); }}
-                disabled={loading || googleLoading}
+                disabled={loading}
               >
                 Log in
               </button>
