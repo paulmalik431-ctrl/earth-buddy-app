@@ -1,88 +1,52 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { Language, RegionalFormat } from '@/lib/i18n/types';
+import { 
+  languages, 
+  defaultLanguage, 
+  getLanguageByCode 
+} from '@/lib/i18n/languages';
+import { 
+  getLanguageForCountry, 
+  getAlternativeLanguages 
+} from '@/lib/i18n/countryLanguageMap';
+import { 
+  getRegionalFormat, 
+  formatNumber as formatNum, 
+  formatCurrency as formatCurr, 
+  formatDate as formatD, 
+  formatTime as formatT
+} from '@/lib/i18n/regionalFormats';
+import { getTranslation } from '@/lib/i18n/translations';
 
-export interface Language {
-  code: string;
-  name: string;
-  nativeName: string;
-}
-
-export const languages: Language[] = [
-  { code: "en", name: "English", nativeName: "English" },
-  { code: "es", name: "Spanish", nativeName: "Español" },
-  { code: "fr", name: "French", nativeName: "Français" },
-  { code: "de", name: "German", nativeName: "Deutsch" },
-  { code: "it", name: "Italian", nativeName: "Italiano" },
-  { code: "pt", name: "Portuguese", nativeName: "Português" },
-  { code: "ru", name: "Russian", nativeName: "Русский" },
-  { code: "zh", name: "Chinese", nativeName: "中文" },
-  { code: "ja", name: "Japanese", nativeName: "日本語" },
-  { code: "ko", name: "Korean", nativeName: "한국어" },
-  { code: "ar", name: "Arabic", nativeName: "العربية" },
-  { code: "hi", name: "Hindi", nativeName: "हिन्दी" },
-  { code: "bn", name: "Bengali", nativeName: "বাংলা" },
-  { code: "ur", name: "Urdu", nativeName: "اردو" },
-  { code: "id", name: "Indonesian", nativeName: "Bahasa Indonesia" },
-  { code: "ms", name: "Malay", nativeName: "Bahasa Melayu" },
-  { code: "th", name: "Thai", nativeName: "ไทย" },
-  { code: "vi", name: "Vietnamese", nativeName: "Tiếng Việt" },
-  { code: "tl", name: "Filipino", nativeName: "Filipino" },
-  { code: "sw", name: "Swahili", nativeName: "Kiswahili" },
-  { code: "tr", name: "Turkish", nativeName: "Türkçe" },
-  { code: "pl", name: "Polish", nativeName: "Polski" },
-  { code: "nl", name: "Dutch", nativeName: "Nederlands" },
-  { code: "sv", name: "Swedish", nativeName: "Svenska" },
-  { code: "no", name: "Norwegian", nativeName: "Norsk" },
-  { code: "da", name: "Danish", nativeName: "Dansk" },
-  { code: "fi", name: "Finnish", nativeName: "Suomi" },
-  { code: "is", name: "Icelandic", nativeName: "Íslenska" },
-  { code: "cs", name: "Czech", nativeName: "Čeština" },
-  { code: "sk", name: "Slovak", nativeName: "Slovenčina" },
-  { code: "hu", name: "Hungarian", nativeName: "Magyar" },
-  { code: "ro", name: "Romanian", nativeName: "Română" },
-  { code: "bg", name: "Bulgarian", nativeName: "Български" },
-  { code: "hr", name: "Croatian", nativeName: "Hrvatski" },
-  { code: "sr", name: "Serbian", nativeName: "Српски" },
-  { code: "sl", name: "Slovenian", nativeName: "Slovenščina" },
-  { code: "et", name: "Estonian", nativeName: "Eesti" },
-  { code: "lv", name: "Latvian", nativeName: "Latviešu" },
-  { code: "lt", name: "Lithuanian", nativeName: "Lietuvių" },
-  { code: "el", name: "Greek", nativeName: "Ελληνικά" },
-  { code: "he", name: "Hebrew", nativeName: "עברית" },
-  { code: "fa", name: "Persian", nativeName: "فارسی" },
-  { code: "ta", name: "Tamil", nativeName: "தமிழ்" },
-  { code: "te", name: "Telugu", nativeName: "తెలుగు" },
-  { code: "ml", name: "Malayalam", nativeName: "മലയാളം" },
-  { code: "kn", name: "Kannada", nativeName: "ಕನ್ನಡ" },
-  { code: "gu", name: "Gujarati", nativeName: "ગુજરાતી" },
-  { code: "pa", name: "Punjabi", nativeName: "ਪੰਜਾਬੀ" },
-  { code: "mr", name: "Marathi", nativeName: "मराठी" },
-  { code: "ne", name: "Nepali", nativeName: "नेपाली" },
-  { code: "si", name: "Sinhala", nativeName: "සිංහල" },
-  { code: "my", name: "Myanmar", nativeName: "မြန်မာ" },
-  { code: "km", name: "Khmer", nativeName: "ខ្មែរ" },
-  { code: "lo", name: "Lao", nativeName: "ລາວ" },
-  { code: "ka", name: "Georgian", nativeName: "ქართული" },
-  { code: "hy", name: "Armenian", nativeName: "Հայերեն" },
-  { code: "az", name: "Azerbaijani", nativeName: "Azərbaycan" },
-  { code: "kk", name: "Kazakh", nativeName: "Қазақша" },
-  { code: "ky", name: "Kyrgyz", nativeName: "Кыргызча" },
-  { code: "uz", name: "Uzbek", nativeName: "O'zbekcha" },
-  { code: "tk", name: "Turkmen", nativeName: "Türkmençe" },
-  { code: "tg", name: "Tajik", nativeName: "Тоҷикӣ" },
-  { code: "mn", name: "Mongolian", nativeName: "Монгол" },
-  { code: "am", name: "Amharic", nativeName: "አማርኛ" },
-  { code: "yo", name: "Yoruba", nativeName: "Yorùbá" },
-  { code: "ig", name: "Igbo", nativeName: "Igbo" },
-  { code: "ha", name: "Hausa", nativeName: "Hausa" },
-  { code: "zu", name: "Zulu", nativeName: "isiZulu" },
-  { code: "xh", name: "Xhosa", nativeName: "isiXhosa" },
-  { code: "af", name: "Afrikaans", nativeName: "Afrikaans" },
-];
+// Re-export for convenience
+export { languages } from '@/lib/i18n/languages';
+export type { Language } from '@/lib/i18n/types';
 
 interface LanguageContextType {
+  // Current language state
   currentLanguage: Language;
+  currentCountry: string;
+  regionalFormat: RegionalFormat;
+  
+  // Language management
   changeLanguage: (language: Language) => void;
-  t: (key: string) => string;
+  setCountry: (countryCode: string) => void;
+  setLanguageByCountry: (countryCode: string) => void;
+  
+  // Translation function
+  t: (key: string, params?: Record<string, string | number>) => string;
+  
+  // Formatting functions
+  formatNumber: (value: number) => string;
+  formatCurrency: (value: number) => string;
+  formatDate: (date: Date) => string;
+  formatTime: (date: Date) => string;
+  
+  // Alternative languages for the current country
+  alternativeLanguages: Language[];
+  
+  // RTL support
+  isRTL: boolean;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -95,441 +59,160 @@ export const useLanguage = () => {
   return context;
 };
 
+// Shorthand hook for just translation function
+export const useTranslation = () => {
+  const { t, currentLanguage } = useLanguage();
+  return { t, lang: currentLanguage.code };
+};
+
 interface LanguageProviderProps {
   children: React.ReactNode;
 }
 
-// Comprehensive translations for all supported languages
-const translations: Record<string, Record<string, string>> = {
-  en: {
-    'app.title': 'Eco App',
-    // Hero Section
-    'hero.badge': '🌱 Join the climate action revolution',
-    'hero.title': 'Fight climate change with',
-    'hero.title_highlight': 'one powerful app',
-    'hero.subtitle': 'Eco App combines the most effective actions you can take to offset your carbon footprint and build a sustainable future.',
-    'hero.start_journey': 'Start Your Journey',
-    'hero.watch_demo': 'Watch Demo',
-    'hero.active_users': 'Active Users',
-    'hero.co2_offset': 'Tons CO₂ Offset',
-    'hero.climate_projects': 'Climate Projects',
-    // Onboarding
-    'onboarding.calculate': 'Calculate your footprint',
-    'onboarding.member': 'Already a member?',
-    'onboarding.login': 'Log in',
-    'onboarding.congratulations': '🎉 Congratulations! 🎉',
-    'onboarding.low_footprint': 'You have a low carbon footprint!',
-    'onboarding.low_description': "You're doing great for the environment. Keep up the excellent work!",
-    'onboarding.action_time': '⚡ Time for Action! ⚡',
-    'onboarding.high_footprint': 'Your footprint is above average',
-    'onboarding.high_description': "Don't worry - we'll help you find ways to reduce your impact!",
-    'onboarding.good_progress': 'Good Progress!',
-    'onboarding.average_footprint': "You're on the right track",
-    'onboarding.average_description': "There's room for improvement - let's work together!",
-    'onboarding.personal_footprint': 'Your personal carbon footprint:',
-    'onboarding.create_account': 'Create your account',
-    // Navigation
-    'navigation.home': 'Home',
-    'navigation.climate_gigs': 'Climate Gigs',
-    'navigation.projects': 'Projects',
-    'navigation.earn_ecoin': 'Earn Ecoin',
-    // Home page
-    'home.how_it_works': 'How It Works',
-    'home.earn_impact': 'Earn while making a positive climate impact',
-    'home.mine_coins': 'Mine Coins',
-    'home.mine_description': 'Mine coins to unlock $10,000 seed capital',
-    'home.active_users': 'Active Users',
-    'home.co2_offset': 'Tons CO₂ Offset',
-    'home.climate_projects': 'Climate Projects',
-    'home.environmental_impact': 'Your Environmental Impact',
-    'home.impact_description': 'Every action you take creates real, measurable change for our planet',
-    'home.carbon_offset': 'Carbon Offset',
-    'home.carbon_description': 'Fund verified carbon reduction projects',
-    'home.clean_energy': 'Clean Energy',
-    'home.energy_description': 'Support renewable energy infrastructure',
-    'home.ecosystem_protection': 'Ecosystem Protection',
-    'home.ecosystem_description': 'Help preserve forests and habitats',
-    // Language Modal
-    'modal.language_title': 'Choose Your Language',
-    'modal.search_placeholder': 'Search languages...',
-    'modal.no_languages': 'No languages found',
-    'modal.skip': 'Skip',
-    'modal.continue': 'Continue',
-    // Quiz translations
-    'quiz.question1': 'How do you primarily travel to work?',
-    'quiz.question1.walk': 'I walk or bike',
-    'quiz.question1.public': 'Public transportation',
-    'quiz.question1.car': 'Personal car (alone)',
-    'quiz.question1.carpool': 'Carpool/rideshare',
-    'quiz.question1.remote': 'I work from home',
-    'quiz.question2': 'How often do you eat meat?',
-    'quiz.question2.never': 'Never (vegetarian/vegan)',
-    'quiz.question2.rarely': 'Rarely (1-2 times per week)',
-    'quiz.question2.sometimes': 'Sometimes (3-4 times per week)',
-    'quiz.question2.often': 'Often (5+ times per week)',
-    'quiz.question3': 'What best describes your home energy usage?',
-    'quiz.question3.renewable': 'Mostly renewable energy',
-    'quiz.question3.efficient': 'Energy-efficient appliances',
-    'quiz.question3.standard': 'Standard energy usage',
-    'quiz.question3.high': 'High energy consumption',
-    'quiz.question4': 'How often do you fly for personal travel?',
-    'quiz.question4.never': 'Never',
-    'quiz.question4.rarely': 'Once every few years',
-    'quiz.question4.sometimes': '1-2 times per year',
-    'quiz.question4.often': '3+ times per year',
-    'quiz.question5': 'How do you typically shop for goods?',
-    'quiz.question5.local': 'Buy local and second-hand',
-    'quiz.question5.conscious': 'Conscious about packaging',
-    'quiz.question5.standard': 'Standard retail shopping',
-    'quiz.question5.frequent': 'Frequent online orders',
-  },
-  es: {
-    'app.title': 'Eco App',
-    // Hero Section
-    'hero.badge': '🌱 Únete a la revolución de acción climática',
-    'hero.title': 'Lucha contra el cambio climático con',
-    'hero.title_highlight': 'una aplicación poderosa',
-    'hero.subtitle': 'Eco App combina las acciones más efectivas que puedes tomar para compensar tu huella de carbono y construir un futuro sostenible.',
-    'hero.start_journey': 'Comienza Tu Viaje',
-    'hero.watch_demo': 'Ver Demo',
-    'hero.active_users': 'Usuarios Activos',
-    'hero.co2_offset': 'Toneladas CO₂ Compensadas',
-    'hero.climate_projects': 'Proyectos Climáticos',
-    // Onboarding
-    'onboarding.calculate': 'Calcula tu huella',
-    'onboarding.member': '¿Ya eres miembro?',
-    'onboarding.login': 'Iniciar sesión',
-    'onboarding.congratulations': '🎉 ¡Felicitaciones! 🎉',
-    'onboarding.low_footprint': '¡Tienes una huella de carbono baja!',
-    'onboarding.low_description': 'Lo estás haciendo genial para el medio ambiente. ¡Sigue con el excelente trabajo!',
-    'onboarding.action_time': '⚡ ¡Hora de Actuar! ⚡',
-    'onboarding.high_footprint': 'Tu huella está por encima del promedio',
-    'onboarding.high_description': '¡No te preocupes, te ayudaremos a encontrar formas de reducir tu impacto!',
-    'onboarding.good_progress': '¡Buen Progreso!',
-    'onboarding.average_footprint': 'Vas por buen camino',
-    'onboarding.average_description': 'Hay espacio para mejorar, ¡trabajemos juntos!',
-    'onboarding.personal_footprint': 'Tu huella de carbono personal:',
-    'onboarding.create_account': 'Crea tu cuenta',
-    // Navigation
-    'navigation.home': 'Inicio',
-    'navigation.climate_gigs': 'Trabajos Climáticos',
-    'navigation.projects': 'Proyectos',
-    'navigation.earn_ecoin': 'Gana Ecoin',
-    // Home page
-    'home.how_it_works': 'Cómo Funciona',
-    'home.earn_impact': 'Gana mientras generas un impacto climático positivo',
-    'home.mine_coins': 'Minar Monedas',
-    'home.mine_description': 'Mina monedas para desbloquear capital semilla de $10,000',
-    'home.active_users': 'Usuarios Activos',
-    'home.co2_offset': 'Toneladas CO₂ Compensadas',
-    'home.climate_projects': 'Proyectos Climáticos',
-    'home.environmental_impact': 'Tu Impacto Ambiental',
-    'home.impact_description': 'Cada acción que realizas crea un cambio real y medible para nuestro planeta',
-    'home.carbon_offset': 'Compensación de Carbono',
-    'home.carbon_description': 'Financia proyectos verificados de reducción de carbono',
-    'home.clean_energy': 'Energía Limpia',
-    'home.energy_description': 'Apoya la infraestructura de energía renovable',
-    'home.ecosystem_protection': 'Protección del Ecosistema',
-    'home.ecosystem_description': 'Ayuda a preservar bosques y hábitats',
-    // Language Modal
-    'modal.language_title': 'Elige Tu Idioma',
-    'modal.search_placeholder': 'Buscar idiomas...',
-    'modal.no_languages': 'No se encontraron idiomas',
-    'modal.skip': 'Saltar',
-    'modal.continue': 'Continuar',
-    // Quiz translations
-    'quiz.question1': '¿Cómo te desplazas principalmente al trabajo?',
-    'quiz.question1.walk': 'Camino o voy en bicicleta',
-    'quiz.question1.public': 'Transporte público',
-    'quiz.question1.car': 'Auto personal (solo)',
-    'quiz.question1.carpool': 'Auto compartido',
-    'quiz.question1.remote': 'Trabajo desde casa',
-    'quiz.question2': '¿Con qué frecuencia comes carne?',
-    'quiz.question2.never': 'Nunca (vegetariano/vegano)',
-    'quiz.question2.rarely': 'Raramente (1-2 veces por semana)',
-    'quiz.question2.sometimes': 'A veces (3-4 veces por semana)',
-    'quiz.question2.often': 'Frecuentemente (5+ veces por semana)',
-    'quiz.question3': '¿Qué describe mejor el uso de energía en tu hogar?',
-    'quiz.question3.renewable': 'Mayormente energía renovable',
-    'quiz.question3.efficient': 'Electrodomésticos eficientes',
-    'quiz.question3.standard': 'Uso estándar de energía',
-    'quiz.question3.high': 'Alto consumo de energía',
-    'quiz.question4': '¿Con qué frecuencia viajas en avión por placer?',
-    'quiz.question4.never': 'Nunca',
-    'quiz.question4.rarely': 'Una vez cada pocos años',
-    'quiz.question4.sometimes': '1-2 veces por año',
-    'quiz.question4.often': '3+ veces por año',
-    'quiz.question5': '¿Cómo sueles comprar productos?',
-    'quiz.question5.local': 'Compro local y de segunda mano',
-    'quiz.question5.conscious': 'Consciente del empaque',
-    'quiz.question5.standard': 'Compras minoristas estándar',
-    'quiz.question5.frequent': 'Pedidos online frecuentes',
-  },
-  fr: {
-    'app.title': 'Eco App',
-    // Hero Section
-    'hero.badge': '🌱 Rejoignez la révolution d\'action climatique',
-    'hero.title': 'Luttez contre le changement climatique avec',
-    'hero.title_highlight': 'une application puissante',
-    'hero.subtitle': 'Eco App combine les actions les plus efficaces que vous pouvez entreprendre pour compenser votre empreinte carbone et construire un avenir durable.',
-    'hero.start_journey': 'Commencez Votre Voyage',
-    'hero.watch_demo': 'Voir la Démo',
-    'hero.active_users': 'Utilisateurs Actifs',
-    'hero.co2_offset': 'Tonnes CO₂ Compensées',
-    'hero.climate_projects': 'Projets Climatiques',
-    // Onboarding
-    'onboarding.calculate': 'Calculez votre empreinte',
-    'onboarding.member': 'Déjà membre ?',
-    'onboarding.login': 'Se connecter',
-    'onboarding.congratulations': '🎉 Félicitations ! 🎉',
-    'onboarding.low_footprint': 'Vous avez une faible empreinte carbone !',
-    'onboarding.low_description': 'Vous faites du bon travail pour l\'environnement. Continuez ce excellent travail !',
-    'onboarding.action_time': '⚡ Il est temps d\'agir ! ⚡',
-    'onboarding.high_footprint': 'Votre empreinte est au-dessus de la moyenne',
-    'onboarding.high_description': 'Ne vous inquiétez pas - nous vous aiderons à trouver des moyens de réduire votre impact !',
-    'onboarding.good_progress': 'Bon Progrès !',
-    'onboarding.average_footprint': 'Vous êtes sur la bonne voie',
-    'onboarding.average_description': 'Il y a place à l\'amélioration - travaillons ensemble !',
-    'onboarding.personal_footprint': 'Votre empreinte carbone personnelle :',
-    'onboarding.create_account': 'Créez votre compte',
-    // Navigation
-    'navigation.home': 'Accueil',
-    'navigation.climate_gigs': 'Missions Climat',
-    'navigation.projects': 'Projets',
-    'navigation.earn_ecoin': 'Gagner Ecoin',
-    // Home page
-    'home.how_it_works': 'Comment Ça Marche',
-    'home.earn_impact': 'Gagnez tout en ayant un impact climatique positif',
-    'home.mine_coins': 'Miner des Pièces',
-    'home.mine_description': 'Minez des pièces pour débloquer un capital d\'amorçage de 10 000 $',
-    'home.active_users': 'Utilisateurs Actifs',
-    'home.co2_offset': 'Tonnes CO₂ Compensées',
-    'home.climate_projects': 'Projets Climatiques',
-    'home.environmental_impact': 'Votre Impact Environnemental',
-    'home.impact_description': 'Chaque action que vous prenez crée un changement réel et mesurable pour notre planète',
-    'home.carbon_offset': 'Compensation Carbone',
-    'home.carbon_description': 'Financez des projets vérifiés de réduction du carbone',
-    'home.clean_energy': 'Énergie Propre',
-    'home.energy_description': 'Soutenez l\'infrastructure d\'énergie renouvelable',
-    'home.ecosystem_protection': 'Protection de l\'Écosystème',
-    'home.ecosystem_description': 'Aidez à préserver les forêts et les habitats',
-    // Language Modal
-    'modal.language_title': 'Choisissez Votre Langue',
-    'modal.search_placeholder': 'Rechercher des langues...',
-    'modal.no_languages': 'Aucune langue trouvée',
-    'modal.skip': 'Passer',
-    'modal.continue': 'Continuer',
-    // Quiz translations
-    'quiz.question1': 'Comment vous rendez-vous principalement au travail ?',
-    'quiz.question1.walk': 'Je marche ou fais du vélo',
-    'quiz.question1.public': 'Transport en commun',
-    'quiz.question1.car': 'Voiture personnelle (seul)',
-    'quiz.question1.carpool': 'Covoiturage',
-    'quiz.question1.remote': 'Je travaille de chez moi',
-    'quiz.question2': 'À quelle fréquence mangez-vous de la viande ?',
-    'quiz.question2.never': 'Jamais (végétarien/végétalien)',
-    'quiz.question2.rarely': 'Rarement (1-2 fois par semaine)',
-    'quiz.question2.sometimes': 'Parfois (3-4 fois par semaine)',
-    'quiz.question2.often': 'Souvent (5+ fois par semaine)',
-    'quiz.question3': 'Qu\'est-ce qui décrit le mieux votre consommation d\'énergie domestique ?',
-    'quiz.question3.renewable': 'Principalement énergie renouvelable',
-    'quiz.question3.efficient': 'Électroménagers efficaces',
-    'quiz.question3.standard': 'Consommation d\'énergie standard',
-    'quiz.question3.high': 'Forte consommation d\'énergie',
-    'quiz.question4': 'À quelle fréquence prenez-vous l\'avion pour voyager ?',
-    'quiz.question4.never': 'Jamais',
-    'quiz.question4.rarely': 'Une fois tous les quelques années',
-    'quiz.question4.sometimes': '1-2 fois par an',
-    'quiz.question4.often': '3+ fois par an',
-    'quiz.question5': 'Comment faites-vous généralement vos achats ?',
-    'quiz.question5.local': 'J\'achète local et d\'occasion',
-    'quiz.question5.conscious': 'Conscient de l\'emballage',
-    'quiz.question5.standard': 'Achats au détail standard',
-    'quiz.question5.frequent': 'Commandes en ligne fréquentes',
-  },
-  de: {
-    'app.title': 'Eco App',
-    // Hero Section
-    'hero.badge': '🌱 Werden Sie Teil der Klimaschutz-Revolution',
-    'hero.title': 'Bekämpfen Sie den Klimawandel mit',
-    'hero.title_highlight': 'einer mächtigen App',
-    'hero.subtitle': 'Eco App kombiniert die effektivsten Maßnahmen, die Sie ergreifen können, um Ihren CO₂-Fußabdruck zu kompensieren und eine nachhaltige Zukunft aufzubauen.',
-    'hero.start_journey': 'Beginnen Sie Ihre Reise',
-    'hero.watch_demo': 'Demo Ansehen',
-    'hero.active_users': 'Aktive Nutzer',
-    'hero.co2_offset': 'Tonnen CO₂ Kompensiert',
-    'hero.climate_projects': 'Klimaprojekte',
-    // Onboarding
-    'onboarding.calculate': 'Berechnen Sie Ihren Fußabdruck',
-    'onboarding.member': 'Bereits Mitglied?',
-    'onboarding.login': 'Anmelden',
-    'onboarding.congratulations': '🎉 Herzlichen Glückwunsch! 🎉',
-    'onboarding.low_footprint': 'Sie haben einen niedrigen CO₂-Fußabdruck!',
-    'onboarding.low_description': "Sie machen das großartig für die Umwelt. Machen Sie weiter so!",
-    'onboarding.action_time': '⚡ Zeit zu handeln! ⚡',
-    'onboarding.high_footprint': 'Ihr Fußabdruck liegt über dem Durchschnitt',
-    'onboarding.high_description': "Keine Sorge - wir helfen Ihnen, Wege zu finden, Ihren Einfluss zu reduzieren!",
-    'onboarding.good_progress': 'Guter Fortschritt!',
-    'onboarding.average_footprint': "Sie sind auf dem richtigen Weg",
-    'onboarding.average_description': "Es gibt Raum für Verbesserungen - lassen Sie uns zusammenarbeiten!",
-    'onboarding.personal_footprint': 'Ihr persönlicher CO₂-Fußabdruck:',
-    'onboarding.create_account': 'Konto erstellen',
-    // Navigation
-    'navigation.home': 'Startseite',
-    'navigation.climate_gigs': 'Klimaprojekte',
-    'navigation.projects': 'Projekte',
-    'navigation.earn_ecoin': 'Ecoin verdienen',
-    // Home page
-    'home.how_it_works': 'Wie es funktioniert',
-    'home.earn_impact': 'Verdienen Sie, während Sie einen positiven Klimaeinfluss ausüben',
-    'home.mine_coins': 'Münzen schürfen',
-    'home.mine_description': 'Schürfen Sie Münzen, um 10.000 $ Startkapital freizuschalten',
-    'home.active_users': 'Aktive Nutzer',
-    'home.co2_offset': 'Tonnen CO₂ kompensiert',
-    'home.climate_projects': 'Klimaprojekte',
-    'home.environmental_impact': 'Ihr Umwelteinfluss',
-    'home.impact_description': 'Jede Aktion, die Sie durchführen, bewirkt eine echte, messbare Veränderung für unseren Planeten',
-    'home.carbon_offset': 'CO₂-Kompensation',
-    'home.carbon_description': 'Finanzieren Sie verifizierte CO₂-Reduktionsprojekte',
-    'home.clean_energy': 'Saubere Energie',
-    'home.energy_description': 'Unterstützen Sie erneuerbare Energieinfrastruktur',
-    'home.ecosystem_protection': 'Ökosystemschutz',
-    'home.ecosystem_description': 'Helfen Sie, Wälder und Lebensräume zu erhalten',
-    // Language Modal
-    'modal.language_title': 'Wählen Sie Ihre Sprache',
-    'modal.search_placeholder': 'Sprachen suchen...',
-    'modal.no_languages': 'Keine Sprachen gefunden',
-    'modal.skip': 'Überspringen',
-    'modal.continue': 'Weiter',
-    // Quiz translations
-    'quiz.question1': 'Wie fahren Sie hauptsächlich zur Arbeit?',
-    'quiz.question1.walk': 'Ich gehe zu Fuß oder fahre Rad',
-    'quiz.question1.public': 'Öffentliche Verkehrsmittel',
-    'quiz.question1.car': 'Persönliches Auto (allein)',
-    'quiz.question1.carpool': 'Fahrgemeinschaft',
-    'quiz.question1.remote': 'Ich arbeite von zu Hause',
-    'quiz.question2': 'Wie oft essen Sie Fleisch?',
-    'quiz.question2.never': 'Nie (vegetarisch/vegan)',
-    'quiz.question2.rarely': 'Selten (1-2 mal pro Woche)',
-    'quiz.question2.sometimes': 'Manchmal (3-4 mal pro Woche)',
-    'quiz.question2.often': 'Oft (5+ mal pro Woche)',
-    'quiz.question3': 'Was beschreibt Ihren Energieverbrauch zu Hause am besten?',
-    'quiz.question3.renewable': 'Hauptsächlich erneuerbare Energie',
-    'quiz.question3.efficient': 'Energieeffiziente Geräte',
-    'quiz.question3.standard': 'Standard-Energieverbrauch',
-    'quiz.question3.high': 'Hoher Energieverbrauch',
-    'quiz.question4': 'Wie oft fliegen Sie privat?',
-    'quiz.question4.never': 'Nie',
-    'quiz.question4.rarely': 'Einmal alle paar Jahre',
-    'quiz.question4.sometimes': '1-2 mal pro Jahr',
-    'quiz.question4.often': '3+ mal pro Jahr',
-    'quiz.question5': 'Wie kaufen Sie normalerweise ein?',
-    'quiz.question5.local': 'Ich kaufe lokal und gebraucht',
-    'quiz.question5.conscious': 'Bewusst bei Verpackungen',
-    'quiz.question5.standard': 'Standard-Einzelhandel',
-    'quiz.question5.frequent': 'Häufige Online-Bestellungen',
-  },
-  // Add basic fallbacks for other languages
-  it: { 'app.title': 'Eco App', 'modal.language_title': 'Scegli la tua lingua', 'modal.continue': 'Continua' },
-  pt: { 'app.title': 'Eco App', 'modal.language_title': 'Escolha seu idioma', 'modal.continue': 'Continuar' },
-  ru: { 'app.title': 'Eco App', 'modal.language_title': 'Выберите язык', 'modal.continue': 'Продолжить' },
-  zh: { 'app.title': 'Eco App', 'modal.language_title': '选择您的语言', 'modal.continue': '继续' },
-  ja: { 'app.title': 'Eco App', 'modal.language_title': '言語を選択', 'modal.continue': '続行' },
-  ko: { 'app.title': 'Eco App', 'modal.language_title': '언어를 선택하세요', 'modal.continue': '계속' },
-  ar: { 'app.title': 'Eco App', 'modal.language_title': 'اختر لغتك', 'modal.continue': 'متابعة' },
-  hi: { 'app.title': 'Eco App', 'modal.language_title': 'अपनी भाषा चुनें', 'modal.continue': 'जारी रखें' },
-  bn: { 'app.title': 'Eco App', 'modal.language_title': 'আপনার ভাষা বেছে নিন', 'modal.continue': 'অব্যাহত রাখুন' },
-  ur: { 'app.title': 'Eco App', 'modal.language_title': 'اپنی زبان منتخب کریں', 'modal.continue': 'جاری رکھیں' },
-  id: { 'app.title': 'Eco App', 'modal.language_title': 'Pilih Bahasa Anda', 'modal.continue': 'Lanjutkan' },
-  ms: { 'app.title': 'Eco App', 'modal.language_title': 'Pilih Bahasa Anda', 'modal.continue': 'Teruskan' },
-  th: { 'app.title': 'Eco App', 'modal.language_title': 'เลือกภาษาของคุณ', 'modal.continue': 'ดำเนินการต่อ' },
-  vi: { 'app.title': 'Eco App', 'modal.language_title': 'Chọn ngôn ngữ của bạn', 'modal.continue': 'Tiếp tục' },
-  tl: { 'app.title': 'Eco App', 'modal.language_title': 'Piliin ang inyong wika', 'modal.continue': 'Magpatuloy' },
-  sw: { 'app.title': 'Eco App', 'modal.language_title': 'Chagua lugha yako', 'modal.continue': 'Endelea' },
-  tr: { 'app.title': 'Eco App', 'modal.language_title': 'Dilinizi seçin', 'modal.continue': 'Devam et' },
-  pl: { 'app.title': 'Eco App', 'modal.language_title': 'Wybierz swój język', 'modal.continue': 'Kontynuuj' },
-  nl: { 'app.title': 'Eco App', 'modal.language_title': 'Kies uw taal', 'modal.continue': 'Doorgaan' },
-  sv: { 'app.title': 'Eco App', 'modal.language_title': 'Välj ditt språk', 'modal.continue': 'Fortsätt' },
-  no: { 'app.title': 'Eco App', 'modal.language_title': 'Velg ditt språk', 'modal.continue': 'Fortsett' },
-  da: { 'app.title': 'Eco App', 'modal.language_title': 'Vælg dit sprog', 'modal.continue': 'Fortsæt' },
-  fi: { 'app.title': 'Eco App', 'modal.language_title': 'Valitse kielesi', 'modal.continue': 'Jatka' },
-  is: { 'app.title': 'Eco App', 'modal.language_title': 'Veldu tungumálið þitt', 'modal.continue': 'Halda áfram' },
-  cs: { 'app.title': 'Eco App', 'modal.language_title': 'Vyberte svůj jazyk', 'modal.continue': 'Pokračovat' },
-  sk: { 'app.title': 'Eco App', 'modal.language_title': 'Vyberte váš jazyk', 'modal.continue': 'Pokračovať' },
-  hu: { 'app.title': 'Eco App', 'modal.language_title': 'Válassza ki a nyelvét', 'modal.continue': 'Folytatás' },
-  ro: { 'app.title': 'Eco App', 'modal.language_title': 'Alegeți limba dvs.', 'modal.continue': 'Continuați' },
-  bg: { 'app.title': 'Eco App', 'modal.language_title': 'Изберете вашия език', 'modal.continue': 'Продължете' },
-  hr: { 'app.title': 'Eco App', 'modal.language_title': 'Odaberite svoj jezik', 'modal.continue': 'Nastavi' },
-  sr: { 'app.title': 'Eco App', 'modal.language_title': 'Изаберите свој језик', 'modal.continue': 'Настави' },
-  sl: { 'app.title': 'Eco App', 'modal.language_title': 'Izberite svoj jezik', 'modal.continue': 'Nadaljuj' },
-  et: { 'app.title': 'Eco App', 'modal.language_title': 'Valige oma keel', 'modal.continue': 'Jätka' },
-  lv: { 'app.title': 'Eco App', 'modal.language_title': 'Izvēlieties savu valodu', 'modal.continue': 'Turpināt' },
-  lt: { 'app.title': 'Eco App', 'modal.language_title': 'Pasirinkite savo kalbą', 'modal.continue': 'Tęsti' },
-  el: { 'app.title': 'Eco App', 'modal.language_title': 'Επιλέξτε τη γλώσσα σας', 'modal.continue': 'Συνέχεια' },
-  he: { 'app.title': 'Eco App', 'modal.language_title': 'בחר את השפה שלך', 'modal.continue': 'המשך' },
-  fa: { 'app.title': 'Eco App', 'modal.language_title': 'زبان خود را انتخاب کنید', 'modal.continue': 'ادامه' },
-  ta: { 'app.title': 'Eco App', 'modal.language_title': 'உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்', 'modal.continue': 'தொடரவும்' },
-  te: { 'app.title': 'Eco App', 'modal.language_title': 'మీ భాషను ఎంచుకోండి', 'modal.continue': 'కొనసాగించండి' },
-  ml: { 'app.title': 'Eco App', 'modal.language_title': 'നിങ്ങളുടെ ഭാഷ തിരഞ്ഞെടുക്കുക', 'modal.continue': 'തുടരുക' },
-  kn: { 'app.title': 'Eco App', 'modal.language_title': 'ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ', 'modal.continue': 'ಮುಂದುವರಿಸಿ' },
-  gu: { 'app.title': 'Eco App', 'modal.language_title': 'તમારી ભાષા પસંદ કરો', 'modal.continue': 'ચાલુ રાખો' },
-  pa: { 'app.title': 'Eco App', 'modal.language_title': 'ਆਪਣੀ ਭਾਸ਼ਾ ਚੁਣੋ', 'modal.continue': 'ਜਾਰੀ ਰੱਖੋ' },
-  mr: { 'app.title': 'Eco App', 'modal.language_title': 'तुमची भाषा निवडा', 'modal.continue': 'सुरू ठेवा' },
-  ne: { 'app.title': 'Eco App', 'modal.language_title': 'आफ्नो भाषा छान्नुहोस्', 'modal.continue': 'जारी राख्नुहोस्' },
-  si: { 'app.title': 'Eco App', 'modal.language_title': 'ඔබේ භාෂාව තෝරන්න', 'modal.continue': 'ඉදිරියට යන්න' },
-  my: { 'app.title': 'Eco App', 'modal.language_title': 'သင့်ဘာသာစကားကို ရွေးချယ်ပါ', 'modal.continue': 'ဆက်လက်' },
-  km: { 'app.title': 'Eco App', 'modal.language_title': 'ជ្រើសរើសភាសារបស់អ្នក', 'modal.continue': 'បន្ត' },
-  lo: { 'app.title': 'Eco App', 'modal.language_title': 'ເລືອກພາສາຂອງທ່ານ', 'modal.continue': 'ສືບຕໍ່' },
-  ka: { 'app.title': 'Eco App', 'modal.language_title': 'აირჩიეთ თქვენი ენა', 'modal.continue': 'გაგრძელება' },
-  hy: { 'app.title': 'Eco App', 'modal.language_title': 'Ընտրեք ձեր լեզուն', 'modal.continue': 'Շարունակել' },
-  az: { 'app.title': 'Eco App', 'modal.language_title': 'Dilinizi seçin', 'modal.continue': 'Davam et' },
-  kk: { 'app.title': 'Eco App', 'modal.language_title': 'Тіліңізді таңдаңыз', 'modal.continue': 'Жалғастыру' },
-  ky: { 'app.title': 'Eco App', 'modal.language_title': 'Тилиңизди тандаңыз', 'modal.continue': 'Улантуу' },
-  uz: { 'app.title': 'Eco App', 'modal.language_title': 'Tilingizni tanlang', 'modal.continue': 'Davom etish' },
-  tk: { 'app.title': 'Eco App', 'modal.language_title': 'Diliňizi saýlaň', 'modal.continue': 'Dowam et' },
-  tg: { 'app.title': 'Eco App', 'modal.language_title': 'Забони худро интихоб кунед', 'modal.continue': 'Идома додан' },
-  mn: { 'app.title': 'Eco App', 'modal.language_title': 'Хэлээ сонгоно уу', 'modal.continue': 'Үргэлжлүүлэх' },
-  am: { 'app.title': 'Eco App', 'modal.language_title': 'ቋንቋዎን ይምረጡ', 'modal.continue': 'ቀጣይ' },
-  yo: { 'app.title': 'Eco App', 'modal.language_title': 'Yan ede re', 'modal.continue': 'Tesiwaju' },
-  ig: { 'app.title': 'Eco App', 'modal.language_title': 'Họrọ asụsụ gị', 'modal.continue': 'Gaa n\'ihu' },
-  ha: { 'app.title': 'Eco App', 'modal.language_title': 'Zaɓi harshenku', 'modal.continue': 'Ci gaba' },
-  zu: { 'app.title': 'Eco App', 'modal.language_title': 'Khetha ulimi lwakho', 'modal.continue': 'Qhubeka' },
-  xh: { 'app.title': 'Eco App', 'modal.language_title': 'Khetha ulwimi lwakho', 'modal.continue': 'Qhubeka' },
-  af: { 'app.title': 'Eco App', 'modal.language_title': 'Kies jou taal', 'modal.continue': 'Gaan voort' },
-};
+const STORAGE_KEY_LANGUAGE = 'eco_app_language';
+const STORAGE_KEY_COUNTRY = 'eco_app_country';
 
 export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) => {
-  const [currentLanguage, setCurrentLanguage] = useState<Language>(languages[0]); // Default to English
+  const [currentLanguage, setCurrentLanguage] = useState<Language>(defaultLanguage);
+  const [currentCountry, setCurrentCountry] = useState<string>('US');
 
+  // Load saved preferences on mount
   useEffect(() => {
-    const savedLanguage = localStorage.getItem('selectedLanguage');
+    const savedLanguage = localStorage.getItem(STORAGE_KEY_LANGUAGE);
+    const savedCountry = localStorage.getItem(STORAGE_KEY_COUNTRY);
+    
     if (savedLanguage) {
       try {
-        const parsedLanguage = JSON.parse(savedLanguage);
-        const foundLanguage = languages.find(lang => lang.code === parsedLanguage.code);
-        if (foundLanguage) {
-          setCurrentLanguage(foundLanguage);
+        const parsed = JSON.parse(savedLanguage);
+        const found = getLanguageByCode(parsed.code);
+        if (found) {
+          setCurrentLanguage(found);
         }
       } catch (error) {
-        console.error('Error parsing saved language:', error);
-        // Clear corrupted data and use default language
-        localStorage.removeItem('selectedLanguage');
+        console.debug('Error parsing saved language:', error);
+        localStorage.removeItem(STORAGE_KEY_LANGUAGE);
       }
+    }
+    
+    if (savedCountry) {
+      setCurrentCountry(savedCountry);
     }
   }, []);
 
-  const changeLanguage = (language: Language) => {
-    setCurrentLanguage(language);
-    localStorage.setItem('selectedLanguage', JSON.stringify(language));
-  };
+  // Update document direction for RTL languages
+  useEffect(() => {
+    const isRTL = currentLanguage.rtl === true;
+    document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
+    document.documentElement.lang = currentLanguage.code;
+  }, [currentLanguage]);
 
-  const t = (key: string): string => {
-    const currentTranslations = translations[currentLanguage.code] || translations.en;
-    return currentTranslations[key] || translations.en[key] || key;
-  };
+  // Change language and persist
+  const changeLanguage = useCallback((language: Language) => {
+    setCurrentLanguage(language);
+    localStorage.setItem(STORAGE_KEY_LANGUAGE, JSON.stringify(language));
+  }, []);
+
+  // Set country and persist
+  const setCountry = useCallback((countryCode: string) => {
+    setCurrentCountry(countryCode);
+    localStorage.setItem(STORAGE_KEY_COUNTRY, countryCode);
+  }, []);
+
+  // Automatically set language based on country (used during onboarding)
+  const setLanguageByCountry = useCallback((countryCode: string) => {
+    // Set country first
+    setCurrentCountry(countryCode);
+    localStorage.setItem(STORAGE_KEY_COUNTRY, countryCode);
+    
+    // Get primary language for this country
+    const mapping = getLanguageForCountry(countryCode);
+    const language = getLanguageByCode(mapping.primary);
+    
+    if (language) {
+      setCurrentLanguage(language);
+      localStorage.setItem(STORAGE_KEY_LANGUAGE, JSON.stringify(language));
+    }
+  }, []);
+
+  // Translation function with parameter interpolation
+  const t = useCallback((key: string, params?: Record<string, string | number>): string => {
+    let text = getTranslation(currentLanguage.code, key);
+    
+    // Interpolate parameters: {{paramName}}
+    if (params) {
+      Object.entries(params).forEach(([paramKey, value]) => {
+        text = text.replace(new RegExp(`{{${paramKey}}}`, 'g'), String(value));
+      });
+    }
+    
+    return text;
+  }, [currentLanguage.code]);
+
+  // Regional formatting functions
+  const formatNumber = useCallback((value: number): string => {
+    return formatNum(value, currentCountry);
+  }, [currentCountry]);
+
+  const formatCurrency = useCallback((value: number): string => {
+    return formatCurr(value, currentCountry);
+  }, [currentCountry]);
+
+  const formatDate = useCallback((date: Date): string => {
+    return formatD(date, currentCountry);
+  }, [currentCountry]);
+
+  const formatTime = useCallback((date: Date): string => {
+    return formatT(date, currentCountry);
+  }, [currentCountry]);
+
+  // Get alternative languages for current country
+  const alternativeLanguages = useMemo((): Language[] => {
+    const altCodes = getAlternativeLanguages(currentCountry);
+    return altCodes
+      .map(code => getLanguageByCode(code))
+      .filter((lang): lang is Language => lang !== undefined);
+  }, [currentCountry]);
+
+  // Get regional format for current country
+  const regionalFormat = useMemo(() => {
+    return getRegionalFormat(currentCountry);
+  }, [currentCountry]);
+
+  // Check if current language is RTL
+  const isRTL = currentLanguage.rtl === true;
+
+  const value = useMemo(() => ({
+    currentLanguage,
+    currentCountry,
+    regionalFormat,
+    changeLanguage,
+    setCountry,
+    setLanguageByCountry,
+    t,
+    formatNumber,
+    formatCurrency,
+    formatDate,
+    formatTime,
+    alternativeLanguages,
+    isRTL,
+  }), [
+    currentLanguage,
+    currentCountry,
+    regionalFormat,
+    changeLanguage,
+    setCountry,
+    setLanguageByCountry,
+    t,
+    formatNumber,
+    formatCurrency,
+    formatDate,
+    formatTime,
+    alternativeLanguages,
+    isRTL,
+  ]);
 
   return (
-    <LanguageContext.Provider value={{ currentLanguage, changeLanguage, t }}>
+    <LanguageContext.Provider value={value}>
       {children}
     </LanguageContext.Provider>
   );
