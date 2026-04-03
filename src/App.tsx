@@ -65,7 +65,7 @@ const TabShell = ({
   children: React.ReactNode; 
   skeleton: React.ReactNode 
 }) => (
-  <div className="min-h-screen bg-background pb-20">
+  <div className="min-h-screen bg-background">
     <Suspense fallback={skeleton}>
       {children}
     </Suspense>
@@ -103,11 +103,12 @@ const App = () => {
                   <Routes>
                     <Route path="/" element={<Onboarding />} />
                     <Route path="/home" element={
-                      <TabShell skeleton={<HomeSkeleton />}>
+                      <div className="min-h-screen bg-background">
                         <Suspense fallback={<HomeSkeleton />}>
                           <Index />
                         </Suspense>
-                      </TabShell>
+                        <BottomNav />
+                      </div>
                     } />
                     <Route path="/wallet" element={
                       <TabShell skeleton={<WalletSkeleton />}>
