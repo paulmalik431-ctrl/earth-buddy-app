@@ -6,19 +6,16 @@ import { useMining } from "@/contexts/MiningContext";
 import { RewardAnimation } from "./RewardAnimation";
 import { ReferralSuccessAnimation } from "./ReferralSuccessAnimation";
 import { ThemeToggle } from "./ThemeToggle";
-import { BottomNav } from "./BottomNav";
 
-import { MiningHero } from "./mining/MiningHero";
+import { EarthMiningButton } from "./mining/EarthMiningButton";
+import { SessionTimer } from "./mining/SessionTimer";
 import { StreakCardSimple } from "./mining/StreakCardSimple";
 import { useStreakSimple } from "@/hooks/useStreakSimple";
 
 import { BalanceCard } from "./home/BalanceCard";
 import { QuickActionsRow } from "./home/QuickActionsRow";
-import { FeaturedProjectCard } from "./home/FeaturedProjectCard";
-import { SupportButton } from "./home/SupportButton";
-import { ImpactStatsRow } from "./home/ImpactStatsRow";
 
-import { Shield, Zap } from "lucide-react";
+import { Shield } from "lucide-react";
 import { Button } from "./ui/button";
 import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
@@ -26,13 +23,13 @@ import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
 import { useAuthSession } from "@/hooks/useAuthSession";
 
-// Lazy load heavy modals and ads - they're rarely used on initial load
+// Lazy load heavy modals and ads
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
 const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
 const MiningStatsModal = lazy(() => import("./MiningStatsModal").then(m => ({ default: m.MiningStatsModal })));
 const BannerAdSlot = lazy(() => import("./ads/BannerAdSlot").then(m => ({ default: m.BannerAdSlot })));
 
-// DEFER adManager import - don't load on initial bundle
+// DEFER adManager import
 let adManager: typeof import('@/services/adManager').adManager | null = null;
 const getAdManager = async () => {
   if (!adManager) {
@@ -46,25 +43,19 @@ const PiHeaderContent = memo(() => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { isAdmin } = useAdminCheck();
-  
-  // CENTRALIZED AUTH - prevents duplicate auth calls
   const { user, userId, isAuthenticated } = useAuthSession();
   
-  // Cache-first data loading with useMemo for initial value
   const cachedBalance = useMemo(() => getCache<number>(CACHE_KEYS.DASHBOARD_BALANCE), []);
   const [realBalance, setRealBalance] = useState<number | null>(cachedBalance);
   const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
   const [userName, setUserName] = useState<string>('');
   
-  // Use the SIMPLE streak hook - no caching, always server truth
   const { streak, isLoading: isStreakLoading, checkin } = useStreakSimple();
 
-  // Animation states
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
   const [rewardAmount, setRewardAmount] = useState(0);
   const [showReferralSuccess, setShowReferralSuccess] = useState(false);
 
-  // Use the mining context
   const {
     isMining,
     isLoading,
@@ -78,101 +69,51 @@ const PiHeaderContent = memo(() => {
     startMining,
   } = useMining();
 
-  // OneSignal is now deferred in main.tsx - removed from here to speed up first paint
-
-  // Modal states
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSpeedModal, setShowSpeedModal] = useState(false);
   const [showMiningStats, setShowMiningStats] = useState(false);
 
-  // Fetch real balance from Supabase - uses cached userId
   const fetchRealBalance = useCallback(async () => {
-    if (!userId) {
-      setIsBalanceLoading(false);
-      return;
-    }
-    
+    if (!userId) { setIsBalanceLoading(false); return; }
     try {
       const { data, error } = await supabase
         .from('eco_balances')
         .select('balance_points')
         .eq('user_id', userId)
         .maybeSingle();
-        
-      if (error) {
-        console.error('Error fetching balance:', error);
-        setIsBalanceLoading(false);
-        return;
-      }
-      
+      if (error) { setIsBalanceLoading(false); return; }
       const balance = Number(data?.balance_points) || 0;
       setRealBalance(balance);
       setCache(CACHE_KEYS.DASHBOARD_BALANCE, balance);
-    } catch (error) {
-      console.error('Error in fetchRealBalance:', error);
-    } finally {
-      setIsBalanceLoading(false);
-    }
+    } catch {} finally { setIsBalanceLoading(false); }
   }, [userId]);
 
-  // Fetch user profile data - uses cached userId
   const fetchUserProfile = useCallback(async () => {
     if (!userId) return;
-    
     try {
-      const { data } = await supabase
-        .from('profiles')
-        .select('full_name, first_name, last_name')
-        .eq('id', userId)
-        .maybeSingle();
-        
+      const { data } = await supabase.from('profiles').select('full_name, first_name, last_name').eq('id', userId).maybeSingle();
       if (data) {
-        const name = data.full_name || 
-          `${data.first_name || ''} ${data.last_name || ''}`.trim() || 
-          'User';
-        setUserName(name);
+        setUserName(data.full_name || `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'User');
       }
-    } catch (error) {
-      console.error('Error fetching user profile:', error);
-    }
+    } catch {}
   }, [userId]);
 
-  // Track if component is mounted for cleanup
   const isMountedRef = useRef(true);
+  useEffect(() => { isMountedRef.current = true; return () => { isMountedRef.current = false; }; }, []);
 
-  // Track mounted state
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
-  // Deferred data fetching - non-blocking, only when authenticated
   useEffect(() => {
     if (!isAuthenticated) return;
-    
     fetchRealBalance();
     fetchUserProfile();
 
-    // DEFER realtime subscription
     let channel: ReturnType<typeof supabase.channel> | null = null;
     const realtimeTimer = setTimeout(() => {
-      channel = supabase
-        .channel('balance-changes')
-        .on('postgres_changes', {
-          event: '*',
-          schema: 'public',
-          table: 'eco_balances'
-        }, () => {
-          if (isMountedRef.current) {
-            fetchRealBalance();
-          }
-        })
-        .subscribe();
+      channel = supabase.channel('balance-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'eco_balances' }, () => {
+          if (isMountedRef.current) fetchRealBalance();
+        }).subscribe();
     }, 2000);
 
-    // DEFER banner ad
     const adTimer = setTimeout(async () => {
       const mgr = await getAdManager();
       mgr.initBannerDeferred(500);
@@ -181,91 +122,45 @@ const PiHeaderContent = memo(() => {
     return () => {
       clearTimeout(realtimeTimer);
       clearTimeout(adTimer);
-      if (channel) {
-        supabase.removeChannel(channel);
-      }
+      if (channel) supabase.removeChannel(channel);
       getAdManager().then(mgr => mgr.hideBanner()).catch(() => {});
     };
   }, [fetchRealBalance, fetchUserProfile]);
 
-  // Prevent double-tap during async operations
   const isActionInProgressRef = useRef(false);
 
   const handleMiningToggle = async () => {
-    if (isMining) {
-      setShowMiningStats(true);
-      return;
-    }
-    
-    // Prevent double-tap
+    if (isMining) { setShowMiningStats(true); return; }
     if (isActionInProgressRef.current) return;
     isActionInProgressRef.current = true;
-    
     try {
-      // Show interstitial BEFORE mining starts (non-blocking with timeout)
       const mgr = await getAdManager();
       await mgr.showAdForContext('mining_start');
-      
-      // Start mining after ad (or timeout)
       await startMining();
-      
-      // Call streak checkin after mining starts
-      await checkin().catch(e => console.log('[PiHeader] Streak checkin failed:', e));
-      
+      await checkin().catch(() => {});
       mgr.resetAdSession();
-    } finally {
-      isActionInProgressRef.current = false;
-    }
+    } finally { isActionInProgressRef.current = false; }
   };
 
   const handleBoostClick = async () => {
-    // Prevent double-tap
     if (isActionInProgressRef.current) return;
     isActionInProgressRef.current = true;
-    
     try {
       if (!userId) {
-        toast({
-          title: "Sign in required",
-          description: "Please sign in to watch ads and earn boosts.",
-          variant: "destructive",
-        });
-        isActionInProgressRef.current = false;
+        toast({ title: "Sign in required", description: "Please sign in to earn boosts.", variant: "destructive" });
         return;
       }
-
       const mgr = await getAdManager();
       const result = await mgr.showAdForContext('boost_activation');
       if (result.shown || result.skipped) {
-        const boostDurationMs = 30 * 60 * 1000; // 30 minutes
-        const now = new Date();
-        const expiresAt = new Date(now.getTime() + boostDurationMs);
-
-        await supabase.from('boosts').insert({
-          user_id: userId,
-          type: 'ad_reward',
-          value: 1.5,
-          expires_at: expiresAt.toISOString(),
-        });
-
-        toast({
-          title: "1.5x Boost Activated!",
-          description: "Your rate is boosted for 30 minutes.",
-        });
+        const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+        await supabase.from('boosts').insert({ user_id: userId, type: 'ad_reward', value: 1.5, expires_at: expiresAt.toISOString() });
+        toast({ title: "1.5x Boost Activated!", description: "Your rate is boosted for 30 minutes." });
       }
-    } catch (error) {
-      console.error('Error with boost:', error);
-      toast({
-        title: "Boost unavailable",
-        description: "Please try again later.",
-        variant: "destructive",
-      });
-    } finally {
-      isActionInProgressRef.current = false;
-    }
+    } catch {
+      toast({ title: "Boost unavailable", description: "Please try again later.", variant: "destructive" });
+    } finally { isActionInProgressRef.current = false; }
   };
-
-  // handleTakeAction removed - now handled by SupportButton component
 
   const numericBalance = typeof realBalance === 'number' ? realBalance : 0;
   const displayBalance = numericBalance + (isMining ? liveEarnings : 0);
@@ -273,34 +168,21 @@ const PiHeaderContent = memo(() => {
   const sessionExpired = isMining && timeRemaining <= 0;
 
   return (
-    <div className="bg-background pb-20 min-h-screen">
-      {/* Main Content - 12px spacing between components */}
-      <div className="container-app py-4 space-y-3 safe-top">
+    <div className="bg-background min-h-screen">
+      <div className="container-app py-4 space-y-4 safe-top pb-24">
         
-        {/* Header Bar - Compact */}
+        {/* Header Bar */}
         <header className="flex items-center justify-between py-1">
           <div className="flex items-center gap-2">
-            <img 
-              src={ecoLogo} 
-              alt="ECOIN" 
-              className="w-6 h-6 object-contain"
-            />
+            <img src={ecoLogo} alt="ECOIN" className="w-6 h-6 object-contain" />
             <span className="text-sm font-bold text-primary">ECOIN</span>
             {userName && (
-              <span className="text-xs text-muted-foreground">
-                • {userName.split(' ')[0]}
-              </span>
+              <span className="text-xs text-muted-foreground">• {userName.split(' ')[0]}</span>
             )}
           </div>
-          
           <div className="flex items-center gap-1">
             {isAdmin && (
-              <Button 
-                variant="ghost" 
-                size="icon-sm"
-                onClick={() => navigate('/admin')} 
-                title="Admin"
-              >
+              <Button variant="ghost" size="icon-sm" onClick={() => navigate('/admin')} title="Admin">
                 <Shield className="w-4 h-4 text-primary" />
               </Button>
             )}
@@ -308,41 +190,45 @@ const PiHeaderContent = memo(() => {
           </div>
         </header>
 
-        {/* Balance Card */}
+        {/* Ecoin Balance Card */}
         <BalanceCard
           balance={displayBalance}
           isLoading={isBalanceLoading}
           onWalletClick={() => navigate('/wallet')}
         />
 
-        {/* Boost indicator - inline compact */}
+        {/* Boost indicator */}
         {boostMultiplier > 1 && (
-          <div className="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-primary/5 border border-primary/10">
-            <div className="flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-primary" />
-              <span className="text-xs font-medium text-primary">{boostMultiplier}x Active</span>
-            </div>
+          <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-primary/5 border border-primary/10">
+            <span className="text-xs font-medium text-primary">⚡ {boostMultiplier}x Active</span>
             <BoostCountdown boostMultiplier={boostMultiplier} />
           </div>
         )}
 
-        {/* Mining Hero - Tappable ring with session indicator */}
-        <MiningHero
+        {/* Earth Mining Button */}
+        <EarthMiningButton
           isActive={isMining}
-          isPaused={sessionExpired}
-          isSessionPaused={isSessionPaused}
-          sessionNumber={sessionNumber}
+          isPaused={sessionExpired || isSessionPaused}
           isLoading={isLoading}
           progress={progress}
-          timeRemaining={timeRemaining}
-          rate={miningRate}
           earned={liveEarnings}
-          boostMultiplier={boostMultiplier}
-          onStart={handleMiningToggle}
-          onBoost={handleBoostClick}
+          sessionNumber={sessionNumber}
+          onTap={handleMiningToggle}
         />
 
-        {/* Quick Actions */}
+        {/* Timer - show when active */}
+        {isMining && !sessionExpired && !isSessionPaused && (
+          <SessionTimer timeRemaining={timeRemaining} isActive={true} className="py-1" />
+        )}
+
+        {/* Session pause message */}
+        {isSessionPaused && (
+          <p className="text-center text-xs text-warning font-medium">
+            Session 1 complete! Tap the Earth to start Session 2
+          </p>
+        )}
+
+        {/* Quick Actions - Boost, Take Action, Invite */}
         <QuickActionsRow
           onBoost={handleBoostClick}
           onTakeAction={() => navigate('/projects')}
@@ -350,82 +236,36 @@ const PiHeaderContent = memo(() => {
         />
 
         {/* Streak Card */}
-        <StreakCardSimple
-          streak={streak}
-          isLoading={isStreakLoading}
-        />
+        <StreakCardSimple streak={streak} isLoading={isStreakLoading} />
 
-        {/* Support Climate Action */}
-        <SupportButton />
-
-        {/* Environmental Impact Stats */}
-        <ImpactStatsRow />
-
-        {/* Featured Project */}
-        <FeaturedProjectCard
-          onClick={() => navigate('/projects')}
-        />
+        {/* Banner Ad */}
+        <Suspense fallback={null}>
+          <BannerAdSlot className="rounded-xl overflow-hidden" />
+        </Suspense>
       </div>
 
-      {/* Banner Ad Slot - Lazy loaded */}
-      <Suspense fallback={<div className="h-12 px-4" />}>
-        <BannerAdSlot className="px-4" />
-      </Suspense>
-
-      {/* Bottom Navigation */}
-      <BottomNav />
-
-      {/* Modals - Lazy loaded */}
+      {/* Modals */}
       <Suspense fallback={null}>
-        {showInviteModal && (
-          <ReferralModal 
-            open={showInviteModal} 
-            onOpenChange={setShowInviteModal} 
-          />
-        )}
+        {showInviteModal && <ReferralModal open={showInviteModal} onOpenChange={setShowInviteModal} />}
       </Suspense>
-
       <Suspense fallback={null}>
-        {showSpeedModal && (
-          <SpeedTierModal 
-            open={showSpeedModal} 
-            onOpenChange={setShowSpeedModal} 
-            currentRate={miningRate} 
-          />
-        )}
+        {showSpeedModal && <SpeedTierModal open={showSpeedModal} onOpenChange={setShowSpeedModal} currentRate={miningRate} />}
       </Suspense>
-
       <Suspense fallback={null}>
         {showMiningStats && (
-          <MiningStatsModal 
-            open={showMiningStats} 
-            onClose={() => setShowMiningStats(false)} 
-            onUpgrade={() => {
-              setShowMiningStats(false);
-              setShowSpeedModal(true);
-            }} 
+          <MiningStatsModal
+            open={showMiningStats}
+            onClose={() => setShowMiningStats(false)}
+            onUpgrade={() => { setShowMiningStats(false); setShowSpeedModal(true); }}
           />
         )}
       </Suspense>
 
-      {/* Animations */}
-      <RewardAnimation 
-        show={showRewardAnimation} 
-        amount={rewardAmount} 
-        onComplete={() => {
-          setShowRewardAnimation(false);
-          fetchRealBalance();
-        }} 
-      />
-
-      <ReferralSuccessAnimation 
-        show={showReferralSuccess} 
-        onComplete={() => setShowReferralSuccess(false)} 
-      />
+      <RewardAnimation show={showRewardAnimation} amount={rewardAmount} onComplete={() => { setShowRewardAnimation(false); fetchRealBalance(); }} />
+      <ReferralSuccessAnimation show={showReferralSuccess} onComplete={() => setShowReferralSuccess(false)} />
     </div>
   );
 });
 
 PiHeaderContent.displayName = 'PiHeaderContent';
-
 export { PiHeaderContent as PiHeader };

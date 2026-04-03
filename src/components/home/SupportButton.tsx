@@ -1,10 +1,10 @@
 /**
- * SupportButton - Single consolidated button for climate action support
+ * Take Action Button - Single consolidated button for climate action
  * 
  * Rules:
- * - Only one support per user per day
- * - Always shows interstitial ad before recording support
- * - Shows countdown to next day when already supported
+ * - Only one action per user per day
+ * - Always shows interstitial ad before recording action
+ * - Shows countdown to next day when already acted
  * - Exists ONLY ONCE in the entire app (on Home screen)
  */
 
@@ -35,24 +35,15 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
 
   const handleClick = async () => {
     if (hasSupportedToday || isCheckinLoading) return;
-    
     const success = await support();
-    
     if (success) {
-      toast.success('🌍 Thank you for supporting climate action!', {
-        duration: 3000,
-      });
+      toast.success('🌍 Thank you for taking climate action!', { duration: 3000 });
     }
   };
 
   if (isLoading) {
     return (
-      <Button 
-        disabled 
-        className={`w-full h-9 ${className}`}
-        variant="outline"
-        size="sm"
-      >
+      <Button disabled className={`w-full h-9 ${className}`} variant="outline" size="sm">
         <Loader2 className="w-4 h-4 mr-2 animate-spin" strokeWidth={2} />
         Loading...
       </Button>
@@ -61,17 +52,9 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
 
   if (hasSupportedToday) {
     return (
-      <Button 
-        disabled 
-        className={`w-full h-12 rounded-[14px] bg-card border-border ${className}`}
-        variant="outline"
-        size="lg"
-      >
-        {/* 24px, 2px stroke icons */}
+      <Button disabled className={`w-full h-12 rounded-[14px] bg-card border-border ${className}`} variant="outline" size="lg">
         <CheckCircle className="w-5 h-5 mr-2 text-primary" strokeWidth={2} />
-        <span className="text-muted-foreground text-sm">
-          Supported today
-        </span>
+        <span className="text-muted-foreground text-sm">Action taken today</span>
         <span className="ml-auto flex items-center text-xs text-muted-foreground">
           <Clock className="w-4 h-4 mr-1" strokeWidth={2} />
           {formatTimeUntilMidnight(secondsUntilMidnight)}
@@ -90,13 +73,12 @@ export const SupportButton = memo(({ className = '' }: SupportButtonProps) => {
       {isCheckinLoading ? (
         <>
           <Loader2 className="w-5 h-5 mr-2 animate-spin" strokeWidth={2} />
-          <span className="text-sm">Supporting...</span>
+          <span className="text-sm">Processing...</span>
         </>
       ) : (
         <>
-          {/* 24px, 2px stroke icon */}
           <Heart className="w-5 h-5 mr-2" strokeWidth={2} />
-          <span className="text-sm font-semibold">Support Climate Action</span>
+          <span className="text-sm font-semibold">Take Action</span>
         </>
       )}
     </Button>

@@ -23,24 +23,9 @@ export const QuickActionsRow = memo(({
   className,
 }: QuickActionsRowProps) => {
   const actions: QuickAction[] = [
-    {
-      icon: Zap,
-      label: 'Boost',
-      onClick: onBoost,
-      variant: 'primary',
-    },
-    {
-      icon: Globe,
-      label: 'Projects',
-      onClick: onTakeAction,
-      variant: 'default',
-    },
-    {
-      icon: Users,
-      label: 'Invite',
-      onClick: onInvite,
-      variant: 'info',
-    },
+    { icon: Zap, label: 'Boost', onClick: onBoost, variant: 'primary' },
+    { icon: Globe, label: 'Take Action', onClick: onTakeAction, variant: 'default' },
+    { icon: Users, label: 'Invite', onClick: onInvite, variant: 'info' },
   ];
 
   const variantStyles = {
@@ -54,7 +39,6 @@ export const QuickActionsRow = memo(({
       {actions.map((action) => {
         const IconComponent = action.icon;
         const isActive = action.variant === 'primary';
-        
         return (
           <button
             key={action.label}
@@ -67,14 +51,7 @@ export const QuickActionsRow = memo(({
               variantStyles[action.variant || 'default']
             )}
           >
-            {/* Rounded outline icon - 24px, 2px stroke */}
-            <IconComponent 
-              className={cn(
-                "w-6 h-6",
-                isActive && "icon-glow"
-              )} 
-              strokeWidth={2}
-            />
+            <IconComponent className={cn("w-6 h-6", isActive && "icon-glow")} strokeWidth={2} />
             <span className="text-xs font-medium">{action.label}</span>
           </button>
         );
