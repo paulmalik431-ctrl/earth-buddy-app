@@ -19,40 +19,38 @@ export const BottomNav = () => {
   const isActive = (href: string) => location.pathname === href;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border safe-bottom">
-      <div className="max-w-md mx-auto px-1">
-        <div className="flex items-center justify-around py-2">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-xl border-t border-border/50 safe-bottom">
+      <div className="max-w-md mx-auto">
+        <div className="flex items-center justify-around py-1.5">
           {navItems.map((item) => {
             const IconComponent = item.icon;
             const active = isActive(item.href);
-            
+
             return (
               <button
                 key={item.href}
                 onClick={() => navigate(item.href)}
                 className={cn(
-                  'relative flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors duration-150 touch-manipulation',
-                  active
-                    ? 'text-primary'
-                    : 'text-muted-foreground hover:text-foreground active:text-foreground'
+                  'relative flex flex-col items-center gap-0.5 px-4 py-2 rounded-xl',
+                  'transition-all duration-200 touch-manipulation',
+                  'active:scale-95',
+                  active ? 'text-primary' : 'text-muted-foreground'
                 )}
               >
-                {/* Rounded outline icons - 24px size, 2px stroke */}
-                <IconComponent 
-                  className={cn(
-                    "w-6 h-6 transition-all",
-                    active ? "text-primary icon-glow" : "text-muted-foreground"
-                  )} 
-                  strokeWidth={2}
-                />
+                <div className={cn(
+                  'relative flex items-center justify-center w-7 h-7',
+                  active && 'icon-glow'
+                )}>
+                  <IconComponent className="w-[22px] h-[22px]" strokeWidth={active ? 2.2 : 1.8} />
+                </div>
                 <span className={cn(
-                  "text-[10px] font-medium",
-                  active ? "text-primary" : "text-muted-foreground"
+                  'text-[10px] font-medium leading-none',
+                  active ? 'text-primary' : 'text-muted-foreground'
                 )}>
                   {t(item.labelKey)}
                 </span>
                 {active && (
-                  <div className="absolute -bottom-1 w-8 h-0.5 bg-primary rounded-full" />
+                  <div className="absolute -top-0.5 w-6 h-0.5 bg-primary rounded-full" />
                 )}
               </button>
             );
