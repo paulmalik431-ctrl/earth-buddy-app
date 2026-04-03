@@ -73,6 +73,13 @@ const TabShell = ({
   </div>
 );
 
+// Minimal inline fallback for auth - no heavy skeleton
+const AuthFallback = () => (
+  <div className="min-h-screen bg-background flex items-center justify-center">
+    <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+  </div>
+);
+
 const App = () => {
   const [showStreakCelebration, setShowStreakCelebration] = useState(false);
   const [celebrationStreak, setCelebrationStreak] = useState(0);
@@ -112,30 +119,22 @@ const App = () => {
                     } />
                     <Route path="/wallet" element={
                       <TabShell skeleton={<WalletSkeleton />}>
-                        <Suspense fallback={<WalletSkeleton />}>
-                          <Wallet />
-                        </Suspense>
+                        <Wallet />
                       </TabShell>
                     } />
                     <Route path="/team" element={
                       <TabShell skeleton={<TeamSkeleton />}>
-                        <Suspense fallback={<TeamSkeleton />}>
-                          <Team />
-                        </Suspense>
+                        <Team />
                       </TabShell>
                     } />
                     <Route path="/climate-gigs" element={
                       <TabShell skeleton={<HubSkeleton />}>
-                        <Suspense fallback={<HubSkeleton />}>
-                          <ClimateGigs />
-                        </Suspense>
+                        <ClimateGigs />
                       </TabShell>
                     } />
                     <Route path="/settings" element={
                       <TabShell skeleton={<SettingsSkeleton />}>
-                        <Suspense fallback={<SettingsSkeleton />}>
-                          <Settings />
-                        </Suspense>
+                        <Settings />
                       </TabShell>
                     } />
                     <Route path="/chat" element={
@@ -164,7 +163,7 @@ const App = () => {
                       </Suspense>
                     } />
                     <Route path="/auth" element={
-                      <Suspense fallback={<PageSkeleton />}>
+                      <Suspense fallback={<AuthFallback />}>
                         <AuthPage />
                       </Suspense>
                     } />
