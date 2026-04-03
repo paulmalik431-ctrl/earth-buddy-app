@@ -163,7 +163,7 @@ const App = () => {
                       </Suspense>
                     } />
                     <Route path="/auth" element={
-                      <Suspense fallback={<PageSkeleton />}>
+                      <Suspense fallback={<AuthFallback />}>
                         <AuthPage />
                       </Suspense>
                     } />
