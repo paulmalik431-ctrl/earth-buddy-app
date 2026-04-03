@@ -65,7 +65,7 @@ const TabShell = ({
   children: React.ReactNode; 
   skeleton: React.ReactNode 
 }) => (
-  <div className="min-h-screen bg-background pb-20">
+  <div className="min-h-screen bg-background">
     <Suspense fallback={skeleton}>
       {children}
     </Suspense>
