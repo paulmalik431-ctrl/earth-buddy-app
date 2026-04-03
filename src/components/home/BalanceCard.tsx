@@ -26,7 +26,7 @@ export const BalanceCard = memo(({
       <div className="flex items-center justify-between">
         <div className="space-y-0.5">
           <p className="text-[13px] text-muted-foreground uppercase tracking-wide">
-            ECOIN Balance
+            Ecoin Balance
           </p>
           {isLoading ? (
             <Skeleton className="h-8 w-28" />
