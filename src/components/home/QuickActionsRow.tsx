@@ -2,13 +2,6 @@ import { memo } from 'react';
 import { Zap, Globe, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-interface QuickAction {
-  icon: typeof Zap;
-  label: string;
-  onClick: () => void;
-  variant?: 'default' | 'primary' | 'info';
-}
-
 interface QuickActionsRowProps {
   onBoost: () => void;
   onTakeAction: () => void;
@@ -22,37 +15,36 @@ export const QuickActionsRow = memo(({
   onInvite,
   className,
 }: QuickActionsRowProps) => {
-  const actions: QuickAction[] = [
-    { icon: Zap, label: 'Boost', onClick: onBoost, variant: 'primary' },
-    { icon: Globe, label: 'Take Action', onClick: onTakeAction, variant: 'default' },
-    { icon: Users, label: 'Invite', onClick: onInvite, variant: 'info' },
+  const actions = [
+    { icon: Zap, label: 'Boost', onClick: onBoost, accent: true },
+    { icon: Globe, label: 'Take Action', onClick: onTakeAction },
+    { icon: Users, label: 'Invite', onClick: onInvite },
   ];
 
-  const variantStyles = {
-    default: 'text-foreground bg-card hover:bg-muted border-border',
-    primary: 'text-primary bg-primary/10 hover:bg-primary/15 border-primary/30',
-    info: 'text-info bg-info/10 hover:bg-info/15 border-info/30',
-  };
-
   return (
-    <div className={cn('grid grid-cols-3 gap-3', className)}>
+    <div className={cn('grid grid-cols-3 gap-2.5', className)}>
       {actions.map((action) => {
-        const IconComponent = action.icon;
-        const isActive = action.variant === 'primary';
+        const Icon = action.icon;
         return (
           <button
             key={action.label}
             onClick={action.onClick}
             className={cn(
-              'flex flex-col items-center gap-1.5 py-3 px-2 rounded-[14px]',
-              'border shadow-card',
-              'transition-all duration-150',
-              'active:scale-[0.97] touch-manipulation',
-              variantStyles[action.variant || 'default']
+              'flex flex-col items-center gap-2 py-3.5 px-2 rounded-2xl',
+              'border transition-all duration-150',
+              'active:scale-[0.96] touch-manipulation',
+              action.accent
+                ? 'bg-primary/8 border-primary/20 text-primary hover:bg-primary/12'
+                : 'bg-card border-border/50 text-foreground hover:bg-muted'
             )}
           >
-            <IconComponent className={cn("w-6 h-6", isActive && "icon-glow")} strokeWidth={2} />
-            <span className="text-xs font-medium">{action.label}</span>
+            <div className={cn(
+              'w-10 h-10 rounded-xl flex items-center justify-center',
+              action.accent ? 'bg-primary/15' : 'bg-muted'
+            )}>
+              <Icon className={cn('w-5 h-5', action.accent && 'icon-glow')} strokeWidth={2} />
+            </div>
+            <span className="text-xs font-semibold">{action.label}</span>
           </button>
         );
       })}

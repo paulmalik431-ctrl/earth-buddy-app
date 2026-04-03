@@ -7,44 +7,22 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { TrendingUp, Calendar, Lock, Zap, History, ArrowDown, Clock, CheckCircle, XCircle } from "lucide-react";
+import { TrendingUp, Calendar, Lock, Zap, History, ArrowDown, Clock, CheckCircle, XCircle, Wallet as WalletIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
-interface Transaction {
-  id: string;
-  amount: number;
-  type: string;
-  description: string;
-  created_at: string;
-}
-
-interface Withdrawal {
-  id: string;
-  amount: number;
-  status: string;
-  requested_at: string;
-  processed_at: string | null;
-  transaction_hash: string | null;
-  destination_wallet: string;
-}
-
-interface BoostStatus {
-  active: boolean;
-  value: number;
-  expires_at: string | null;
-}
+interface Transaction { id: string; amount: number; type: string; description: string; created_at: string; }
+interface Withdrawal { id: string; amount: number; status: string; requested_at: string; processed_at: string | null; transaction_hash: string | null; destination_wallet: string; }
 
 const Wallet = () => {
   const navigate = useNavigate();
   const [balance, setBalance] = useState(0);
   const [lifetimePoints, setLifetimePoints] = useState(0);
   const [activeDays, setActiveDays] = useState(0);
-  const [userName, setUserName] = useState("");
-  const [miningRate, setMiningRate] = useState(0.011415525);
-  const [boostStatus, setBoostStatus] = useState<BoostStatus>({ active: false, value: 0, expires_at: null });
+  const [miningRate] = useState(0.011415525);
+  const [boostValue, setBoostValue] = useState(0);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [showWithdrawalModal, setShowWithdrawalModal] = useState(false);
@@ -54,352 +32,119 @@ const Wallet = () => {
 
   useEffect(() => {
     fetchWalletData();
-    
-    // Set up real-time subscription for balance updates
-    const channel = supabase
-      .channel('wallet-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'eco_balances' }, () => {
-        fetchWalletData();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => {
-        fetchTransactions();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawals' }, () => {
-        fetchWithdrawals();
-      })
+    const channel = supabase.channel('wallet-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'eco_balances' }, fetchWalletData)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, fetchTransactions)
       .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    return () => { supabase.removeChannel(channel); };
   }, []);
 
   const fetchWalletData = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        navigate("/auth");
-        return;
-      }
-
-      // Fetch balance
-      const { data: balanceData } = await supabase
-        .from("eco_balances")
-        .select("balance_points, lifetime_points")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (balanceData) {
-        setBalance(Number(balanceData.balance_points) || 0);
-        setLifetimePoints(Number(balanceData.lifetime_points) || 0);
-      }
-
-      // Fetch streak days
-      const { data: streakData } = await supabase
-        .from("user_streaks")
-        .select("current_streak_days")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (streakData) {
-        setActiveDays(streakData.current_streak_days || 0);
-      }
-
-      // Fetch active boost
-      const { data: boostData } = await supabase
-        .from("boosts")
-        .select("*")
-        .eq("user_id", user.id)
-        .gt("expires_at", new Date().toISOString())
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (boostData) {
-        setBoostStatus({
-          active: true,
-          value: Number(boostData.value),
-          expires_at: boostData.expires_at
-        });
-      } else {
-        setBoostStatus({ active: false, value: 0, expires_at: null });
-      }
-
-      // Fetch today's mining
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const { data: todayData } = await supabase
-        .from("transactions")
-        .select("amount")
-        .eq("user_id", user.id)
-        .eq("type", "mining")
-        .gte("created_at", today.toISOString());
-
-      if (todayData) {
-        const total = todayData.reduce((sum, t) => sum + Number(t.amount), 0);
-        setTodayMined(total);
-      }
-
-      // Fetch user name
-      const { data: profileData } = await supabase
-        .from("profiles")
-        .select("full_name, first_name")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (profileData) {
-        setUserName(profileData.full_name || profileData.first_name || "User");
-      }
-
-      await fetchTransactions();
-      await fetchWithdrawals();
-    } catch (error) {
-      console.error("Error fetching wallet data:", error);
-    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { navigate("/auth"); return; }
+    const [{ data: bal }, { data: str }, { data: boost }] = await Promise.all([
+      supabase.from("eco_balances").select("balance_points, lifetime_points").eq("user_id", user.id).maybeSingle(),
+      supabase.from("user_streaks").select("current_streak_days").eq("user_id", user.id).maybeSingle(),
+      supabase.from("boosts").select("value").eq("user_id", user.id).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    setBalance(Number(bal?.balance_points) || 0);
+    setLifetimePoints(Number(bal?.lifetime_points) || 0);
+    setActiveDays(str?.current_streak_days || 0);
+    setBoostValue(Number(boost?.value) || 0);
+    const today = new Date(); today.setHours(0,0,0,0);
+    const { data: td } = await supabase.from("transactions").select("amount").eq("user_id", user.id).eq("type", "mining").gte("created_at", today.toISOString());
+    setTodayMined(td?.reduce((s, t) => s + Number(t.amount), 0) || 0);
+    fetchTransactions();
+    fetchWithdrawals();
   };
 
   const fetchTransactions = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data } = await supabase
-        .from("transactions")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(20);
-
-      if (data) {
-        setTransactions(data);
-      }
-    } catch (error) {
-      console.error("Error fetching transactions:", error);
-    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data } = await supabase.from("transactions").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
+    if (data) setTransactions(data);
   };
 
   const fetchWithdrawals = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data } = await supabase
-        .from("withdrawals")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
-
-      if (data) {
-        setWithdrawals(data);
-      }
-    } catch (error) {
-      console.error("Error fetching withdrawals:", error);
-    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data } = await supabase.from("withdrawals").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
+    if (data) setWithdrawals(data);
   };
 
   const handleWithdrawalRequest = async () => {
-    if (!destinationWallet.trim()) {
-      toast.error("Please enter a destination wallet address");
-      return;
-    }
-
-    if (balance <= 0) {
-      toast.error("Insufficient balance for withdrawal");
-      return;
-    }
-
+    if (!destinationWallet.trim()) { toast.error("Enter a wallet address"); return; }
+    if (balance <= 0) { toast.error("Insufficient balance"); return; }
     setIsSubmitting(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-
-      const { error } = await supabase
-        .from("withdrawals")
-        .insert({
-          user_id: user.id,
-          amount: balance,
-          destination_wallet: destinationWallet,
-          status: "pending"
-        });
-
+      const { error } = await supabase.from("withdrawals").insert({ user_id: user.id, amount: balance, destination_wallet: destinationWallet, status: "pending" });
       if (error) throw error;
-
-      toast.success("Withdrawal request submitted successfully! Processing may take up to 48 hours.");
+      toast.success("Withdrawal request submitted!");
       setShowWithdrawalModal(false);
       setDestinationWallet("");
       fetchWalletData();
-    } catch (error) {
-      console.error("Error submitting withdrawal:", error);
-      toast.error("Failed to submit withdrawal request");
-    } finally {
-      setIsSubmitting(false);
-    }
+    } catch { toast.error("Failed to submit"); } finally { setIsSubmitting(false); }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "approved": return "text-green-500";
-      case "pending": return "text-yellow-500";
-      case "rejected": return "text-red-500";
-      case "processing": return "text-blue-500";
-      default: return "text-muted-foreground";
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "approved": return <CheckCircle className="w-4 h-4" />;
-      case "rejected": return <XCircle className="w-4 h-4" />;
-      default: return <Clock className="w-4 h-4" />;
-    }
-  };
-
-  const getTypeColor = (type: string) => {
-    switch (type) {
-      case "mining": return "text-green-500";
-      case "bonus": return "text-blue-500";
-      case "support": return "text-purple-500";
-      case "withdrawal": return "text-red-500";
-      case "referral": return "text-yellow-500";
-      default: return "text-muted-foreground";
-    }
-  };
-
+  const effectiveRate = miningRate * (1 + boostValue);
   const withdrawalProgress = (activeDays / 365) * 100;
-  const daysUntilWithdrawal = Math.max(0, 365 - activeDays);
-  const effectiveMiningRate = miningRate * (1 + (boostStatus.active ? boostStatus.value : 0));
+  const daysLeft = Math.max(0, 365 - activeDays);
+
+  const getTypeColor = (t: string) => {
+    const m: Record<string,string> = { mining: 'text-primary', bonus: 'text-info', referral: 'text-warning', withdrawal: 'text-destructive' };
+    return m[t] || 'text-muted-foreground';
+  };
 
   return (
     <div className="min-h-screen bg-background pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-40 bg-card border-b border-border px-4 py-4">
-        <div className="max-w-md mx-auto">
-          <h1 className="text-2xl font-bold text-center text-foreground">
-            My Wallet
-          </h1>
-          {userName && (
-            <p className="text-sm text-muted-foreground text-center mt-1">
-              {userName}
-            </p>
-          )}
+      <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-xl border-b border-border/50 px-5 py-4 safe-top">
+        <div className="max-w-md mx-auto flex items-center justify-center gap-2">
+          <WalletIcon className="w-5 h-5 text-primary" />
+          <h1 className="text-xl font-bold text-foreground">My Wallet</h1>
         </div>
       </div>
 
-      {/* Content */}
-      <div className="max-w-md mx-auto px-4 py-6 space-y-4">
-        {/* Balance Card */}
-        <Card className="bg-card border-border rounded-[20px]">
-          <CardHeader>
-            <CardTitle className="text-center text-muted-foreground text-sm">
-              Total ECOIN Balance
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-center">
-            <div className="text-5xl font-bold text-primary mb-2">
-              {balance.toFixed(6)}
-            </div>
-            <div className="text-sm text-muted-foreground">
-              Lifetime: {lifetimePoints.toFixed(6)} ECOIN
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Mining Stats */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Zap className="w-5 h-5 text-primary" />
-              Mining Stats
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Current Speed</span>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold">{effectiveMiningRate.toFixed(6)} ECOIN/hr</span>
-                {boostStatus.active && (
-                  <span className="text-xs bg-primary/20 text-primary px-2 py-1 rounded-full animate-pulse">
-                    +{(boostStatus.value * 100).toFixed(0)}% Boost
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Mined Today</span>
-              <span className="font-semibold text-primary">{todayMined.toFixed(6)}</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Active Days</span>
-              <span className="font-semibold">{activeDays}/365</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 gap-4">
-          <Card>
-            <CardContent className="pt-6 text-center">
-              <TrendingUp className="w-8 h-8 text-primary mx-auto mb-2" />
-              <div className="text-2xl font-bold text-foreground">
-                {lifetimePoints.toFixed(3)}
-              </div>
-              <div className="text-xs text-muted-foreground mt-1">Total Mined</div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="pt-6 text-center">
-              <Calendar className="w-8 h-8 text-primary mx-auto mb-2" />
-              <div className="text-2xl font-bold text-foreground">{activeDays}</div>
-              <div className="text-xs text-muted-foreground mt-1">Active Days</div>
-            </CardContent>
-          </Card>
+      <div className="max-w-md mx-auto px-5 py-5 space-y-5">
+        {/* Balance hero */}
+        <div className="card-premium p-6 text-center">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest mb-2">Total Ecoin Balance</p>
+          <div className="text-4xl font-bold text-primary font-mono tabular-nums mb-1">
+            {balance.toFixed(6)}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Lifetime: {lifetimePoints.toFixed(6)} ECOIN
+          </p>
         </div>
 
-        {/* Transactions History */}
+        {/* Stats row */}
+        <div className="grid grid-cols-3 gap-3">
+          {[
+            { label: 'Speed', value: `${effectiveRate.toFixed(4)}`, sub: '/hr', icon: Zap },
+            { label: 'Today', value: todayMined.toFixed(4), sub: '', icon: TrendingUp },
+            { label: 'Days', value: `${activeDays}`, sub: '/365', icon: Calendar },
+          ].map(s => (
+            <div key={s.label} className="card-premium p-3 text-center">
+              <s.icon className="w-5 h-5 text-primary mx-auto mb-1.5" />
+              <div className="text-base font-bold text-foreground tabular-nums">{s.value}<span className="text-muted-foreground text-xs">{s.sub}</span></div>
+              <div className="text-[10px] text-muted-foreground mt-0.5">{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        {boostValue > 0 && (
+          <div className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-primary/8 border border-primary/15">
+            <Zap className="w-4 h-4 text-primary" />
+            <span className="text-xs font-semibold text-primary">+{(boostValue * 100).toFixed(0)}% Boost Active</span>
+          </div>
+        )}
+
+        {/* Withdrawal progress */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <History className="w-5 h-5 text-primary" />
-              Recent Transactions
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {transactions.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                No transactions yet. Start mining to earn ECOIN!
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {transactions.map((tx) => (
-                  <div key={tx.id} className="flex justify-between items-center py-2 border-b border-border last:border-0">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className={`text-sm font-medium capitalize ${getTypeColor(tx.type)}`}>
-                          {tx.type}
-                        </span>
-                      </div>
-                      {tx.description && (
-                        <p className="text-xs text-muted-foreground mt-1">{tx.description}</p>
-                      )}
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {format(new Date(tx.created_at), "dd MMM, HH:mm")}
-                      </p>
-                    </div>
-                    <div className={`font-bold ${tx.amount >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                      {tx.amount >= 0 ? '+' : ''}{tx.amount.toFixed(6)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Withdrawal Card */}
-        <Card className="border-primary/30">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="flex items-center gap-2">
               <Lock className="w-5 h-5 text-primary" />
               Withdrawal Status
             </CardTitle>
@@ -408,140 +153,109 @@ const Wallet = () => {
             <div>
               <div className="flex justify-between text-sm mb-2">
                 <span className="text-muted-foreground">Progress</span>
-                <span className="font-semibold text-primary">
-                  {activeDays}/365 days
-                </span>
+                <span className="font-semibold text-primary">{activeDays}/365 days</span>
               </div>
-              <Progress value={withdrawalProgress} className="h-3" />
+              <Progress value={withdrawalProgress} className="h-2.5" />
             </div>
-
-            <div className="bg-muted/20 rounded-lg p-4 space-y-2">
-              <div className="flex items-center gap-2 text-sm">
-                <span className="text-muted-foreground">Days remaining:</span>
-                <span className="font-bold text-primary text-lg">
-                  {daysUntilWithdrawal}
-                </span>
+            <div className="rounded-xl bg-muted/30 p-4">
+              <div className="flex items-baseline gap-2 mb-1">
+                <span className="text-2xl font-bold text-primary tabular-nums">{daysLeft}</span>
+                <span className="text-sm text-muted-foreground">days remaining</span>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Withdrawals are unlocked after 365 consecutive days of mining to
-                ensure long-term commitment to environmental impact.
+                Mine daily to unlock withdrawals. Your ECOIN is safely stored and growing.
               </p>
             </div>
-
-            <Button
-              variant="default"
-              className="w-full"
-              disabled={activeDays < 365}
-              onClick={() => setShowWithdrawalModal(true)}
-            >
+            <Button className="w-full" disabled={activeDays < 365} onClick={() => setShowWithdrawalModal(true)}>
               <ArrowDown className="w-4 h-4 mr-2" />
-              {activeDays >= 365 ? "Request Withdrawal" : "Locked"}
+              {activeDays >= 365 ? "Request Withdrawal" : `Locked — ${daysLeft} days left`}
             </Button>
           </CardContent>
         </Card>
 
-        {/* Withdrawal History */}
-        {withdrawals.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <History className="w-5 h-5 text-primary" />
-                Withdrawal History
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {withdrawals.map((withdrawal) => (
-                  <div key={withdrawal.id} className="p-3 bg-muted/20 rounded-lg space-y-2">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm font-semibold">
-                        {withdrawal.amount.toFixed(6)} ECOIN
-                      </span>
-                      <div className={`flex items-center gap-1 text-sm ${getStatusColor(withdrawal.status)}`}>
-                        {getStatusIcon(withdrawal.status)}
-                        <span className="capitalize">{withdrawal.status}</span>
-                      </div>
+        {/* Transactions */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <History className="w-5 h-5 text-primary" />
+              Recent Activity
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {transactions.length === 0 ? (
+              <div className="text-center py-8">
+                <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3">
+                  <History className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <p className="text-sm font-medium text-foreground mb-1">No activity yet</p>
+                <p className="text-xs text-muted-foreground">Start mining to see your transactions</p>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {transactions.map((tx) => (
+                  <div key={tx.id} className="flex items-center justify-between py-3 border-b border-border/50 last:border-0">
+                    <div>
+                      <span className={`text-sm font-medium capitalize ${getTypeColor(tx.type)}`}>{tx.type}</span>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        {format(new Date(tx.created_at), "dd MMM, HH:mm")}
+                      </p>
                     </div>
-                    <div className="text-xs text-muted-foreground space-y-1">
-                      <p>Requested: {format(new Date(withdrawal.requested_at), "dd MMM yyyy, HH:mm")}</p>
-                      {withdrawal.processed_at && (
-                        <p>Processed: {format(new Date(withdrawal.processed_at), "dd MMM yyyy, HH:mm")}</p>
-                      )}
-                      <p className="truncate">To: {withdrawal.destination_wallet}</p>
-                      {withdrawal.transaction_hash && (
-                        <p className="truncate font-mono">TX: {withdrawal.transaction_hash}</p>
-                      )}
-                    </div>
+                    <span className={`font-mono text-sm font-semibold ${tx.amount >= 0 ? 'text-primary' : 'text-destructive'}`}>
+                      {tx.amount >= 0 ? '+' : ''}{tx.amount.toFixed(6)}
+                    </span>
                   </div>
                 ))}
               </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Withdrawal history */}
+        {withdrawals.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Withdrawal History</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {withdrawals.map((w) => (
+                <div key={w.id} className="p-3 rounded-xl bg-muted/20 space-y-1">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm font-semibold">{w.amount.toFixed(6)} ECOIN</span>
+                    <div className="flex items-center gap-1 text-xs capitalize">
+                      {w.status === 'approved' ? <CheckCircle className="w-3.5 h-3.5 text-primary" /> : w.status === 'rejected' ? <XCircle className="w-3.5 h-3.5 text-destructive" /> : <Clock className="w-3.5 h-3.5 text-warning" />}
+                      <span>{w.status}</span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground truncate">To: {w.destination_wallet}</p>
+                </div>
+              ))}
             </CardContent>
           </Card>
         )}
 
-        {/* Info Note */}
-        <Card className="bg-primary/5 border-primary/20">
-          <CardContent className="pt-6">
-            <p className="text-xs text-muted-foreground text-center leading-relaxed">
-              Continue mining daily to maintain your streak and unlock withdrawal
-              capabilities. Your E-coins are safely stored and will be available
-              once you reach 365 active days.
-            </p>
-          </CardContent>
-        </Card>
+        <BannerAdSlot className="rounded-2xl overflow-hidden" />
       </div>
 
-      {/* Withdrawal Modal */}
+      {/* Withdrawal modal */}
       <Dialog open={showWithdrawalModal} onOpenChange={setShowWithdrawalModal}>
         <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Request Withdrawal</DialogTitle>
-          </DialogHeader>
+          <DialogHeader><DialogTitle>Request Withdrawal</DialogTitle></DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 text-center">
-              <p className="text-sm text-muted-foreground mb-1">Withdrawal Amount</p>
-              <p className="text-3xl font-bold text-primary">{balance.toFixed(6)} E-coins</p>
+            <div className="card-premium p-4 text-center">
+              <p className="text-xs text-muted-foreground mb-1">Amount</p>
+              <p className="text-3xl font-bold text-primary font-mono">{balance.toFixed(6)}</p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="wallet">Destination Wallet Address</Label>
-              <Input
-                id="wallet"
-                placeholder="Enter your wallet address or email"
-                value={destinationWallet}
-                onChange={(e) => setDestinationWallet(e.target.value)}
-                className="w-full"
-              />
-              <p className="text-xs text-muted-foreground">
-                Enter a crypto wallet address or email for fiat payout
-              </p>
+              <Label htmlFor="wallet">Destination Wallet</Label>
+              <Input id="wallet" placeholder="Enter wallet address or email" value={destinationWallet} onChange={(e) => setDestinationWallet(e.target.value)} />
             </div>
-            <div className="space-y-3 pt-4">
-              <Button
-                onClick={handleWithdrawalRequest}
-                disabled={isSubmitting || !destinationWallet.trim()}
-                className="w-full"
-              >
-                {isSubmitting ? "Submitting..." : "Submit Withdrawal Request"}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setShowWithdrawalModal(false)}
-                className="w-full"
-              >
-                Cancel
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground text-center leading-relaxed">
-              Your withdrawal request will be reviewed and processed within 48 hours.
-              You will receive a confirmation once approved.
-            </p>
+            <Button onClick={handleWithdrawalRequest} disabled={isSubmitting || !destinationWallet.trim()} className="w-full">
+              {isSubmitting ? "Submitting..." : "Submit Request"}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Banner ad above bottom nav */}
-      <BannerAdSlot className="fixed bottom-16 left-0 right-0 z-30" />
-      
       <BottomNav />
     </div>
   );
