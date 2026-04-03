@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -13,8 +13,8 @@ import {
   getUserFriendlyError, 
   withTimeout 
 } from "@/lib/authHelpers";
-import { CountrySelector, countries } from "@/components/CountrySelector";
-import { useLanguage, languages } from "@/contexts/LanguageContext";
+import { CountrySelector } from "@/components/CountrySelector";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 // Country dial codes mapping
 const countryDialCodes: Record<string, string> = {
@@ -44,7 +44,6 @@ const countryDialCodes: Record<string, string> = {
   UZ: "+998", VU: "+678", VA: "+379", VE: "+58", VN: "+84", YE: "+967", ZM: "+260", ZW: "+263",
 };
 
-// Validation schemas
 const emailSchema = z.string().email({ message: "Please enter a valid email" }).max(255);
 const passwordSchema = z.string().min(8, { message: "Password must be at least 8 characters" }).max(72);
 const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max(100);
@@ -60,7 +59,7 @@ const AuthPage = () => {
   const [fullName, setFullName] = useState("");
   const [country, setCountry] = useState("");
   const [phone, setPhone] = useState("");
-  const [mode, setMode] = useState<"signin" | "signup">("signup");
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [inlineError, setInlineError] = useState<string | null>(null);
@@ -68,41 +67,26 @@ const AuthPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { t, setLanguageByCountry } = useLanguage();
+  const isRedirectingRef = useRef(false);
   
-  // Get referral code from URL if present
   const referralCode = searchParams.get("ref");
-
-  // Get dial code for selected country
   const dialCode = country ? countryDialCodes[country] || "" : "";
 
-  // Clear inline error when user starts typing
   const clearError = useCallback(() => {
     if (inlineError) setInlineError(null);
   }, [inlineError]);
 
-  // Auto-set language when country changes
   useEffect(() => {
-    if (country) {
-      setLanguageByCountry(country);
-    }
+    if (country) setLanguageByCountry(country);
   }, [country, setLanguageByCountry]);
 
   useEffect(() => {
-    document.title = mode === "signup" 
-      ? `${t('auth.signup')} – Eco App` 
-      : `${t('auth.login')} – Eco App`;
-  }, [mode, t]);
-
-  // Single auth listener - handles all auth state changes
-  useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, currentSession) => {
-      if (event === 'SIGNED_IN' && currentSession?.user) {
-        setTimeout(() => {
-          handlePostSignup(currentSession.user);
-        }, 0);
+      if (event === 'SIGNED_IN' && currentSession?.user && !isRedirectingRef.current) {
+        isRedirectingRef.current = true;
+        handlePostSignup(currentSession.user);
       }
     });
-    
     return () => subscription.unsubscribe();
   }, [navigate]);
 
@@ -110,39 +94,20 @@ const AuthPage = () => {
     navigate("/home");
     
     const storedReferralCode = localStorage.getItem("referral_code");
-    
     if (storedReferralCode) {
       try {
         const { data: inviter } = await supabase
-          .from("profiles")
-          .select("id")
-          .eq("referral_code", storedReferralCode)
-          .maybeSingle();
-
+          .from("profiles").select("id").eq("referral_code", storedReferralCode).maybeSingle();
         if (inviter) {
           const authToken = (await supabase.auth.getSession()).data.session?.access_token;
-          
-          await fetch(
-            'https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/award-referral-boost',
-            {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${authToken}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                inviter_id: inviter.id,
-                invitee_id: signedInUser.id,
-                action: 'record_signup',
-              }),
-            }
-          );
+          await fetch('https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/award-referral-boost', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ inviter_id: inviter.id, invitee_id: signedInUser.id, action: 'record_signup' }),
+          });
         }
-        
         localStorage.removeItem("referral_code");
-      } catch (error) {
-        console.debug("Referral processing error:", error);
-      }
+      } catch (error) { console.debug("Referral processing error:", error); }
     }
     
     checkProfileCompletion(signedInUser.id);
@@ -152,60 +117,36 @@ const AuthPage = () => {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
-      
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('first_name, last_name, country')
-        .eq('id', userId)
-        .abortSignal(controller.signal)
-        .single();
-      
+      const { data: profile } = await supabase.from('profiles').select('first_name, last_name, country')
+        .eq('id', userId).abortSignal(controller.signal).single();
       clearTimeout(timeoutId);
-
       if (!profile?.first_name || !profile?.last_name || !profile?.country) {
         navigate("/profile-completion", { replace: true });
       }
-    } catch (error) {
-      console.debug("Profile check error:", error);
-    }
+    } catch (error) { console.debug("Profile check error:", error); }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setInlineError(null);
 
     try {
       const emailValidation = emailSchema.safeParse(email);
-      if (!emailValidation.success) {
-        throw new Error(emailValidation.error.errors[0].message);
-      }
-      
+      if (!emailValidation.success) throw new Error(emailValidation.error.errors[0].message);
       const passwordValidation = passwordSchema.safeParse(password);
-      if (!passwordValidation.success) {
-        throw new Error(passwordValidation.error.errors[0].message);
-      }
+      if (!passwordValidation.success) throw new Error(passwordValidation.error.errors[0].message);
 
       if (mode === "signup") {
         const nameValidation = nameSchema.safeParse(fullName);
-        if (!nameValidation.success) {
-          throw new Error(nameValidation.error.errors[0].message);
-        }
-
+        if (!nameValidation.success) throw new Error(nameValidation.error.errors[0].message);
         const countryValidation = countrySchema.safeParse(country);
-        if (!countryValidation.success) {
-          throw new Error(countryValidation.error.errors[0].message);
-        }
-
+        if (!countryValidation.success) throw new Error(countryValidation.error.errors[0].message);
         const phoneValidation = phoneSchema.safeParse(phone);
-        if (!phoneValidation.success) {
-          throw new Error(phoneValidation.error.errors[0].message);
-        }
+        if (!phoneValidation.success) throw new Error(phoneValidation.error.errors[0].message);
 
-        if (referralCode) {
-          localStorage.setItem("referral_code", referralCode);
-        }
-
+        if (referralCode) localStorage.setItem("referral_code", referralCode);
         await clearAuthState();
 
         const nameParts = fullName.trim().split(" ");
@@ -215,67 +156,33 @@ const AuthPage = () => {
 
         const { data, error } = await withTimeout(
           supabase.auth.signUp({
-            email,
-            password,
+            email, password,
             options: { 
               emailRedirectTo: `${window.location.origin}/home`,
-              data: {
-                first_name: firstName,
-                last_name: lastName,
-                full_name: fullName.trim(),
-                phone: fullPhoneNumber,
-                country: country,
-              }
+              data: { first_name: firstName, last_name: lastName, full_name: fullName.trim(), phone: fullPhoneNumber, country },
             },
-          }),
-          12000,
-          'Request timed out'
+          }), 12000, 'Request timed out'
         );
         
         if (data?.user && !data?.session) {
-          toast({ 
-            title: t('auth.checkEmail'),
-            description: t('auth.confirmationSent'),
-          });
+          toast({ title: t('auth.checkEmail'), description: t('auth.confirmationSent') });
           setLoading(false);
           return;
         }
-        
-        if (error) {
-          throw error;
-        }
+        if (error) throw error;
         
         if (data?.user) {
-          supabase
-            .from('profiles')
-            .update({ 
-              recovery_phone: fullPhoneNumber,
-              country: country,
-              first_name: firstName,
-              last_name: lastName,
-              full_name: fullName.trim(),
-            })
-            .eq('id', data.user.id)
-            .then(() => {});
+          supabase.from('profiles').update({ 
+            recovery_phone: fullPhoneNumber, country, first_name: firstName, last_name: lastName, full_name: fullName.trim(),
+          }).eq('id', data.user.id).then(() => {});
         }
-        
-        toast({ 
-          title: t('auth.welcomeToEco'),
-          description: referralCode ? t('auth.referralBonus') : undefined
-        });
+        toast({ title: t('auth.welcomeToEco'), description: referralCode ? t('auth.referralBonus') : undefined });
       } else {
         await clearAuthState();
-        
         const { error } = await withTimeout(
-          supabase.auth.signInWithPassword({ email, password }),
-          12000,
-          'Request timed out'
+          supabase.auth.signInWithPassword({ email, password }), 12000, 'Request timed out'
         );
-        
-        if (error) {
-          throw error;
-        }
-        
+        if (error) throw error;
         toast({ title: t('auth.welcomeBack') });
       }
     } catch (err: unknown) {
@@ -287,33 +194,25 @@ const AuthPage = () => {
     }
   };
 
-
   return (
-    <main className="min-h-screen bg-background flex flex-col items-center justify-center px-4">
-      {/* Logo */}
-      <div className="mb-8 flex flex-col items-center">
+    <main className="min-h-screen bg-background flex flex-col items-center justify-center px-5">
+      {/* Logo - compact */}
+      <div className="mb-10 flex flex-col items-center">
         <img 
           src={ecoLogo} 
-          alt="Eco App Logo" 
-          className="w-24 h-24 object-contain mb-3"
+          alt="Eco App" 
+          className="w-20 h-20 object-contain"
           loading="eager"
-          fetchPriority="high"
           decoding="sync"
         />
-        <h1 className="text-2xl font-semibold text-foreground">Eco App</h1>
-        {mode === "signup" && (
-          <p className="text-sm text-muted-foreground mt-1">{t('auth.joinMovement')}</p>
-        )}
+        <h1 className="text-2xl font-bold text-foreground mt-2 tracking-tight">Eco App</h1>
       </div>
 
-      {/* Auth Card */}
+      {/* Auth Form - clean, minimal */}
       <section className="w-full max-w-sm">
-        <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-center mb-4 text-foreground">
-            {mode === "signup" ? t('auth.createAccount') : t('auth.welcomeBack')}
-          </h2>
-          <form onSubmit={handleSubmit} className="space-y-3">
-            {mode === "signup" && (
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          {mode === "signup" && (
+            <>
               <Input 
                 type="text"
                 placeholder={t('auth.fullName')}
@@ -322,142 +221,131 @@ const AuthPage = () => {
                 required
                 maxLength={100}
                 disabled={loading}
-                className="h-11"
+                className="h-12 rounded-xl bg-muted/50 border-border text-base"
+                autoComplete="name"
               />
-            )}
-            {mode === "signup" && (
-              <div>
-                <CountrySelector
-                  value={country}
-                  onChange={(val) => { setCountry(val); clearError(); }}
-                  disabled={loading}
-                />
-              </div>
-            )}
-            {mode === "signup" && (
+              <CountrySelector
+                value={country}
+                onChange={(val) => { setCountry(val); clearError(); }}
+                disabled={loading}
+              />
               <div className="flex gap-2">
-                <div className="flex items-center justify-center h-11 px-3 bg-muted border border-border rounded-md text-sm text-muted-foreground min-w-[60px]">
+                <div className="flex items-center justify-center h-12 px-3 bg-muted/50 border border-border rounded-xl text-sm text-muted-foreground min-w-[64px] font-medium">
                   {dialCode || "+---"}
                 </div>
                 <Input 
                   type="tel"
                   placeholder={t('auth.phone')}
                   value={phone}
-                  onChange={(e) => { 
-                    const digits = e.target.value.replace(/\D/g, '');
-                    setPhone(digits); 
-                    clearError(); 
-                  }}
+                  onChange={(e) => { setPhone(e.target.value.replace(/\D/g, '')); clearError(); }}
                   required
                   maxLength={12}
                   disabled={loading || !country}
-                  className="h-11 flex-1"
+                  className="h-12 rounded-xl bg-muted/50 border-border text-base flex-1"
+                  autoComplete="tel"
                 />
               </div>
-            )}
-            <Input 
-              type="email"
-              placeholder={t('auth.email')}
-              value={email}
-              onChange={(e) => { setEmail(e.target.value); clearError(); }}
-              required
-              maxLength={255}
-              disabled={loading}
-              className="h-11"
-            />
-            <div className="relative">
-              <Input 
-                type={showPassword ? "text" : "password"}
-                placeholder={t('auth.password')}
-                value={password}
-                onChange={(e) => { setPassword(e.target.value); clearError(); }}
-                required
-                minLength={8}
-                maxLength={72}
-                disabled={loading}
-                className="h-11 pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            
-            {inlineError && (
-              <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-sm text-destructive animate-in fade-in slide-in-from-top-1 duration-200">
-                {inlineError}
-              </div>
-            )}
-            
-            <Button 
-              type="submit" 
-              className="w-full h-12 font-semibold text-base" 
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  {mode === "signup" ? t('auth.creatingAccount') : t('auth.signingIn')}
-                </>
-              ) : (
-                mode === "signup" ? t('auth.createAccount') : t('auth.login')
-              )}
-            </Button>
-            
-            {mode === "signin" && (
-              <div className="text-center pt-2">
-                <Link 
-                  to="/forgot-password" 
-                  className="text-sm text-muted-foreground hover:text-primary transition-colors"
-                >
-                  {t('auth.forgotPassword')}
-                </Link>
-              </div>
-            )}
-          </form>
-        </div>
+            </>
+          )}
 
-        {/* Switch mode */}
-        <div className="mt-4 rounded-xl border border-border bg-card p-4 text-center">
+          <Input 
+            type="email"
+            placeholder={t('auth.email')}
+            value={email}
+            onChange={(e) => { setEmail(e.target.value); clearError(); }}
+            required
+            maxLength={255}
+            disabled={loading}
+            className="h-12 rounded-xl bg-muted/50 border-border text-base"
+            autoComplete="email"
+          />
+
+          <div className="relative">
+            <Input 
+              type={showPassword ? "text" : "password"}
+              placeholder={t('auth.password')}
+              value={password}
+              onChange={(e) => { setPassword(e.target.value); clearError(); }}
+              required
+              minLength={8}
+              maxLength={72}
+              disabled={loading}
+              className="h-12 rounded-xl bg-muted/50 border-border text-base pr-11"
+              autoComplete={mode === "signin" ? "current-password" : "new-password"}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
+              tabIndex={-1}
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+          
+          {inlineError && (
+            <div className="rounded-xl bg-destructive/10 border border-destructive/20 px-4 py-2.5 text-sm text-destructive">
+              {inlineError}
+            </div>
+          )}
+          
+          <Button 
+            type="submit" 
+            className="w-full h-12 font-semibold text-base rounded-xl mt-1" 
+            disabled={loading}
+          >
+            {loading ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              mode === "signup" ? t('auth.createAccount') : t('auth.login')
+            )}
+          </Button>
+          
+          {mode === "signin" && (
+            <div className="text-center">
+              <Link 
+                to="/forgot-password" 
+                className="text-sm text-muted-foreground hover:text-primary transition-colors"
+              >
+                {t('auth.forgotPassword')}
+              </Link>
+            </div>
+          )}
+        </form>
+
+        {/* Toggle login/signup */}
+        <div className="mt-6 text-center">
           {mode === "signin" ? (
-            <span className="text-sm text-foreground">
+            <p className="text-sm text-muted-foreground">
               {t('auth.noAccount')}{" "}
               <button 
-                className="text-primary font-semibold hover:opacity-80 transition-opacity" 
+                className="text-primary font-semibold" 
                 onClick={() => { setMode("signup"); clearError(); }}
                 disabled={loading}
               >
                 {t('auth.signup')}
               </button>
-            </span>
+            </p>
           ) : (
-            <span className="text-sm text-foreground">
+            <p className="text-sm text-muted-foreground">
               {t('auth.haveAccount')}{" "}
               <button 
-                className="text-primary font-semibold hover:opacity-80 transition-opacity" 
+                className="text-primary font-semibold" 
                 onClick={() => { setMode("signin"); clearError(); }}
                 disabled={loading}
               >
                 {t('auth.login')}
               </button>
-            </span>
+            </p>
           )}
         </div>
 
-        {/* Privacy & Terms footer */}
-        <div className="mt-4 text-center">
-          <p className="text-xs text-muted-foreground">
+        <div className="mt-6 text-center">
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
             {t('auth.agreeTerms')}{' '}
-            <Link to="/privacy-policy" className="text-primary hover:underline">
-              {t('auth.privacyPolicy')}
-            </Link>
-            {' '}&{' '}
-            <Link to="/privacy-policy" className="text-primary hover:underline">
-              {t('auth.termsOfService')}
-            </Link>
+            <Link to="/privacy-policy" className="text-primary hover:underline">{t('auth.privacyPolicy')}</Link>
+            {' & '}
+            <Link to="/privacy-policy" className="text-primary hover:underline">{t('auth.termsOfService')}</Link>
           </p>
         </div>
       </section>

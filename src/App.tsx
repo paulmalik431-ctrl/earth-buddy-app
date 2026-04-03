@@ -73,6 +73,13 @@ const TabShell = ({
   </div>
 );
 
+// Minimal inline fallback for auth - no heavy skeleton
+const AuthFallback = () => (
+  <div className="min-h-screen bg-background flex items-center justify-center">
+    <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+  </div>
+);
+
 const App = () => {
   const [showStreakCelebration, setShowStreakCelebration] = useState(false);
   const [celebrationStreak, setCelebrationStreak] = useState(0);
