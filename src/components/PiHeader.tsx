@@ -12,6 +12,9 @@ import { StreakCardSimple } from "./mining/StreakCardSimple";
 import { useStreakSimple } from "@/hooks/useStreakSimple";
 import { BalanceCard } from "./home/BalanceCard";
 import { QuickActionsRow } from "./home/QuickActionsRow";
+import { DailyProgress } from "./home/DailyProgress";
+import { MotivationalBanner } from "./home/MotivationalBanner";
+import { CommunityProof } from "./home/CommunityProof";
 import { Shield, Leaf } from "lucide-react";
 import { Button } from "./ui/button";
 import { BoostCountdown } from "./BoostCountdown";
@@ -19,6 +22,7 @@ import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { useDailySupport } from "@/hooks/useDailySupport";
 
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
 const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
@@ -56,6 +60,9 @@ const PiHeaderContent = memo(() => {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSpeedModal, setShowSpeedModal] = useState(false);
   const [showMiningStats, setShowMiningStats] = useState(false);
+
+  // Daily support status for progress tracking
+  const { hasSupportedToday } = useDailySupport();
 
   const fetchRealBalance = useCallback(async () => {
     if (!userId) { setIsBalanceLoading(false); return; }
@@ -132,7 +139,7 @@ const PiHeaderContent = memo(() => {
 
   return (
     <div className="bg-background min-h-screen">
-      <div className="container-app py-4 space-y-5 safe-top pb-24">
+      <div className="container-app py-4 space-y-4 safe-top pb-24">
 
         {/* Header */}
         <header className="flex items-center justify-between">
@@ -162,6 +169,9 @@ const PiHeaderContent = memo(() => {
           streak={streak}
           onWalletClick={() => navigate('/wallet')}
         />
+
+        {/* Motivational message */}
+        <MotivationalBanner streak={streak} balance={displayBalance} isMining={isMining} />
 
         {/* Active boost indicator */}
         {boostMultiplier > 1 && (
@@ -193,6 +203,13 @@ const PiHeaderContent = memo(() => {
           </p>
         )}
 
+        {/* Daily Progress Tracker */}
+        <DailyProgress
+          hasMined={isMining || liveEarnings > 0}
+          hasTakenAction={hasSupportedToday}
+          streakActive={streak > 0}
+        />
+
         {/* Quick Actions */}
         <QuickActionsRow
           onBoost={handleBoostClick}
@@ -202,6 +219,9 @@ const PiHeaderContent = memo(() => {
 
         {/* Streak */}
         <StreakCardSimple streak={streak} isLoading={isStreakLoading} />
+
+        {/* Community proof */}
+        <CommunityProof />
 
         {/* Banner Ad */}
         <Suspense fallback={null}>
