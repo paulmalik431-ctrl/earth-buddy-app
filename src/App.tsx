@@ -103,11 +103,12 @@ const App = () => {
                   <Routes>
                     <Route path="/" element={<Onboarding />} />
                     <Route path="/home" element={
-                      <TabShell skeleton={<HomeSkeleton />}>
+                      <div className="min-h-screen bg-background">
                         <Suspense fallback={<HomeSkeleton />}>
                           <Index />
                         </Suspense>
-                      </TabShell>
+                        <BottomNav />
+                      </div>
                     } />
                     <Route path="/wallet" element={
                       <TabShell skeleton={<WalletSkeleton />}>
