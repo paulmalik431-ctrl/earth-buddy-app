@@ -8,7 +8,8 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Upload, ArrowLeft, LogOut, History, User } from "lucide-react";
+import { Loader2, Upload, ArrowLeft, LogOut, History, User, Heart } from "lucide-react";
+import { showAdForContext } from "@/services/adManager";
 import { MiningHistoryTab } from "@/components/MiningHistoryTab";
 import { BottomNav } from "@/components/BottomNav";
 
