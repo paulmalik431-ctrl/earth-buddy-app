@@ -63,9 +63,6 @@ function WalletCard({ wallet }: { wallet: typeof WALLETS[0] }) {
           <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded-lg">{wallet.symbol}</span>
         </div>
 
-        <div className="flex justify-center">
-          <QRCode value={wallet.address} />
-        </div>
 
         <div className="flex items-center gap-2 p-2.5 rounded-xl bg-muted/30 border border-border">
           <code className="text-[10px] text-foreground break-all flex-1 font-mono leading-relaxed">{wallet.address}</code>
