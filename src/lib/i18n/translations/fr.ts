@@ -254,4 +254,10 @@ export const fr = {
   'dev.testCountry': 'Tester le pays',
   'dev.preview': 'Aperçu',
   'dev.reset': 'Réinitialiser',
+
+  // Onboarding
+  'onboarding.create_account': 'Créer un compte',
+  'onboarding.member': 'Vous avez déjà un compte ?',
+  'onboarding.login': 'Se connecter',
+  'onboarding.subtitle': 'Minez des récompenses pour le climat',
 };

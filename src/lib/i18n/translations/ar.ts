@@ -226,4 +226,10 @@ export const ar = {
   'dev.testCountry': 'اختبار البلد',
   'dev.preview': 'معاينة',
   'dev.reset': 'إعادة تعيين',
+
+  // Onboarding
+  'onboarding.create_account': 'إنشاء حساب',
+  'onboarding.member': 'لديك حساب بالفعل؟',
+  'onboarding.login': 'تسجيل الدخول',
+  'onboarding.subtitle': 'اكسب مكافآت من أجل العمل المناخي',
 };

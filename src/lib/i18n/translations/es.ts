@@ -254,4 +254,10 @@ export const es = {
   'dev.testCountry': 'Probar país',
   'dev.preview': 'Vista previa',
   'dev.reset': 'Restablecer',
+
+  // Onboarding
+  'onboarding.create_account': 'Crear cuenta',
+  'onboarding.member': '¿Ya tienes una cuenta?',
+  'onboarding.login': 'Iniciar sesión',
+  'onboarding.subtitle': 'Mina recompensas por la acción climática',
 };

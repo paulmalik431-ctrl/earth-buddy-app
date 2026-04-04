@@ -226,4 +226,10 @@ export const zh = {
   'dev.testCountry': '测试国家',
   'dev.preview': '预览',
   'dev.reset': '重置',
+
+  // Onboarding
+  'onboarding.create_account': '创建账户',
+  'onboarding.member': '已有账户？',
+  'onboarding.login': '登录',
+  'onboarding.subtitle': '为气候行动挖取奖励',
 };

@@ -254,4 +254,10 @@ export const en = {
   'dev.testCountry': 'Test Country',
   'dev.preview': 'Preview',
   'dev.reset': 'Reset to Default',
+
+  // Onboarding
+  'onboarding.create_account': 'Create Account',
+  'onboarding.member': 'Already have an account?',
+  'onboarding.login': 'Log In',
+  'onboarding.subtitle': 'Mine rewards for climate action',
 };
