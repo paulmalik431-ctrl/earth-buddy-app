@@ -121,20 +121,23 @@ const PiHeaderContent = memo(() => {
     } finally { isActionInProgressRef.current = false; }
   };
 
-  const handleBoostClick = async () => {
-    if (isActionInProgressRef.current) return;
+  const handleBoostClick = () => {
+    navigate('/boost');
+  };
+
+  const handleSupportClick = async () => {
+    if (isActionInProgressRef.current || hasSupportedToday || isSupportLoading) return;
     isActionInProgressRef.current = true;
     try {
-      if (!userId) { toast({ title: "Sign in required", variant: "destructive" }); return; }
+      // Always trigger interstitial ad on Support
       const mgr = await getAdManager();
-      const result = await mgr.showAdForContext('boost_activation');
-      if (result.shown || result.skipped) {
-        const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
-        await supabase.from('boosts').insert({ user_id: userId, type: 'ad_reward', value: 1.5, expires_at: expiresAt.toISOString() });
-        toast({ title: "1.5x Boost Activated!", description: "Rate boosted for 30 minutes." });
+      await mgr.showAdForContext('project_action');
+      const success = await doSupport();
+      if (success) {
+        toast({ title: "🌍 Thank you!", description: "Climate action recorded for today." });
       }
     } catch {
-      toast({ title: "Boost unavailable", variant: "destructive" });
+      toast({ title: "Support unavailable", variant: "destructive" });
     } finally { isActionInProgressRef.current = false; }
   };
 
