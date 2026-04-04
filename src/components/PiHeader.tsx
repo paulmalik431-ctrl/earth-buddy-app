@@ -109,10 +109,14 @@ const PiHeaderContent = memo(() => {
     if (isActionInProgressRef.current) return;
     isActionInProgressRef.current = true;
     try {
-      const mgr = await getAdManager();
-      await mgr.showAdForContext('mining_start');
+      // Skip interstitial ads for Boost subscribers
+      if (!skipInterstitialAds) {
+        const mgr = await getAdManager();
+        await mgr.showAdForContext('mining_start');
+      }
       await startMining();
       await checkin().catch(() => {});
+      const mgr = await getAdManager();
       mgr.resetAdSession();
     } finally { isActionInProgressRef.current = false; }
   };
