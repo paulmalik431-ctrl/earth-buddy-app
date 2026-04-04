@@ -227,6 +227,11 @@ const App = () => {
                         <PartnerPortal />
                       </Suspense>
                     } />
+                    <Route path="/boost" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <BoostSubscription />
+                      </Suspense>
+                    } />
                     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                     <Route path="*" element={
                       <Suspense fallback={<PageSkeleton />}>
