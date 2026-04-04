@@ -118,6 +118,22 @@ const Wallet = () => {
           </p>
         </div>
 
+        {/* Quick actions */}
+        <div className="grid grid-cols-3 gap-3">
+          <Button variant="outline" onClick={() => navigate("/buy-ecoin")} className="flex flex-col items-center gap-1.5 h-auto py-3">
+            <ShoppingCart className="w-5 h-5 text-primary" />
+            <span className="text-xs font-medium">Buy</span>
+          </Button>
+          <Button variant="outline" onClick={() => navigate("/redeem-fuel")} className="flex flex-col items-center gap-1.5 h-auto py-3">
+            <Fuel className="w-5 h-5 text-primary" />
+            <span className="text-xs font-medium">Redeem</span>
+          </Button>
+          <Button variant="outline" onClick={() => navigate("/arbitrage")} className="flex flex-col items-center gap-1.5 h-auto py-3">
+            <BarChart3 className="w-5 h-5 text-primary" />
+            <span className="text-xs font-medium">Arbitrage</span>
+          </Button>
+        </div>
+
         {/* Stats row */}
         <div className="grid grid-cols-3 gap-3">
           {[
