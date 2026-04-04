@@ -112,6 +112,45 @@ export type Database = {
           },
         ]
       }
+      boost_subscriptions: {
+        Row: {
+          amount_usd: number
+          auto_renew: boolean
+          created_at: string
+          expires_at: string
+          id: string
+          payment_method: string
+          started_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_usd?: number
+          auto_renew?: boolean
+          created_at?: string
+          expires_at: string
+          id?: string
+          payment_method?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_usd?: number
+          auto_renew?: boolean
+          created_at?: string
+          expires_at?: string
+          id?: string
+          payment_method?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       boosts: {
         Row: {
           created_at: string
@@ -1729,6 +1768,7 @@ export type Database = {
         Args: { p_timezone?: string; p_user_id: string }
         Returns: Json
       }
+      has_active_boost: { Args: { p_user_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
