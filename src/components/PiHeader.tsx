@@ -15,7 +15,7 @@ import { QuickActionsRow } from "./home/QuickActionsRow";
 import { DailyProgress } from "./home/DailyProgress";
 import { MotivationalBanner } from "./home/MotivationalBanner";
 import { CommunityProof } from "./home/CommunityProof";
-import { Shield, Leaf } from "lucide-react";
+import { Shield, Leaf, Crown, Heart } from "lucide-react";
 import { Button } from "./ui/button";
 import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
