@@ -283,6 +283,155 @@ export type Database = {
         }
         Relationships: []
       }
+      ecoin_purchases: {
+        Row: {
+          admin_notes: string | null
+          amount_usd: number
+          created_at: string
+          ecoin_amount: number
+          id: string
+          payment_method: string
+          screenshot_url: string | null
+          status: string
+          tx_hash: string | null
+          updated_at: string
+          user_id: string
+          wallet_address: string | null
+        }
+        Insert: {
+          admin_notes?: string | null
+          amount_usd: number
+          created_at?: string
+          ecoin_amount: number
+          id?: string
+          payment_method?: string
+          screenshot_url?: string | null
+          status?: string
+          tx_hash?: string | null
+          updated_at?: string
+          user_id: string
+          wallet_address?: string | null
+        }
+        Update: {
+          admin_notes?: string | null
+          amount_usd?: number
+          created_at?: string
+          ecoin_amount?: number
+          id?: string
+          payment_method?: string
+          screenshot_url?: string | null
+          status?: string
+          tx_hash?: string | null
+          updated_at?: string
+          user_id?: string
+          wallet_address?: string | null
+        }
+        Relationships: []
+      }
+      fuel_redemptions: {
+        Row: {
+          country_code: string
+          created_at: string
+          ecoin_amount: number
+          expires_at: string
+          fuel_price_at_redemption: number
+          id: string
+          liters: number
+          partner_station_id: string | null
+          status: string
+          subsidy_rate: number
+          updated_at: string
+          user_id: string
+          verified_at: string | null
+          verified_by: string | null
+          voucher_code: string
+        }
+        Insert: {
+          country_code: string
+          created_at?: string
+          ecoin_amount: number
+          expires_at?: string
+          fuel_price_at_redemption: number
+          id?: string
+          liters: number
+          partner_station_id?: string | null
+          status?: string
+          subsidy_rate: number
+          updated_at?: string
+          user_id: string
+          verified_at?: string | null
+          verified_by?: string | null
+          voucher_code: string
+        }
+        Update: {
+          country_code?: string
+          created_at?: string
+          ecoin_amount?: number
+          expires_at?: string
+          fuel_price_at_redemption?: number
+          id?: string
+          liters?: number
+          partner_station_id?: string | null
+          status?: string
+          subsidy_rate?: number
+          updated_at?: string
+          user_id?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          voucher_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fuel_redemptions_partner_station_id_fkey"
+            columns: ["partner_station_id"]
+            isOneToOne: false
+            referencedRelation: "partner_stations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fuel_subsidy_rates: {
+        Row: {
+          country_code: string
+          country_name: string
+          created_at: string
+          currency_code: string
+          ecoin_per_liter: number
+          fuel_price_usd: number
+          id: string
+          is_active: boolean
+          region: string
+          subsidy_percent: number
+          updated_at: string
+        }
+        Insert: {
+          country_code: string
+          country_name: string
+          created_at?: string
+          currency_code?: string
+          ecoin_per_liter?: number
+          fuel_price_usd?: number
+          id?: string
+          is_active?: boolean
+          region?: string
+          subsidy_percent?: number
+          updated_at?: string
+        }
+        Update: {
+          country_code?: string
+          country_name?: string
+          created_at?: string
+          currency_code?: string
+          ecoin_per_liter?: number
+          fuel_price_usd?: number
+          id?: string
+          is_active?: boolean
+          region?: string
+          subsidy_percent?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       gigs: {
         Row: {
           active: boolean | null
@@ -573,6 +722,48 @@ export type Database = {
           id?: string
           meta?: Json | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      partner_stations: {
+        Row: {
+          address: string | null
+          city: string | null
+          contact_phone: string | null
+          country_code: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          owner_user_id: string
+          total_redemptions: number
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          contact_phone?: string | null
+          country_code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          owner_user_id: string
+          total_redemptions?: number
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          contact_phone?: string | null
+          country_code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          owner_user_id?: string
+          total_redemptions?: number
+          updated_at?: string
         }
         Relationships: []
       }

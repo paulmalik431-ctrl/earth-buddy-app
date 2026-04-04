@@ -46,6 +46,10 @@ const PrivacyPolicy = lazyWithRetry(() => import("./pages/PrivacyPolicy"), 'Priv
 const ForgotPassword = lazyWithRetry(() => import("./pages/ForgotPassword"), 'ForgotPassword');
 const ResetPassword = lazyWithRetry(() => import("./pages/ResetPassword"), 'ResetPassword');
 const Support = lazyWithRetry(() => import("./pages/Support"), 'Support');
+const BuyEcoin = lazyWithRetry(() => import("./pages/BuyEcoin"), 'BuyEcoin');
+const RedeemFuel = lazyWithRetry(() => import("./pages/RedeemFuel"), 'RedeemFuel');
+const ArbitrageDashboard = lazyWithRetry(() => import("./pages/ArbitrageDashboard"), 'ArbitrageDashboard');
+const PartnerPortal = lazyWithRetry(() => import("./pages/PartnerPortal"), 'PartnerPortal');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -200,6 +204,26 @@ const App = () => {
                     <Route path="/support" element={
                       <Suspense fallback={<PageSkeleton />}>
                         <Support />
+                      </Suspense>
+                    } />
+                    <Route path="/buy-ecoin" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <BuyEcoin />
+                      </Suspense>
+                    } />
+                    <Route path="/redeem-fuel" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <RedeemFuel />
+                      </Suspense>
+                    } />
+                    <Route path="/arbitrage" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <ArbitrageDashboard />
+                      </Suspense>
+                    } />
+                    <Route path="/partner" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <PartnerPortal />
                       </Suspense>
                     } />
                     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
