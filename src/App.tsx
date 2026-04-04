@@ -50,6 +50,7 @@ const BuyEcoin = lazyWithRetry(() => import("./pages/BuyEcoin"), 'BuyEcoin');
 const RedeemFuel = lazyWithRetry(() => import("./pages/RedeemFuel"), 'RedeemFuel');
 const ArbitrageDashboard = lazyWithRetry(() => import("./pages/ArbitrageDashboard"), 'ArbitrageDashboard');
 const PartnerPortal = lazyWithRetry(() => import("./pages/PartnerPortal"), 'PartnerPortal');
+const BoostSubscription = lazyWithRetry(() => import("./pages/BoostSubscription"), 'BoostSubscription');
 
 const queryClient = new QueryClient({
   defaultOptions: {
