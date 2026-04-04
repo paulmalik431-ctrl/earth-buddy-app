@@ -15,7 +15,7 @@ import { QuickActionsRow } from "./home/QuickActionsRow";
 import { DailyProgress } from "./home/DailyProgress";
 import { MotivationalBanner } from "./home/MotivationalBanner";
 import { CommunityProof } from "./home/CommunityProof";
-import { Shield, Leaf } from "lucide-react";
+import { Shield, Leaf, Crown, Heart } from "lucide-react";
 import { Button } from "./ui/button";
 import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
@@ -23,6 +23,7 @@ import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useDailySupport } from "@/hooks/useDailySupport";
+import { useBoostSubscription } from "@/hooks/useBoostSubscription";
 
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
 const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
@@ -62,7 +63,8 @@ const PiHeaderContent = memo(() => {
   const [showMiningStats, setShowMiningStats] = useState(false);
 
   // Daily support status for progress tracking
-  const { hasSupportedToday } = useDailySupport();
+  const { hasSupportedToday, support: doSupport, isCheckinLoading: isSupportLoading } = useDailySupport();
+  const { isActive: isBoostActive, skipInterstitialAds } = useBoostSubscription();
 
   const fetchRealBalance = useCallback(async () => {
     if (!userId) { setIsBalanceLoading(false); return; }
@@ -107,28 +109,35 @@ const PiHeaderContent = memo(() => {
     if (isActionInProgressRef.current) return;
     isActionInProgressRef.current = true;
     try {
-      const mgr = await getAdManager();
-      await mgr.showAdForContext('mining_start');
+      // Skip interstitial ads for Boost subscribers
+      if (!skipInterstitialAds) {
+        const mgr = await getAdManager();
+        await mgr.showAdForContext('mining_start');
+      }
       await startMining();
       await checkin().catch(() => {});
+      const mgr = await getAdManager();
       mgr.resetAdSession();
     } finally { isActionInProgressRef.current = false; }
   };
 
-  const handleBoostClick = async () => {
-    if (isActionInProgressRef.current) return;
+  const handleBoostClick = () => {
+    navigate('/boost');
+  };
+
+  const handleSupportClick = async () => {
+    if (isActionInProgressRef.current || hasSupportedToday || isSupportLoading) return;
     isActionInProgressRef.current = true;
     try {
-      if (!userId) { toast({ title: "Sign in required", variant: "destructive" }); return; }
+      // Always trigger interstitial ad on Support
       const mgr = await getAdManager();
-      const result = await mgr.showAdForContext('boost_activation');
-      if (result.shown || result.skipped) {
-        const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
-        await supabase.from('boosts').insert({ user_id: userId, type: 'ad_reward', value: 1.5, expires_at: expiresAt.toISOString() });
-        toast({ title: "1.5x Boost Activated!", description: "Rate boosted for 30 minutes." });
+      await mgr.showAdForContext('project_action');
+      const success = await doSupport();
+      if (success) {
+        toast({ title: "🌍 Thank you!", description: "Climate action recorded for today." });
       }
     } catch {
-      toast({ title: "Boost unavailable", variant: "destructive" });
+      toast({ title: "Support unavailable", variant: "destructive" });
     } finally { isActionInProgressRef.current = false; }
   };
 
@@ -202,6 +211,27 @@ const PiHeaderContent = memo(() => {
             Session 1 complete — tap the Earth to start Session 2
           </p>
         )}
+
+        {/* Boost & Support buttons */}
+        <div className="grid grid-cols-2 gap-3">
+          <Button
+            onClick={handleBoostClick}
+            variant={isBoostActive ? "outline" : "default"}
+            className={`h-12 gap-2 ${isBoostActive ? 'border-yellow-500/30 bg-yellow-500/5' : 'bg-gradient-to-r from-yellow-500 to-primary text-white'}`}
+          >
+            <Crown className="w-4 h-4" />
+            {isBoostActive ? 'Boost Active' : 'Boost'}
+          </Button>
+          <Button
+            onClick={handleSupportClick}
+            disabled={hasSupportedToday || isSupportLoading}
+            variant="outline"
+            className="h-12 gap-2"
+          >
+            <Heart className={`w-4 h-4 ${hasSupportedToday ? 'text-primary fill-primary' : ''}`} />
+            {hasSupportedToday ? 'Supported ✓' : 'Support'}
+          </Button>
+        </div>
 
         {/* Daily Progress Tracker */}
         <DailyProgress

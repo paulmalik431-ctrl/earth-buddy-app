@@ -8,7 +8,8 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Upload, ArrowLeft, LogOut, History, User } from "lucide-react";
+import { Loader2, Upload, ArrowLeft, LogOut, History, User, Heart } from "lucide-react";
+import { showAdForContext } from "@/services/adManager";
 import { MiningHistoryTab } from "@/components/MiningHistoryTab";
 import { BottomNav } from "@/components/BottomNav";
 
@@ -332,8 +333,23 @@ const Profile = () => {
                   </Button>
                 </form>
 
-                {/* Sign Out */}
+                {/* Support Button */}
                 <div className="pt-4 border-t">
+                  <Button
+                    variant="outline"
+                    className="w-full mb-3 gap-2"
+                    onClick={async () => {
+                      await showAdForContext('project_action');
+                      toast({ title: "🌍 Thanks for your support!" });
+                    }}
+                  >
+                    <Heart className="w-4 h-4" />
+                    Support Climate Action
+                  </Button>
+                </div>
+
+                {/* Sign Out */}
+                <div className="pt-2">
                   <Button
                     variant="destructive"
                     className="w-full"

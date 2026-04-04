@@ -119,7 +119,7 @@ const Wallet = () => {
         </div>
 
         {/* Quick actions */}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-4 gap-3">
           <Button variant="outline" onClick={() => navigate("/buy-ecoin")} className="flex flex-col items-center gap-1.5 h-auto py-3">
             <ShoppingCart className="w-5 h-5 text-primary" />
             <span className="text-xs font-medium">Buy</span>
@@ -131,6 +131,10 @@ const Wallet = () => {
           <Button variant="outline" onClick={() => navigate("/arbitrage")} className="flex flex-col items-center gap-1.5 h-auto py-3">
             <BarChart3 className="w-5 h-5 text-primary" />
             <span className="text-xs font-medium">Arbitrage</span>
+          </Button>
+          <Button variant="outline" onClick={() => navigate("/boost")} className="flex flex-col items-center gap-1.5 h-auto py-3 border-yellow-500/30">
+            <Zap className="w-5 h-5 text-yellow-500" />
+            <span className="text-xs font-medium">Boost</span>
           </Button>
         </div>
 

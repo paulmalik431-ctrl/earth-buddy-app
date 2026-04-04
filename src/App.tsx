@@ -50,6 +50,7 @@ const BuyEcoin = lazyWithRetry(() => import("./pages/BuyEcoin"), 'BuyEcoin');
 const RedeemFuel = lazyWithRetry(() => import("./pages/RedeemFuel"), 'RedeemFuel');
 const ArbitrageDashboard = lazyWithRetry(() => import("./pages/ArbitrageDashboard"), 'ArbitrageDashboard');
 const PartnerPortal = lazyWithRetry(() => import("./pages/PartnerPortal"), 'PartnerPortal');
+const BoostSubscription = lazyWithRetry(() => import("./pages/BoostSubscription"), 'BoostSubscription');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -224,6 +225,11 @@ const App = () => {
                     <Route path="/partner" element={
                       <Suspense fallback={<PageSkeleton />}>
                         <PartnerPortal />
+                      </Suspense>
+                    } />
+                    <Route path="/boost" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <BoostSubscription />
                       </Suspense>
                     } />
                     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
