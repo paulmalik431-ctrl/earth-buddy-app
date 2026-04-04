@@ -297,7 +297,7 @@ const AuthPage = () => {
             {loading ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
-              mode === "signup" ? t('auth.createAccount') : t('auth.login')
+              mode === "signup" ? "Create Account" : "Log In"
             )}
           </Button>
           

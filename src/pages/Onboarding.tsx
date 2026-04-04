@@ -1,14 +1,12 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { clearAuthState } from "@/lib/authHelpers";
 import ecoEarthLogo from "@/assets/eco-earth-logo.png";
 
 const Onboarding = () => {
   const navigate = useNavigate();
-  const { t } = useLanguage();
   const isRedirectingRef = useRef(false);
 
   useEffect(() => {
@@ -33,39 +31,39 @@ const Onboarding = () => {
   }, [navigate]);
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center text-center px-4 safe-top safe-bottom" style={{ background: 'hsl(0 0% 0%)' }}>
-      <div>
+    <div className="relative min-h-screen flex flex-col items-center justify-center text-center px-6 safe-top safe-bottom" style={{ background: 'hsl(0 0% 0%)' }}>
+      <div className="flex flex-col items-center -mt-16">
         <img
           src={ecoEarthLogo}
           alt="Eco App logo"
-          className="mx-auto h-36 w-36"
-          width={144}
-          height={144}
+          className="mx-auto h-28 w-28"
+          width={112}
+          height={112}
           loading="eager"
           decoding="sync"
         />
-        <h1 className="mt-4 text-3xl font-bold text-white">{t('app.title')}</h1>
-        <p className="mt-2 text-white/60 text-sm max-w-xs mx-auto">
+        <h1 className="mt-5 text-3xl font-bold text-white tracking-tight">Eco App</h1>
+        <p className="mt-2 text-white/60 text-sm max-w-[260px]">
           Mine rewards for climate action
         </p>
       </div>
 
-      <div className="absolute bottom-16 w-full px-6 safe-bottom">
+      <div className="absolute bottom-12 w-full px-6 safe-bottom">
         <Button
           onClick={() => navigate("/auth", { state: { mode: "signup" } })}
-          className="mx-auto block w-full max-w-md rounded-full h-14 text-base font-bold onboarding-continue-btn touch-manipulation active:scale-[0.97] transition-transform"
+          className="mx-auto block w-full max-w-md rounded-full h-14 text-base font-bold touch-manipulation active:scale-[0.97] transition-transform bg-primary text-primary-foreground"
         >
-          {t('onboarding.create_account') || 'Get Started'}
+          Create Account
         </Button>
-        <p className="mt-4 text-white/60">
-          {t('onboarding.member')}
+        <p className="mt-4 text-white/50 text-sm">
+          Already have an account?
           <Button
             onClick={() => navigate("/auth")}
             variant="ghost"
             size="sm"
-            className="ml-2 h-auto p-2 text-white font-semibold underline hover:bg-white/10 hover:no-underline touch-manipulation"
+            className="ml-1.5 h-auto p-1.5 text-white font-semibold underline hover:bg-white/10 hover:no-underline touch-manipulation"
           >
-            {t('onboarding.login')}
+            Log In
           </Button>
         </p>
       </div>
