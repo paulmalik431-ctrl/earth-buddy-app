@@ -40,22 +40,6 @@ interface CryptoPaymentFlowProps {
   onSuccess?: () => void;
 }
 
-function QRCode({ value }: { value: string }) {
-  const [src, setSrc] = useState<string | null>(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    import("qrcode").then((QR) => {
-      QR.toDataURL(value, { width: 180, margin: 2, color: { dark: "#000000", light: "#ffffff" } })
-        .then(setSrc)
-        .catch(() => setError(true));
-    }).catch(() => setError(true));
-  }, [value]);
-
-  if (error) return <div className="w-[180px] h-[180px] bg-muted rounded-xl flex items-center justify-center text-xs text-muted-foreground">QR unavailable</div>;
-  if (!src) return <div className="w-[180px] h-[180px] bg-muted rounded-xl animate-pulse" />;
-  return <img src={src} alt="QR Code" className="w-[180px] h-[180px] rounded-xl" />;
-}
 
 function WalletCard({ wallet }: { wallet: typeof WALLETS[0] }) {
   const [copied, setCopied] = useState(false);
