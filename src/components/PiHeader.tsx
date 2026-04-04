@@ -63,7 +63,8 @@ const PiHeaderContent = memo(() => {
   const [showMiningStats, setShowMiningStats] = useState(false);
 
   // Daily support status for progress tracking
-  const { hasSupportedToday } = useDailySupport();
+  const { hasSupportedToday, support: doSupport, isCheckinLoading: isSupportLoading } = useDailySupport();
+  const { isActive: isBoostActive, skipInterstitialAds } = useBoostSubscription();
 
   const fetchRealBalance = useCallback(async () => {
     if (!userId) { setIsBalanceLoading(false); return; }
