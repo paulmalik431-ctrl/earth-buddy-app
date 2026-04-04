@@ -206,6 +206,26 @@ const App = () => {
                         <Support />
                       </Suspense>
                     } />
+                    <Route path="/buy-ecoin" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <BuyEcoin />
+                      </Suspense>
+                    } />
+                    <Route path="/redeem-fuel" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <RedeemFuel />
+                      </Suspense>
+                    } />
+                    <Route path="/arbitrage" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <ArbitrageDashboard />
+                      </Suspense>
+                    } />
+                    <Route path="/partner" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <PartnerPortal />
+                      </Suspense>
+                    } />
                     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                     <Route path="*" element={
                       <Suspense fallback={<PageSkeleton />}>
