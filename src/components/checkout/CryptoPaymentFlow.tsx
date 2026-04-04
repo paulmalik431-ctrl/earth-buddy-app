@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { Copy, CheckCircle, Upload, Send, Info, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,22 +40,6 @@ interface CryptoPaymentFlowProps {
   onSuccess?: () => void;
 }
 
-function QRCode({ value }: { value: string }) {
-  const [src, setSrc] = useState<string | null>(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    import("qrcode").then((QR) => {
-      QR.toDataURL(value, { width: 180, margin: 2, color: { dark: "#000000", light: "#ffffff" } })
-        .then(setSrc)
-        .catch(() => setError(true));
-    }).catch(() => setError(true));
-  }, [value]);
-
-  if (error) return <div className="w-[180px] h-[180px] bg-muted rounded-xl flex items-center justify-center text-xs text-muted-foreground">QR unavailable</div>;
-  if (!src) return <div className="w-[180px] h-[180px] bg-muted rounded-xl animate-pulse" />;
-  return <img src={src} alt="QR Code" className="w-[180px] h-[180px] rounded-xl" />;
-}
 
 function WalletCard({ wallet }: { wallet: typeof WALLETS[0] }) {
   const [copied, setCopied] = useState(false);
@@ -79,9 +63,6 @@ function WalletCard({ wallet }: { wallet: typeof WALLETS[0] }) {
           <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded-lg">{wallet.symbol}</span>
         </div>
 
-        <div className="flex justify-center">
-          <QRCode value={wallet.address} />
-        </div>
 
         <div className="flex items-center gap-2 p-2.5 rounded-xl bg-muted/30 border border-border">
           <code className="text-[10px] text-foreground break-all flex-1 font-mono leading-relaxed">{wallet.address}</code>
@@ -207,7 +188,7 @@ export default function CryptoPaymentFlow({ paymentType, amountUsd, ecoinAmount 
       <div className="flex items-start gap-3 p-4 rounded-xl bg-primary/5 border border-primary/15">
         <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
         <p className="text-xs text-foreground leading-relaxed">
-          Send exactly <span className="font-bold text-primary">${amountUsd}</span> in BTC, ETH, or USDT to any address above.
+          Send the payment in BTC, ETH, or USDT to any address above.
           After sending, upload a screenshot of the transaction as proof below.
         </p>
       </div>
