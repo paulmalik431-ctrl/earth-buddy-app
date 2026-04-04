@@ -333,8 +333,23 @@ const Profile = () => {
                   </Button>
                 </form>
 
-                {/* Sign Out */}
+                {/* Support Button */}
                 <div className="pt-4 border-t">
+                  <Button
+                    variant="outline"
+                    className="w-full mb-3 gap-2"
+                    onClick={async () => {
+                      await showAdForContext('project_action');
+                      toast({ title: "🌍 Thanks for your support!" });
+                    }}
+                  >
+                    <Heart className="w-4 h-4" />
+                    Support Climate Action
+                  </Button>
+                </div>
+
+                {/* Sign Out */}
+                <div className="pt-2">
                   <Button
                     variant="destructive"
                     className="w-full"
