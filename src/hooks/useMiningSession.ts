@@ -46,10 +46,10 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   const [sessionNumber, setSessionNumber] = useState<1 | 2>(1);
   const [isSessionPaused, setIsSessionPaused] = useState(false);
   
-  // Base rate: 0.1 ECOIN per 24h = 0.004166666666666667 ECOIN/hour
-  // With 2x12h sessions, each session earns 0.05 ECOIN
-  const BASE_DAILY_ECOIN = 0.1;
-  const BASE_HOURLY_RATE = BASE_DAILY_ECOIN / 24; // 0.004166666666666667
+  // Base rate: 1.0 ECOIN per 24h = 0.5 ECOIN per 12h session
+  // = 0.041666666666666667 ECOIN/hour
+  const BASE_DAILY_ECOIN = 1.0;
+  const BASE_HOURLY_RATE = BASE_DAILY_ECOIN / 24; // 0.041666666666666667
   
   const [baseMiningRate, setBaseMiningRate] = useState<number>(BASE_HOURLY_RATE);
   

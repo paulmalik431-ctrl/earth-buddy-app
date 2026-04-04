@@ -96,18 +96,46 @@ const BuyEcoin = () => {
               <Label>Amount (USD)</Label>
               <Input
                 type="number"
-                placeholder="Enter amount (min $10)"
+                placeholder="Enter amount (min $10, max $1,000,000)"
                 value={amountUsd}
                 onChange={(e) => setAmountUsd(e.target.value)}
                 min="10"
+                max="1000000"
                 className="text-lg h-12"
               />
             </div>
+
+            {/* Quick amount buttons */}
+            <div className="grid grid-cols-4 gap-2">
+              {[100, 1000, 10000, 100000].map((amt) => (
+                <Button
+                  key={amt}
+                  variant="outline"
+                  size="sm"
+                  className="text-xs"
+                  onClick={() => setAmountUsd(String(amt))}
+                >
+                  ${amt >= 1000 ? `${amt / 1000}K` : amt}
+                </Button>
+              ))}
+            </div>
+
             {Number(amountUsd) > 0 && (
-              <div className="rounded-xl bg-primary/5 border border-primary/15 p-4 text-center">
+              <div className="rounded-xl bg-primary/5 border border-primary/15 p-4 text-center space-y-2">
                 <p className="text-xs text-muted-foreground mb-1">You'll receive</p>
-                <p className="text-3xl font-bold text-primary font-mono">{ecoinAmount.toFixed(2)}</p>
+                <p className="text-3xl font-bold text-primary font-mono">{ecoinAmount.toLocaleString()}</p>
                 <p className="text-xs text-muted-foreground">ECOIN</p>
+
+                {/* Mining equivalence calculator */}
+                <div className="pt-2 border-t border-border/50 space-y-1 text-left">
+                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Equivalent to:</p>
+                  <p className="text-xs text-foreground">
+                    ⛏️ <span className="font-semibold">{(ecoinAmount / 1).toFixed(1)} days</span> of base mining ({(ecoinAmount / 365).toFixed(1)} years)
+                  </p>
+                  <p className="text-xs text-foreground">
+                    🚀 <span className="font-semibold">{(ecoinAmount / 2).toFixed(1)} days</span> of boosted mining ({(ecoinAmount / 730).toFixed(1)} years)
+                  </p>
+                </div>
               </div>
             )}
           </CardContent>
