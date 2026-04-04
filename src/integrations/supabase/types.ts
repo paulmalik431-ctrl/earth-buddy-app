@@ -1579,7 +1579,7 @@ export type Database = {
       support_status: { Args: never; Returns: Json }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "user"
+      app_role: "admin" | "moderator" | "user" | "partner"
       ledger_type: "earn" | "boost" | "adjust" | "convert" | "revoke"
       session_status: "active" | "ended" | "expired"
     }
@@ -1709,7 +1709,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "user"],
+      app_role: ["admin", "moderator", "user", "partner"],
       ledger_type: ["earn", "boost", "adjust", "convert", "revoke"],
       session_status: ["active", "ended", "expired"],
     },
