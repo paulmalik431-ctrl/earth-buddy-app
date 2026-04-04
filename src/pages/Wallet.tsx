@@ -271,7 +271,7 @@ const Wallet = () => {
         </DialogContent>
       </Dialog>
 
-      <BottomNav />
+      
     </div>
   );
 };
