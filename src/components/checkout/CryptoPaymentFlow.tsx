@@ -1,4 +1,4 @@
-import { useState, useCallback, lazy, Suspense } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Copy, CheckCircle, Upload, Send, Info, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,11 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-
-const QRCodeCanvas = lazy(() => import("qrcode").then(mod => {
-  // We'll use a simple inline QR component instead
-  return { default: () => null };
-}));
 
 const WALLETS = [
   {
@@ -42,13 +37,13 @@ function QRCode({ value }: { value: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const [error, setError] = useState(false);
 
-  if (!src && !error) {
+  useEffect(() => {
     import("qrcode").then((QR) => {
       QR.toDataURL(value, { width: 180, margin: 2, color: { dark: "#000000", light: "#ffffff" } })
         .then(setSrc)
         .catch(() => setError(true));
     }).catch(() => setError(true));
-  });
+  }, [value]);
 
   if (error) return <div className="w-[180px] h-[180px] bg-muted rounded-xl flex items-center justify-center text-xs text-muted-foreground">QR unavailable</div>;
   if (!src) return <div className="w-[180px] h-[180px] bg-muted rounded-xl animate-pulse" />;
