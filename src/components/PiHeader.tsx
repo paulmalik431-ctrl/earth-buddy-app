@@ -212,6 +212,27 @@ const PiHeaderContent = memo(() => {
           </p>
         )}
 
+        {/* Boost & Support buttons */}
+        <div className="grid grid-cols-2 gap-3">
+          <Button
+            onClick={handleBoostClick}
+            variant={isBoostActive ? "outline" : "default"}
+            className={`h-12 gap-2 ${isBoostActive ? 'border-yellow-500/30 bg-yellow-500/5' : 'bg-gradient-to-r from-yellow-500 to-primary text-white'}`}
+          >
+            <Crown className="w-4 h-4" />
+            {isBoostActive ? 'Boost Active' : 'Boost'}
+          </Button>
+          <Button
+            onClick={handleSupportClick}
+            disabled={hasSupportedToday || isSupportLoading}
+            variant="outline"
+            className="h-12 gap-2"
+          >
+            <Heart className={`w-4 h-4 ${hasSupportedToday ? 'text-primary fill-primary' : ''}`} />
+            {hasSupportedToday ? 'Supported ✓' : 'Support'}
+          </Button>
+        </div>
+
         {/* Daily Progress Tracker */}
         <DailyProgress
           hasMined={isMining || liveEarnings > 0}
