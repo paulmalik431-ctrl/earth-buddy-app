@@ -1,14 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Zap, Crown, Shield, Fuel, BarChart3, Bell, TrendingUp, Copy, CheckCircle, Send } from "lucide-react";
+import { ArrowLeft, Zap, Crown, Shield, Fuel, BarChart3, Bell, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
 import { useBoostSubscription } from "@/hooks/useBoostSubscription";
 import { toast } from "sonner";
-
-const ECO_WALLET_ADDRESS = "0x742d35Cc6634C0532925a3b844Bc9e7595f2bD18";
+import CryptoPaymentFlow from "@/components/checkout/CryptoPaymentFlow";
 
 const PERKS = [
   { icon: Zap, title: "2x Mining Speed", desc: "Earn 1 ECOIN per 12h session (2/day)" },
@@ -23,28 +20,7 @@ const PERKS = [
 
 const BoostSubscription = () => {
   const navigate = useNavigate();
-  const { isActive, daysRemaining, subscribe, cancel, isLoading } = useBoostSubscription();
-  const [txHash, setTxHash] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const copyAddress = () => {
-    navigator.clipboard.writeText(ECO_WALLET_ADDRESS);
-    setCopied(true);
-    toast.success("Wallet address copied!");
-    setTimeout(() => setCopied(false), 3000);
-  };
-
-  const handleSubscribe = async () => {
-    setIsSubmitting(true);
-    const success = await subscribe(txHash || undefined);
-    if (success) {
-      toast.success("🚀 Boost subscription activated! Enjoy premium perks.");
-    } else {
-      toast.error("Failed to activate subscription. Try again.");
-    }
-    setIsSubmitting(false);
-  };
+  const { isActive, daysRemaining, cancel } = useBoostSubscription();
 
   const handleCancel = async () => {
     const success = await cancel();
@@ -65,7 +41,7 @@ const BoostSubscription = () => {
       </div>
 
       <div className="max-w-md mx-auto px-5 py-5 space-y-5">
-        {/* Status Card */}
+        {/* Status / Pricing Card */}
         {isActive ? (
           <div className="card-premium p-6 text-center border-2 border-primary/30 bg-primary/5">
             <Crown className="w-10 h-10 text-yellow-500 mx-auto mb-3" />
@@ -108,54 +84,17 @@ const BoostSubscription = () => {
           ))}
         </div>
 
-        {/* Checkout - only show if not active */}
+        {/* Payment Flow - only show if not active */}
         {!isActive && (
-          <>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Send className="w-4 h-4 text-primary" />
-                  Pay $100 via Crypto
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-muted/30 border border-border">
-                  <code className="text-xs text-foreground break-all flex-1 font-mono">{ECO_WALLET_ADDRESS}</code>
-                  <button onClick={copyAddress} className="shrink-0 p-2 rounded-lg hover:bg-muted transition-colors">
-                    {copied ? <CheckCircle className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4 text-muted-foreground" />}
-                  </button>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Send exactly $100 in BTC, ETH, USDC, or USDT to the address above.
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="pt-6 space-y-3">
-                <div className="space-y-2">
-                  <Label>Transaction Hash</Label>
-                  <Input
-                    placeholder="Paste your transaction hash"
-                    value={txHash}
-                    onChange={(e) => setTxHash(e.target.value)}
-                    className="font-mono text-xs"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Button
-              onClick={handleSubscribe}
-              disabled={isSubmitting || isLoading}
-              className="w-full h-12 text-base font-semibold bg-gradient-to-r from-yellow-500 to-primary text-white"
-            >
-              {isSubmitting ? "Activating..." : "Activate Boost — $100/month"}
-            </Button>
-          </>
+          <CryptoPaymentFlow
+            paymentType="boost"
+            amountUsd={100}
+            ecoinAmount={0}
+            onSuccess={() => navigate("/wallet")}
+          />
         )}
 
-        {/* Value comparison */}
+        {/* Mining comparison */}
         <Card className="border-primary/20">
           <CardContent className="pt-6">
             <h3 className="text-sm font-semibold text-foreground mb-3">Mining Comparison</h3>

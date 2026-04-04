@@ -600,6 +600,51 @@ export type Database = {
         }
         Relationships: []
       }
+      manual_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          ecoin_amount: number
+          id: string
+          notes: string | null
+          payment_type: string
+          screenshot_url: string | null
+          status: string
+          tx_hash: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          ecoin_amount?: number
+          id?: string
+          notes?: string | null
+          payment_type?: string
+          screenshot_url?: string | null
+          status?: string
+          tx_hash?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          ecoin_amount?: number
+          id?: string
+          notes?: string | null
+          payment_type?: string
+          screenshot_url?: string | null
+          status?: string
+          tx_hash?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       mining_checkins: {
         Row: {
           checked_in_at: string
