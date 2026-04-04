@@ -22,6 +22,13 @@ const WALLETS = [
     address: "0x1BCf346f8f60224F41E931AA480b37b74B9672C9",
     color: "from-blue-500 to-indigo-600",
   },
+  {
+    currency: "Tether",
+    symbol: "USDT",
+    network: "TRC-20",
+    address: "TXCNVZjHBdoyK935ypEtQgg9Vi4Vjjge75",
+    color: "from-emerald-500 to-green-600",
+  },
 ];
 
 const CURRENCIES = ["BTC", "ETH", "USDT TRC20"] as const;
