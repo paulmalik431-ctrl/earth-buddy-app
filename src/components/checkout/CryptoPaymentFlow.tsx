@@ -191,7 +191,7 @@ export default function CryptoPaymentFlow({ paymentType, amountUsd, ecoinAmount 
       <div className="flex items-start gap-3 p-4 rounded-xl bg-primary/5 border border-primary/15">
         <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
         <p className="text-xs text-foreground leading-relaxed">
-          Send exactly <span className="font-bold text-primary">${amountUsd}</span> in BTC, ETH, or USDT to any address above.
+          Send the payment in BTC, ETH, or USDT to any address above.
           After sending, upload a screenshot of the transaction as proof below.
         </p>
       </div>
