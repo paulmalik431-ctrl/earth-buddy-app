@@ -42,7 +42,7 @@ function QRCode({ value }: { value: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const [error, setError] = useState(false);
 
-  useState(() => {
+  if (!src && !error) {
     import("qrcode").then((QR) => {
       QR.toDataURL(value, { width: 180, margin: 2, color: { dark: "#000000", light: "#ffffff" } })
         .then(setSrc)
