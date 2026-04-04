@@ -254,4 +254,10 @@ export const sw = {
   'dev.testCountry': 'Jaribu nchi',
   'dev.preview': 'Onyesha mapema',
   'dev.reset': 'Weka upya',
+
+  // Onboarding
+  'onboarding.create_account': 'Fungua akaunti',
+  'onboarding.member': 'Tayari una akaunti?',
+  'onboarding.login': 'Ingia',
+  'onboarding.subtitle': 'Chimba zawadi kwa hatua ya hali ya hewa',
 };
