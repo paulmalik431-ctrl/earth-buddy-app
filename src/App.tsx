@@ -46,6 +46,10 @@ const PrivacyPolicy = lazyWithRetry(() => import("./pages/PrivacyPolicy"), 'Priv
 const ForgotPassword = lazyWithRetry(() => import("./pages/ForgotPassword"), 'ForgotPassword');
 const ResetPassword = lazyWithRetry(() => import("./pages/ResetPassword"), 'ResetPassword');
 const Support = lazyWithRetry(() => import("./pages/Support"), 'Support');
+const BuyEcoin = lazyWithRetry(() => import("./pages/BuyEcoin"), 'BuyEcoin');
+const RedeemFuel = lazyWithRetry(() => import("./pages/RedeemFuel"), 'RedeemFuel');
+const ArbitrageDashboard = lazyWithRetry(() => import("./pages/ArbitrageDashboard"), 'ArbitrageDashboard');
+const PartnerPortal = lazyWithRetry(() => import("./pages/PartnerPortal"), 'PartnerPortal');
 
 const queryClient = new QueryClient({
   defaultOptions: {
