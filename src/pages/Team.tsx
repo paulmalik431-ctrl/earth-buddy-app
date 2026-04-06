@@ -13,7 +13,7 @@ import { LeaderboardArchive } from "@/components/leaderboard/LeaderboardArchive"
 import { LeaderboardReferral } from "@/components/leaderboard/LeaderboardReferral";
 import { ReferralStats } from "@/components/ReferralStats";
 import { BannerAdSlot } from "@/components/ads/BannerAdSlot";
-import { BottomNav } from "@/components/BottomNav";
+// BottomNav is rendered by TabShell in App.tsx
 
 const Team = () => {
   const navigate = useNavigate();
@@ -177,8 +177,6 @@ const Team = () => {
 
         <BannerAdSlot className="rounded-2xl overflow-hidden" />
       </div>
-
-      <BottomNav />
     </div>
   );
 };

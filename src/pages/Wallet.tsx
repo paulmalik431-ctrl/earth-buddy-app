@@ -29,61 +29,67 @@ const Wallet = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [todayMined, setTodayMined] = useState(0);
 
+  // Cache user ID to avoid repeated auth calls
+  const [userId, setUserId] = useState<string | null>(null);
+
   useEffect(() => {
-    fetchWalletData();
+    const init = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) { navigate("/auth"); return; }
+      setUserId(session.user.id);
+    };
+    init();
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!userId) return;
+    fetchWalletData(userId);
     const channel = supabase.channel('wallet-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'eco_balances' }, fetchWalletData)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, fetchTransactions)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'eco_balances', filter: `user_id=eq.${userId}` }, () => fetchWalletData(userId))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions', filter: `user_id=eq.${userId}` }, () => fetchTransactions(userId))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, []);
+  }, [userId]);
 
-  const fetchWalletData = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { navigate("/auth"); return; }
+  const fetchWalletData = async (uid: string) => {
     const [{ data: bal }, { data: str }, { data: boost }] = await Promise.all([
-      supabase.from("eco_balances").select("balance_points, lifetime_points").eq("user_id", user.id).maybeSingle(),
-      supabase.from("user_streaks").select("current_streak_days").eq("user_id", user.id).maybeSingle(),
-      supabase.from("boosts").select("value").eq("user_id", user.id).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("eco_balances").select("balance_points, lifetime_points").eq("user_id", uid).maybeSingle(),
+      supabase.from("user_streaks").select("current_streak_days").eq("user_id", uid).maybeSingle(),
+      supabase.from("boosts").select("value").eq("user_id", uid).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     ]);
     setBalance(Number(bal?.balance_points) || 0);
     setLifetimePoints(Number(bal?.lifetime_points) || 0);
     setActiveDays(str?.current_streak_days || 0);
     setBoostValue(Number(boost?.value) || 0);
     const today = new Date(); today.setHours(0,0,0,0);
-    const { data: td } = await supabase.from("transactions").select("amount").eq("user_id", user.id).eq("type", "mining").gte("created_at", today.toISOString());
+    const { data: td } = await supabase.from("transactions").select("amount").eq("user_id", uid).eq("type", "mining").gte("created_at", today.toISOString()).limit(50);
     setTodayMined(td?.reduce((s, t) => s + Number(t.amount), 0) || 0);
-    fetchTransactions();
-    fetchWithdrawals();
+    fetchTransactions(uid);
+    fetchWithdrawals(uid);
   };
 
-  const fetchTransactions = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data } = await supabase.from("transactions").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
+  const fetchTransactions = async (uid: string) => {
+    const { data } = await supabase.from("transactions").select("id, amount, type, description, created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(20);
     if (data) setTransactions(data);
   };
 
-  const fetchWithdrawals = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data } = await supabase.from("withdrawals").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
+  const fetchWithdrawals = async (uid: string) => {
+    const { data } = await supabase.from("withdrawals").select("id, amount, status, requested_at, processed_at, transaction_hash, destination_wallet").eq("user_id", uid).order("created_at", { ascending: false }).limit(20);
     if (data) setWithdrawals(data);
   };
 
   const handleWithdrawalRequest = async () => {
     if (!destinationWallet.trim()) { toast.error("Enter a wallet address"); return; }
     if (balance <= 0) { toast.error("Insufficient balance"); return; }
+    if (!userId) return;
     setIsSubmitting(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { error } = await supabase.from("withdrawals").insert({ user_id: user.id, amount: balance, destination_wallet: destinationWallet, status: "pending" });
+      const { error } = await supabase.from("withdrawals").insert({ user_id: userId, amount: balance, destination_wallet: destinationWallet, status: "pending" });
       if (error) throw error;
       toast.success("Withdrawal request submitted!");
       setShowWithdrawalModal(false);
       setDestinationWallet("");
-      fetchWalletData();
+      fetchWalletData(userId);
     } catch { toast.error("Failed to submit"); } finally { setIsSubmitting(false); }
   };
 

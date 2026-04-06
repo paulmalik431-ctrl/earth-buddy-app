@@ -6,6 +6,9 @@ import { fr } from './fr';
 import { sw } from './sw';
 import { ar } from './ar';
 import { zh } from './zh';
+import { de } from './de';
+import { it } from './it';
+import { nl } from './nl';
 
 // All translations dictionary
 export const translations: Record<string, Record<string, string>> = {
@@ -16,30 +19,29 @@ export const translations: Record<string, Record<string, string>> = {
   sw,
   ar,
   zh,
+  de,
+  it,
+  nl,
   // Fallback mappings for languages without full translations
-  // These use the closest major language as base
-  de: { ...en }, // German - falls back to English for now
-  it: { ...en }, // Italian - falls back to English
-  ja: { ...en }, // Japanese - falls back to English
-  ko: { ...en }, // Korean - falls back to English
-  hi: { ...en }, // Hindi - falls back to English
-  bn: { ...en }, // Bengali - falls back to English
-  ur: { ...ar }, // Urdu - falls back to Arabic (RTL)
-  id: { ...en }, // Indonesian - falls back to English
-  ms: { ...en }, // Malay - falls back to English
-  th: { ...en }, // Thai - falls back to English
-  vi: { ...en }, // Vietnamese - falls back to English
-  tl: { ...en }, // Filipino - falls back to English
-  tr: { ...en }, // Turkish - falls back to English
-  pl: { ...en }, // Polish - falls back to English
-  nl: { ...en }, // Dutch - falls back to English
-  sv: { ...en }, // Swedish - falls back to English
-  no: { ...en }, // Norwegian - falls back to English
-  da: { ...en }, // Danish - falls back to English
-  fi: { ...en }, // Finnish - falls back to English
-  ru: { ...en }, // Russian - falls back to English
-  he: { ...ar }, // Hebrew - falls back to Arabic (RTL)
-  fa: { ...ar }, // Persian - falls back to Arabic (RTL)
+  ja: { ...en },
+  ko: { ...en },
+  hi: { ...en },
+  bn: { ...en },
+  ur: { ...ar }, // RTL
+  id: { ...en },
+  ms: { ...en },
+  th: { ...en },
+  vi: { ...en },
+  tl: { ...en },
+  tr: { ...en },
+  pl: { ...en },
+  sv: { ...en },
+  no: { ...en },
+  da: { ...en },
+  fi: { ...en },
+  ru: { ...en },
+  he: { ...ar }, // RTL
+  fa: { ...ar }, // RTL
 };
 
 // Get translation for a key in a specific language
@@ -50,7 +52,7 @@ export const getTranslation = (langCode: string, key: string): string => {
 
 // Check if a language has full translations
 export const hasFullTranslations = (langCode: string): boolean => {
-  const fullLanguages = ['en', 'es', 'pt', 'fr', 'sw', 'ar', 'zh'];
+  const fullLanguages = ['en', 'es', 'pt', 'fr', 'sw', 'ar', 'zh', 'de', 'it', 'nl'];
   return fullLanguages.includes(langCode);
 };
 
@@ -59,4 +61,4 @@ export const getAllTranslationKeys = (): string[] => {
   return Object.keys(en);
 };
 
-export { en, es, pt, fr, sw, ar, zh };
+export { en, es, pt, fr, sw, ar, zh, de, it, nl };
