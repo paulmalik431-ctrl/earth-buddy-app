@@ -6,7 +6,7 @@ import { pushService } from '@/services/pushService';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
 import { getCache, setCache, CACHE_KEYS } from '@/lib/cache';
 import { sendMiningEndedNotification, logNotificationEvent } from '@/hooks/useNotifications';
-import { showAdForContext } from '@/services/adManager';
+// showAdForContext removed - ads handled by PiHeader to avoid double-show
 import { isPushInitializedAfterOnboarding } from '@/hooks/useOneSignal';
 import { initializeOneSignal, setExternalUserId, isInWrapperApp } from '@/services/oneSignalCore';
 
