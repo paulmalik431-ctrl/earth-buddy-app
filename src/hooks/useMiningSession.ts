@@ -353,31 +353,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         }
       }
 
-      // Show interstitial ad before starting - with retry logic
-      console.log('[useMiningSession] Showing interstitial ad before mining...');
-      let adResult = await showAdForContext('mining_start');
-      
-      // Retry once if failed
-      if (!adResult.shown && !adResult.skipped) {
-        console.log('[useMiningSession] First ad attempt failed, retrying...');
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        adResult = await showAdForContext('mining_start');
-      }
-      
-      // Log ad result for analytics
-      if (!adResult.shown && !adResult.skipped) {
-        console.log('[useMiningSession] Ad failed after retry, proceeding with mining');
-        try {
-          await supabase.from('notification_events').insert({
-            user_id: user.id,
-            event_type: 'ad_failed',
-            channel: 'interstitial',
-            meta: { context: 'mining_start', error: adResult.error || 'unknown' },
-          });
-        } catch (e) {
-          console.log('[useMiningSession] Failed to log ad failure:', e);
-        }
-      }
+      // Note: Interstitial ads are handled by PiHeader before calling startMining().
+      // No duplicate ad call here to avoid double-showing ads.
 
       // Check day anchor and determine which session to start
       const { sessionNumber: targetSession, needsReset } = await checkAndResetDayAnchor(user.id);
