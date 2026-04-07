@@ -1,99 +1,162 @@
 /**
- * Hook to register push tokens and handle mining notifications
+ * useNotificationRegistration - UNIFIED push notification setup
  * 
- * Registers OneSignal player ID with our backend for server-side push targeting.
- * Uses Supabase user ID as external user ID for reliable targeting.
+ * This is the SINGLE hook responsible for the entire push flow:
+ * 1. Wait for authenticated user
+ * 2. Initialize OneSignal (if in wrapper app)
+ * 3. Set external user ID (Supabase user ID → OneSignal)
+ * 4. Save player ID to user_push_tokens table
+ * 5. Log analytics event
+ * 
+ * Called once in App.tsx. Reacts to auth state changes (login/logout).
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { getOneSignalInfo, isInWrapperApp } from '@/services/oneSignalCore';
+import {
+  isInWrapperApp,
+  initializeOneSignal,
+  getOneSignalInfo,
+  setExternalUserId,
+  addTags,
+  resetOneSignalState,
+  getInitState,
+} from '@/services/oneSignalCore';
 import { useAuthSession } from '@/hooks/useAuthSession';
 
-// Type for platform detection
 type Platform = 'android' | 'ios' | 'web';
 
 function detectPlatform(): Platform {
-  const userAgent = navigator.userAgent.toLowerCase();
-  if (/android/.test(userAgent)) return 'android';
-  if (/iphone|ipad|ipod/.test(userAgent)) return 'ios';
+  const ua = navigator.userAgent.toLowerCase();
+  if (/android/.test(ua)) return 'android';
+  if (/iphone|ipad|ipod/.test(ua)) return 'ios';
   return 'web';
 }
 
+// Module-level flag: tracks which userId we last registered for.
+// Prevents duplicate registration but ALLOWS re-registration on user change.
+let registeredForUserId: string | null = null;
+
 /**
- * Registers the push token with our backend when available
+ * Full push notification registration hook.
+ * Handles init → link → persist in one place.
  */
 export function useNotificationRegistration() {
-  const registeredRef = useRef(false);
   const { userId, isLoading: authLoading } = useAuthSession();
+  const attemptingRef = useRef(false);
 
-  useEffect(() => {
-    if (registeredRef.current) return;
-    if (authLoading) return;
-    if (!userId) return;
+  const registerPush = useCallback(async (uid: string) => {
+    if (attemptingRef.current) return;
+    attemptingRef.current = true;
 
-    const registerToken = async () => {
-      try {
-        // Check if in wrapper app
-        if (!isInWrapperApp()) {
-          console.log('[Notification] Not in wrapper app - skipping token registration');
-          return;
-        }
+    try {
+      // Step 1: Check if we're in the native wrapper
+      if (!isInWrapperApp()) {
+        console.log('[Push] Not in wrapper app — skipping registration');
+        return;
+      }
 
-        // Get OneSignal info
-        const info = await getOneSignalInfo();
-        const playerId = info?.playerId;
+      // Step 2: Initialize OneSignal if not already done
+      const initState = getInitState();
+      if (initState !== 'success') {
+        // Clear session guard so we can retry after login
+        try { sessionStorage.removeItem('onesignal_v2_attempted_this_session'); } catch {}
         
-        if (!playerId) {
-          console.log('[Notification] No OneSignal player ID available');
+        console.log('[Push] Initializing OneSignal...');
+        const success = await initializeOneSignal();
+        if (!success) {
+          console.warn('[Push] OneSignal init failed — will retry next session');
           return;
         }
+      }
 
-        const platform = detectPlatform();
+      // Step 3: Set external user ID (Supabase UUID → OneSignal)
+      // This is CRITICAL for server-side push targeting via include_external_user_ids
+      console.log('[Push] Setting external user ID:', uid.slice(0, 8) + '...');
+      setExternalUserId(uid);
 
-        // Upsert token to database
-        const { error } = await supabase
-          .from('user_push_tokens')
-          .upsert({
-            user_id: userId,
+      // Step 4: Add tags for segmentation
+      addTags({
+        app_user: 'true',
+        platform: detectPlatform(),
+        registered_at: new Date().toISOString().split('T')[0],
+      });
+
+      // Step 5: Get player ID and save to database
+      const info = await getOneSignalInfo();
+      const playerId = info?.playerId;
+
+      if (!playerId) {
+        console.warn('[Push] No player ID available after init');
+        return;
+      }
+
+      const platform = detectPlatform();
+
+      // Upsert token to database for server-side targeting
+      const { error } = await supabase
+        .from('user_push_tokens')
+        .upsert(
+          {
+            user_id: uid,
             token: playerId,
             platform,
             last_seen_at: new Date().toISOString(),
-          }, {
-            onConflict: 'user_id,token',
-          });
+          },
+          { onConflict: 'user_id,token' }
+        );
 
-        if (error) {
-          console.error('[Notification] Failed to register token:', error);
-          return;
-        }
-
-        console.log('[Notification] Token registered:', playerId.slice(0, 8) + '...');
-        registeredRef.current = true;
-
-        // Log analytics event
-        await supabase
-          .from('notification_events')
-          .insert({
-            user_id: userId,
-            event_type: 'push_token_registered',
-            channel: 'push',
-            meta: { platform },
-          });
-
-      } catch (error) {
-        console.error('[Notification] Registration error:', error);
+      if (error) {
+        console.error('[Push] Failed to save token:', error);
+        return;
       }
-    };
 
-    // Delay registration to not block initial render
-    const timer = setTimeout(registerToken, 3000);
+      console.log('[Push] ✓ Registered:', playerId.slice(0, 8) + '...');
+      registeredForUserId = uid;
+
+      // Step 6: Log analytics event (fire-and-forget)
+      supabase
+        .from('notification_events')
+        .insert({
+          user_id: uid,
+          event_type: 'push_token_registered',
+          channel: 'push',
+          meta: { platform, player_id_prefix: playerId.slice(0, 8) },
+        })
+        .then(() => {})
+        .catch(() => {});
+
+    } catch (error) {
+      console.error('[Push] Registration error:', error);
+    } finally {
+      attemptingRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    // Wait for auth to finish loading
+    if (authLoading) return;
+
+    // No user → nothing to register
+    if (!userId) {
+      registeredForUserId = null;
+      return;
+    }
+
+    // Already registered for this exact user
+    if (registeredForUserId === userId) return;
+
+    // Delay registration slightly so it doesn't compete with initial render
+    const timer = setTimeout(() => {
+      registerPush(userId);
+    }, 2500);
+
     return () => clearTimeout(timer);
-  }, [authLoading, userId]);
+  }, [authLoading, userId, registerPush]);
 }
 
 /**
- * Sends a push notification when mining session ends
+ * Sends a push notification when mining session ends (server-side)
  */
 export async function sendMiningEndedNotification(
   type: 'session_1_ended' | 'daily_complete' = 'session_1_ended'
@@ -103,18 +166,18 @@ export async function sendMiningEndedNotification(
     if (!session) return false;
 
     const response = await supabase.functions.invoke('send-mining-ended-push', {
-      body: { type }
+      body: { type },
     });
-    
+
     if (response.error) {
-      console.error('[Notification] Failed to send mining push:', response.error);
+      console.error('[Push] Failed to send mining push:', response.error);
       return false;
     }
 
-    console.log('[Notification] Mining push sent:', response.data);
+    console.log('[Push] Mining push sent:', response.data);
     return response.data?.success ?? false;
   } catch (error) {
-    console.error('[Notification] Error sending mining push:', error);
+    console.error('[Push] Error sending mining push:', error);
     return false;
   }
 }
@@ -132,15 +195,13 @@ export async function logNotificationEvent(
     const uid = session?.user?.id;
     if (!uid) return;
 
-    await supabase
-      .from('notification_events')
-      .insert({
-        user_id: uid,
-        event_type: eventType,
-        channel,
-        meta: meta || {},
-      });
+    await supabase.from('notification_events').insert({
+      user_id: uid,
+      event_type: eventType,
+      channel,
+      meta: meta || {},
+    });
   } catch (error) {
-    console.error('[Notification] Failed to log event:', error);
+    console.error('[Push] Failed to log event:', error);
   }
 }
