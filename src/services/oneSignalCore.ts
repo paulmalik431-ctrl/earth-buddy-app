@@ -258,18 +258,21 @@ export const getOneSignalInfo = async (): Promise<OneSignalInfo | null> => {
 };
 
 // ============= USER LINKING =============
-let externalUserSetThisSession = false;
+let lastExternalUserId: string | null = null;
 
 export const setExternalUserId = (userId: string): void => {
-  if (externalUserSetThisSession) return;
   if (!isInWrapperApp()) return;
+  // Allow re-setting if user changed (e.g. logout → login as different user)
+  if (lastExternalUserId === userId) return;
 
   const median = getMedianBridge();
   if (median?.onesignal?.externalUserId) {
     median.onesignal.externalUserId({ visitorId: userId });
-    externalUserSetThisSession = true;
+    lastExternalUserId = userId;
     localStorage.setItem(STORAGE_KEYS.EXTERNAL_USER_SET, userId);
-    log('External user ID set');
+    log('External user ID set', { userId: maskId(userId) });
+  } else {
+    log('Cannot set external user ID - bridge not available');
   }
 };
 
@@ -359,7 +362,7 @@ export const resetOneSignalState = (): void => {
   initState = 'idle';
   playerId = null;
   initPromise = null;
-  externalUserSetThisSession = false;
+  lastExternalUserId = null;
 
   Object.values(STORAGE_KEYS).forEach((key) => {
     localStorage.removeItem(key);

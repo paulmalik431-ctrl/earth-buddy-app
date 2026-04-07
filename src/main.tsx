@@ -61,13 +61,6 @@ const renderApp = async () => {
     // Deferred non-critical work
     if ('requestIdleCallback' in window) {
       (window as any).requestIdleCallback(() => {
-        // OneSignal init
-        import('./services/oneSignalCore').then(({ initializeOneSignal, isInWrapperApp }) => {
-          if (isInWrapperApp()) {
-            initializeOneSignal().catch(() => {});
-          }
-        });
-        
         // Preload other chunks
         import('./pages/Wallet');
         import('./pages/Profile');
