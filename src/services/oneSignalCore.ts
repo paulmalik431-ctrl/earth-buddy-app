@@ -362,7 +362,7 @@ export const resetOneSignalState = (): void => {
   initState = 'idle';
   playerId = null;
   initPromise = null;
-  externalUserSetThisSession = false;
+  lastExternalUserId = null;
 
   Object.values(STORAGE_KEYS).forEach((key) => {
     localStorage.removeItem(key);
