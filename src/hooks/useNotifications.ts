@@ -123,8 +123,7 @@ export function useNotificationRegistration() {
           channel: 'push',
           meta: { platform, player_id_prefix: playerId.slice(0, 8) },
         })
-        .then(() => {})
-        .catch(() => {});
+        .then(() => {}, () => {});
 
     } catch (error) {
       console.error('[Push] Registration error:', error);
