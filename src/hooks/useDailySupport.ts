@@ -73,9 +73,10 @@ export function useDailySupport(): UseDailySupportResult {
     }
   }, []);
 
-  // Fetch status on mount
+  // Fetch status on mount — deferred to not block first paint
   useEffect(() => {
-    fetchStatus();
+    const timer = setTimeout(fetchStatus, 1500);
+    return () => clearTimeout(timer);
   }, [fetchStatus]);
 
   // Update countdown every minute if supported today

@@ -1,37 +1,43 @@
-import { memo, useState, useEffect } from 'react';
-import { Users, Flame, Globe, TrendingUp } from 'lucide-react';
+import { memo, useState, useEffect, useRef } from 'react';
+import { Globe, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
+import { getCache, setCache } from '@/lib/cache';
+
+const COMMUNITY_CACHE_KEY = 'community_stats_v1';
 
 interface CommunityProofProps {
   className?: string;
 }
 
 export const CommunityProof = memo(({ className }: CommunityProofProps) => {
-  const [activeMiners, setActiveMiners] = useState(0);
-  const [totalUsers, setTotalUsers] = useState(0);
+  const cached = getCache<{ activeMiners: number; totalUsers: number }>(COMMUNITY_CACHE_KEY);
+  const [activeMiners, setActiveMiners] = useState(cached?.activeMiners || 0);
+  const [totalUsers, setTotalUsers] = useState(cached?.totalUsers || 0);
+  const fetched = useRef(false);
 
   useEffect(() => {
-    // Fetch community stats
-    const fetchStats = async () => {
-      try {
-        const { count: activeCount } = await supabase
-          .from('user_mining_status')
-          .select('*', { count: 'exact', head: true })
-          .eq('is_mining', true);
-        
-        const { count: userCount } = await supabase
-          .from('profiles')
-          .select('*', { count: 'exact', head: true });
+    if (fetched.current) return;
+    fetched.current = true;
 
-        setActiveMiners(activeCount || 0);
-        setTotalUsers(userCount || 0);
+    // Defer community stats — low priority, doesn't affect UX
+    const timer = setTimeout(async () => {
+      try {
+        const [{ count: activeCount }, { count: userCount }] = await Promise.all([
+          supabase.from('user_mining_status').select('*', { count: 'exact', head: true }).eq('is_mining', true),
+          supabase.from('profiles').select('*', { count: 'exact', head: true }),
+        ]);
+
+        const stats = { activeMiners: activeCount || 0, totalUsers: userCount || 0 };
+        setActiveMiners(stats.activeMiners);
+        setTotalUsers(stats.totalUsers);
+        setCache(COMMUNITY_CACHE_KEY, stats, { ttl: 300000 });
       } catch {}
-    };
-    fetchStats();
+    }, 3000); // 3s delay — this is cosmetic data
+
+    return () => clearTimeout(timer);
   }, []);
 
-  // Add some visual activity simulation for social proof
   const displayActive = Math.max(activeMiners, 1);
 
   return (
