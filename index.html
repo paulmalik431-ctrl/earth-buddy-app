@@ -10,14 +10,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <!-- Preload critical assets for instant display -->
-    <link rel="preload" href="/src/assets/eco-earth-logo.png" as="image" type="image/png" />
-    <link rel="preload" href="/src/assets/eco-logo.png" as="image" type="image/png" />
-
-    <!-- Fonts -->
+    <!-- Fonts: non-blocking with display=swap -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 
     <link rel="icon" href="/lovable-uploads/e8ba48ef-ed13-474e-a1dd-1c20e60b6f25.png" type="image/png" />
     <link rel="apple-touch-icon" href="/lovable-uploads/e8ba48ef-ed13-474e-a1dd-1c20e60b6f25.png" />

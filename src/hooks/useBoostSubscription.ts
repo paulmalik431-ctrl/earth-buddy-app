@@ -67,10 +67,12 @@ export function useBoostSubscription() {
     }
   }, []);
 
+  // Defer subscription check — non-critical for initial render
   useEffect(() => {
     if (fetched.current) return;
     fetched.current = true;
-    fetchSubscription();
+    const timer = setTimeout(fetchSubscription, 2000);
+    return () => clearTimeout(timer);
   }, [fetchSubscription]);
 
   const subscribe = useCallback(async (txHash?: string): Promise<boolean> => {

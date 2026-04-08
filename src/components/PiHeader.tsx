@@ -94,8 +94,8 @@ const PiHeaderContent = memo(() => {
     fetchUserProfile();
     let channel: ReturnType<typeof supabase.channel> | null = null;
     const rt = setTimeout(() => {
-      channel = supabase.channel('balance-changes')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'eco_balances' }, () => { if (isMountedRef.current) fetchRealBalance(); })
+      channel = supabase.channel(`balance-${userId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'eco_balances', filter: `user_id=eq.${userId}` }, () => { if (isMountedRef.current) fetchRealBalance(); })
         .subscribe();
     }, 2000);
     const at = setTimeout(async () => { const mgr = await getAdManager(); mgr.initBannerDeferred(500); }, 3000);
