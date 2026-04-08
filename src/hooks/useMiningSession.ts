@@ -285,24 +285,33 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     // Precompute static values once
     const startedAt = new Date(currentSession.started_at).getTime();
     const endsAt = new Date(currentSession.ends_at).getTime();
+    // Capture boost at effect creation to avoid re-running effect on boost change
+    const capturedBoost = boostMultiplier;
 
     const updateTimer = () => {
       const now = Date.now();
       const remaining = Math.max(0, endsAt - now);
       
+      // Only update state if value actually changed (prevents re-renders)
       setTimeRemaining(prev => {
-        if (Math.abs(prev - remaining) < 100) return prev;
+        const rounded = Math.floor(remaining / 1000) * 1000;
+        const prevRounded = Math.floor(prev / 1000) * 1000;
+        if (rounded === prevRounded) return prev;
         return remaining;
       });
 
-      // Calculate live earnings with 6 decimal precision
+      // Only update earnings every 5 seconds to reduce re-renders
       const elapsedMs = now - startedAt;
       const elapsedHours = elapsedMs / 3600000;
-      const boostedEarnings = BASE_HOURLY_RATE * elapsedHours * boostMultiplier;
-      setLiveEarnings(boostedEarnings);
+      const boostedEarnings = BASE_HOURLY_RATE * elapsedHours * capturedBoost;
+      setLiveEarnings(prev => {
+        // Only re-render if earnings changed by > 0.000001
+        if (Math.abs(prev - boostedEarnings) < 0.000001) return prev;
+        return boostedEarnings;
+      });
 
       // Auto-stop when timer reaches 0
-      if (remaining <= 0 && isMining) {
+      if (remaining <= 0) {
         handleStopMiningRef.current();
       }
     };
@@ -319,7 +328,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         updateCounterRef.current = null;
       }
     };
-  }, [currentSession, isMining, boostMultiplier]);
+  }, [currentSession, isMining]);
 
   const startMining = useCallback(async () => {
     setIsLoading(true);

@@ -9,6 +9,7 @@
  * 5. Cap at 730
  * 
  * PERFORMANCE: Shows cached value instantly, then refreshes from server.
+ * FIX: Removed `streak` from callback deps to prevent re-render cascades.
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react';
@@ -47,25 +48,21 @@ export function useStreakSimple(): UseStreakSimpleReturn {
   
   const fetchingRef = useRef(false);
   const hasFetchedRef = useRef(false);
+  // Use ref to access current streak without adding it to deps
+  const streakRef = useRef(streak);
+  streakRef.current = streak;
 
   /**
    * Fetch current streak from server (read-only)
+   * STABLE callback — no state in dependency array
    */
   const fetchStreak = useCallback(async (): Promise<number> => {
-    // Prevent duplicate fetches
-    if (fetchingRef.current) {
-      return streak;
-    }
+    if (fetchingRef.current) return streakRef.current;
     
     fetchingRef.current = true;
-    // Only show loading if we don't have cached data
-    if (!cachedStreak) {
-      setIsLoading(true);
-    }
     setError(null);
 
     try {
-      // Use getSession (cached by Supabase SDK) instead of getUser (network call)
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) {
         setStreak(0);
@@ -74,22 +71,16 @@ export function useStreakSimple(): UseStreakSimpleReturn {
         return 0;
       }
 
-      // Add timeout to prevent hanging
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
-
       const { data, error: rpcError } = await supabase.rpc('streak_status_simple', {
         p_timezone: TIMEZONE
       });
-
-      clearTimeout(timeoutId);
 
       if (rpcError) {
         console.error('[StreakSimple] fetch error:', rpcError);
         setError(rpcError.message);
         setIsLoading(false);
         fetchingRef.current = false;
-        return streak;
+        return streakRef.current;
       }
 
       const result = data as unknown as StreakStatus;
@@ -98,7 +89,7 @@ export function useStreakSimple(): UseStreakSimpleReturn {
         setError(result.error);
         setIsLoading(false);
         fetchingRef.current = false;
-        return streak;
+        return streakRef.current;
       }
 
       const newStreak = result.current_streak_days ?? 0;
@@ -108,19 +99,16 @@ export function useStreakSimple(): UseStreakSimpleReturn {
       setIsLoading(false);
       fetchingRef.current = false;
       
-      // Cache the streak for next load
-      setCache(STREAK_CACHE_KEY, newStreak, { ttl: 300000 }); // 5 min cache
-      
-      console.log('[StreakSimple] fetched:', newStreak);
+      setCache(STREAK_CACHE_KEY, newStreak, { ttl: 300000 });
       return newStreak;
     } catch (err) {
       console.error('[StreakSimple] fetch exception:', err);
       setError(err instanceof Error ? err.message : 'Unknown error');
       setIsLoading(false);
       fetchingRef.current = false;
-      return streak;
+      return streakRef.current;
     }
-  }, [streak, cachedStreak]);
+  }, []); // STABLE — no deps that change
 
   /**
    * Check in for mining - applies all streak rules server-side
@@ -130,12 +118,11 @@ export function useStreakSimple(): UseStreakSimpleReturn {
     setError(null);
 
     try {
-      // Use getSession (cached) instead of getUser (network call)
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) {
         setError('Not authenticated');
         setIsLoading(false);
-        return streak;
+        return streakRef.current;
       }
 
       const { data, error: rpcError } = await supabase.rpc('streak_checkin_simple', {
@@ -146,7 +133,7 @@ export function useStreakSimple(): UseStreakSimpleReturn {
         console.error('[StreakSimple] checkin error:', rpcError);
         setError(rpcError.message);
         setIsLoading(false);
-        return streak;
+        return streakRef.current;
       }
 
       const result = data as unknown as StreakStatus;
@@ -154,7 +141,7 @@ export function useStreakSimple(): UseStreakSimpleReturn {
       if (result.error) {
         setError(result.error);
         setIsLoading(false);
-        return streak;
+        return streakRef.current;
       }
 
       const newStreak = result.current_streak_days ?? 1;
@@ -163,39 +150,29 @@ export function useStreakSimple(): UseStreakSimpleReturn {
       setTodayKey(result.today_day_key);
       setIsLoading(false);
       
-      // Cache the updated streak
       setCache(STREAK_CACHE_KEY, newStreak, { ttl: 300000 });
-      
-      console.log('[StreakSimple] checkin result:', newStreak);
       return newStreak;
     } catch (err) {
       console.error('[StreakSimple] checkin exception:', err);
       setError(err instanceof Error ? err.message : 'Unknown error');
       setIsLoading(false);
-      return streak;
+      return streakRef.current;
     }
-  }, [streak]);
+  }, []); // STABLE — no deps that change
 
   // Fetch on mount - DEFERRED to not block first paint
   useEffect(() => {
     if (hasFetchedRef.current) return;
     hasFetchedRef.current = true;
     
-    // Defer the fetch slightly to prioritize first paint
-    const timer = setTimeout(() => {
-      fetchStreak();
-    }, 100);
-    
+    const timer = setTimeout(fetchStreak, 100);
     return () => clearTimeout(timer);
   }, []);
 
   // Refetch on window focus (ensures fresh data)
+  // fetchStreak is now STABLE so this effect doesn't re-register
   useEffect(() => {
-    const handleFocus = () => {
-      console.log('[StreakSimple] window focus - refetching');
-      fetchStreak();
-    };
-
+    const handleFocus = () => fetchStreak();
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
   }, [fetchStreak]);

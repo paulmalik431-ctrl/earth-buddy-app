@@ -6,6 +6,9 @@
  * 
  * SOLUTION: Single cached session that all components share. 
  * Uses localStorage for instant hydration + background refresh.
+ * 
+ * FIX: onAuthStateChange is now module-level (registered once globally),
+ * preventing duplicate listeners when multiple components mount.
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -23,6 +26,7 @@ let cachedUser: User | null = null;
 let cachedSession: Session | null = null;
 let isInitializing = false;
 let initPromise: Promise<void> | null = null;
+let authListenerRegistered = false;
 const listeners = new Set<(state: AuthState) => void>();
 
 const AUTH_CACHE_KEY = 'auth_user_cache_v1';
@@ -45,6 +49,32 @@ function notifyListeners(state: AuthState) {
   listeners.forEach(listener => listener(state));
 }
 
+function updateCache(user: User | null) {
+  if (user) {
+    try {
+      localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({
+        user,
+        expiry: Date.now() + 5 * 60 * 1000
+      }));
+    } catch { /* ignore */ }
+  } else {
+    localStorage.removeItem(AUTH_CACHE_KEY);
+  }
+}
+
+// Register auth state change listener ONCE globally (not per-component)
+function ensureAuthListener() {
+  if (authListenerRegistered) return;
+  authListenerRegistered = true;
+
+  supabase.auth.onAuthStateChange((_event, session) => {
+    cachedSession = session;
+    cachedUser = session?.user ?? null;
+    updateCache(cachedUser);
+    notifyListeners({ user: cachedUser, session: cachedSession, isLoading: false });
+  });
+}
+
 // Initialize auth state (runs once across all instances)
 async function initializeAuth(): Promise<void> {
   if (initPromise) return initPromise;
@@ -53,22 +83,11 @@ async function initializeAuth(): Promise<void> {
   
   initPromise = (async () => {
     try {
-      // Use getSession which is faster than getUser for initial check
       const { data: { session } } = await supabase.auth.getSession();
       
       cachedSession = session;
       cachedUser = session?.user ?? null;
-      
-      // Cache user for 5 minutes
-      if (cachedUser) {
-        try {
-          localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({
-            user: cachedUser,
-            expiry: Date.now() + 5 * 60 * 1000
-          }));
-        } catch { /* ignore */ }
-      }
-      
+      updateCache(cachedUser);
       notifyListeners({ user: cachedUser, session: cachedSession, isLoading: false });
     } catch (error) {
       console.error('[AuthSession] Init error:', error);
@@ -96,7 +115,10 @@ export function useAuthSession() {
   useEffect(() => {
     mountedRef.current = true;
     
-    // Subscribe to state changes
+    // Register global auth listener (idempotent)
+    ensureAuthListener();
+    
+    // Subscribe to state changes from this hook instance
     const listener = (newState: AuthState) => {
       if (mountedRef.current) {
         setState(newState);
@@ -108,34 +130,12 @@ export function useAuthSession() {
     if (!cachedUser && !isInitializing) {
       initializeAuth();
     } else if (cachedUser) {
-      // Already have cached user, not loading
       setState(prev => prev.isLoading ? { ...prev, isLoading: false } : prev);
     }
-    
-    // Listen for auth state changes (login/logout)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      cachedSession = session;
-      cachedUser = session?.user ?? null;
-      
-      // Update cache
-      if (cachedUser) {
-        try {
-          localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({
-            user: cachedUser,
-            expiry: Date.now() + 5 * 60 * 1000
-          }));
-        } catch { /* ignore */ }
-      } else {
-        localStorage.removeItem(AUTH_CACHE_KEY);
-      }
-      
-      notifyListeners({ user: cachedUser, session: cachedSession, isLoading: false });
-    });
     
     return () => {
       mountedRef.current = false;
       listeners.delete(listener);
-      subscription.unsubscribe();
     };
   }, []);
 
@@ -158,7 +158,6 @@ export function useAuthSession() {
 
 /**
  * Get cached user synchronously (for non-hook contexts)
- * Returns null if not yet initialized
  */
 export function getCachedUser(): User | null {
   return cachedUser;
