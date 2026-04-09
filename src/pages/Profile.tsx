@@ -8,9 +8,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Upload, ArrowLeft, LogOut, History, User, Heart } from "lucide-react";
-import { showAdForContext } from "@/services/adManager";
-import { MiningHistoryTab } from "@/components/MiningHistoryTab";
+import { Loader2, Upload, ArrowLeft, LogOut, User } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
 
 const Profile = () => {
@@ -204,14 +202,10 @@ const Profile = () => {
       <main className="container max-w-2xl mx-auto px-4 py-6">
 
         <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-4">
+          <TabsList className="grid w-full grid-cols-1 mb-4">
             <TabsTrigger value="profile" className="gap-2">
               <User className="w-4 h-4" />
               Profile
-            </TabsTrigger>
-            <TabsTrigger value="history" className="gap-2">
-              <History className="w-4 h-4" />
-              Mining History
             </TabsTrigger>
           </TabsList>
 
@@ -333,20 +327,6 @@ const Profile = () => {
                   </Button>
                 </form>
 
-                {/* Support Button */}
-                <div className="pt-4 border-t">
-                  <Button
-                    variant="outline"
-                    className="w-full mb-3 gap-2"
-                    onClick={async () => {
-                      await showAdForContext('project_action');
-                      toast({ title: "🌍 Thanks for your support!" });
-                    }}
-                  >
-                    <Heart className="w-4 h-4" />
-                    Support Climate Action
-                  </Button>
-                </div>
 
                 {/* Sign Out */}
                 <div className="pt-2">
@@ -363,13 +343,6 @@ const Profile = () => {
             </Card>
           </TabsContent>
 
-          <TabsContent value="history">
-            <Card>
-              <CardContent className="pt-6">
-                <MiningHistoryTab />
-              </CardContent>
-            </Card>
-          </TabsContent>
         </Tabs>
       </main>
       

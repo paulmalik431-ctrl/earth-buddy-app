@@ -61,9 +61,8 @@ const renderApp = async () => {
     // Deferred non-critical work
     if ('requestIdleCallback' in window) {
       (window as any).requestIdleCallback(() => {
-        // Preload other chunks
-        import('./pages/Wallet');
         import('./pages/Profile');
+        import('./pages/Team');
       }, { timeout: 3000 });
     }
   } catch (error) {
