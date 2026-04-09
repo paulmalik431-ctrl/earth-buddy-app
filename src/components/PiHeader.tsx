@@ -11,18 +11,14 @@ import { SessionTimer } from "./mining/SessionTimer";
 import { StreakCardSimple } from "./mining/StreakCardSimple";
 import { useStreakSimple } from "@/hooks/useStreakSimple";
 import { BalanceCard } from "./home/BalanceCard";
-import { QuickActionsRow } from "./home/QuickActionsRow";
-import { DailyProgress } from "./home/DailyProgress";
 import { MotivationalBanner } from "./home/MotivationalBanner";
-import { CommunityProof } from "./home/CommunityProof";
-import { Shield, Leaf, Crown, Heart } from "lucide-react";
+import { Shield, Crown, Users } from "lucide-react";
 import { Button } from "./ui/button";
 import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
 import { useAuthSession } from "@/hooks/useAuthSession";
-import { useDailySupport } from "@/hooks/useDailySupport";
 import { useBoostSubscription } from "@/hooks/useBoostSubscription";
 
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
@@ -40,7 +36,7 @@ const PiHeaderContent = memo(() => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { isAdmin } = useAdminCheck();
-  const { user, userId, isAuthenticated } = useAuthSession();
+  const { userId, isAuthenticated } = useAuthSession();
 
   const cachedBalance = useMemo(() => getCache<number>(CACHE_KEYS.DASHBOARD_BALANCE), []);
   const [realBalance, setRealBalance] = useState<number | null>(cachedBalance);
@@ -62,8 +58,6 @@ const PiHeaderContent = memo(() => {
   const [showSpeedModal, setShowSpeedModal] = useState(false);
   const [showMiningStats, setShowMiningStats] = useState(false);
 
-  // Daily support status for progress tracking
-  const { hasSupportedToday, support: doSupport, isCheckinLoading: isSupportLoading } = useDailySupport();
   const { isActive: isBoostActive, skipInterstitialAds } = useBoostSubscription();
 
   const fetchRealBalance = useCallback(async () => {
@@ -109,7 +103,6 @@ const PiHeaderContent = memo(() => {
     if (isActionInProgressRef.current) return;
     isActionInProgressRef.current = true;
     try {
-      // Skip interstitial ads for Boost subscribers
       if (!skipInterstitialAds) {
         const mgr = await getAdManager();
         await mgr.showAdForContext('mining_start');
@@ -118,26 +111,6 @@ const PiHeaderContent = memo(() => {
       await checkin().catch(() => {});
       const mgr = await getAdManager();
       mgr.resetAdSession();
-    } finally { isActionInProgressRef.current = false; }
-  };
-
-  const handleBoostClick = () => {
-    navigate('/boost');
-  };
-
-  const handleSupportClick = async () => {
-    if (isActionInProgressRef.current || hasSupportedToday || isSupportLoading) return;
-    isActionInProgressRef.current = true;
-    try {
-      // Always trigger interstitial ad on Support
-      const mgr = await getAdManager();
-      await mgr.showAdForContext('project_action');
-      const success = await doSupport();
-      if (success) {
-        toast({ title: "🌍 Thank you!", description: "Climate action recorded for today." });
-      }
-    } catch {
-      toast({ title: "Support unavailable", variant: "destructive" });
     } finally { isActionInProgressRef.current = false; }
   };
 
@@ -176,7 +149,7 @@ const PiHeaderContent = memo(() => {
           isMining={isMining}
           miningRate={miningRate}
           streak={streak}
-          onWalletClick={() => navigate('/wallet')}
+          onWalletClick={() => navigate('/buy-ecoin')}
         />
 
         {/* Motivational message */}
@@ -212,10 +185,10 @@ const PiHeaderContent = memo(() => {
           </p>
         )}
 
-        {/* Boost & Support buttons */}
+        {/* Quick Actions: Boost & Invite */}
         <div className="grid grid-cols-2 gap-3">
           <Button
-            onClick={handleBoostClick}
+            onClick={() => navigate('/boost')}
             variant={isBoostActive ? "outline" : "default"}
             className={`h-12 gap-2 ${isBoostActive ? 'border-yellow-500/30 bg-yellow-500/5' : 'bg-gradient-to-r from-yellow-500 to-primary text-white'}`}
           >
@@ -223,62 +196,22 @@ const PiHeaderContent = memo(() => {
             {isBoostActive ? 'Boost Active' : 'Boost'}
           </Button>
           <Button
-            onClick={handleSupportClick}
-            disabled={hasSupportedToday || isSupportLoading}
+            onClick={() => setShowInviteModal(true)}
             variant="outline"
             className="h-12 gap-2"
           >
-            <Heart className={`w-4 h-4 ${hasSupportedToday ? 'text-primary fill-primary' : ''}`} />
-            {hasSupportedToday ? 'Supported ✓' : 'Support'}
+            <Users className="w-4 h-4" />
+            Invite Friends
           </Button>
         </div>
 
-        {/* Daily Progress Tracker */}
-        <DailyProgress
-          hasMined={isMining || liveEarnings > 0}
-          hasTakenAction={hasSupportedToday}
-          streakActive={streak > 0}
-        />
-
-        {/* Quick Actions */}
-        <QuickActionsRow
-          onBoost={handleBoostClick}
-          onTakeAction={() => navigate('/projects')}
-          onInvite={() => setShowInviteModal(true)}
-        />
-
         {/* Streak */}
         <StreakCardSimple streak={streak} isLoading={isStreakLoading} />
-
-        {/* Community proof */}
-        <CommunityProof />
 
         {/* Banner Ad */}
         <Suspense fallback={null}>
           <BannerAdSlot className="rounded-2xl overflow-hidden" />
         </Suspense>
-
-        {/* Impact section */}
-        <div className="card-premium p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Leaf className="w-5 h-5 text-primary" />
-            <span className="text-sm font-semibold text-foreground">Your Climate Impact</span>
-          </div>
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div>
-              <div className="text-lg font-bold text-foreground">{streak}</div>
-              <div className="text-[11px] text-muted-foreground">Active Days</div>
-            </div>
-            <div>
-              <div className="text-lg font-bold text-primary">{displayBalance.toFixed(2)}</div>
-              <div className="text-[11px] text-muted-foreground">ECOIN Mined</div>
-            </div>
-            <div>
-              <div className="text-lg font-bold text-foreground">{(displayBalance * 0.01).toFixed(1)}kg</div>
-              <div className="text-[11px] text-muted-foreground">CO₂ Offset</div>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Modals */}
