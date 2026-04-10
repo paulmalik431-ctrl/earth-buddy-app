@@ -187,7 +187,7 @@ const AuthPage = () => {
           supabase.auth.signUp({
             email, password,
             options: { 
-              emailRedirectTo: `${window.location.origin}/home`,
+              emailRedirectTo: `${window.location.origin}/profile-completion`,
               data: { first_name: firstName, last_name: lastName, full_name: fullName.trim(), phone: fullPhoneNumber, country },
             },
           }), 12000, 'Request timed out'
