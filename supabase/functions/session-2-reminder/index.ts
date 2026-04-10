@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
             type: 'session_2_reminder',
             deepLink: 'eco://mining',
           },
-          url: 'https://earth-buddy-app.lovable.app/home',
+          url: 'https://eco-app.lovable.app/home',
         }),
       });
 

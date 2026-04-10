@@ -152,8 +152,8 @@ const Settings = () => {
         <Card className="bg-muted/10">
           <CardContent className="pt-6 text-center">
             <div className="text-sm text-muted-foreground space-y-1">
-              <p>Earth Buddy v1.0</p>
-              <p className="text-xs">© 2026 Earth Buddy. All rights reserved.</p>
+              <p>Eco App v1.0</p>
+              <p className="text-xs">© 2026 Eco App. All rights reserved.</p>
             </div>
           </CardContent>
         </Card>

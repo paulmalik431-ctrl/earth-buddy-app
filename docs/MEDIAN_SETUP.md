@@ -5,7 +5,7 @@ This document covers the COMPLETE configuration for push notifications and perfo
 ## Overview
 
 - **App Package**: `co.median.android.dyykxlr`
-- **Web App URL**: `https://earth-buddy-app.lovable.app/`
+- **Web App URL**: `https://eco-app.lovable.app/`
 - **Push Provider**: OneSignal (configured in Median Dashboard)
 - **Native Wrapper**: Median (GoNative)
 

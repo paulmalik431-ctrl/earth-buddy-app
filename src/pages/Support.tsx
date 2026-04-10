@@ -26,7 +26,7 @@ const Support = () => {
   const faqs = [
     {
       question: "What is ECOIN?",
-      answer: "ECOIN is a digital reward token you earn by mining in the Earth Buddy app. Your mining activity supports verified climate action projects around the world."
+      answer: "ECOIN is a digital reward token you earn by mining in the Eco App. Your mining activity supports verified climate action projects around the world."
     },
     {
       question: "How do I start mining?",
@@ -149,8 +149,8 @@ const Support = () => {
 
         {/* App Info */}
         <div className="text-center text-xs text-muted-foreground pt-4">
-          <p>Earth Buddy v1.0</p>
-          <p>© 2026 Earth Buddy. All rights reserved.</p>
+          <p>Eco App v1.0</p>
+          <p>© 2026 Eco App. All rights reserved.</p>
         </div>
       </div>
     </div>
