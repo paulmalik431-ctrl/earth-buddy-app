@@ -30,9 +30,36 @@ interface MiningStatus {
   is_mining: boolean;
 }
 
-// Cache key for boost multiplier
+// Cache key for boost multiplier — NOT user-scoped because MiningProvider
+// remounts on user switch (keyed by userId in App.tsx), which resets all state.
 const BOOST_CACHE_KEY = 'user_boost_multiplier';
 const SESSION_STATUS_CACHE_KEY = 'mining_session_status';
+
+// Helper to get/set the mining session token scoped to a user
+function getUserSessionToken(userId: string): string | null {
+  // Check user-scoped key first
+  const scoped = localStorage.getItem(`mining_session_token_${userId}`);
+  if (scoped) return scoped;
+  // Migrate legacy unscoped key if it exists
+  const legacy = localStorage.getItem('mining_session_token');
+  if (legacy) {
+    localStorage.setItem(`mining_session_token_${userId}`, legacy);
+    localStorage.removeItem('mining_session_token');
+    return legacy;
+  }
+  return null;
+}
+
+function setUserSessionToken(userId: string, token: string): void {
+  localStorage.setItem(`mining_session_token_${userId}`, token);
+  // Also set legacy key for backward compat with edge functions
+  localStorage.setItem('mining_session_token', token);
+}
+
+function removeUserSessionToken(userId: string): void {
+  localStorage.removeItem(`mining_session_token_${userId}`);
+  localStorage.removeItem('mining_session_token');
+}
 
 export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: StreakCallback) => {
   const [isMining, setIsMining] = useState(false);
