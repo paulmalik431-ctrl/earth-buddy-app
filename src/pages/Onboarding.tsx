@@ -3,17 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Check, Globe } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { clearAuthState } from "@/lib/authHelpers";
+import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage, languages } from "@/contexts/LanguageContext";
 import ecoEarthLogo from "@/assets/eco-earth-logo.png";
 
 const Onboarding = () => {
   const navigate = useNavigate();
-  const isRedirectingRef = useRef(false);
+  const { isAuthenticated } = useAuth();
   const { currentLanguage, changeLanguage } = useLanguage();
 
-  // Show language picker on first visit
   const [showLangPicker, setShowLangPicker] = useState(() => {
     return !localStorage.getItem("language_selected");
   });
@@ -22,21 +20,12 @@ const Onboarding = () => {
     document.title = "Eco App – Mine rewards for climate action";
   }, []);
 
+  // If already authenticated, redirect to home
   useEffect(() => {
-    const checkSession = async () => {
-      if (isRedirectingRef.current) return;
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user && !isRedirectingRef.current) {
-          isRedirectingRef.current = true;
-          navigate("/home", { replace: true });
-        }
-      } catch (e) {
-        await clearAuthState().catch(() => {});
-      }
-    };
-    checkSession();
-  }, [navigate]);
+    if (isAuthenticated) {
+      navigate("/home", { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   const handleSelectLanguage = useCallback((lang: typeof languages[0]) => {
     changeLanguage(lang);
@@ -44,7 +33,6 @@ const Onboarding = () => {
     setShowLangPicker(false);
   }, [changeLanguage]);
 
-  // Language selection screen
   if (showLangPicker) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-6 safe-top safe-bottom" style={{ background: 'hsl(0 0% 0%)' }}>
