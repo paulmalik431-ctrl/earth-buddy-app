@@ -142,18 +142,6 @@ const AuthPage = () => {
     navigate("/home", { replace: true });
   };
 
-  const checkProfileCompletion = async (userId: string) => {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
-      const { data: profile } = await supabase.from('profiles').select('first_name, last_name, country')
-        .eq('id', userId).abortSignal(controller.signal).single();
-      clearTimeout(timeoutId);
-      if (!profile?.first_name || !profile?.last_name || !profile?.country) {
-        navigate("/profile-completion", { replace: true });
-      }
-    } catch (error) { console.debug("Profile check error:", error); }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
