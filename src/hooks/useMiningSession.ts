@@ -169,14 +169,15 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   // Load existing session on mount
   useEffect(() => {
     const loadSession = async () => {
-      const token = localStorage.getItem('mining_session_token');
-      if (!token) return;
-
       try {
         // Use getSession (cached) instead of getUser (network call)
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.user) return;
         const user = session.user;
+
+        // Use user-scoped token
+        const token = getUserSessionToken(user.id);
+        if (!token) return;
 
         // Check day anchor and get session number
         const { sessionNumber: sn } = await checkAndResetDayAnchor(user.id);
@@ -191,21 +192,21 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
           .limit(1);
 
         if (sessions && sessions.length > 0) {
-          const session = sessions[0];
-          const endsAt = new Date(session.ends_at).getTime();
+          const activeSession = sessions[0];
+          const endsAt = new Date(activeSession.ends_at).getTime();
           
           if (endsAt > Date.now()) {
-            setCurrentSession(session);
+            setCurrentSession(activeSession);
             setSessionToken(token);
             setIsMining(true);
             setIsSessionPaused(false);
           } else {
             // Session ended, check if it was session 1
             setIsSessionPaused(sn === 1);
-            localStorage.removeItem('mining_session_token');
+            removeUserSessionToken(user.id);
           }
         } else {
-          localStorage.removeItem('mining_session_token');
+          removeUserSessionToken(user.id);
         }
       } catch (error) {
         console.error('Error loading session:', error);
