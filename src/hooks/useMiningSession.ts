@@ -247,7 +247,11 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       setIsMining(false);
       setCurrentSession(null);
       setSessionToken(null);
-      localStorage.removeItem('mining_session_token');
+      // Clean up user-scoped token
+      supabase.auth.getSession().then(({ data: { session: s } }) => {
+        if (s?.user) removeUserSessionToken(s.user.id);
+        else localStorage.removeItem('mining_session_token');
+      }).catch(() => localStorage.removeItem('mining_session_token'));
 
       // If this was session 1, pause and wait for user to start session 2
       if (sessionNumber === 1) {
