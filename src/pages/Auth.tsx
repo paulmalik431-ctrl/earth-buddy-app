@@ -72,6 +72,26 @@ const AuthPage = () => {
   const referralCode = searchParams.get("ref");
   const dialCode = country ? countryDialCodes[country] || "" : "";
 
+  const handleGoogleSignIn = async () => {
+    if (loading) return;
+    setLoading(true);
+    setInlineError(null);
+    try {
+      if (referralCode) localStorage.setItem("referral_code", referralCode);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/home`,
+        },
+      });
+      if (error) throw error;
+    } catch (err: unknown) {
+      setInlineError(getUserFriendlyError(err));
+      setTimeout(() => setInlineError(null), 5000);
+      setLoading(false);
+    }
+  };
+
   const clearError = useCallback(() => {
     if (inlineError) setInlineError(null);
   }, [inlineError]);
