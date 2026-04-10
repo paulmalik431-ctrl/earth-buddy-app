@@ -23,7 +23,7 @@ const BATCH_SIZE = 50;
 
 // Deep links
 const APP_DEEP_LINK = 'eco://mining';
-const WEB_FALLBACK = 'https://earth-buddy-app.lovable.app/home';
+const WEB_FALLBACK = 'https://eco-app.lovable.app/home';
 
 // Push notification copy
 const PUSH_NOTIFICATION = {
@@ -128,7 +128,7 @@ async function sendEmailNudge(
 ): Promise<boolean> {
   try {
     const { error } = await resend.emails.send({
-      from: 'Eco App <noreply@earth-buddy-app.lovable.app>',
+      from: 'Eco App <noreply@eco-app.lovable.app>',
       to: [email],
       subject: EMAIL_SUBJECT,
       html: EMAIL_HTML,

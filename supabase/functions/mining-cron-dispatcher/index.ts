@@ -51,7 +51,7 @@ async function sendOneSignalNotification(
         deepLink: 'eco://mining',
         ...(payload.data || {}),
       },
-      url: 'https://earth-buddy-app.lovable.app/home',
+      url: 'https://eco-app.lovable.app/home',
       include_player_ids: [payload.token],
     };
 

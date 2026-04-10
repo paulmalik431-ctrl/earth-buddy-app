@@ -104,7 +104,7 @@ Deno.serve(async (req) => {
       headings: { en: notification.title },
       contents: { en: notification.body },
       data: { type: notificationType, deepLink: 'eco://mining' },
-      url: 'https://earth-buddy-app.lovable.app/home',
+      url: 'https://eco-app.lovable.app/home',
     };
 
     // Use player ID if available (more reliable), otherwise external user ID
