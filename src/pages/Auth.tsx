@@ -54,10 +54,9 @@ const AuthPage = () => {
   const [fullName, setFullName] = useState("");
   const [country, setCountry] = useState("");
   const [phone, setPhone] = useState("");
-  const location = useNavigate;
+  const location = useLocation();
   const [mode, setMode] = useState<"signin" | "signup">(() => {
-    const state = window.history.state?.usr;
-    return state?.mode === "signup" ? "signup" : "signin";
+    return (location.state as any)?.mode === "signup" ? "signup" : "signin";
   });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
