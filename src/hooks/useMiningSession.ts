@@ -419,7 +419,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
           setCurrentSession(session);
           setIsMining(true);
           setIsSessionPaused(false);
-          const storedToken = localStorage.getItem('mining_session_token');
+          const storedToken = getUserSessionToken(user.id);
           if (storedToken) {
             setSessionToken(storedToken);
           }
