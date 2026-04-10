@@ -81,7 +81,7 @@ const AuthPage = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/home`,
+        redirectTo: `${window.location.origin}/profile-completion`,
         },
       });
       if (error) throw error;
@@ -111,8 +111,7 @@ const AuthPage = () => {
   }, [navigate]);
 
   const handlePostSignup = async (signedInUser: User) => {
-    navigate("/home");
-    
+    // Process referral in background
     const storedReferralCode = localStorage.getItem("referral_code");
     if (storedReferralCode) {
       try {
@@ -130,7 +129,17 @@ const AuthPage = () => {
       } catch (error) { console.debug("Referral processing error:", error); }
     }
     
-    checkProfileCompletion(signedInUser.id);
+    // Check profile completeness before deciding where to navigate
+    try {
+      const { data: profile } = await supabase.from('profiles').select('first_name, last_name, country')
+        .eq('id', signedInUser.id).single();
+      if (!profile?.first_name || !profile?.last_name || !profile?.country) {
+        navigate("/profile-completion", { replace: true });
+        return;
+      }
+    } catch { /* fall through to home */ }
+    
+    navigate("/home", { replace: true });
   };
 
   const checkProfileCompletion = async (userId: string) => {
