@@ -81,7 +81,7 @@ const AuthPage = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/home`,
+        redirectTo: `${window.location.origin}/profile-completion`,
         },
       });
       if (error) throw error;
@@ -111,8 +111,7 @@ const AuthPage = () => {
   }, [navigate]);
 
   const handlePostSignup = async (signedInUser: User) => {
-    navigate("/home");
-    
+    // Process referral in background
     const storedReferralCode = localStorage.getItem("referral_code");
     if (storedReferralCode) {
       try {
@@ -130,21 +129,19 @@ const AuthPage = () => {
       } catch (error) { console.debug("Referral processing error:", error); }
     }
     
-    checkProfileCompletion(signedInUser.id);
-  };
-
-  const checkProfileCompletion = async (userId: string) => {
+    // Check profile completeness before deciding where to navigate
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
       const { data: profile } = await supabase.from('profiles').select('first_name, last_name, country')
-        .eq('id', userId).abortSignal(controller.signal).single();
-      clearTimeout(timeoutId);
+        .eq('id', signedInUser.id).single();
       if (!profile?.first_name || !profile?.last_name || !profile?.country) {
         navigate("/profile-completion", { replace: true });
+        return;
       }
-    } catch (error) { console.debug("Profile check error:", error); }
+    } catch { /* fall through to home */ }
+    
+    navigate("/home", { replace: true });
   };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,7 +175,7 @@ const AuthPage = () => {
           supabase.auth.signUp({
             email, password,
             options: { 
-              emailRedirectTo: `${window.location.origin}/home`,
+              emailRedirectTo: `${window.location.origin}/profile-completion`,
               data: { first_name: firstName, last_name: lastName, full_name: fullName.trim(), phone: fullPhoneNumber, country },
             },
           }), 12000, 'Request timed out'
