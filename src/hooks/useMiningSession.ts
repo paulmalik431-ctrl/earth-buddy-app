@@ -455,7 +455,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       setCurrentSession(data.session);
       setIsMining(true);
       setIsSessionPaused(false);
-      localStorage.setItem('mining_session_token', data.session_token);
+      setUserSessionToken(user.id, data.session_token);
 
       setBaseMiningRate(data.effective_rate_per_hour || BASE_HOURLY_RATE);
       fetchActiveBoosts();
