@@ -248,7 +248,7 @@ class AdMobService {
     if (typeof window === 'undefined') return false;
     const hostname = window.location.hostname;
 
-    const onLovablePreview = hostname.includes('lovableproject.com');
+    const onLovablePreview = hostname.includes('lovableproject.com') || hostname.includes('lovable.app');
 
     return (
       hostname === 'localhost' ||

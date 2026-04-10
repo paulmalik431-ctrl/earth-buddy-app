@@ -11,7 +11,7 @@ const STORAGE_KEYS = {
 };
 
 // Frequency caps in milliseconds
-const INTERSTITIAL_COOLDOWN = 6 * 60 * 60 * 1000; // 6 hours
+const INTERSTITIAL_COOLDOWN = 2 * 60 * 60 * 1000; // 2 hours
 const PROJECT_INTERSTITIAL_COOLDOWN = 10 * 60 * 1000; // 10 minutes
 
 const getToday = () => new Date().toDateString();
@@ -37,11 +37,8 @@ class AdFrequencyManager {
    * Check if we can show an interstitial ad (general)
    */
   canShowInterstitial(): boolean {
-    // Never on first open of the day
-    if (this.isFirstOpenToday()) {
-      console.log('[AdFreq] Blocked: First open today');
-      return false;
-    }
+    // Track first open but don't block ads for it
+    this.isFirstOpenToday();
 
     // Check cooldown
     const lastShown = localStorage.getItem(STORAGE_KEYS.LAST_INTERSTITIAL);

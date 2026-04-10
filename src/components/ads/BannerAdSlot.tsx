@@ -25,7 +25,7 @@ export const BannerAdSlot = ({ className = '' }: BannerAdSlotProps) => {
 
       return hostname === 'localhost' || 
              hostname === '127.0.0.1' ||
-             (hostname.includes('lovableproject.com') && !isWrapper);
+             ((hostname.includes('lovableproject.com') || hostname.includes('lovable.app')) && !isWrapper);
     };
     
     const isDev = checkDevMode();
