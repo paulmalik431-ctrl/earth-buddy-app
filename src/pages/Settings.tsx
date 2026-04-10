@@ -26,12 +26,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
 import { DeleteAccountSection } from "@/components/settings/DeleteAccountSection";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Settings = () => {
   const navigate = useNavigate();
   const { currentLanguage, changeLanguage } = useLanguage();
   const { theme, setTheme } = useTheme();
   const { userId, isLoading: authLoading, isAuthenticated } = useAuthSession();
+  const { logout } = useAuth();
   const [userName, setUserName] = useState("");
 
   useEffect(() => {
@@ -57,10 +59,13 @@ const Settings = () => {
   }, [userId]);
 
   const handleLogout = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) { toast.error("Failed to sign out"); return; }
-    toast.success("Signed out successfully");
-    navigate("/auth");
+    try {
+      await logout();
+      toast.success("Signed out successfully");
+      navigate("/auth");
+    } catch {
+      toast.error("Failed to sign out");
+    }
   };
 
   const themeOptions = [
