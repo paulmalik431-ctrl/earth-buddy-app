@@ -76,8 +76,13 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
 /**
  * Inner app content — can safely use useAuth since AuthProvider is above.
+ * 
+ * CRITICAL: MiningProvider is keyed by userId so it fully remounts
+ * when a different user logs in. This destroys all mining timers,
+ * intervals, cached state, and refs from the previous user.
  */
 function AppContent() {
+  const { userId } = useAuth();
   const [showStreakCelebration, setShowStreakCelebration] = useState(false);
   const [celebrationStreak, setCelebrationStreak] = useState(0);
 
@@ -89,7 +94,7 @@ function AppContent() {
   }, []);
 
   return (
-    <MiningProvider onStreakUpdate={handleStreakUpdate}>
+    <MiningProvider key={userId ?? '__no_user__'} onStreakUpdate={handleStreakUpdate}>
       <LanguageProvider>
         <TooltipProvider>
           <Toaster />

@@ -7,12 +7,14 @@
  * - Listens to onAuthStateChange for login/logout/token refresh
  * - Exposes loginWithGoogle() and logout() helpers
  * - Three states: loading → authenticated | unauthenticated
- * - No localStorage caching of user objects (Supabase handles persistence)
+ * - On logout: clears ALL user-specific local state via userIsolation
+ * - On login: detects user switch and clears stale state
  */
 
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
+import { clearAllUserState, detectAndHandleUserSwitch, setLastActiveUserId } from '@/lib/userIsolation';
 
 type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
@@ -36,28 +38,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const initRef = useRef(false);
 
+  const handleNewSession = useCallback((newSession: Session | null) => {
+    setSession(newSession);
+    setUser(newSession?.user ?? null);
+    setStatus(newSession ? 'authenticated' : 'unauthenticated');
+
+    // Handle user isolation on login
+    if (newSession?.user) {
+      const switched = detectAndHandleUserSwitch(newSession.user.id);
+      if (!switched) {
+        // Same user, just update the marker
+        setLastActiveUserId(newSession.user.id);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     if (initRef.current) return;
     initRef.current = true;
 
     // 1. Set up auth listener FIRST (as per Supabase docs)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-      setUser(newSession?.user ?? null);
-      setStatus(newSession ? 'authenticated' : 'unauthenticated');
+      handleNewSession(newSession);
     });
 
     // 2. Then get current session
     supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
-      setSession(currentSession);
-      setUser(currentSession?.user ?? null);
-      setStatus(currentSession ? 'authenticated' : 'unauthenticated');
+      handleNewSession(currentSession);
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [handleNewSession]);
 
   const loginWithGoogle = useCallback(async () => {
     const { error } = await supabase.auth.signInWithOAuth({
@@ -70,23 +83,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await supabase.auth.signOut({ scope: 'local' });
+    // 1. Clear ALL user-specific local state FIRST
+    clearAllUserState();
+
+    // 2. Reset React state
     setUser(null);
     setSession(null);
     setStatus('unauthenticated');
-    // Clear app-specific caches
-    try {
-      localStorage.removeItem('mining_session_token');
-      localStorage.removeItem('auth_user_cache_v1');
-    } catch {}
+
+    // 3. Sign out from Supabase (clears auth tokens)
+    await supabase.auth.signOut({ scope: 'local' });
   }, []);
 
   const refreshSession = useCallback(async () => {
     const { data: { session: s } } = await supabase.auth.getSession();
-    setSession(s);
-    setUser(s?.user ?? null);
-    setStatus(s ? 'authenticated' : 'unauthenticated');
-  }, []);
+    handleNewSession(s);
+  }, [handleNewSession]);
 
   return (
     <AuthContext.Provider value={{
