@@ -71,44 +71,50 @@ const AuthPage = () => {
   const referralCode = searchParams.get("ref");
   const dialCode = country ? countryDialCodes[country] || "" : "";
 
-  // Handle post-login redirect (works for both Google OAuth callback and email login)
+  /**
+   * Post-login redirect — fires once when isAuthenticated becomes true.
+   * CRITICAL: Navigate IMMEDIATELY to /home first, then do async work
+   * in the background. This prevents any flicker or delay.
+   */
   useEffect(() => {
     if (!isAuthenticated || !user || hasHandledRedirect.current) return;
     hasHandledRedirect.current = true;
-    handlePostSignup(user);
-  }, [isAuthenticated, user]);
 
-  const handlePostSignup = async (signedInUser: { id: string }) => {
-    // Process referral in background
-    const storedReferralCode = localStorage.getItem("referral_code");
-    if (storedReferralCode) {
-      try {
-        const { data: inviter } = await supabase
-          .from("profiles").select("id").eq("referral_code", storedReferralCode).maybeSingle();
-        if (inviter) {
-          const authToken = (await supabase.auth.getSession()).data.session?.access_token;
-          fetch('https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/award-referral-boost', {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ inviter_id: inviter.id, invitee_id: signedInUser.id, action: 'record_signup' }),
-          }).catch(() => {});
-        }
-        localStorage.removeItem("referral_code");
-      } catch (error) { console.debug("Referral processing error:", error); }
-    }
-    
-    // Check profile completeness
-    try {
-      const { data: profile } = await supabase.from('profiles').select('first_name, last_name, country')
-        .eq('id', signedInUser.id).single();
-      if (!profile?.first_name || !profile?.last_name || !profile?.country) {
-        navigate("/profile-completion", { replace: true });
-        return;
-      }
-    } catch { /* fall through to home */ }
-    
+    // Navigate immediately — no async delay
     navigate("/home", { replace: true });
-  };
+
+    // Process referral and profile check in the background (fire-and-forget)
+    const processPostLogin = async () => {
+      // Referral processing
+      const storedReferralCode = localStorage.getItem("referral_code");
+      if (storedReferralCode) {
+        try {
+          const { data: inviter } = await supabase
+            .from("profiles").select("id").eq("referral_code", storedReferralCode).maybeSingle();
+          if (inviter) {
+            const authToken = (await supabase.auth.getSession()).data.session?.access_token;
+            fetch('https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/award-referral-boost', {
+              method: 'POST',
+              headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ inviter_id: inviter.id, invitee_id: user.id, action: 'record_signup' }),
+            }).catch(() => {});
+          }
+          localStorage.removeItem("referral_code");
+        } catch (error) { console.debug("Referral processing error:", error); }
+      }
+
+      // Profile completeness check — redirect if incomplete
+      try {
+        const { data: profile } = await supabase.from('profiles').select('first_name, last_name, country')
+          .eq('id', user.id).single();
+        if (!profile?.first_name || !profile?.last_name || !profile?.country) {
+          navigate("/profile-completion", { replace: true });
+        }
+      } catch { /* already on /home, safe fallthrough */ }
+    };
+
+    processPostLogin();
+  }, [isAuthenticated, user, navigate]);
 
   const handleGoogleSignIn = async () => {
     if (loading) return;
@@ -117,7 +123,6 @@ const AuthPage = () => {
     try {
       if (referralCode) localStorage.setItem("referral_code", referralCode);
       await loginWithGoogle();
-      // Redirect happens via Supabase OAuth — page will reload
     } catch (err: unknown) {
       setInlineError(getUserFriendlyError(err));
       setTimeout(() => setInlineError(null), 5000);
