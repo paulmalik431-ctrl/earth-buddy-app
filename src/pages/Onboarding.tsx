@@ -3,13 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Check, Globe } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage, languages } from "@/contexts/LanguageContext";
 import ecoEarthLogo from "@/assets/eco-earth-logo.png";
 
 const Onboarding = () => {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
   const { currentLanguage, changeLanguage } = useLanguage();
 
   const [showLangPicker, setShowLangPicker] = useState(() => {
@@ -19,13 +17,6 @@ const Onboarding = () => {
   useEffect(() => {
     document.title = "Eco App – Mine rewards for climate action";
   }, []);
-
-  // If already authenticated, redirect to home
-  useEffect(() => {
-    if (isAuthenticated) {
-      navigate("/home", { replace: true });
-    }
-  }, [isAuthenticated, navigate]);
 
   const handleSelectLanguage = useCallback((lang: typeof languages[0]) => {
     changeLanguage(lang);

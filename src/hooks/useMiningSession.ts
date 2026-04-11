@@ -4,11 +4,12 @@ import { useToast } from '@/hooks/use-toast';
 import { notificationService } from '@/services/notificationService';
 import { pushService } from '@/services/pushService';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
-import { getCache, setCache, CACHE_KEYS } from '@/lib/cache';
+import { getUserCache, setUserCache } from '@/lib/cache';
 import { sendMiningEndedNotification } from '@/hooks/useNotifications';
 // showAdForContext removed - ads handled by PiHeader to avoid double-show
 import { isPushInitializedAfterOnboarding } from '@/hooks/useOneSignal';
 import { initializeOneSignal, setExternalUserId, isInWrapperApp } from '@/services/oneSignalCore';
+import { useAuthSession } from '@/hooks/useAuthSession';
 
 type RewardCallback = (amount: number) => void;
 type StreakCallback = (newStreak: number) => void;
@@ -62,6 +63,7 @@ function removeUserSessionToken(userId: string): void {
 }
 
 export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: StreakCallback) => {
+  const { userId } = useAuthSession();
   const [isMining, setIsMining] = useState(false);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [currentSession, setCurrentSession] = useState<MiningSession | null>(null);
@@ -81,7 +83,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   const [baseMiningRate, setBaseMiningRate] = useState<number>(BASE_HOURLY_RATE);
   
   // Initialize boost from cache for instant display
-  const cachedBoost = getCache<number>(BOOST_CACHE_KEY);
+  const cachedBoost = getUserCache<number>(userId, BOOST_CACHE_KEY);
   const [boostMultiplier, setBoostMultiplier] = useState<number>(cachedBoost || 1);
   
   const { toast } = useToast();
@@ -109,9 +111,10 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
 
       if (boosts && boosts.length > 0) {
         setBoostMultiplier(boosts[0].value);
-        setCache(BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 }); // 1 min cache
+        setUserCache(session.user.id, BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 }); // 1 min cache
       } else {
         setBoostMultiplier(1);
+        setUserCache(session.user.id, BOOST_CACHE_KEY, 1, { ttl: 60000 });
       }
     } catch (error) {
       console.error('Error fetching boosts:', error);

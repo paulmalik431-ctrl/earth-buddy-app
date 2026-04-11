@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
@@ -74,6 +74,26 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/auth" replace />;
+  }
+
+  return <>{children}</>;
+}
+
+function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+
+  if (isAuthenticated) {
+    return <Navigate to="/home" replace />;
+  }
+
+  return <>{children}</>;
+}
+
 /**
  * Inner app content — can safely use useAuth since AuthProvider is above.
  * 
@@ -111,33 +131,49 @@ function AppContent() {
             {/* MiningProvider remounts on user change, inside stable router */}
             <MiningProvider key={userId ?? '__no_user__'} onStreakUpdate={handleStreakUpdate}>
               <Routes>
-                <Route path="/" element={<Onboarding />} />
+                <Route path="/" element={<PublicOnlyRoute><Onboarding /></PublicOnlyRoute>} />
                 <Route path="/home" element={
-                  <div className="min-h-screen bg-background">
-                    <Suspense fallback={<HomeSkeleton />}><Index /></Suspense>
-                    <BottomNav />
-                  </div>
+                  <ProtectedRoute>
+                    <div className="min-h-screen bg-background">
+                      <Suspense fallback={<HomeSkeleton />}><Index /></Suspense>
+                      <BottomNav />
+                    </div>
+                  </ProtectedRoute>
                 } />
                 <Route path="/team" element={
-                  <TabShell skeleton={<TeamSkeleton />}><Team /></TabShell>
+                  <ProtectedRoute>
+                    <TabShell skeleton={<TeamSkeleton />}><Team /></TabShell>
+                  </ProtectedRoute>
                 } />
                 <Route path="/settings" element={
-                  <TabShell skeleton={<SettingsSkeleton />}><Settings /></TabShell>
+                  <ProtectedRoute>
+                    <TabShell skeleton={<SettingsSkeleton />}><Settings /></TabShell>
+                  </ProtectedRoute>
                 } />
                 <Route path="/auth" element={
-                  <Suspense fallback={<AuthFallback />}><AuthPage /></Suspense>
+                  <PublicOnlyRoute>
+                    <Suspense fallback={<AuthFallback />}><AuthPage /></Suspense>
+                  </PublicOnlyRoute>
                 } />
                 <Route path="/profile" element={
-                  <Suspense fallback={<PageSkeleton />}><Profile /></Suspense>
+                  <ProtectedRoute>
+                    <Suspense fallback={<PageSkeleton />}><Profile /></Suspense>
+                  </ProtectedRoute>
                 } />
                 <Route path="/profile-completion" element={
-                  <Suspense fallback={<PageSkeleton />}><ProfileCompletion /></Suspense>
+                  <ProtectedRoute>
+                    <Suspense fallback={<PageSkeleton />}><ProfileCompletion /></Suspense>
+                  </ProtectedRoute>
                 } />
                 <Route path="/admin" element={
-                  <Suspense fallback={<PageSkeleton />}><AdminDashboard /></Suspense>
+                  <ProtectedRoute>
+                    <Suspense fallback={<PageSkeleton />}><AdminDashboard /></Suspense>
+                  </ProtectedRoute>
                 } />
                 <Route path="/admin-controls" element={
-                  <Suspense fallback={<PageSkeleton />}><AdminControls /></Suspense>
+                  <ProtectedRoute>
+                    <Suspense fallback={<PageSkeleton />}><AdminControls /></Suspense>
+                  </ProtectedRoute>
                 } />
                 <Route path="/privacy-policy" element={
                   <Suspense fallback={<PageSkeleton />}><PrivacyPolicy /></Suspense>
@@ -149,10 +185,14 @@ function AppContent() {
                   <Suspense fallback={<PageSkeleton />}><ResetPassword /></Suspense>
                 } />
                 <Route path="/buy-ecoin" element={
-                  <Suspense fallback={<PageSkeleton />}><BuyEcoin /></Suspense>
+                  <ProtectedRoute>
+                    <Suspense fallback={<PageSkeleton />}><BuyEcoin /></Suspense>
+                  </ProtectedRoute>
                 } />
                 <Route path="/boost" element={
-                  <Suspense fallback={<PageSkeleton />}><BoostSubscription /></Suspense>
+                  <ProtectedRoute>
+                    <Suspense fallback={<PageSkeleton />}><BoostSubscription /></Suspense>
+                  </ProtectedRoute>
                 } />
                 <Route path="*" element={
                   <Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>

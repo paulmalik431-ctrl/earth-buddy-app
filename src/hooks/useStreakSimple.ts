@@ -12,9 +12,10 @@
  * FIX: Removed `streak` from callback deps to prevent re-render cascades.
  */
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { getCache, setCache } from '@/lib/cache';
+import { getUserCache, setUserCache } from '@/lib/cache';
+import { useAuthSession } from '@/hooks/useAuthSession';
 
 interface StreakStatus {
   today_day_key: string;
@@ -38,19 +39,41 @@ const TIMEZONE = 'Africa/Nairobi';
 const STREAK_CACHE_KEY = 'streak_simple_v1';
 
 export function useStreakSimple(): UseStreakSimpleReturn {
+  const { userId, isAuthenticated, isLoading: authLoading } = useAuthSession();
+
   // Initialize from cache for instant display
-  const cachedStreak = getCache<number>(STREAK_CACHE_KEY);
+  const cachedStreak = useMemo(
+    () => getUserCache<number>(userId, STREAK_CACHE_KEY),
+    [userId]
+  );
   const [streak, setStreak] = useState<number>(cachedStreak || 0);
-  const [isLoading, setIsLoading] = useState(!cachedStreak);
+  const [isLoading, setIsLoading] = useState(Boolean(userId) && cachedStreak === null);
   const [error, setError] = useState<string | null>(null);
   const [lastMinedDay, setLastMinedDay] = useState<string | null>(null);
   const [todayKey, setTodayKey] = useState<string | null>(null);
   
   const fetchingRef = useRef(false);
-  const hasFetchedRef = useRef(false);
   // Use ref to access current streak without adding it to deps
   const streakRef = useRef(streak);
   streakRef.current = streak;
+
+  useEffect(() => {
+    if (!userId) {
+      setStreak(0);
+      setIsLoading(false);
+      setError(null);
+      setLastMinedDay(null);
+      setTodayKey(null);
+      fetchingRef.current = false;
+      return;
+    }
+
+    setStreak(cachedStreak || 0);
+    setIsLoading(cachedStreak === null);
+    setError(null);
+    setLastMinedDay(null);
+    setTodayKey(null);
+  }, [cachedStreak, userId]);
 
   /**
    * Fetch current streak from server (read-only)
@@ -58,13 +81,13 @@ export function useStreakSimple(): UseStreakSimpleReturn {
    */
   const fetchStreak = useCallback(async (): Promise<number> => {
     if (fetchingRef.current) return streakRef.current;
+    if (authLoading) return streakRef.current;
     
     fetchingRef.current = true;
     setError(null);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) {
+      if (!userId || !isAuthenticated) {
         setStreak(0);
         setIsLoading(false);
         fetchingRef.current = false;
@@ -99,7 +122,7 @@ export function useStreakSimple(): UseStreakSimpleReturn {
       setIsLoading(false);
       fetchingRef.current = false;
       
-      setCache(STREAK_CACHE_KEY, newStreak, { ttl: 300000 });
+      setUserCache(userId, STREAK_CACHE_KEY, newStreak, { ttl: 300000 });
       return newStreak;
     } catch (err) {
       console.error('[StreakSimple] fetch exception:', err);
@@ -108,18 +131,19 @@ export function useStreakSimple(): UseStreakSimpleReturn {
       fetchingRef.current = false;
       return streakRef.current;
     }
-  }, []); // STABLE — no deps that change
+  }, [authLoading, isAuthenticated, userId]);
 
   /**
    * Check in for mining - applies all streak rules server-side
    */
   const checkin = useCallback(async (): Promise<number> => {
+    if (authLoading) return streakRef.current;
+
     setIsLoading(true);
     setError(null);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) {
+      if (!userId || !isAuthenticated) {
         setError('Not authenticated');
         setIsLoading(false);
         return streakRef.current;
@@ -150,7 +174,7 @@ export function useStreakSimple(): UseStreakSimpleReturn {
       setTodayKey(result.today_day_key);
       setIsLoading(false);
       
-      setCache(STREAK_CACHE_KEY, newStreak, { ttl: 300000 });
+      setUserCache(userId, STREAK_CACHE_KEY, newStreak, { ttl: 300000 });
       return newStreak;
     } catch (err) {
       console.error('[StreakSimple] checkin exception:', err);
@@ -158,24 +182,25 @@ export function useStreakSimple(): UseStreakSimpleReturn {
       setIsLoading(false);
       return streakRef.current;
     }
-  }, []); // STABLE — no deps that change
+  }, [authLoading, isAuthenticated, userId]);
 
-  // Fetch on mount - DEFERRED to not block first paint
+  // Fetch once auth is ready for the current user
   useEffect(() => {
-    if (hasFetchedRef.current) return;
-    hasFetchedRef.current = true;
+    if (authLoading || !userId) return;
     
     const timer = setTimeout(fetchStreak, 100);
     return () => clearTimeout(timer);
-  }, []);
+  }, [authLoading, fetchStreak, userId]);
 
   // Refetch on window focus (ensures fresh data)
-  // fetchStreak is now STABLE so this effect doesn't re-register
   useEffect(() => {
-    const handleFocus = () => fetchStreak();
+    const handleFocus = () => {
+      if (userId) fetchStreak();
+    };
+
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
-  }, [fetchStreak]);
+  }, [fetchStreak, userId]);
 
   return {
     streak,

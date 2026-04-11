@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuthSession } from '@/hooks/useAuthSession';
 
@@ -43,23 +43,37 @@ const ADMIN_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 export const useAdminCheck = () => {
   // Use centralized auth session
   const { userId, isAuthenticated, isLoading: authLoading } = useAuthSession();
+  const cacheKey = useMemo(() => (userId ? `${ADMIN_CACHE_KEY}_${userId}` : null), [userId]);
   
   // Check localStorage cache first for instant result
-  const getCachedAdmin = (): boolean | null => {
+  const getCachedAdmin = (key: string | null): boolean | null => {
+    if (!key) return null;
+
     try {
-      const cached = localStorage.getItem(ADMIN_CACHE_KEY);
+      const cached = localStorage.getItem(key);
       if (cached) {
         const { value, expiry } = JSON.parse(cached);
         if (Date.now() < expiry) return value;
-        localStorage.removeItem(ADMIN_CACHE_KEY);
+        localStorage.removeItem(key);
       }
     } catch { /* ignore */ }
     return null;
   };
 
-  const cachedValue = getCachedAdmin();
+  const cachedValue = useMemo(() => getCachedAdmin(cacheKey), [cacheKey]);
   const [isAdmin, setIsAdmin] = useState(cachedValue ?? false);
-  const [isLoading, setIsLoading] = useState(cachedValue === null);
+  const [isLoading, setIsLoading] = useState(Boolean(userId) && cachedValue === null);
+
+  useEffect(() => {
+    if (!userId) {
+      setIsAdmin(false);
+      setIsLoading(false);
+      return;
+    }
+
+    setIsAdmin(cachedValue ?? false);
+    setIsLoading(cachedValue === null);
+  }, [cachedValue, userId]);
 
   const checkAdminStatus = async () => {
     if (!userId) {
@@ -81,10 +95,12 @@ export const useAdminCheck = () => {
       
       // Cache the result
       try {
-        localStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify({
-          value: adminStatus,
-          expiry: Date.now() + ADMIN_CACHE_TTL
-        }));
+        if (cacheKey) {
+          localStorage.setItem(cacheKey, JSON.stringify({
+            value: adminStatus,
+            expiry: Date.now() + ADMIN_CACHE_TTL
+          }));
+        }
       } catch { /* ignore */ }
     } catch (error) {
       console.error('Error checking admin status:', error);
@@ -111,7 +127,7 @@ export const useAdminCheck = () => {
     
     const timer = setTimeout(checkAdminStatus, 1500);
     return () => clearTimeout(timer);
-  }, [authLoading, isAuthenticated, userId]);
+  }, [authLoading, cachedValue, isAuthenticated, userId]);
 
   return { isAdmin, isLoading, checkAdminStatus };
 };

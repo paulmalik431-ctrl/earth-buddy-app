@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import ecoLogo from "@/assets/eco-logo.png";
-import { getUserFriendlyError, withTimeout, clearAuthState } from "@/lib/authHelpers";
+import { getUserFriendlyError, withTimeout } from "@/lib/authHelpers";
 import { CountrySelector } from "@/components/CountrySelector";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -116,6 +116,19 @@ const AuthPage = () => {
     processPostLogin();
   }, [isAuthenticated, user, navigate]);
 
+  useEffect(() => {
+    if (!isAuthenticated) {
+      hasHandledRedirect.current = false;
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    const requestedMode = (location.state as any)?.mode;
+    if (requestedMode === "signup" || requestedMode === "signin") {
+      setMode(requestedMode);
+    }
+  }, [location.state]);
+
   const handleGoogleSignIn = async () => {
     if (loading) return;
     setLoading(true);
@@ -159,7 +172,6 @@ const AuthPage = () => {
         if (!phoneValidation.success) throw new Error(phoneValidation.error.errors[0].message);
 
         if (referralCode) localStorage.setItem("referral_code", referralCode);
-        await clearAuthState();
 
         const nameParts = fullName.trim().split(" ");
         const firstName = nameParts[0] || "";
@@ -190,7 +202,6 @@ const AuthPage = () => {
         }
         toast({ title: t('auth.welcomeToEco'), description: referralCode ? t('auth.referralBonus') : undefined });
       } else {
-        await clearAuthState();
         const { error } = await withTimeout(
           supabase.auth.signInWithPassword({ email, password }), 12000, 'Request timed out'
         );
@@ -206,6 +217,14 @@ const AuthPage = () => {
       setLoading(false);
     }
   };
+
+  if (isAuthenticated) {
+    return (
+      <main className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-background flex flex-col items-center justify-center px-5">
