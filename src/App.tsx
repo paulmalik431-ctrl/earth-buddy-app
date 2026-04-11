@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
@@ -77,9 +77,11 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 /**
  * Inner app content — can safely use useAuth since AuthProvider is above.
  * 
- * CRITICAL: MiningProvider is keyed by userId so it fully remounts
- * when a different user logs in. This destroys all mining timers,
- * intervals, cached state, and refs from the previous user.
+ * CRITICAL ARCHITECTURE:
+ * - BrowserRouter is OUTSIDE MiningProvider so it never remounts on auth changes
+ * - MiningProvider is keyed by userId so it remounts when user changes,
+ *   destroying all mining timers/intervals/state from the previous user
+ * - AuthGate blocks rendering until auth state is resolved
  */
 function AppContent() {
   const { userId } = useAuth();
@@ -94,18 +96,20 @@ function AppContent() {
   }, []);
 
   return (
-    <MiningProvider key={userId ?? '__no_user__'} onStreakUpdate={handleStreakUpdate}>
-      <LanguageProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <StreakCelebration
-            show={showStreakCelebration}
-            streakDays={celebrationStreak}
-            onComplete={() => setShowStreakCelebration(false)}
-          />
-          <BrowserRouter>
-            <AuthGate>
+    <LanguageProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <StreakCelebration
+          show={showStreakCelebration}
+          streakDays={celebrationStreak}
+          onComplete={() => setShowStreakCelebration(false)}
+        />
+        {/* BrowserRouter is STABLE — never remounts on auth changes */}
+        <BrowserRouter>
+          <AuthGate>
+            {/* MiningProvider remounts on user change, inside stable router */}
+            <MiningProvider key={userId ?? '__no_user__'} onStreakUpdate={handleStreakUpdate}>
               <Routes>
                 <Route path="/" element={<Onboarding />} />
                 <Route path="/home" element={
@@ -154,11 +158,11 @@ function AppContent() {
                   <Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>
                 } />
               </Routes>
-            </AuthGate>
-          </BrowserRouter>
-        </TooltipProvider>
-      </LanguageProvider>
-    </MiningProvider>
+            </MiningProvider>
+          </AuthGate>
+        </BrowserRouter>
+      </TooltipProvider>
+    </LanguageProvider>
   );
 }
 
