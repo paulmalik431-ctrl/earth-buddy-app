@@ -151,7 +151,9 @@ function AppContent() {
                   </ProtectedRoute>
                 } />
                 <Route path="/auth" element={
-                  <Suspense fallback={<AuthFallback />}><AuthPage /></Suspense>
+                  <PublicOnlyRoute>
+                    <Suspense fallback={<AuthFallback />}><AuthPage /></Suspense>
+                  </PublicOnlyRoute>
                 } />
                 <Route path="/profile" element={
                   <ProtectedRoute>
