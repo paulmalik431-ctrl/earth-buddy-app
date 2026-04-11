@@ -1,17 +1,22 @@
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useNavigate, useSearchParams, useLocation, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
+import { User } from "@supabase/supabase-js";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import ecoLogo from "@/assets/eco-logo.png";
-import { getUserFriendlyError, withTimeout } from "@/lib/authHelpers";
+import { 
+  clearAuthState, 
+  getUserFriendlyError, 
+  withTimeout 
+} from "@/lib/authHelpers";
 import { CountrySelector } from "@/components/CountrySelector";
 import { useLanguage } from "@/contexts/LanguageContext";
 
+// Country dial codes mapping
 const countryDialCodes: Record<string, string> = {
   AF: "+93", AL: "+355", DZ: "+213", AD: "+376", AO: "+244", AG: "+1268", AR: "+54", AM: "+374",
   AU: "+61", AT: "+43", AZ: "+994", BS: "+1242", BH: "+973", BD: "+880", BB: "+1246", BY: "+375",
@@ -54,10 +59,7 @@ const AuthPage = () => {
   const [fullName, setFullName] = useState("");
   const [country, setCountry] = useState("");
   const [phone, setPhone] = useState("");
-  const location = useLocation();
-  const [mode, setMode] = useState<"signin" | "signup">(() => {
-    return (location.state as any)?.mode === "signup" ? "signup" : "signin";
-  });
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [inlineError, setInlineError] = useState<string | null>(null);
@@ -65,83 +67,10 @@ const AuthPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { t, setLanguageByCountry } = useLanguage();
-  const { isAuthenticated, user, loginWithGoogle } = useAuth();
-  const hasHandledRedirect = useRef(false);
+  const isRedirectingRef = useRef(false);
   
   const referralCode = searchParams.get("ref");
   const dialCode = country ? countryDialCodes[country] || "" : "";
-
-  /**
-   * Post-login redirect — fires once when isAuthenticated becomes true.
-   * CRITICAL: Navigate IMMEDIATELY to /home first, then do async work
-   * in the background. This prevents any flicker or delay.
-   */
-  useEffect(() => {
-    if (!isAuthenticated || !user || hasHandledRedirect.current) return;
-    hasHandledRedirect.current = true;
-
-    // Navigate immediately — no async delay
-    navigate("/home", { replace: true });
-
-    // Process referral and profile check in the background (fire-and-forget)
-    const processPostLogin = async () => {
-      // Referral processing
-      const storedReferralCode = localStorage.getItem("referral_code");
-      if (storedReferralCode) {
-        try {
-          const { data: inviter } = await supabase
-            .from("profiles").select("id").eq("referral_code", storedReferralCode).maybeSingle();
-          if (inviter) {
-            const authToken = (await supabase.auth.getSession()).data.session?.access_token;
-            fetch('https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/award-referral-boost', {
-              method: 'POST',
-              headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ inviter_id: inviter.id, invitee_id: user.id, action: 'record_signup' }),
-            }).catch(() => {});
-          }
-          localStorage.removeItem("referral_code");
-        } catch (error) { console.debug("Referral processing error:", error); }
-      }
-
-      // Profile completeness check — redirect if incomplete
-      try {
-        const { data: profile } = await supabase.from('profiles').select('first_name, last_name, country')
-          .eq('id', user.id).single();
-        if (!profile?.first_name || !profile?.last_name || !profile?.country) {
-          navigate("/profile-completion", { replace: true });
-        }
-      } catch { /* already on /home, safe fallthrough */ }
-    };
-
-    processPostLogin();
-  }, [isAuthenticated, user, navigate]);
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      hasHandledRedirect.current = false;
-    }
-  }, [isAuthenticated]);
-
-  useEffect(() => {
-    const requestedMode = (location.state as any)?.mode;
-    if (requestedMode === "signup" || requestedMode === "signin") {
-      setMode(requestedMode);
-    }
-  }, [location.state]);
-
-  const handleGoogleSignIn = async () => {
-    if (loading) return;
-    setLoading(true);
-    setInlineError(null);
-    try {
-      if (referralCode) localStorage.setItem("referral_code", referralCode);
-      await loginWithGoogle();
-    } catch (err: unknown) {
-      setInlineError(getUserFriendlyError(err));
-      setTimeout(() => setInlineError(null), 5000);
-      setLoading(false);
-    }
-  };
 
   const clearError = useCallback(() => {
     if (inlineError) setInlineError(null);
@@ -150,6 +79,52 @@ const AuthPage = () => {
   useEffect(() => {
     if (country) setLanguageByCountry(country);
   }, [country, setLanguageByCountry]);
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, currentSession) => {
+      if (event === 'SIGNED_IN' && currentSession?.user && !isRedirectingRef.current) {
+        isRedirectingRef.current = true;
+        handlePostSignup(currentSession.user);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [navigate]);
+
+  const handlePostSignup = async (signedInUser: User) => {
+    navigate("/home");
+    
+    const storedReferralCode = localStorage.getItem("referral_code");
+    if (storedReferralCode) {
+      try {
+        const { data: inviter } = await supabase
+          .from("profiles").select("id").eq("referral_code", storedReferralCode).maybeSingle();
+        if (inviter) {
+          const authToken = (await supabase.auth.getSession()).data.session?.access_token;
+          await fetch('https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/award-referral-boost', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ inviter_id: inviter.id, invitee_id: signedInUser.id, action: 'record_signup' }),
+          });
+        }
+        localStorage.removeItem("referral_code");
+      } catch (error) { console.debug("Referral processing error:", error); }
+    }
+    
+    checkProfileCompletion(signedInUser.id);
+  };
+
+  const checkProfileCompletion = async (userId: string) => {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      const { data: profile } = await supabase.from('profiles').select('first_name, last_name, country')
+        .eq('id', userId).abortSignal(controller.signal).single();
+      clearTimeout(timeoutId);
+      if (!profile?.first_name || !profile?.last_name || !profile?.country) {
+        navigate("/profile-completion", { replace: true });
+      }
+    } catch (error) { console.debug("Profile check error:", error); }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -172,6 +147,7 @@ const AuthPage = () => {
         if (!phoneValidation.success) throw new Error(phoneValidation.error.errors[0].message);
 
         if (referralCode) localStorage.setItem("referral_code", referralCode);
+        await clearAuthState();
 
         const nameParts = fullName.trim().split(" ");
         const firstName = nameParts[0] || "";
@@ -182,7 +158,7 @@ const AuthPage = () => {
           supabase.auth.signUp({
             email, password,
             options: { 
-              emailRedirectTo: `${window.location.origin}/auth`,
+              emailRedirectTo: `${window.location.origin}/home`,
               data: { first_name: firstName, last_name: lastName, full_name: fullName.trim(), phone: fullPhoneNumber, country },
             },
           }), 12000, 'Request timed out'
@@ -202,12 +178,12 @@ const AuthPage = () => {
         }
         toast({ title: t('auth.welcomeToEco'), description: referralCode ? t('auth.referralBonus') : undefined });
       } else {
+        await clearAuthState();
         const { error } = await withTimeout(
           supabase.auth.signInWithPassword({ email, password }), 12000, 'Request timed out'
         );
         if (error) throw error;
         toast({ title: t('auth.welcomeBack') });
-        // Navigation handled by the useEffect watching isAuthenticated
       }
     } catch (err: unknown) {
       const friendlyMessage = getUserFriendlyError(err);
@@ -218,16 +194,9 @@ const AuthPage = () => {
     }
   };
 
-  if (isAuthenticated) {
-    return (
-      <main className="min-h-screen bg-background flex items-center justify-center">
-        <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-      </main>
-    );
-  }
-
   return (
     <main className="min-h-screen bg-background flex flex-col items-center justify-center px-5">
+      {/* Logo - compact */}
       <div className="mb-10 flex flex-col items-center">
         <img 
           src={ecoLogo} 
@@ -239,6 +208,7 @@ const AuthPage = () => {
         <h1 className="text-2xl font-bold text-foreground mt-2 tracking-tight">Eco App</h1>
       </div>
 
+      {/* Auth Form - clean, minimal */}
       <section className="w-full max-w-sm">
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {mode === "signup" && (
@@ -341,30 +311,9 @@ const AuthPage = () => {
               </Link>
             </div>
           )}
-
-          <div className="flex items-center gap-3 my-2">
-            <div className="flex-1 h-px bg-border" />
-            <span className="text-xs text-muted-foreground">OR</span>
-            <div className="flex-1 h-px bg-border" />
-          </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full h-12 rounded-xl text-base font-medium gap-3"
-            disabled={loading}
-            onClick={handleGoogleSignIn}
-          >
-            <svg className="w-5 h-5" viewBox="0 0 24 24">
-              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
-              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-            </svg>
-            Continue with Google
-          </Button>
         </form>
 
+        {/* Toggle login/signup */}
         <div className="mt-6 text-center">
           {mode === "signin" ? (
             <p className="text-sm text-muted-foreground">

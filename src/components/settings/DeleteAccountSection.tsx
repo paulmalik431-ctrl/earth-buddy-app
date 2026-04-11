@@ -14,7 +14,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { clearAuthState } from "@/lib/authHelpers";
-import { clearAllUserState } from "@/lib/userIsolation";
 
 export function DeleteAccountSection() {
   const navigate = useNavigate();
@@ -39,8 +38,9 @@ export function DeleteAccountSection() {
       if (error) throw error;
       if (!data?.success) throw new Error("Deletion failed");
 
-      // Clear all local user state
-      clearAllUserState();
+      // Clear all local state
+      localStorage.clear();
+      sessionStorage.clear();
       await clearAuthState().catch(() => {});
 
       toast.success("Account deleted successfully");

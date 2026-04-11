@@ -4,12 +4,11 @@ import { useToast } from '@/hooks/use-toast';
 import { notificationService } from '@/services/notificationService';
 import { pushService } from '@/services/pushService';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
-import { getUserCache, setUserCache } from '@/lib/cache';
+import { getCache, setCache, CACHE_KEYS } from '@/lib/cache';
 import { sendMiningEndedNotification } from '@/hooks/useNotifications';
 // showAdForContext removed - ads handled by PiHeader to avoid double-show
 import { isPushInitializedAfterOnboarding } from '@/hooks/useOneSignal';
 import { initializeOneSignal, setExternalUserId, isInWrapperApp } from '@/services/oneSignalCore';
-import { useAuthSession } from '@/hooks/useAuthSession';
 
 type RewardCallback = (amount: number) => void;
 type StreakCallback = (newStreak: number) => void;
@@ -31,39 +30,11 @@ interface MiningStatus {
   is_mining: boolean;
 }
 
-// Cache key for boost multiplier — NOT user-scoped because MiningProvider
-// remounts on user switch (keyed by userId in App.tsx), which resets all state.
+// Cache key for boost multiplier
 const BOOST_CACHE_KEY = 'user_boost_multiplier';
 const SESSION_STATUS_CACHE_KEY = 'mining_session_status';
 
-// Helper to get/set the mining session token scoped to a user
-function getUserSessionToken(userId: string): string | null {
-  // Check user-scoped key first
-  const scoped = localStorage.getItem(`mining_session_token_${userId}`);
-  if (scoped) return scoped;
-  // Migrate legacy unscoped key if it exists
-  const legacy = localStorage.getItem('mining_session_token');
-  if (legacy) {
-    localStorage.setItem(`mining_session_token_${userId}`, legacy);
-    localStorage.removeItem('mining_session_token');
-    return legacy;
-  }
-  return null;
-}
-
-function setUserSessionToken(userId: string, token: string): void {
-  localStorage.setItem(`mining_session_token_${userId}`, token);
-  // Also set legacy key for backward compat with edge functions
-  localStorage.setItem('mining_session_token', token);
-}
-
-function removeUserSessionToken(userId: string): void {
-  localStorage.removeItem(`mining_session_token_${userId}`);
-  localStorage.removeItem('mining_session_token');
-}
-
 export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: StreakCallback) => {
-  const { userId } = useAuthSession();
   const [isMining, setIsMining] = useState(false);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [currentSession, setCurrentSession] = useState<MiningSession | null>(null);
@@ -83,7 +54,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   const [baseMiningRate, setBaseMiningRate] = useState<number>(BASE_HOURLY_RATE);
   
   // Initialize boost from cache for instant display
-  const cachedBoost = getUserCache<number>(userId, BOOST_CACHE_KEY);
+  const cachedBoost = getCache<number>(BOOST_CACHE_KEY);
   const [boostMultiplier, setBoostMultiplier] = useState<number>(cachedBoost || 1);
   
   const { toast } = useToast();
@@ -111,10 +82,9 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
 
       if (boosts && boosts.length > 0) {
         setBoostMultiplier(boosts[0].value);
-        setUserCache(session.user.id, BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 }); // 1 min cache
+        setCache(BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 }); // 1 min cache
       } else {
         setBoostMultiplier(1);
-        setUserCache(session.user.id, BOOST_CACHE_KEY, 1, { ttl: 60000 });
       }
     } catch (error) {
       console.error('Error fetching boosts:', error);
@@ -172,15 +142,14 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   // Load existing session on mount
   useEffect(() => {
     const loadSession = async () => {
+      const token = localStorage.getItem('mining_session_token');
+      if (!token) return;
+
       try {
         // Use getSession (cached) instead of getUser (network call)
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.user) return;
         const user = session.user;
-
-        // Use user-scoped token
-        const token = getUserSessionToken(user.id);
-        if (!token) return;
 
         // Check day anchor and get session number
         const { sessionNumber: sn } = await checkAndResetDayAnchor(user.id);
@@ -195,21 +164,21 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
           .limit(1);
 
         if (sessions && sessions.length > 0) {
-          const activeSession = sessions[0];
-          const endsAt = new Date(activeSession.ends_at).getTime();
+          const session = sessions[0];
+          const endsAt = new Date(session.ends_at).getTime();
           
           if (endsAt > Date.now()) {
-            setCurrentSession(activeSession);
+            setCurrentSession(session);
             setSessionToken(token);
             setIsMining(true);
             setIsSessionPaused(false);
           } else {
             // Session ended, check if it was session 1
             setIsSessionPaused(sn === 1);
-            removeUserSessionToken(user.id);
+            localStorage.removeItem('mining_session_token');
           }
         } else {
-          removeUserSessionToken(user.id);
+          localStorage.removeItem('mining_session_token');
         }
       } catch (error) {
         console.error('Error loading session:', error);
@@ -250,11 +219,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       setIsMining(false);
       setCurrentSession(null);
       setSessionToken(null);
-      // Clean up user-scoped token
-      supabase.auth.getSession().then(({ data: { session: s } }) => {
-        if (s?.user) removeUserSessionToken(s.user.id);
-        else localStorage.removeItem('mining_session_token');
-      }).catch(() => localStorage.removeItem('mining_session_token'));
+      localStorage.removeItem('mining_session_token');
 
       // If this was session 1, pause and wait for user to start session 2
       if (sessionNumber === 1) {
@@ -422,7 +387,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
           setCurrentSession(session);
           setIsMining(true);
           setIsSessionPaused(false);
-          const storedToken = getUserSessionToken(user.id);
+          const storedToken = localStorage.getItem('mining_session_token');
           if (storedToken) {
             setSessionToken(storedToken);
           }
@@ -458,7 +423,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       setCurrentSession(data.session);
       setIsMining(true);
       setIsSessionPaused(false);
-      setUserSessionToken(user.id, data.session_token);
+      localStorage.setItem('mining_session_token', data.session_token);
 
       setBaseMiningRate(data.effective_rate_per_hour || BASE_HOURLY_RATE);
       fetchActiveBoosts();

@@ -100,7 +100,8 @@ export function getUserFriendlyError(error: unknown): string {
 
 // ============= SESSION MANAGEMENT =============
 /**
- * Clears auth state on explicit logout / invalid session recovery.
+ * Clears all local auth state before a new login attempt.
+ * This prevents stale session interference.
  */
 export async function clearAuthState(): Promise<void> {
   try {
@@ -114,6 +115,12 @@ export async function clearAuthState(): Promise<void> {
   // Clear any cached auth data
   try {
     localStorage.removeItem('mining_session_token');
+    localStorage.removeItem('supabase.auth.token');
+    // Clear any other app-specific auth cache
+    const keysToRemove = Object.keys(localStorage).filter(
+      key => key.includes('supabase') && key.includes('auth')
+    );
+    keysToRemove.forEach(key => localStorage.removeItem(key));
   } catch (e) {
     console.debug('[Auth] LocalStorage cleanup error:', e);
   }
@@ -178,6 +185,9 @@ export async function loginWithEmail(
   email: string,
   password: string
 ): Promise<LoginResult> {
+  // Clear stale state first
+  await clearAuthState();
+  
   try {
     const { data, error } = await withTimeout(
       supabase.auth.signInWithPassword({ email, password }),
@@ -207,6 +217,9 @@ export async function signupWithEmail(
   password: string,
   metadata: { firstName: string; lastName: string; fullName: string; phone: string }
 ): Promise<LoginResult & { needsEmailConfirmation?: boolean }> {
+  // Clear stale state first
+  await clearAuthState();
+  
   try {
     const { data, error } = await withTimeout(
       supabase.auth.signUp({

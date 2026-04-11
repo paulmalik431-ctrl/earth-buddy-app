@@ -26,22 +26,21 @@ import { supabase } from "@/integrations/supabase/client";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
 import { DeleteAccountSection } from "@/components/settings/DeleteAccountSection";
 import { useAuthSession } from "@/hooks/useAuthSession";
-import { useAuth } from "@/contexts/AuthContext";
 
 const Settings = () => {
   const navigate = useNavigate();
   const { currentLanguage, changeLanguage } = useLanguage();
   const { theme, setTheme } = useTheme();
-  const { userId } = useAuthSession();
-  const { logout } = useAuth();
+  const { userId, isLoading: authLoading, isAuthenticated } = useAuthSession();
   const [userName, setUserName] = useState("");
 
   useEffect(() => {
-    if (!userId) {
-      setUserName("");
-      return;
-    }
+    if (authLoading) return;
+    if (!isAuthenticated) navigate("/auth");
+  }, [authLoading, isAuthenticated, navigate]);
 
+  useEffect(() => {
+    if (!userId) return;
     const run = async () => {
       const { data } = await supabase
         .from("profiles")
@@ -58,13 +57,10 @@ const Settings = () => {
   }, [userId]);
 
   const handleLogout = async () => {
-    try {
-      await logout();
-      toast.success("Signed out successfully");
-      navigate("/auth", { replace: true });
-    } catch {
-      toast.error("Failed to sign out");
-    }
+    const { error } = await supabase.auth.signOut();
+    if (error) { toast.error("Failed to sign out"); return; }
+    toast.success("Signed out successfully");
+    navigate("/auth");
   };
 
   const themeOptions = [
