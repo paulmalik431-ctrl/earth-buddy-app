@@ -37,18 +37,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');
   const initRef = useRef(false);
+  const lastSessionTokenRef = useRef<string | null>(null);
+  const lastUserIdRef = useRef<string | null>(null);
 
   const handleNewSession = useCallback((newSession: Session | null) => {
+    const nextUserId = newSession?.user?.id ?? null;
+    const nextToken = newSession?.access_token ?? null;
+
+    if (lastSessionTokenRef.current === nextToken && lastUserIdRef.current === nextUserId) {
+      return;
+    }
+
+    lastSessionTokenRef.current = nextToken;
+    lastUserIdRef.current = nextUserId;
+
     setSession(newSession);
     setUser(newSession?.user ?? null);
     setStatus(newSession ? 'authenticated' : 'unauthenticated');
 
     // Handle user isolation on login
-    if (newSession?.user) {
-      const switched = detectAndHandleUserSwitch(newSession.user.id);
+    if (nextUserId) {
+      const switched = detectAndHandleUserSwitch(nextUserId);
       if (!switched) {
         // Same user, just update the marker
-        setLastActiveUserId(newSession.user.id);
+        setLastActiveUserId(nextUserId);
       }
     }
   }, []);
@@ -57,17 +69,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (initRef.current) return;
     initRef.current = true;
 
-    // 1. Set up auth listener FIRST (as per Supabase docs)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    let isMounted = true;
+
+    // 1. Set up a single auth listener
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (!isMounted) return;
+      if (event === 'INITIAL_SESSION') return;
       handleNewSession(newSession);
     });
 
-    // 2. Then get current session
-    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
-      handleNewSession(currentSession);
-    });
+    // 2. Resolve initial session once and use that as the auth boot source of truth
+    supabase.auth.getSession()
+      .then(({ data: { session: currentSession } }) => {
+        if (!isMounted) return;
+        handleNewSession(currentSession);
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        handleNewSession(null);
+      });
 
     return () => {
+      isMounted = false;
       subscription.unsubscribe();
     };
   }, [handleNewSession]);

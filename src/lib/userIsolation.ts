@@ -6,6 +6,8 @@
  * On logout or user switch, ALL previous user state is wiped.
  */
 
+import { resetOneSignalState } from '@/services/oneSignalCore';
+
 const LAST_USER_KEY = 'eco_last_active_user_id';
 const CACHE_PREFIX = 'eco_cache_';
 
@@ -16,13 +18,24 @@ const USER_SPECIFIC_KEYS = [
   'push_initialized_after_onboarding',
   'onesignal_external_user_id',
   'eco_last_active_user_id',
+  'user_is_admin',
+  'streak_simple_v1',
+];
+
+// Prefixes for non-cache keys that are user-scoped
+const USER_KEY_PREFIXES = [
+  'mining_session_token_',
+  'user_is_admin_',
 ];
 
 // Prefixes that indicate user-specific cached data
 const USER_CACHE_PREFIXES = [
   CACHE_PREFIX,           // eco_cache_*
-  'sb-',                  // supabase session tokens (except the main one)
 ];
+
+interface ClearUserStateOptions {
+  fullSessionClear?: boolean;
+}
 
 /**
  * Get the last active user ID from localStorage
@@ -61,7 +74,7 @@ export function detectAndHandleUserSwitch(newUserId: string): boolean {
   console.log('[UserIsolation] User switch detected:', 
     lastUserId?.slice(0, 8) || 'none', '→', newUserId.slice(0, 8));
   
-  clearAllUserState();
+  clearAllUserState({ fullSessionClear: false });
   setLastActiveUserId(newUserId);
   return true;
 }
@@ -70,7 +83,9 @@ export function detectAndHandleUserSwitch(newUserId: string): boolean {
  * Nuclear cleanup — removes ALL user-specific data from local storage.
  * Called on logout and on user switch.
  */
-export function clearAllUserState(): void {
+export function clearAllUserState(options: ClearUserStateOptions = {}): void {
+  const { fullSessionClear = true } = options;
+
   try {
     // 1. Remove known user-specific keys
     for (const key of USER_SPECIFIC_KEYS) {
@@ -82,6 +97,12 @@ export function clearAllUserState(): void {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key) continue;
+
+      if (USER_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+        keysToRemove.push(key);
+        continue;
+      }
+
       for (const prefix of USER_CACHE_PREFIXES) {
         if (key.startsWith(prefix)) {
           keysToRemove.push(key);
@@ -91,8 +112,12 @@ export function clearAllUserState(): void {
     }
     keysToRemove.forEach(k => localStorage.removeItem(k));
 
-    // 3. Clear sessionStorage entirely
-    sessionStorage.clear();
+    // 3. Reset notification identity and session guards
+    resetOneSignalState();
+
+    if (fullSessionClear) {
+      sessionStorage.clear();
+    }
 
     console.log('[UserIsolation] All user state cleared');
   } catch (e) {

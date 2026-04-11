@@ -17,7 +17,7 @@ import { Button } from "./ui/button";
 import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
-import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
+import { CACHE_KEYS, getUserCache, setUserCache } from "@/lib/cache";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBoostSubscription } from "@/hooks/useBoostSubscription";
 
@@ -38,9 +38,12 @@ const PiHeaderContent = memo(() => {
   const { isAdmin } = useAdminCheck();
   const { userId, isAuthenticated } = useAuthSession();
 
-  const cachedBalance = useMemo(() => getCache<number>(CACHE_KEYS.DASHBOARD_BALANCE), []);
+  const cachedBalance = useMemo(
+    () => getUserCache<number>(userId, CACHE_KEYS.DASHBOARD_BALANCE),
+    [userId]
+  );
   const [realBalance, setRealBalance] = useState<number | null>(cachedBalance);
-  const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
+  const [isBalanceLoading, setIsBalanceLoading] = useState(Boolean(userId) && cachedBalance === null);
   const [userName, setUserName] = useState('');
   const { streak, isLoading: isStreakLoading, checkin } = useStreakSimple();
 
@@ -67,23 +70,48 @@ const PiHeaderContent = memo(() => {
       if (error) { setIsBalanceLoading(false); return; }
       const balance = Number(data?.balance_points) || 0;
       setRealBalance(balance);
-      setCache(CACHE_KEYS.DASHBOARD_BALANCE, balance);
+      setUserCache(userId, CACHE_KEYS.DASHBOARD_BALANCE, balance);
     } catch {} finally { setIsBalanceLoading(false); }
   }, [userId]);
 
   const fetchUserProfile = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) {
+      setUserName('');
+      return;
+    }
+
     try {
       const { data } = await supabase.from('profiles').select('full_name, first_name, last_name').eq('id', userId).maybeSingle();
       if (data) setUserName(data.full_name || `${data.first_name || ''} ${data.last_name || ''}`.trim() || 'User');
-    } catch {}
+      else setUserName('');
+    } catch {
+      setUserName('');
+    }
   }, [userId]);
 
   const isMountedRef = useRef(true);
   useEffect(() => { isMountedRef.current = true; return () => { isMountedRef.current = false; }; }, []);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!userId) {
+      setRealBalance(null);
+      setIsBalanceLoading(false);
+      setUserName('');
+      return;
+    }
+
+    setRealBalance(cachedBalance);
+    setIsBalanceLoading(cachedBalance === null);
+  }, [cachedBalance, userId]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !userId) {
+      setRealBalance(null);
+      setIsBalanceLoading(false);
+      setUserName('');
+      return;
+    }
+
     fetchRealBalance();
     fetchUserProfile();
     let channel: ReturnType<typeof supabase.channel> | null = null;
@@ -94,7 +122,7 @@ const PiHeaderContent = memo(() => {
     }, 2000);
     const at = setTimeout(async () => { const mgr = await getAdManager(); mgr.initBannerDeferred(500); }, 3000);
     return () => { clearTimeout(rt); clearTimeout(at); if (channel) supabase.removeChannel(channel); getAdManager().then(mgr => mgr.hideBanner()).catch(() => {}); };
-  }, [fetchRealBalance, fetchUserProfile]);
+  }, [fetchRealBalance, fetchUserProfile, isAuthenticated, userId]);
 
   const isActionInProgressRef = useRef(false);
 

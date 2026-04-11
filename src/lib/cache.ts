@@ -118,6 +118,30 @@ export function clearAllCache(): void {
   keysToRemove.forEach(key => localStorage.removeItem(key));
 }
 
+export function makeUserScopedCacheKey(key: string, userId: string): string {
+  return `${key}_${userId}`;
+}
+
+export function getUserCache<T>(userId: string | null | undefined, key: string): T | null {
+  if (!userId) return null;
+  return getCache<T>(makeUserScopedCacheKey(key, userId));
+}
+
+export function setUserCache<T>(
+  userId: string | null | undefined,
+  key: string,
+  data: T,
+  options: CacheOptions = {}
+): void {
+  if (!userId) return;
+  setCache(makeUserScopedCacheKey(key, userId), data, options);
+}
+
+export function clearUserCache(userId: string | null | undefined, key: string): void {
+  if (!userId) return;
+  clearCache(makeUserScopedCacheKey(key, userId));
+}
+
 /**
  * Hook-friendly cache with fetch and revalidate pattern
  */

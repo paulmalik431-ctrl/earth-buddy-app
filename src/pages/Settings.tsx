@@ -32,17 +32,16 @@ const Settings = () => {
   const navigate = useNavigate();
   const { currentLanguage, changeLanguage } = useLanguage();
   const { theme, setTheme } = useTheme();
-  const { userId, isLoading: authLoading, isAuthenticated } = useAuthSession();
+  const { userId } = useAuthSession();
   const { logout } = useAuth();
   const [userName, setUserName] = useState("");
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!isAuthenticated) navigate("/auth");
-  }, [authLoading, isAuthenticated, navigate]);
+    if (!userId) {
+      setUserName("");
+      return;
+    }
 
-  useEffect(() => {
-    if (!userId) return;
     const run = async () => {
       const { data } = await supabase
         .from("profiles")
@@ -62,7 +61,7 @@ const Settings = () => {
     try {
       await logout();
       toast.success("Signed out successfully");
-      navigate("/auth");
+      navigate("/auth", { replace: true });
     } catch {
       toast.error("Failed to sign out");
     }
