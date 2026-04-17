@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
 const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
 const MiningStatsModal = lazy(() => import("./MiningStatsModal").then(m => ({ default: m.MiningStatsModal })));
+const StreakRecoveryModal = lazy(() => import("./mining/StreakRecoveryModal").then(m => ({ default: m.StreakRecoveryModal })));
 
 
 let adManager: typeof import('@/services/adManager').adManager | null = null;
@@ -40,7 +41,11 @@ const PiHeaderContent = memo(() => {
   const [realBalance, setRealBalance] = useState<number | null>(cachedBalance);
   const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
   const [userName, setUserName] = useState('');
-  const { streak, checkin } = useStreakSimple();
+  const {
+    streak, isBroken, atRisk,
+    recoverySecondsLeft, freezesAvailable,
+    checkin, fetchStreak,
+  } = useStreakSimple();
 
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
   const [rewardAmount, setRewardAmount] = useState(0);
@@ -54,6 +59,7 @@ const PiHeaderContent = memo(() => {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSpeedModal, setShowSpeedModal] = useState(false);
   const [showMiningStats, setShowMiningStats] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
 
   const { isActive: isBoostActive, skipInterstitialAds } = useBoostSubscription();
 
@@ -260,12 +266,25 @@ const PiHeaderContent = memo(() => {
                 {miningRate.toFixed(4)}
               </p>
             </div>
-            <div className="text-center border-x border-border/50">
-              <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">Streak</p>
+            <button
+              type="button"
+              onClick={() => (isBroken || atRisk) && setShowRecovery(true)}
+              className={cn(
+                "text-center rounded-xl py-1 transition-all touch-manipulation",
+                isBroken
+                  ? "bg-amber-500/20 border border-amber-500/40 animate-pulse"
+                  : atRisk
+                  ? "bg-amber-500/10 border border-amber-500/20"
+                  : "border-x border-border/50"
+              )}
+            >
+              <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">
+                {isBroken ? '⚠️ Streak' : 'Streak'}
+              </p>
               <p className="font-mono text-[13px] font-bold text-foreground tabular-nums">
                 {streak > 0 ? `🔥 ${streak}d` : '—'}
               </p>
-            </div>
+            </button>
             <div className="text-center">
               <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">Session</p>
               <p className="font-mono text-[13px] font-bold text-foreground tabular-nums">
@@ -343,6 +362,23 @@ const PiHeaderContent = memo(() => {
             open={showMiningStats}
             onClose={() => setShowMiningStats(false)}
             onUpgrade={() => { setShowMiningStats(false); setShowSpeedModal(true); }}
+          />
+        )}
+      </Suspense>
+      <Suspense fallback={null}>
+        {showRecovery && (
+          <StreakRecoveryModal
+            open={showRecovery}
+            onOpenChange={setShowRecovery}
+            streakDays={streak}
+            recoverySecondsLeft={recoverySecondsLeft}
+            freezesAvailable={freezesAvailable}
+            ecoinBalance={numericBalance}
+            onRecovered={() => {
+              fetchStreak();
+              fetchRealBalance();
+              setShowRecovery(false);
+            }}
           />
         )}
       </Suspense>
