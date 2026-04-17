@@ -81,6 +81,18 @@
       <img src="/logo.png" alt="" decoding="sync" fetchpriority="high" />
     </div>
 
+    <script>
+      // Median calls this global function automatically on registration
+      window.median_onesignal_info = function(info) {
+        window._onesignal_player_id = info.oneSignalUserId || '';
+        window._onesignal_subscribed = info.isSubscribed || false;
+        // Dispatch event so React can pick it up
+        window.dispatchEvent(new CustomEvent('onesignal_ready', {
+          detail: info
+        }));
+      };
+    </script>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
