@@ -189,6 +189,25 @@ export function getCachedUser(): User | null {
 }
 
 /**
+ * Sign in with Google OAuth
+ * Redirects to /auth so the OAuth code exchange can complete
+ * before PublicOnlyRoute redirects to /home.
+ */
+export const loginWithGoogle = async () => {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: `${window.location.origin}/auth`,
+      queryParams: {
+        access_type: 'offline',
+        prompt: 'select_account',
+      },
+    },
+  });
+  if (error) throw error;
+};
+
+/**
  * Get user with initialization (for use in callbacks)
  */
 export async function getAuthUser(): Promise<User | null> {
