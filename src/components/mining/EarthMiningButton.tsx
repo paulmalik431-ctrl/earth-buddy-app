@@ -65,85 +65,103 @@ export const EarthMiningButton = memo(({
           )}
           style={{ width: size, height: size }}
         >
-          {/* Earth globe */}
-          <div
-            className="absolute inset-0 rounded-full overflow-hidden"
-            style={{
-              background: isActive && !showPaused
-                ? 'radial-gradient(ellipse at 30% 25%, hsl(151 70% 40%) 0%, hsl(200 60% 28%) 45%, hsl(220 50% 18%) 100%)'
-                : showPaused
-                ? 'radial-gradient(ellipse at 30% 25%, hsl(0 0% 22%) 0%, hsl(0 0% 14%) 100%)'
-                : 'radial-gradient(ellipse at 30% 25%, hsl(151 50% 32%) 0%, hsl(200 40% 22%) 45%, hsl(220 30% 14%) 100%)',
-              boxShadow: isActive && !showPaused
-                ? 'inset 0 -6px 16px hsl(0 0% 0% / 0.4), inset 0 6px 12px hsl(0 0% 100% / 0.06)'
-                : 'inset 0 -6px 16px hsl(0 0% 0% / 0.5), inset 0 4px 8px hsl(0 0% 100% / 0.04)',
-            }}
-          >
-            {/* Land masses */}
-            <div className="absolute opacity-25" style={{ width: '48%', height: '38%', top: '18%', left: '12%', background: 'hsl(151 50% 42%)', borderRadius: '60% 40% 50% 30% / 50% 60% 40% 50%' }} />
-            <div className="absolute opacity-20" style={{ width: '32%', height: '28%', top: '52%', left: '42%', background: 'hsl(151 40% 38%)', borderRadius: '40% 60% 30% 50% / 60% 40% 50% 40%' }} />
-            <div className="absolute opacity-15" style={{ width: '22%', height: '22%', top: '12%', left: '58%', background: 'hsl(151 35% 34%)', borderRadius: '50% 40% 60% 30%' }} />
+          <div className="relative w-full h-full rounded-full flex items-center justify-center">
+            {/* Outer progress ring */}
+            <svg
+              className="absolute inset-0 w-full h-full -rotate-90"
+              viewBox="0 0 200 200"
+            >
+              {/* Track */}
+              <circle
+                cx="100" cy="100" r="88"
+                fill="none"
+                stroke="rgba(255,255,255,0.06)"
+                strokeWidth="4"
+              />
+              {/* Progress */}
+              {isActive && !isPaused && (
+                <circle
+                  cx="100" cy="100" r="88"
+                  fill="none"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  strokeDasharray={`${2 * Math.PI * 88}`}
+                  strokeDashoffset={`${2 * Math.PI * 88 * (1 - (progress / 100))}`}
+                  className="transition-all duration-1000"
+                />
+              )}
+            </svg>
 
-            {/* Wave fill */}
-            {isActive && !showPaused && (
-              <div
-                className="absolute inset-x-0 bottom-0 overflow-hidden"
-                style={{ height: `${Math.min(progress, 100)}%`, transition: 'height 1s linear' }}
-              >
-                <div className="absolute inset-0" style={{
-                  background: 'linear-gradient(to top, hsl(151 80% 45% / 0.3), hsl(151 80% 45% / 0.05))',
-                }} />
-                <svg className="absolute -top-2 left-0 w-full" viewBox="0 0 200 12" preserveAspectRatio="none" style={{ height: 10 }}>
-                  <path d="M0,6 C30,1 70,11 100,6 C130,1 170,11 200,6 L200,12 L0,12 Z" fill="hsl(151 80% 50% / 0.2)">
-                    <animateTransform attributeName="transform" type="translate" values="-200,0;0,0" dur="3s" repeatCount="indefinite" />
-                  </path>
-                  <path d="M0,6 C40,11 60,1 100,6 C140,11 160,1 200,6 L200,12 L0,12 Z" fill="hsl(151 80% 50% / 0.12)">
-                    <animateTransform attributeName="transform" type="translate" values="0,0;-200,0" dur="4s" repeatCount="indefinite" />
-                  </path>
-                </svg>
+            {/* Earth circle */}
+            <div className={cn(
+              "relative w-[72%] h-[72%] rounded-full flex items-center justify-center",
+              "transition-all duration-300",
+              isActive && !isPaused
+                ? "bg-gradient-to-br from-emerald-600 via-green-500 to-teal-600 shadow-lg"
+                : isPaused
+                ? "bg-gradient-to-br from-amber-600 via-orange-500 to-amber-600"
+                : "bg-gradient-to-br from-slate-700 via-slate-600 to-slate-800",
+            )}>
+              {/* Continent shapes using CSS */}
+              <div className="absolute inset-0 rounded-full overflow-hidden opacity-30">
+                <div className="absolute top-[20%] left-[15%] w-[35%] h-[25%]
+                                bg-white/40 rounded-full rotate-12" />
+                <div className="absolute top-[45%] left-[30%] w-[20%] h-[30%]
+                                bg-white/40 rounded-full -rotate-6" />
+                <div className="absolute top-[30%] right-[15%] w-[25%] h-[35%]
+                                bg-white/40 rounded-full rotate-6" />
               </div>
-            )}
 
-            {/* Atmosphere highlight */}
-            <div className="absolute inset-0 rounded-full" style={{
-              background: 'radial-gradient(ellipse at 25% 20%, hsl(0 0% 100% / 0.08) 0%, transparent 60%)',
-            }} />
-          </div>
+              {/* Center icon */}
+              {isLoading ? (
+                <div className="w-8 h-8 border-2 border-white/60 border-t-transparent
+                                rounded-full animate-spin" />
+              ) : isPaused ? (
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-2xl">⏸️</span>
+                  <span className="text-white/80 text-[10px] font-bold uppercase tracking-wider">
+                    Paused
+                  </span>
+                </div>
+              ) : isActive ? (
+                <div className="flex flex-col items-center gap-1">
+                  <div className="relative">
+                    <div className="w-3 h-3 rounded-full bg-white animate-ping
+                                    absolute inset-0 opacity-75" />
+                    <div className="w-3 h-3 rounded-full bg-white relative" />
+                  </div>
+                  <span className="text-white/80 text-[10px] font-bold uppercase tracking-wider mt-1">
+                    Mining
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-3xl">🌍</span>
+                  <span className="text-white/70 text-[10px] font-bold uppercase tracking-wider">
+                    Tap to Mine
+                  </span>
+                </div>
+              )}
 
-          {/* Border ring */}
-          <div className="absolute inset-0 rounded-full" style={{
-            border: isActive && !showPaused
-              ? '2px solid hsl(151 80% 45% / 0.4)'
-              : showPaused
-              ? '2px solid hsl(0 0% 25%)'
-              : '2px solid hsl(151 60% 35% / 0.25)',
-          }} />
+              {/* Pulse rings when active */}
+              {isActive && !isPaused && (
+                <>
+                  <div className="absolute inset-0 rounded-full border border-primary/30
+                                  animate-ping opacity-30" />
+                </>
+              )}
+            </div>
 
-          {/* Center content */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center z-10">
-            {isLoading ? (
-              <div className="animate-pulse space-y-2">
-                <div className="w-6 h-6 rounded-full bg-white/15 mx-auto" />
-                <div className="w-14 h-2.5 bg-white/15 rounded mx-auto" />
+            {/* Earned display */}
+            {isActive && earned > 0 && (
+              <div className="absolute -bottom-1 left-1/2 -translate-x-1/2
+                              px-3 py-1 rounded-full bg-primary/20 border border-primary/30
+                              backdrop-blur-sm">
+                <span className="text-[11px] font-bold text-primary tabular-nums font-mono">
+                  +{earned.toFixed(6)}
+                </span>
               </div>
-            ) : isActive && !showPaused ? (
-              <>
-                <span className="font-mono text-2xl font-bold text-white drop-shadow-lg animate-count-up">
-                  {earned.toFixed(6)}
-                </span>
-                <span className="text-[10px] text-white/60 uppercase tracking-[0.2em] mt-1 font-medium">
-                  ECOIN
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="text-lg font-bold text-white drop-shadow-lg">
-                  {showPaused ? 'Continue' : 'Start Mining'}
-                </span>
-                <span className="text-[11px] text-white/50 mt-1 font-medium">
-                  {showPaused ? 'Tap to resume' : 'Tap to begin'}
-                </span>
-              </>
             )}
           </div>
         </button>
