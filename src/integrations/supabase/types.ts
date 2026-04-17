@@ -1791,7 +1791,18 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      leaderboard_global_mv: {
+        Row: {
+          avatar_url: string | null
+          balance_points: number | null
+          country: string | null
+          first_name: string | null
+          full_name: string | null
+          id: string | null
+          rank: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       authenticate_user: {
@@ -1862,6 +1873,7 @@ export type Database = {
         Returns: Json
       }
       support_status: { Args: never; Returns: Json }
+      try_lock_user_session: { Args: { p_user_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user" | "partner"
