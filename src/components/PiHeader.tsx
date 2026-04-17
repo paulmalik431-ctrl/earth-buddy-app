@@ -458,9 +458,6 @@ const MiningEarthSection = memo(({ isMining, isLoading, isSessionPaused, session
         sessionNumber={sessionNumber}
         onTap={onTap}
       />
-      {isMining && !sessionExpired && !isSessionPaused && (
-        <SessionTimer timeRemaining={timeRemaining} isActive={true} className="py-1" />
-      )}
     </>
   );
 });
