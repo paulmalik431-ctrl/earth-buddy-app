@@ -10,6 +10,7 @@ interface MiningStateContextType {
   isSessionPaused: boolean;
   startMining: () => Promise<void>;
   stopMining: () => Promise<void>;
+  refetchBoost: () => void;
 }
 
 interface MiningTimerContextType {
@@ -41,6 +42,7 @@ export function MiningProvider({ children, onReward, onStreakUpdate }: MiningPro
     isSessionPaused: session.isSessionPaused,
     startMining: session.startMining,
     stopMining: session.stopMining,
+    refetchBoost: session.refetchBoost,
   }), [
     session.isMining,
     session.isLoading,
@@ -50,6 +52,7 @@ export function MiningProvider({ children, onReward, onStreakUpdate }: MiningPro
     session.isSessionPaused,
     session.startMining,
     session.stopMining,
+    session.refetchBoost,
   ]);
 
   // Timer values change every second — kept in a separate context
