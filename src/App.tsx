@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MiningProvider } from "@/contexts/MiningContext";
@@ -14,6 +14,7 @@ import { HomeSkeleton, TeamSkeleton, SettingsSkeleton } from "@/components/skele
 import { PageSkeleton } from "@/components/skeletons/PageSkeleton";
 import { BottomNav } from "@/components/BottomNav";
 import { useNotificationRegistration } from "@/hooks/useNotifications";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 import Onboarding from "./pages/Onboarding";
 
@@ -43,6 +44,35 @@ const queryClient = new QueryClient({
   },
 });
 
+const Spinner = () => (
+  <div className="min-h-screen bg-background flex items-center justify-center">
+    <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+  </div>
+);
+
+// Shows spinner while auth resolves — never flickers content
+function AuthGate({ children }: { children: React.ReactNode }) {
+  const { isLoading } = useAuthSession();
+  if (isLoading) return <Spinner />;
+  return <>{children}</>;
+}
+
+// Redirects unauthenticated users to /auth
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuthSession();
+  if (isLoading) return null;
+  if (!isAuthenticated) return <Navigate to="/auth" replace />;
+  return <>{children}</>;
+}
+
+// Redirects authenticated users away from public-only pages
+function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuthSession();
+  if (isLoading) return null;
+  if (isAuthenticated) return <Navigate to="/home" replace />;
+  return <>{children}</>;
+}
+
 const TabShell = ({ children, skeleton }: { children: React.ReactNode; skeleton: React.ReactNode }) => (
   <div className="min-h-screen bg-background">
     <Suspense fallback={skeleton}>{children}</Suspense>
@@ -50,13 +80,9 @@ const TabShell = ({ children, skeleton }: { children: React.ReactNode; skeleton:
   </div>
 );
 
-const AuthFallback = () => (
-  <div className="min-h-screen bg-background flex items-center justify-center">
-    <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-  </div>
-);
-
-const App = () => {
+// Inner app — has access to useAuthSession
+function AppContent() {
+  const { userId } = useAuthSession();
   const [showStreakCelebration, setShowStreakCelebration] = useState(false);
   const [celebrationStreak, setCelebrationStreak] = useState(0);
 
@@ -68,81 +94,121 @@ const App = () => {
   }, []);
 
   return (
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <MiningProvider onStreakUpdate={handleStreakUpdate}>
-            <LanguageProvider>
-              <TooltipProvider>
-                <Toaster />
-                <Sonner />
-                <StreakCelebration
-                  show={showStreakCelebration}
-                  streakDays={celebrationStreak}
-                  onComplete={() => setShowStreakCelebration(false)}
-                />
-                <BrowserRouter>
-                  <Routes>
-                    <Route path="/" element={<Onboarding />} />
-                    <Route path="/home" element={
-                      <div className="min-h-screen bg-background">
-                        <Suspense fallback={<HomeSkeleton />}><Index /></Suspense>
-                        <BottomNav />
-                      </div>
-                    } />
-                    <Route path="/team" element={
-                      <TabShell skeleton={<TeamSkeleton />}><Team /></TabShell>
-                    } />
-                    <Route path="/settings" element={
-                      <TabShell skeleton={<SettingsSkeleton />}><Settings /></TabShell>
-                    } />
-                    <Route path="/auth" element={
-                      <Suspense fallback={<AuthFallback />}><AuthPage /></Suspense>
-                    } />
-                    <Route path="/profile" element={
-                      <Suspense fallback={<PageSkeleton />}><Profile /></Suspense>
-                    } />
-                    <Route path="/profile-completion" element={
-                      <Suspense fallback={<PageSkeleton />}><ProfileCompletion /></Suspense>
-                    } />
-                    <Route path="/admin" element={
-                      <Suspense fallback={<PageSkeleton />}><AdminDashboard /></Suspense>
-                    } />
-                    <Route path="/admin-controls" element={
-                      <Suspense fallback={<PageSkeleton />}><AdminControls /></Suspense>
-                    } />
-                    <Route path="/privacy-policy" element={
-                      <Suspense fallback={<PageSkeleton />}><PrivacyPolicy /></Suspense>
-                    } />
-                    <Route path="/forgot-password" element={
-                      <Suspense fallback={<PageSkeleton />}><ForgotPassword /></Suspense>
-                    } />
-                    <Route path="/reset-password" element={
-                      <Suspense fallback={<PageSkeleton />}><ResetPassword /></Suspense>
-                    } />
-                    <Route path="/buy-ecoin" element={
-                      <Suspense fallback={<PageSkeleton />}><BuyEcoin /></Suspense>
-                    } />
-                    <Route path="/boost" element={
-                      <Suspense fallback={<PageSkeleton />}><BoostSubscription /></Suspense>
-                    } />
-                    <Route path="/wallet" element={
-                      <div className="min-h-screen bg-background">
-                        <Suspense fallback={<PageSkeleton />}><Wallet /></Suspense>
-                      </div>
-                    } />
-                    <Route path="*" element={
-                      <Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>
-                    } />
-                  </Routes>
-                </BrowserRouter>
-              </TooltipProvider>
-            </LanguageProvider>
-          </MiningProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    </ErrorBoundary>
+    // key={userId} is CRITICAL — forces MiningProvider to fully remount
+    // when the user changes, destroying all previous user's mining state
+    <MiningProvider key={userId ?? 'anon'} onStreakUpdate={handleStreakUpdate}>
+      <LanguageProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <StreakCelebration
+            show={showStreakCelebration}
+            streakDays={celebrationStreak}
+            onComplete={() => setShowStreakCelebration(false)}
+          />
+          <BrowserRouter>
+            <Routes>
+              {/* Onboarding — public landing */}
+              <Route path="/" element={<Onboarding />} />
+
+              {/* Public-only — redirect to /home if logged in */}
+              <Route path="/auth" element={
+                <PublicOnlyRoute>
+                  <Suspense fallback={<Spinner />}><AuthPage /></Suspense>
+                </PublicOnlyRoute>
+              } />
+              <Route path="/forgot-password" element={
+                <PublicOnlyRoute>
+                  <Suspense fallback={<PageSkeleton />}><ForgotPassword /></Suspense>
+                </PublicOnlyRoute>
+              } />
+              <Route path="/reset-password" element={
+                <Suspense fallback={<PageSkeleton />}><ResetPassword /></Suspense>
+              } />
+
+              {/* Protected — redirect to /auth if not logged in */}
+              <Route path="/home" element={
+                <ProtectedRoute>
+                  <div className="min-h-screen bg-background">
+                    <Suspense fallback={<HomeSkeleton />}><Index /></Suspense>
+                    <BottomNav />
+                  </div>
+                </ProtectedRoute>
+              } />
+              <Route path="/team" element={
+                <ProtectedRoute>
+                  <TabShell skeleton={<TeamSkeleton />}><Team /></TabShell>
+                </ProtectedRoute>
+              } />
+              <Route path="/settings" element={
+                <ProtectedRoute>
+                  <TabShell skeleton={<SettingsSkeleton />}><Settings /></TabShell>
+                </ProtectedRoute>
+              } />
+              <Route path="/profile" element={
+                <ProtectedRoute>
+                  <Suspense fallback={<PageSkeleton />}><Profile /></Suspense>
+                </ProtectedRoute>
+              } />
+              <Route path="/profile-completion" element={
+                <ProtectedRoute>
+                  <Suspense fallback={<PageSkeleton />}><ProfileCompletion /></Suspense>
+                </ProtectedRoute>
+              } />
+              <Route path="/admin" element={
+                <ProtectedRoute>
+                  <Suspense fallback={<PageSkeleton />}><AdminDashboard /></Suspense>
+                </ProtectedRoute>
+              } />
+              <Route path="/admin-controls" element={
+                <ProtectedRoute>
+                  <Suspense fallback={<PageSkeleton />}><AdminControls /></Suspense>
+                </ProtectedRoute>
+              } />
+              <Route path="/buy-ecoin" element={
+                <ProtectedRoute>
+                  <Suspense fallback={<PageSkeleton />}><BuyEcoin /></Suspense>
+                </ProtectedRoute>
+              } />
+              <Route path="/boost" element={
+                <ProtectedRoute>
+                  <Suspense fallback={<PageSkeleton />}><BoostSubscription /></Suspense>
+                </ProtectedRoute>
+              } />
+              <Route path="/wallet" element={
+                <ProtectedRoute>
+                  <div className="min-h-screen bg-background">
+                    <Suspense fallback={<PageSkeleton />}><Wallet /></Suspense>
+                  </div>
+                </ProtectedRoute>
+              } />
+
+              {/* Public info pages */}
+              <Route path="/privacy-policy" element={
+                <Suspense fallback={<PageSkeleton />}><PrivacyPolicy /></Suspense>
+              } />
+
+              <Route path="*" element={
+                <Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>
+              } />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </LanguageProvider>
+    </MiningProvider>
   );
-};
+}
+
+const App = () => (
+  <ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <AuthGate>
+          <AppContent />
+        </AuthGate>
+      </ThemeProvider>
+    </QueryClientProvider>
+  </ErrorBoundary>
+);
 
 export default App;
