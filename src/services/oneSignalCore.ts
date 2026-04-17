@@ -274,6 +274,9 @@ export const setExternalUserId = (userId: string): void => {
   } else {
     log('Cannot set external user ID - bridge not available');
   }
+
+  // Also set as a tag for tag-based push targeting
+  addTags({ uid: userId });
 };
 
 export const addTags = (tags: Record<string, string>): void => {
