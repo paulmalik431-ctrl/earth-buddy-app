@@ -64,6 +64,9 @@ const AuthPage = () => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [inlineError, setInlineError] = useState<string | null>(null);
+  const [isExchangingCode, setIsExchangingCode] = useState(() =>
+    new URLSearchParams(window.location.search).has('code')
+  );
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
