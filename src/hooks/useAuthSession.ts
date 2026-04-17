@@ -189,22 +189,43 @@ export function getCachedUser(): User | null {
 }
 
 /**
- * Sign in with Google OAuth
- * Redirects to /auth so the OAuth code exchange can complete
- * before PublicOnlyRoute redirects to /home.
+ * Sign in with Google via Median's native Google Sign In bridge.
+ * Uses signInWithIdToken to exchange the native Google ID token directly
+ * with Supabase — no web redirect, instant sign in inside the WebView.
  */
-export const loginWithGoogle = async () => {
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: `${window.location.origin}/auth`,
-      queryParams: {
-        access_type: 'offline',
-        prompt: 'select_account',
-      },
-    },
+export const loginWithGoogle = (): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    const median = (window as any).median;
+    if (!median?.google?.login) {
+      reject(new Error('Native Google Sign In not available'));
+      return;
+    }
+
+    (window as any).median_google_sign_in_callback = async (data: {
+      id_token?: string;
+      error?: string;
+    }) => {
+      delete (window as any).median_google_sign_in_callback;
+
+      if (data.error || !data.id_token) {
+        reject(new Error(data.error || 'No ID token received'));
+        return;
+      }
+
+      try {
+        const { error } = await supabase.auth.signInWithIdToken({
+          provider: 'google',
+          token: data.id_token,
+        });
+        if (error) reject(error);
+        else resolve();
+      } catch (err) {
+        reject(err);
+      }
+    };
+
+    median.google.login();
   });
-  if (error) throw error;
 };
 
 /**
