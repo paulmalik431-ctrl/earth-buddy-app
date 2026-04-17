@@ -10,10 +10,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Upload, ArrowLeft, LogOut, User } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 const Profile = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, userId: authUserId, isAuthenticated } = useAuthSession();
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [updating, setUpdating] = useState(false);
@@ -28,24 +30,23 @@ const Profile = () => {
   useEffect(() => {
     document.title = "Profile – Eco App";
     fetchProfile();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authUserId, isAuthenticated]);
 
   const fetchProfile = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      if (!user) {
+      if (!isAuthenticated || !authUserId) {
         navigate("/auth");
         return;
       }
 
-      setUserId(user.id);
-      setEmail(user.email || "");
+      setUserId(authUserId);
+      setEmail(user?.email || "");
 
       const { data: profile, error } = await supabase
         .from("profiles")
         .select("*")
-        .eq("id", user.id)
+        .eq("id", authUserId)
         .single();
 
       if (error && error.code !== 'PGRST116') {

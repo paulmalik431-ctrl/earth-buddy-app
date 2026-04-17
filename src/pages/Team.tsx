@@ -13,20 +13,22 @@ import { LeaderboardArchive } from "@/components/leaderboard/LeaderboardArchive"
 import { LeaderboardReferral } from "@/components/leaderboard/LeaderboardReferral";
 import { ReferralStats } from "@/components/ReferralStats";
 import { BannerAdSlot } from "@/components/ads/BannerAdSlot";
+import { useAuthSession } from "@/hooks/useAuthSession";
 // BottomNav is rendered by TabShell in App.tsx
 
 const Team = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { userId, isAuthenticated } = useAuthSession();
   const [referralCode, setReferralCode] = useState("");
   const [teamCount, setTeamCount] = useState(0);
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
 
-  useEffect(() => { fetchTeamData(); }, []);
+  useEffect(() => { fetchTeamData(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [userId, isAuthenticated]);
 
   const fetchTeamData = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { navigate("/auth"); return; }
+    if (!isAuthenticated || !userId) { navigate("/auth"); return; }
+    const user = { id: userId };
     const { data: profile } = await supabase.from("profiles").select("referral_code").eq("id", user.id).maybeSingle();
     if (profile?.referral_code) setReferralCode(profile.referral_code);
     const { data: referrals } = await supabase.from("referrals").select("id, invitee_id, status, created_at").eq("inviter_id", user.id);
