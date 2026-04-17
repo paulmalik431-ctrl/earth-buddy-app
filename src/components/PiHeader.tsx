@@ -31,6 +31,62 @@ const getAdManager = async () => {
   return adManager;
 };
 
+const TimerOrStreakCell = memo(({
+  isMining, streak, atRisk, isBroken, onPress
+}: {
+  isMining: boolean;
+  streak: number;
+  atRisk: boolean;
+  isBroken: boolean;
+  onPress: () => void;
+}) => {
+  const { timeRemaining } = useMiningTimer();
+
+  const formatCompact = (ms: number) => {
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor((ms % 3600000) / 60000);
+    const s = Math.floor((ms % 60000) / 1000);
+    if (h > 0) return `${h}:${String(m).padStart(2,'0')}`;
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  };
+
+  if (isMining) {
+    return (
+      <div className="text-center bg-primary/10 rounded-xl py-2 border border-primary/20">
+        <p className="text-[8px] uppercase tracking-wider text-primary font-semibold">Ends in</p>
+        <p className="font-mono text-[13px] font-bold text-primary tabular-nums mt-0.5">
+          {formatCompact(timeRemaining)}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      onClick={() => (isBroken || atRisk) && onPress()}
+      className={cn(
+        "text-center rounded-xl py-2 transition-all w-full",
+        isBroken
+          ? "bg-amber-500/20 border border-amber-500/40"
+          : atRisk
+          ? "bg-amber-500/10 border border-amber-500/20"
+          : "bg-muted/30"
+      )}
+    >
+      <p className="text-[8px] uppercase tracking-wider text-muted-foreground font-semibold">
+        {isBroken ? '⚠️ Streak' : 'Streak'}
+      </p>
+      <p className={cn(
+        "font-mono text-[13px] font-bold tabular-nums mt-0.5",
+        isBroken ? "text-red-400" : "text-amber-500"
+      )}>
+        {streak > 0 ? `🔥 ${streak}d` : '—'}
+      </p>
+    </button>
+  );
+});
+TimerOrStreakCell.displayName = 'TimerOrStreakCell';
+
 const PiHeaderContent = memo(() => {
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -266,25 +322,13 @@ const PiHeaderContent = memo(() => {
                 {miningRate.toFixed(4)}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => (isBroken || atRisk) && setShowRecovery(true)}
-              className={cn(
-                "text-center rounded-xl py-1 transition-all touch-manipulation",
-                isBroken
-                  ? "bg-amber-500/20 border border-amber-500/40 animate-pulse"
-                  : atRisk
-                  ? "bg-amber-500/10 border border-amber-500/20"
-                  : "border-x border-border/50"
-              )}
-            >
-              <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">
-                {isBroken ? '⚠️ Streak' : 'Streak'}
-              </p>
-              <p className="font-mono text-[13px] font-bold text-foreground tabular-nums">
-                {streak > 0 ? `🔥 ${streak}d` : '—'}
-              </p>
-            </button>
+            <TimerOrStreakCell
+              isMining={isMining}
+              streak={streak}
+              atRisk={atRisk}
+              isBroken={isBroken}
+              onPress={() => setShowRecovery(true)}
+            />
             <div className="text-center">
               <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">Session</p>
               <p className="font-mono text-[13px] font-bold text-foreground tabular-nums">
@@ -414,9 +458,6 @@ const MiningEarthSection = memo(({ isMining, isLoading, isSessionPaused, session
         sessionNumber={sessionNumber}
         onTap={onTap}
       />
-      {isMining && !sessionExpired && !isSessionPaused && (
-        <SessionTimer timeRemaining={timeRemaining} isActive={true} className="py-1" />
-      )}
     </>
   );
 });
