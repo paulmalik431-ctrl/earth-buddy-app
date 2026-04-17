@@ -17,9 +17,6 @@
 import { admobService } from './admobService';
 import { adFrequencyManager } from './adFrequencyManager';
 
-// No-op stub (perfLogger removed)
-const logAdPerf = (..._args: any[]) => {};
-
 // Maximum time to wait for an ad to load/show
 const AD_TIMEOUT_MS = 8000;
 
@@ -42,29 +39,19 @@ interface AdResult {
  * Show interstitial ad with timeout - never blocks the app
  */
 async function showInterstitialWithTimeout(): Promise<boolean> {
-  const startTime = performance.now();
-  
   const timeoutPromise = new Promise<boolean>((resolve) => {
-    setTimeout(() => {
-      logAdPerf('fail', 'interstitial', AD_TIMEOUT_MS, 'timeout');
-      resolve(false);
-    }, AD_TIMEOUT_MS);
+    setTimeout(() => resolve(false), AD_TIMEOUT_MS);
   });
-  
+
   const adPromise = (async () => {
     try {
-      logAdPerf('show', 'interstitial');
       await admobService.showInterstitialAd();
-      const duration = performance.now() - startTime;
-      logAdPerf('closed', 'interstitial', Math.round(duration));
       return true;
-    } catch (err: any) {
-      const duration = performance.now() - startTime;
-      logAdPerf('fail', 'interstitial', Math.round(duration), err.message);
+    } catch {
       return false;
     }
   })();
-  
+
   return Promise.race([adPromise, timeoutPromise]);
 }
 
@@ -136,10 +123,7 @@ export async function showAdForContext(context: AdContext): Promise<AdResult> {
  */
 export function initBannerDeferred(delayMs: number = 3000): void {
   setTimeout(() => {
-    logAdPerf('init', 'banner');
-    admobService.showBannerAd().catch(err => {
-      logAdPerf('fail', 'banner', undefined, err.message);
-    });
+    admobService.showBannerAd().catch(() => {});
   }, delayMs);
 }
 

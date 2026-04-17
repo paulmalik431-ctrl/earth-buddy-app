@@ -1,13 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { pushService } from '@/services/pushService';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
 import { getCache, setCache, CACHE_KEYS } from '@/lib/cache';
 import { sendMiningEndedNotification } from '@/hooks/useNotifications';
 // showAdForContext removed - ads handled by PiHeader to avoid double-show
-import { isPushInitializedAfterOnboarding } from '@/hooks/useOneSignal';
-import { initializeOneSignal, setExternalUserId, isInWrapperApp } from '@/services/oneSignalCore';
 
 type RewardCallback = (amount: number) => void;
 type StreakCallback = (newStreak: number) => void;
@@ -429,21 +426,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       }
       const user = session.user;
 
-      // Initialize push notifications on first mining tap if not already done
-      // Per spec: trigger permission prompt after onboarding OR on first Start Mining tap
-      if (isInWrapperApp() && !isPushInitializedAfterOnboarding()) {
-        console.log('[useMiningSession] First mining tap - initializing push notifications...');
-        try {
-          const pushSuccess = await initializeOneSignal();
-          if (pushSuccess) {
-            // Set external user ID = Supabase user ID for targeting
-            setExternalUserId(user.id);
-            localStorage.setItem('push_initialized_after_onboarding', 'true');
-          }
-        } catch (e) {
-          console.log('[useMiningSession] Push init failed (non-blocking):', e);
-        }
-      }
+      // Push notification init handled at app level; no per-tap gate needed
 
       // Note: Interstitial ads are handled by PiHeader before calling startMining().
       // No duplicate ad call here to avoid double-showing ads.
@@ -518,11 +501,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         last_activity_at: new Date().toISOString(),
       }, { onConflict: 'user_id' });
 
-      // Schedule SERVER-SIDE push notification for when mining ends
-      const sessionEndTime = new Date(data.session.ends_at);
-      pushService.scheduleMiningEndReminder(sessionEndTime).catch(e => {
-        console.log('[useMiningSession] Server push schedule failed, using local fallback');
-      });
+      // Mining end notifications handled by mining-cron-dispatcher edge function
       
       // Check if this is user's first session and they were referred
       if (data.is_first_session) {
