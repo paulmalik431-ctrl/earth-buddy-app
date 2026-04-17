@@ -26,7 +26,8 @@ const ProfileCompletion = () => {
 
   const checkExistingProfile = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user) {
         navigate("/auth");
         return;
@@ -69,8 +70,9 @@ const ProfileCompletion = () => {
         throw new Error(countryValidation.error.errors[0].message);
       }
 
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("No user found");
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user) { navigate('/auth'); return; }
 
       // Update profile with required information
       const { error } = await supabase

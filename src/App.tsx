@@ -15,6 +15,7 @@ import { PageSkeleton } from "@/components/skeletons/PageSkeleton";
 import { BottomNav } from "@/components/BottomNav";
 import { useNotificationRegistration } from "@/hooks/useNotifications";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { RewardAnimation } from "@/components/RewardAnimation";
 
 import Onboarding from "./pages/Onboarding";
 
@@ -85,6 +86,8 @@ function AppContent() {
   const { userId } = useAuthSession();
   const [showStreakCelebration, setShowStreakCelebration] = useState(false);
   const [celebrationStreak, setCelebrationStreak] = useState(0);
+  const [showReward, setShowReward] = useState(false);
+  const [rewardAmt, setRewardAmt] = useState(0);
 
   useNotificationRegistration();
 
@@ -93,10 +96,15 @@ function AppContent() {
     setShowStreakCelebration(true);
   }, []);
 
+  const handleReward = useCallback((amount: number) => {
+    setRewardAmt(amount);
+    setShowReward(true);
+  }, []);
+
   return (
     // key={userId} is CRITICAL — forces MiningProvider to fully remount
     // when the user changes, destroying all previous user's mining state
-    <MiningProvider key={userId ?? 'anon'} onStreakUpdate={handleStreakUpdate}>
+    <MiningProvider key={userId ?? 'anon'} onReward={handleReward} onStreakUpdate={handleStreakUpdate}>
       <LanguageProvider>
         <TooltipProvider>
           <Toaster />
@@ -105,6 +113,11 @@ function AppContent() {
             show={showStreakCelebration}
             streakDays={celebrationStreak}
             onComplete={() => setShowStreakCelebration(false)}
+          />
+          <RewardAnimation
+            show={showReward}
+            amount={rewardAmt}
+            onComplete={() => setShowReward(false)}
           />
           <BrowserRouter>
             <Routes>
