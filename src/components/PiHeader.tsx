@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, memo, useMemo, lazy, Suspense, useRef
 import ecoLogo from "@/assets/eco-logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useMiningState } from "@/contexts/MiningContext";
+import { useMiningState, useMiningTimer } from "@/contexts/MiningContext";
 import { RewardAnimation } from "./RewardAnimation";
 import { ReferralSuccessAnimation } from "./ReferralSuccessAnimation";
 import { ThemeToggle } from "./ThemeToggle";
@@ -179,21 +179,14 @@ const PiHeaderContent = memo(() => {
           </div>
         )}
 
-        {/* Earth Mining Button */}
-        <EarthMiningButton
-          isActive={isMining}
-          isPaused={sessionExpired || isSessionPaused}
+        {/* Earth Mining Button + Timer (timer-bound, isolated re-renders) */}
+        <MiningEarthSection
+          isMining={isMining}
           isLoading={isLoading}
-          progress={progress}
-          earned={liveEarnings}
+          isSessionPaused={isSessionPaused}
           sessionNumber={sessionNumber}
           onTap={handleMiningToggle}
         />
-
-        {/* Timer */}
-        {isMining && !sessionExpired && !isSessionPaused && (
-          <SessionTimer timeRemaining={timeRemaining} isActive={true} className="py-1" />
-        )}
 
         {isSessionPaused && (
           <p className="text-center text-xs text-warning font-semibold">
