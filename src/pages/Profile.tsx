@@ -15,7 +15,7 @@ import { useAuthSession } from "@/hooks/useAuthSession";
 const Profile = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { userId: authUserId, isAuthenticated } = useAuthSession();
+  const { user, userId: authUserId, isAuthenticated } = useAuthSession();
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [updating, setUpdating] = useState(false);
@@ -41,6 +41,7 @@ const Profile = () => {
       }
 
       setUserId(authUserId);
+      setEmail(user?.email || "");
 
       const { data: profile, error } = await supabase
         .from("profiles")
