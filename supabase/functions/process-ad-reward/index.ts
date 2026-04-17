@@ -226,11 +226,12 @@ Deno.serve(async (req) => {
           cooldown: {
             active: false,
             remainingSeconds: 0,
-            nextAvailableAt: new Date(Date.now() + 10 * 60 * 1000).toISOString()
+            nextAvailableAt: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString()
           },
           message: `Earned ${ecoinBonus} E-coin + ${boostValue}x speed boost for ${boostDurationMinutes} minutes!`
         }
         break
+      }
 
       case 'get_balance':
         console.log('Getting user balance')
