@@ -85,6 +85,12 @@ const AuthPage = () => {
   }, [country, setLanguageByCountry]);
 
   useEffect(() => {
+    if (!isExchangingCode) return;
+    const timeout = setTimeout(() => setIsExchangingCode(false), 8000);
+    return () => clearTimeout(timeout);
+  }, [isExchangingCode]);
+
+  useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, currentSession) => {
       if (event === 'SIGNED_IN' && currentSession?.user && !isRedirectingRef.current) {
         isRedirectingRef.current = true;
