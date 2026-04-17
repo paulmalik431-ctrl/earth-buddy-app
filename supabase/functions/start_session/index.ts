@@ -180,15 +180,36 @@ Deno.serve(async (req) => {
       
       // If session is still valid, return it with a new token
       if (sessionEndsAt > nowTime) {
-        console.log("Returning existing active session:", existingSession.id);
-        
-        const streakMult = 1 + Math.min(existingSession.streak_day * Number(cfg.streak_step_pct), Number(cfg.streak_cap_pct));
+        console.log("Active session found — issuing new token and updating hash");
+
+        // Generate a fresh token and update the stored hash so end_session can find it
+        const freshToken = crypto.randomUUID() + "_" +
+          crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
+        const freshHash = await sha256Hex(freshToken);
+
+        const { error: updateHashErr } = await supabaseAdmin
+          .from("mining_sessions")
+          .update({ session_token_hash: freshHash })
+          .eq("id", existingSession.id);
+
+        if (updateHashErr) {
+          console.error("Failed to update token hash:", updateHashErr);
+          return new Response(
+            JSON.stringify({ error: "Failed to resume session" }),
+            { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        const streakMult = 1 + Math.min(
+          existingSession.streak_day * Number(cfg.streak_step_pct),
+          Number(cfg.streak_cap_pct)
+        );
         const effectiveMultiplier = streakMult * Number(cfg.seasonal_multiplier);
         const effectiveRatePerHour = Number(cfg.base_rate_per_hour) * effectiveMultiplier;
-        
+
         return new Response(
           JSON.stringify({
-            session_token: token,
+            session_token: freshToken,
             session: existingSession,
             base_rate_per_hour: Number(cfg.base_rate_per_hour),
             effective_multiplier: effectiveMultiplier,

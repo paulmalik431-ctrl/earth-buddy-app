@@ -122,55 +122,38 @@ Deno.serve(async (req) => {
 
     const newEarned = Number(session.earned_points) + pointsToAdd;
 
-    // End session now
-    const { error: updErr } = await supabase
-      .from("mining_sessions")
-      .update({
-        last_heartbeat: new Date(to).toISOString(),
-        earned_points: newEarned,
-        status: "ended",
-        finished_at: new Date(to).toISOString(),
-      })
-      .eq("id", session.id);
-    if (updErr) {
-      return new Response(JSON.stringify({ error: updErr.message }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Atomically update balance using RPC to prevent race conditions
-    if (pointsToAdd > 0) {
-      const { error: balanceError } = await supabase.rpc('increment_balance', {
+    // Atomic: end session + credit balance + write ledger in one DB transaction
+    const { data: result, error: atomicErr } = await supabase
+      .rpc('end_mining_session_atomic', {
+        p_session_id: session.id,
         p_user_id: uid,
-        p_amount: pointsToAdd
+        p_points_earned: newEarned,
+        p_finished_at: new Date(to).toISOString(),
       });
 
-      if (balanceError) {
-        console.error('Balance update error:', balanceError);
+    if (atomicErr) {
+      // If session was already ended (race condition), that's OK
+      if (atomicErr.message?.includes('session_not_found_or_already_ended')) {
+        return new Response(
+          JSON.stringify({ status: 'already_ended', added_points: 0, earned_points: session.earned_points }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
       }
-
-      await supabase
-        .from("eco_ledger")
-        .insert({ user_id: uid, session_id: session.id, type: "earn", amount: pointsToAdd, meta: { reason: "end_session" } });
+      // Real error — do NOT return 200
+      return new Response(
+        JSON.stringify({ error: 'Failed to end session: ' + atomicErr.message }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
-
-    // Get updated balance for response
-    const { data: bal } = await supabase
-      .from("eco_balances")
-      .select("balance_points")
-      .eq("user_id", uid)
-      .single();
-    const newBalance = Number(bal?.balance_points || 0);
 
     return new Response(
       JSON.stringify({
         added_points: pointsToAdd,
         earned_points_session: newEarned,
-        balance_points: newBalance,
-        status: "ended",
+        balance_points: result.new_balance,
+        status: 'ended',
       }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (e) {
     return new Response(JSON.stringify({ error: String(e) }), {
