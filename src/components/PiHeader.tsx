@@ -10,9 +10,8 @@ import { EarthMiningButton } from "./mining/EarthMiningButton";
 import { SessionTimer } from "./mining/SessionTimer";
 import { StreakCardSimple } from "./mining/StreakCardSimple";
 import { useStreakSimple } from "@/hooks/useStreakSimple";
-import { BalanceCard } from "./home/BalanceCard";
-import { MotivationalBanner } from "./home/MotivationalBanner";
-import { Shield, Crown, Users } from "lucide-react";
+import { Skeleton } from "./ui/skeleton";
+import { Shield, Wallet, Bell, Flame, Users, BarChart3 } from "lucide-react";
 import { Button } from "./ui/button";
 import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
@@ -135,41 +134,104 @@ const PiHeaderContent = memo(() => {
   const displayBalance = numericBalance;
   const sessionExpired = false;
 
+  // Dynamic state-driven message above the mining button
+  const stateMessage = isSessionPaused
+    ? 'Session 1 complete. Start Session 2'
+    : isMining
+    ? 'Mining in progress...'
+    : streak > 0 && !isMining
+    ? 'Mine today to protect your streak'
+    : 'Tap to start earning ECOIN';
+
   return (
     <div className="bg-background min-h-screen">
-      <div className="container-app py-4 space-y-4 safe-top pb-24">
+      <div className="container-app pt-4 safe-top pb-24 space-y-4">
 
-        {/* Header */}
+        {/* Header — Eco brand + bell + theme */}
         <header className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <img src={ecoLogo} alt="ECOIN" className="w-7 h-7 object-contain" />
-            <span className="text-base font-bold text-foreground tracking-tight">ECOIN</span>
-            {userName && (
-              <span className="text-xs text-muted-foreground font-medium">• {userName.split(' ')[0]}</span>
-            )}
-          </div>
+          <button
+            onClick={() => navigate('/profile')}
+            className="flex items-center gap-2.5 active:scale-[0.98] transition-transform"
+          >
+            <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center overflow-hidden">
+              <img src={ecoLogo} alt="Eco" className="w-5 h-5 object-contain" />
+            </div>
+            <div className="flex flex-col items-start leading-none">
+              <span className="text-[15px] font-bold text-foreground tracking-tight">Eco</span>
+              {userName && (
+                <span className="text-[10px] text-muted-foreground font-medium mt-0.5">
+                  {userName.split(' ')[0]}
+                </span>
+              )}
+            </div>
+          </button>
           <div className="flex items-center gap-1">
             {isAdmin && (
-              <Button variant="ghost" size="icon" className="w-8 h-8" onClick={() => navigate('/admin')} title="Admin">
-                <Shield className="w-4 h-4 text-primary" />
+              <Button variant="ghost" size="icon" className="w-9 h-9" onClick={() => navigate('/admin')} title="Admin">
+                <Shield className="w-[18px] h-[18px] text-primary" />
               </Button>
             )}
+            <Button variant="ghost" size="icon" className="w-9 h-9" onClick={() => navigate('/settings')} title="Notifications">
+              <Bell className="w-[18px] h-[18px] text-foreground" strokeWidth={1.75} />
+            </Button>
             <ThemeToggle />
           </div>
         </header>
 
-        {/* Balance hero */}
-        <BalanceCard
-          balance={displayBalance}
-          isLoading={isBalanceLoading}
-          isMining={isMining}
-          miningRate={miningRate}
-          streak={streak}
-          onWalletClick={() => navigate('/buy-ecoin')}
-        />
+        {/* BALANCE HERO — dark card with primary top accent */}
+        <div className="relative rounded-xl bg-card border border-border/50 overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent" />
+          <div className="p-5">
+            <div className="flex items-start justify-between mb-3">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-[0.2em]">
+                ECOIN Balance
+              </p>
+              <button
+                onClick={() => navigate('/wallet')}
+                className="w-9 h-9 -mt-1 -mr-1 rounded-lg bg-primary/10 text-primary flex items-center justify-center active:scale-95 transition-transform touch-manipulation"
+                aria-label="Wallet"
+              >
+                <Wallet className="w-[18px] h-[18px]" strokeWidth={2} />
+              </button>
+            </div>
 
-        {/* Motivational message */}
-        <MotivationalBanner streak={streak} balance={displayBalance} isMining={isMining} />
+            {isBalanceLoading ? (
+              <Skeleton className="h-10 w-44 mb-3" />
+            ) : (
+              <div className="flex items-baseline gap-1.5 mb-3">
+                <span className="font-mono text-[40px] leading-none font-bold tracking-tight tabular-nums text-foreground">
+                  {displayBalance.toFixed(6)}
+                </span>
+                <span className="text-[11px] text-muted-foreground font-semibold">ECOIN</span>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {isMining && (
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20">
+                  <span className="relative flex w-1.5 h-1.5">
+                    <span className="absolute inset-0 rounded-full bg-primary animate-ping opacity-75" />
+                    <span className="relative rounded-full w-1.5 h-1.5 bg-primary" />
+                  </span>
+                  <span className="text-[10px] font-semibold text-primary">Mining</span>
+                </div>
+              )}
+              {miningRate > 0 && (
+                <div className="px-2.5 py-1 rounded-full bg-muted/60">
+                  <span className="text-[10px] font-medium text-muted-foreground tabular-nums">
+                    {miningRate.toFixed(4)}/hr
+                  </span>
+                </div>
+              )}
+              {streak > 0 && (
+                <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
+                  <span className="text-[10px]">🔥</span>
+                  <span className="text-[10px] font-bold text-amber-500 tabular-nums">{streak}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
 
         {/* Active boost indicator */}
         {boostMultiplier > 1 && (
@@ -178,6 +240,11 @@ const PiHeaderContent = memo(() => {
             <BoostCountdown boostMultiplier={boostMultiplier} />
           </div>
         )}
+
+        {/* Dynamic state message */}
+        <p className="text-center text-[12px] font-medium text-muted-foreground -mb-1">
+          {stateMessage}
+        </p>
 
         {/* Earth Mining Button + Timer (timer-bound, isolated re-renders) */}
         <MiningEarthSection
@@ -189,37 +256,78 @@ const PiHeaderContent = memo(() => {
         />
 
         {isSessionPaused && (
-          <p className="text-center text-xs text-warning font-semibold">
-            Session 1 complete — tap the Earth to start Session 2
-          </p>
+          <div className="flex justify-center">
+            <div className="px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/25">
+              <span className="text-[11px] font-semibold text-amber-500">
+                Session 1 Complete — Tap to continue
+              </span>
+            </div>
+          </div>
         )}
 
-        {/* Quick Actions: Boost & Invite */}
-        <div className="grid grid-cols-2 gap-3">
-          <Button
-            onClick={() => navigate('/boost')}
-            variant={isBoostActive ? "outline" : "default"}
-            className={`h-12 gap-2 ${isBoostActive ? 'border-yellow-500/30 bg-yellow-500/5' : 'bg-gradient-to-r from-yellow-500 to-primary text-white'}`}
-          >
-            <Crown className="w-4 h-4" />
-            {isBoostActive ? 'Boost Active' : 'Boost'}
-          </Button>
-          <Button
-            onClick={() => setShowInviteModal(true)}
-            variant="outline"
-            className="h-12 gap-2"
-          >
-            <Users className="w-4 h-4" />
-            Invite Friends
-          </Button>
+        {/* QUICK STATS ROW */}
+        <div className="grid grid-cols-3 gap-2 px-1">
+          <div className="text-center">
+            <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
+              Today
+            </p>
+            <p className="font-mono text-[15px] font-bold text-foreground tabular-nums">
+              {miningRate.toFixed(4)}
+            </p>
+          </div>
+          <div className="text-center border-x border-border/50">
+            <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
+              Boost
+            </p>
+            <p className="font-mono text-[15px] font-bold text-foreground tabular-nums">
+              {boostMultiplier.toFixed(1)}x
+            </p>
+          </div>
+          <div className="text-center">
+            <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
+              Session
+            </p>
+            <p className="font-mono text-[15px] font-bold text-foreground tabular-nums">
+              {sessionNumber}/2
+            </p>
+          </div>
         </div>
 
-        {/* Streak */}
+        {/* ACTION BUTTONS — 3 icon row */}
+        <div className="flex items-center justify-center gap-3">
+          <button
+            onClick={() => navigate('/boost')}
+            className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all active:scale-95 touch-manipulation ${
+              isBoostActive
+                ? 'bg-yellow-500/20 border border-yellow-500/40 text-yellow-500'
+                : 'bg-muted/50 border border-border/50 text-foreground'
+            }`}
+            aria-label="Boost"
+          >
+            <Flame className="w-[20px] h-[20px]" strokeWidth={2} fill={isBoostActive ? 'currentColor' : 'none'} />
+          </button>
+          <button
+            onClick={() => setShowInviteModal(true)}
+            className="w-12 h-12 rounded-xl bg-muted/50 border border-border/50 text-foreground flex items-center justify-center transition-all active:scale-95 touch-manipulation"
+            aria-label="Invite"
+          >
+            <Users className="w-[20px] h-[20px]" strokeWidth={2} />
+          </button>
+          <button
+            onClick={() => setShowMiningStats(true)}
+            className="w-12 h-12 rounded-xl bg-muted/50 border border-border/50 text-foreground flex items-center justify-center transition-all active:scale-95 touch-manipulation"
+            aria-label="Stats"
+          >
+            <BarChart3 className="w-[20px] h-[20px]" strokeWidth={2} />
+          </button>
+        </div>
+
+        {/* Streak — compact */}
         <StreakCardSimple streak={streak} isLoading={isStreakLoading} />
 
         {/* Banner Ad */}
         <Suspense fallback={null}>
-          <BannerAdSlot className="rounded-2xl overflow-hidden" />
+          <BannerAdSlot className="rounded-xl overflow-hidden" />
         </Suspense>
       </div>
 
