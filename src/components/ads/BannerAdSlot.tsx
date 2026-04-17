@@ -17,43 +17,44 @@ export const BannerAdSlot = ({ className = '' }: BannerAdSlotProps) => {
   const initRef = useRef(false);
 
   useEffect(() => {
-    // Check if we're in dev mode
     const checkDevMode = () => {
       const hostname = window.location.hostname;
       const ua = (navigator.userAgent || '').toLowerCase();
       const isWrapper = ua.includes('median') || ua.includes('gonative');
-
-      return hostname === 'localhost' || 
+      return hostname === 'localhost' ||
              hostname === '127.0.0.1' ||
-             ((hostname.includes('lovableproject.com') || hostname.includes('lovable.app')) && !isWrapper);
+             ((hostname.includes('lovableproject.com') ||
+               hostname.includes('lovable.app')) && !isWrapper);
     };
-    
+
     const isDev = checkDevMode();
     setIsDevMode(isDev);
-    
-    // Don't init in dev mode
     if (isDev) return;
-    
-    // Only initialize once
+
     if (initRef.current) return;
     initRef.current = true;
-    
-    // Initialize and show banner with delay to not block UI
+
+    let mounted = true;
+
     const initBanner = async () => {
       try {
         await admobService.initialize();
+        if (!mounted) return;          // navigated away during init
         await admobService.showBannerAd();
+        if (!mounted) {
+          admobService.hideBannerAd(); // clean up the ad that appeared after unmount
+          return;
+        }
         setIsAdLoaded(true);
       } catch (err) {
         console.log('[BannerAdSlot] Banner init failed:', err);
-        setIsAdLoaded(false);
       }
     };
 
-    // Defer banner load to not block initial render
     const timeout = setTimeout(initBanner, 2000);
 
     return () => {
+      mounted = false;
       clearTimeout(timeout);
       admobService.hideBannerAd();
     };
