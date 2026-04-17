@@ -1,189 +1,158 @@
-/**
- * useStreakSimple - Dead simple streak hook with CACHE-FIRST loading
- * 
- * Rules:
- * 1. First mine today → streak = 1 or increment by 1
- * 2. Mined yesterday + mine today → streak increments
- * 3. Already mined today → streak stays same
- * 4. Missed any day → reset to 1
- * 5. Cap at 730
- * 
- * PERFORMANCE: Shows cached value instantly, then refreshes from server.
- * FIX: Removed `streak` from callback deps to prevent re-render cascades.
- */
-
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { getCache, setCache } from '@/lib/cache';
 
-interface StreakStatus {
+export interface StreakStatus {
   today_day_key: string;
   current_streak_days: number;
+  best_streak: number;
   last_mined_day_key: string | null;
+  is_broken: boolean;
+  can_recover: boolean;
+  recovery_seconds_left: number;
+  streak_freezes_available: number;
+  at_risk: boolean;
   already_mined_today?: boolean;
+  milestone_reached?: number;
   error?: string;
 }
 
-interface UseStreakSimpleReturn {
+export interface UseStreakReturn {
   streak: number;
+  bestStreak: number;
+  isBroken: boolean;
+  canRecover: boolean;
+  recoverySecondsLeft: number;
+  freezesAvailable: number;
+  atRisk: boolean;
   isLoading: boolean;
-  error: string | null;
   lastMinedDay: string | null;
-  todayKey: string | null;
-  fetchStreak: () => Promise<number>;
-  checkin: () => Promise<number>;
+  fetchStreak: () => Promise<StreakStatus | null>;
+  checkin: () => Promise<StreakStatus | null>;
+  recoverByAd: () => Promise<StreakStatus | null>;
+  recoverByEcoin: () => Promise<StreakStatus | null>;
+  useFreeze: () => Promise<StreakStatus | null>;
 }
 
 const TIMEZONE = 'Africa/Nairobi';
-const STREAK_CACHE_KEY = 'streak_simple_v1';
+const CACHE_KEY = 'streak_v2';
 
-export function useStreakSimple(): UseStreakSimpleReturn {
-  // Initialize from cache for instant display
-  const cachedStreak = getCache<number>(STREAK_CACHE_KEY);
-  const [streak, setStreak] = useState<number>(cachedStreak || 0);
-  const [isLoading, setIsLoading] = useState(!cachedStreak);
-  const [error, setError] = useState<string | null>(null);
-  const [lastMinedDay, setLastMinedDay] = useState<string | null>(null);
-  const [todayKey, setTodayKey] = useState<string | null>(null);
-  
+export function useStreakSimple(): UseStreakReturn {
+  const cached = getCache<number>(CACHE_KEY);
+  const [status, setStatus] = useState<StreakStatus>({
+    today_day_key: '',
+    current_streak_days: cached || 0,
+    best_streak: 0,
+    last_mined_day_key: null,
+    is_broken: false,
+    can_recover: false,
+    recovery_seconds_left: 0,
+    streak_freezes_available: 0,
+    at_risk: false,
+  });
+  const [isLoading, setIsLoading] = useState(!cached);
   const fetchingRef = useRef(false);
-  const hasFetchedRef = useRef(false);
-  // Use ref to access current streak without adding it to deps
-  const streakRef = useRef(streak);
-  streakRef.current = streak;
+  const mountedRef = useRef(true);
 
-  /**
-   * Fetch current streak from server (read-only)
-   * STABLE callback — no state in dependency array
-   */
-  const fetchStreak = useCallback(async (): Promise<number> => {
-    if (fetchingRef.current) return streakRef.current;
-    
-    fetchingRef.current = true;
-    setError(null);
-
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) {
-        setStreak(0);
-        setIsLoading(false);
-        fetchingRef.current = false;
-        return 0;
-      }
-
-      const { data, error: rpcError } = await supabase.rpc('streak_status_simple', {
-        p_timezone: TIMEZONE
-      });
-
-      if (rpcError) {
-        console.error('[StreakSimple] fetch error:', rpcError);
-        setError(rpcError.message);
-        setIsLoading(false);
-        fetchingRef.current = false;
-        return streakRef.current;
-      }
-
-      const result = data as unknown as StreakStatus;
-
-      if (result.error) {
-        setError(result.error);
-        setIsLoading(false);
-        fetchingRef.current = false;
-        return streakRef.current;
-      }
-
-      const newStreak = result.current_streak_days ?? 0;
-      setStreak(newStreak);
-      setLastMinedDay(result.last_mined_day_key);
-      setTodayKey(result.today_day_key);
-      setIsLoading(false);
-      fetchingRef.current = false;
-      
-      setCache(STREAK_CACHE_KEY, newStreak, { ttl: 300000 });
-      return newStreak;
-    } catch (err) {
-      console.error('[StreakSimple] fetch exception:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error');
-      setIsLoading(false);
-      fetchingRef.current = false;
-      return streakRef.current;
-    }
-  }, []); // STABLE — no deps that change
-
-  /**
-   * Check in for mining - applies all streak rules server-side
-   */
-  const checkin = useCallback(async (): Promise<number> => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) {
-        setError('Not authenticated');
-        setIsLoading(false);
-        return streakRef.current;
-      }
-
-      const { data, error: rpcError } = await supabase.rpc('streak_checkin_simple', {
-        p_timezone: TIMEZONE
-      });
-
-      if (rpcError) {
-        console.error('[StreakSimple] checkin error:', rpcError);
-        setError(rpcError.message);
-        setIsLoading(false);
-        return streakRef.current;
-      }
-
-      const result = data as unknown as StreakStatus;
-      
-      if (result.error) {
-        setError(result.error);
-        setIsLoading(false);
-        return streakRef.current;
-      }
-
-      const newStreak = result.current_streak_days ?? 1;
-      setStreak(newStreak);
-      setLastMinedDay(result.last_mined_day_key);
-      setTodayKey(result.today_day_key);
-      setIsLoading(false);
-      
-      setCache(STREAK_CACHE_KEY, newStreak, { ttl: 300000 });
-      return newStreak;
-    } catch (err) {
-      console.error('[StreakSimple] checkin exception:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error');
-      setIsLoading(false);
-      return streakRef.current;
-    }
-  }, []); // STABLE — no deps that change
-
-  // Fetch on mount - DEFERRED to not block first paint
   useEffect(() => {
-    if (hasFetchedRef.current) return;
-    hasFetchedRef.current = true;
-    
-    const timer = setTimeout(fetchStreak, 100);
-    return () => clearTimeout(timer);
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
   }, []);
 
-  // Refetch on window focus (ensures fresh data)
-  // fetchStreak is now STABLE so this effect doesn't re-register
+  const applyResult = useCallback((data: StreakStatus) => {
+    if (!mountedRef.current) return;
+    setStatus(data);
+    setIsLoading(false);
+    setCache(CACHE_KEY, data.current_streak_days, { ttl: 300000 });
+  }, []);
+
+  const callRpc = useCallback(async (
+    fn: string, args?: Record<string, unknown>
+  ): Promise<StreakStatus | null> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) return null;
+
+    const { data, error } = await supabase.rpc(
+      fn as any, { p_timezone: TIMEZONE, ...args }
+    );
+
+    if (error) {
+      console.error(`[Streak] ${fn} error:`, error);
+      return null;
+    }
+    const result = data as unknown as StreakStatus;
+    if (result?.error) {
+      console.error(`[Streak] ${fn} result error:`, result.error);
+      return null;
+    }
+    return result;
+  }, []);
+
+  const fetchStreak = useCallback(async (): Promise<StreakStatus | null> => {
+    if (fetchingRef.current) return null;
+    fetchingRef.current = true;
+    setIsLoading(true);
+    try {
+      const result = await callRpc('streak_status_simple');
+      if (result) applyResult(result);
+      return result;
+    } finally {
+      fetchingRef.current = false;
+    }
+  }, [callRpc, applyResult]);
+
+  const checkin = useCallback(async (): Promise<StreakStatus | null> => {
+    const result = await callRpc('streak_checkin_simple');
+    if (result) applyResult(result);
+    return result;
+  }, [callRpc, applyResult]);
+
+  const recoverByAd = useCallback(async (): Promise<StreakStatus | null> => {
+    const result = await callRpc('streak_recover_by_ad');
+    if (result) applyResult(result);
+    return result;
+  }, [callRpc, applyResult]);
+
+  const recoverByEcoin = useCallback(async (): Promise<StreakStatus | null> => {
+    const result = await callRpc('streak_recover_by_ecoin');
+    if (result) applyResult(result);
+    return result;
+  }, [callRpc, applyResult]);
+
+  const useFreeze = useCallback(async (): Promise<StreakStatus | null> => {
+    const result = await callRpc('streak_use_freeze');
+    if (result) applyResult(result);
+    return result;
+  }, [callRpc, applyResult]);
+
+  // Fetch on mount
   useEffect(() => {
-    const handleFocus = () => fetchStreak();
-    window.addEventListener('focus', handleFocus);
-    return () => window.removeEventListener('focus', handleFocus);
+    const t = setTimeout(fetchStreak, 150);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Refetch on focus
+  useEffect(() => {
+    const h = () => fetchStreak();
+    window.addEventListener('focus', h);
+    return () => window.removeEventListener('focus', h);
   }, [fetchStreak]);
 
   return {
-    streak,
+    streak: status.current_streak_days,
+    bestStreak: status.best_streak,
+    isBroken: status.is_broken,
+    canRecover: status.can_recover,
+    recoverySecondsLeft: status.recovery_seconds_left,
+    freezesAvailable: status.streak_freezes_available,
+    atRisk: status.at_risk,
     isLoading,
-    error,
-    lastMinedDay,
-    todayKey,
+    lastMinedDay: status.last_mined_day_key,
     fetchStreak,
     checkin,
+    recoverByAd,
+    recoverByEcoin,
+    useFreeze,
   };
 }
