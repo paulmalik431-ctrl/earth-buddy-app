@@ -1653,20 +1653,35 @@ export type Database = {
       }
       user_streaks_simple: {
         Row: {
+          best_streak: number
           current_streak_days: number
+          is_broken: boolean
           last_mined_day_key: string | null
+          recovery_count: number
+          recovery_deadline: string | null
+          streak_freezes_available: number
           updated_at: string
           user_id: string
         }
         Insert: {
+          best_streak?: number
           current_streak_days?: number
+          is_broken?: boolean
           last_mined_day_key?: string | null
+          recovery_count?: number
+          recovery_deadline?: string | null
+          streak_freezes_available?: number
           updated_at?: string
           user_id: string
         }
         Update: {
+          best_streak?: number
           current_streak_days?: number
+          is_broken?: boolean
           last_mined_day_key?: string | null
+          recovery_count?: number
+          recovery_deadline?: string | null
+          streak_freezes_available?: number
           updated_at?: string
           user_id?: string
         }
@@ -1865,8 +1880,11 @@ export type Database = {
       streak_checkin: { Args: { p_timezone?: string }; Returns: Json }
       streak_checkin_simple: { Args: { p_timezone?: string }; Returns: Json }
       streak_recover: { Args: { p_timezone?: string }; Returns: Json }
+      streak_recover_by_ad: { Args: { p_timezone?: string }; Returns: Json }
+      streak_recover_by_ecoin: { Args: { p_timezone?: string }; Returns: Json }
       streak_status: { Args: { p_timezone?: string }; Returns: Json }
       streak_status_simple: { Args: { p_timezone?: string }; Returns: Json }
+      streak_use_freeze: { Args: { p_timezone?: string }; Returns: Json }
       support_checkin: { Args: never; Returns: Json }
       support_project_and_boost: {
         Args: { p_ad_shown?: boolean; p_project_id: string }

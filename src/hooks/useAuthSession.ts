@@ -201,41 +201,91 @@ export function getCachedUser(): User | null {
 
 /**
  * Sign in with Google via Median's native Google Sign In bridge.
- * Uses signInWithIdToken to exchange the native Google ID token directly
- * with Supabase — no web redirect, instant sign in inside the WebView.
+ * Handles multiple bridge variations and logs diagnostic info.
  */
 export const loginWithGoogle = (): Promise<void> => {
   return new Promise((resolve, reject) => {
     const median = (window as any).median;
-    if (!median?.google?.login) {
-      reject(new Error('Native Google Sign In not available'));
+
+    // Log what's available for debugging
+    console.log('[Google] Median bridge:', {
+      hasMedian: !!median,
+      hasGoogle: !!median?.google,
+      googleKeys: median?.google ? Object.keys(median.google) : [],
+      hasLogin: !!median?.google?.login,
+      hasSignIn: !!median?.google?.signIn,
+    });
+
+    // Check if bridge is available at all
+    if (!median) {
+      reject(new Error('Not running in Median app'));
+      return;
+    }
+    if (!median.google) {
+      reject(new Error('Google plugin not enabled in Median'));
       return;
     }
 
-    (window as any).median_google_sign_in_callback = async (data: {
-      id_token?: string;
-      error?: string;
-    }) => {
-      delete (window as any).median_google_sign_in_callback;
+    // Try method 1: median.google.login with callback
+    if (median.google.login) {
+      // Set global callback first
+      (window as any).median_google_sign_in_callback = async (data: any) => {
+        delete (window as any).median_google_sign_in_callback;
+        console.log('[Google] Callback data:', JSON.stringify(data));
 
-      if (data.error || !data.id_token) {
-        reject(new Error(data.error || 'No ID token received'));
-        return;
-      }
+        if (data?.error) {
+          reject(new Error(data.error));
+          return;
+        }
+
+        const idToken = data?.id_token || data?.idToken ||
+                        data?.credential || data?.token;
+
+        if (!idToken) {
+          reject(new Error('No ID token in response: ' +
+                           JSON.stringify(data)));
+          return;
+        }
+
+        try {
+          const { error } = await supabase.auth.signInWithIdToken({
+            provider: 'google',
+            token: idToken,
+          });
+          if (error) reject(error);
+          else resolve();
+        } catch (err) {
+          reject(err);
+        }
+      };
 
       try {
-        const { error } = await supabase.auth.signInWithIdToken({
-          provider: 'google',
-          token: data.id_token,
-        });
-        if (error) reject(error);
-        else resolve();
-      } catch (err) {
-        reject(err);
+        median.google.login();
+      } catch (e) {
+        console.error('[Google] login() threw:', e);
+        reject(e);
       }
-    };
+      return;
+    }
 
-    median.google.login();
+    // Try method 2: median.google.signIn
+    if (median.google.signIn) {
+      median.google.signIn((data: any) => {
+        console.log('[Google] signIn callback:', JSON.stringify(data));
+        const idToken = data?.id_token || data?.idToken || data?.token;
+        if (!idToken) {
+          reject(new Error('No token: ' + JSON.stringify(data)));
+          return;
+        }
+        supabase.auth.signInWithIdToken({ provider: 'google', token: idToken })
+          .then(({ error }) => error ? reject(error) : resolve())
+          .catch(reject);
+      });
+      return;
+    }
+
+    reject(new Error('No Google Sign In method found. Keys: ' +
+                     Object.keys(median.google).join(', ')));
   });
 };
 
