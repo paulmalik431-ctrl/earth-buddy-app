@@ -17,7 +17,6 @@ import {
   isInWrapperApp,
   initializeOneSignal,
   getOneSignalInfo,
-  setExternalUserId,
   addTags,
   resetOneSignalState,
   getInitState,
