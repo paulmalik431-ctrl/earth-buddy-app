@@ -66,6 +66,18 @@ Deno.serve(async (req) => {
     const uid = user.id;
     console.log("User authenticated:", uid);
 
+    // Acquire a per-user advisory lock to prevent double-start race condition.
+    // If another start_session for this user is already in flight, return 409.
+    const { data: lockAcquired, error: lockErr } = await supabaseAdmin
+      .rpc('try_lock_user_session', { p_user_id: uid });
+
+    if (lockErr || !lockAcquired) {
+      return new Response(
+        JSON.stringify({ error: 'Session start already in progress. Please wait.' }),
+        { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Validate input
     let validatedInput
     try {

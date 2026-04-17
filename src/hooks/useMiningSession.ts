@@ -516,7 +516,15 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     } catch (error: any) {
       console.error('Error starting mining:', error);
       const message = error?.message || '';
-      
+
+      if (message.includes('409') || message.toLowerCase().includes('already in progress')) {
+        toast({
+          title: 'Already starting...',
+          description: 'Your session is being started. Please wait a moment.',
+        });
+        return;
+      }
+
       toast({
         title: 'Failed to start mining',
         description: message || 'Unable to start mining',
