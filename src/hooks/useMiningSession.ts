@@ -139,46 +139,100 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     }
   }, []);
 
-  // Load existing session on mount
+  // Load existing session on mount — server-only, never trust localStorage
   useEffect(() => {
     const loadSession = async () => {
-      const token = localStorage.getItem('mining_session_token');
-      if (!token) return;
-
       try {
-        // Use getSession (cached) instead of getUser (network call)
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.user) return;
-        const user = session.user;
+        const uid = session.user.id;
 
-        // Check day anchor and get session number
-        const { sessionNumber: sn } = await checkAndResetDayAnchor(user.id);
-        setSessionNumber(sn);
-
+        // Always query server — never trust localStorage for session state
         const { data: sessions } = await supabase
           .from('mining_sessions')
           .select('*')
-          .eq('user_id', user.id)
+          .eq('user_id', uid)
           .eq('status', 'active')
           .order('started_at', { ascending: false })
           .limit(1);
 
-        if (sessions && sessions.length > 0) {
-          const session = sessions[0];
-          const endsAt = new Date(session.ends_at).getTime();
-          
-          if (endsAt > Date.now()) {
-            setCurrentSession(session);
-            setSessionToken(token);
-            setIsMining(true);
-            setIsSessionPaused(false);
-          } else {
-            // Session ended, check if it was session 1
-            setIsSessionPaused(sn === 1);
-            localStorage.removeItem('mining_session_token');
+        if (!sessions || sessions.length === 0) {
+          // Check if paused between sessions
+          const { data: status } = await supabase
+            .from('user_mining_status')
+            .select('mining_session_number, is_mining, mining_session_ends_at, mining_day_anchor_date')
+            .eq('user_id', uid)
+            .maybeSingle();
+
+          if (status) {
+            const today = new Date().toISOString().split('T')[0];
+            const sn = (status.mining_day_anchor_date === today
+              ? status.mining_session_number
+              : 1) as 1 | 2;
+            setSessionNumber(sn);
+
+            if (status.mining_session_ends_at) {
+              const ended = new Date(status.mining_session_ends_at).getTime();
+              if (ended <= Date.now() && sn === 1 && status.mining_day_anchor_date === today) {
+                setIsSessionPaused(true);
+              }
+            }
+          }
+          return;
+        }
+
+        const activeSession = sessions[0];
+        const endsAt = new Date(activeSession.ends_at).getTime();
+
+        if (endsAt > Date.now()) {
+          // Valid active session — resume it
+          setCurrentSession(activeSession);
+          setIsMining(true);
+          setIsSessionPaused(false);
+
+          // Get fresh token from server
+          const { data: freshData } = await supabase.functions.invoke('start_session', {
+            body: {
+              device_key: 'web_dashboard',
+              fingerprint: navigator.userAgent,
+            },
+          });
+          if (freshData?.session_token) {
+            setSessionToken(freshData.session_token);
+            setBaseMiningRate(freshData.effective_rate_per_hour || BASE_HOURLY_RATE);
+            setBoostMultiplier(freshData.effective_multiplier || 1);
+          }
+
+          // Restore session number
+          const { data: status } = await supabase
+            .from('user_mining_status')
+            .select('mining_session_number, mining_day_anchor_date')
+            .eq('user_id', uid)
+            .maybeSingle();
+
+          if (status) {
+            const today = new Date().toISOString().split('T')[0];
+            const sn = status.mining_day_anchor_date === today
+              ? status.mining_session_number as 1 | 2
+              : 1;
+            setSessionNumber(sn);
           }
         } else {
-          localStorage.removeItem('mining_session_token');
+          // Session ended while app was gone
+          const { data: status } = await supabase
+            .from('user_mining_status')
+            .select('mining_session_number, mining_day_anchor_date')
+            .eq('user_id', uid)
+            .maybeSingle();
+
+          if (status) {
+            const today = new Date().toISOString().split('T')[0];
+            if (status.mining_day_anchor_date === today &&
+                status.mining_session_number === 1) {
+              setIsSessionPaused(true);
+              setSessionNumber(2);
+            }
+          }
         }
       } catch (error) {
         console.error('Error loading session:', error);
@@ -186,7 +240,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     };
 
     loadSession();
-  }, [checkAndResetDayAnchor]);
+  }, []);
 
   const fetchWithRetry = async (url: string, options: RequestInit, retries = 3): Promise<Response> => {
     for (let i = 0; i < retries; i++) {
@@ -233,7 +287,6 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       setIsMining(false);
       setCurrentSession(null);
       setSessionToken(null);
-      localStorage.removeItem('mining_session_token');
 
       // If this was session 1, pause and wait for user to start session 2
       if (sessionNumber === 1) {
@@ -408,10 +461,6 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
           setCurrentSession(session);
           setIsMining(true);
           setIsSessionPaused(false);
-          const storedToken = localStorage.getItem('mining_session_token');
-          if (storedToken) {
-            setSessionToken(storedToken);
-          }
           toast({
             title: '⚡ Session Resumed',
             description: `Session ${sessionNumber} continuing in the background`,
@@ -444,7 +493,6 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       setCurrentSession(data.session);
       setIsMining(true);
       setIsSessionPaused(false);
-      localStorage.setItem('mining_session_token', data.session_token);
 
       setBaseMiningRate(data.effective_rate_per_hour || BASE_HOURLY_RATE);
       fetchActiveBoosts();
