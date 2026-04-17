@@ -114,31 +114,45 @@ const Wallet = () => {
                 <Skeleton className="h-12 w-full" />
               </div>
             ) : transactions.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-6">
-                No transactions yet
-              </p>
+              <div className="flex flex-col items-center justify-center py-12 gap-3">
+                <span className="text-4xl">⛏️</span>
+                <p className="text-sm font-medium text-foreground">No transactions yet</p>
+                <p className="text-xs text-muted-foreground text-center max-w-[200px]">
+                  Start mining to see your earnings here
+                </p>
+              </div>
             ) : (
-              <ul className="divide-y divide-border/40">
+              <div>
                 {transactions.map((tx) => {
-                  const amount = Number(tx.amount);
-                  const positive = amount >= 0;
+                  const typeConfig: Record<string, { icon: string; label: string; color: string }> = {
+                    mining: { icon: '⛏️', label: 'Mining', color: 'text-green-500' },
+                    referral: { icon: '👥', label: 'Referral Bonus', color: 'text-blue-500' },
+                    boost: { icon: '⚡', label: 'Boost Purchase', color: 'text-amber-500' },
+                    purchase: { icon: '💳', label: 'Purchase', color: 'text-purple-500' },
+                    withdrawal: { icon: '↗️', label: 'Withdrawal', color: 'text-red-500' },
+                  };
+                  const config = typeConfig[tx.type] || { icon: '💰', label: tx.type, color: 'text-foreground' };
                   return (
-                    <li key={tx.id} className="flex items-center justify-between py-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium capitalize truncate">
-                          {(tx.description || tx.type || "").replace(/_/g, " ")}
-                        </p>
+                    <div key={tx.id}
+                      className="flex items-center gap-3 py-3 border-b border-border/30 last:border-0">
+                      <div className="w-9 h-9 rounded-xl bg-muted/50 flex items-center justify-center flex-shrink-0 text-base">
+                        {config.icon}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-foreground">{config.label}</p>
                         <p className="text-xs text-muted-foreground">
                           {tx.created_at ? format(new Date(tx.created_at), "MMM d, h:mm a") : ""}
                         </p>
                       </div>
-                      <span className={`text-sm font-semibold tabular-nums ml-3 ${positive ? "text-green-500" : "text-red-500"}`}>
-                        {positive ? "+" : ""}{amount.toFixed(6)}
-                      </span>
-                    </li>
+                      <p className={`text-sm font-bold tabular-nums font-mono ${
+                        Number(tx.amount) >= 0 ? 'text-green-500' : 'text-red-500'
+                      }`}>
+                        {Number(tx.amount) >= 0 ? '+' : ''}{Number(tx.amount).toFixed(6)}
+                      </p>
+                    </div>
                   );
                 })}
-              </ul>
+              </div>
             )}
           </CardContent>
         </Card>
