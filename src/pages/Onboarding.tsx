@@ -6,7 +6,7 @@ import { Check, Globe } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { clearAuthState } from "@/lib/authHelpers";
 import { useLanguage, languages } from "@/contexts/LanguageContext";
-import ecoEarthLogo from "@/assets/eco-earth-logo.png";
+
 
 const Onboarding = () => {
   const navigate = useNavigate();
@@ -87,7 +87,7 @@ const Onboarding = () => {
   return (
     <div className="relative min-h-screen flex flex-col items-center justify-center text-center px-6 safe-top safe-bottom" style={{ background: 'hsl(0 0% 0%)' }}>
       <div className="flex flex-col items-center -mt-16">
-        <img src={ecoEarthLogo} alt="Eco App logo" className="mx-auto h-28 w-28" width={112} height={112} loading="eager" decoding="sync" />
+        <img src="/logo.png" alt="Eco App logo" className="mx-auto h-28 w-28" width={112} height={112} loading="eager" decoding="sync" fetchPriority="high" />
         <h1 className="mt-5 text-3xl font-bold text-white tracking-tight">Eco App</h1>
         <p className="mt-2 text-white/60 text-sm max-w-[260px]">Mine rewards for climate action</p>
       </div>
