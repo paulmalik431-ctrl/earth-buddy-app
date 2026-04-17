@@ -31,6 +31,7 @@ const ForgotPassword = lazyWithRetry(() => import("./pages/ForgotPassword"), 'Fo
 const ResetPassword = lazyWithRetry(() => import("./pages/ResetPassword"), 'ResetPassword');
 const BuyEcoin = lazyWithRetry(() => import("./pages/BuyEcoin"), 'BuyEcoin');
 const BoostSubscription = lazyWithRetry(() => import("./pages/BoostSubscription"), 'BoostSubscription');
+const Wallet = lazyWithRetry(() => import("./pages/Wallet"), 'Wallet');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -124,6 +125,11 @@ const App = () => {
                     } />
                     <Route path="/boost" element={
                       <Suspense fallback={<PageSkeleton />}><BoostSubscription /></Suspense>
+                    } />
+                    <Route path="/wallet" element={
+                      <div className="min-h-screen bg-background">
+                        <Suspense fallback={<PageSkeleton />}><Wallet /></Suspense>
+                      </div>
                     } />
                     <Route path="*" element={
                       <Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>
