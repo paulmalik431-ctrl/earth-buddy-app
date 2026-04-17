@@ -89,17 +89,6 @@ export const it: Record<string, string> = {
   'team.earnBonus': 'Guadagna bonus quando gli amici si uniscono',
   'team.friendsJoined': 'Amici uniti',
   'team.pendingInvites': 'Inviti in sospeso',
-
-  'projects.title': 'Progetti climatici',
-  'projects.support': 'Supporta',
-  'projects.supported': 'Supportato',
-  'projects.impact': 'Il tuo impatto',
-  'projects.co2Offset': 'CO₂ compensata',
-  'projects.treesPlanted': 'Alberi piantati',
-  'projects.energySaved': 'Energia risparmiata',
-  'projects.featured': 'In evidenza',
-  'projects.all': 'Tutti i progetti',
-
   'gigs.title': 'Incarichi climatici',
   'gigs.available': 'Disponibili',
   'gigs.completed': 'Completati',
