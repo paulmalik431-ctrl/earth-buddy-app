@@ -318,9 +318,15 @@ const AuthPage = () => {
             onClick={async () => {
               try {
                 setInlineError(null);
+                setLoading(true);
                 await loginWithGoogle();
-              } catch (err) {
-                setInlineError(getUserFriendlyError(err));
+              } catch (err: any) {
+                const raw = err?.message || String(err);
+                console.error('[Google SignIn]', raw);
+                // Show raw error so we can diagnose
+                setInlineError(raw);
+              } finally {
+                setLoading(false);
               }
             }}
           >
