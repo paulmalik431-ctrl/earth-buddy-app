@@ -75,6 +75,26 @@ export function useNotificationRegistration() {
       console.log('[Push] Setting external user ID:', uid.slice(0, 8) + '...');
       setExternalUserId(uid);
 
+      // Verify the external ID was actually set by checking OneSignal info
+      setTimeout(async () => {
+        const median = (window as any).median;
+        if (!median?.onesignal?.onesignalInfo) return;
+
+        median.onesignal.onesignalInfo((info: any) => {
+          console.log('[Push] Subscription state:', {
+            playerId: info?.oneSignalUserId?.slice(0, 8),
+            subscribed: info?.oneSignalSubscribed,
+            externalId: info?.externalUserId || 'NOT SET',
+          });
+
+          // If external ID still not set, retry once
+          if (!info?.externalUserId && uid) {
+            console.log('[Push] Retrying setExternalUserId...');
+            median.onesignal.externalUserId({ visitorId: uid });
+          }
+        });
+      }, 3000);
+
       // Step 4: Add tags for segmentation
       addTags({
         app_user: 'true',
