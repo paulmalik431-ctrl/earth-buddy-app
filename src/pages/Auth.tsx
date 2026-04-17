@@ -64,9 +64,6 @@ const AuthPage = () => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [inlineError, setInlineError] = useState<string | null>(null);
-  const [isExchangingCode, setIsExchangingCode] = useState(() =>
-    new URLSearchParams(window.location.search).has('code')
-  );
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -83,12 +80,6 @@ const AuthPage = () => {
   useEffect(() => {
     if (country) setLanguageByCountry(country);
   }, [country, setLanguageByCountry]);
-
-  useEffect(() => {
-    if (!isExchangingCode) return;
-    const timeout = setTimeout(() => setIsExchangingCode(false), 8000);
-    return () => clearTimeout(timeout);
-  }, [isExchangingCode]);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, currentSession) => {
@@ -204,14 +195,7 @@ const AuthPage = () => {
     }
   };
 
-  if (isExchangingCode) {
-    return (
-      <main className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
-        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm text-muted-foreground">Signing you in...</p>
-      </main>
-    );
-  }
+
 
   return (
     <main className="min-h-screen bg-background flex flex-col items-center justify-center px-5">
