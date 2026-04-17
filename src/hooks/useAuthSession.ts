@@ -93,6 +93,17 @@ function ensureAuthListener() {
   authListenerRegistered = true;
 
   supabase.auth.onAuthStateChange((_event, session) => {
+    if (!session) {
+      // Reset all cached user data immediately on logout / user switch
+      try {
+        const keys = Object.keys(localStorage).filter(k =>
+          k.startsWith('eco_cache_') ||
+          k.startsWith('mining_') ||
+          k.startsWith('onesignal_')
+        );
+        keys.forEach(k => localStorage.removeItem(k));
+      } catch {}
+    }
     cachedSession = session;
     cachedUser = session?.user ?? null;
     updateCache(cachedUser);
