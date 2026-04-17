@@ -102,6 +102,24 @@ const PiHeaderContent = memo(() => {
     if (isMining) { setShowMiningStats(true); return; }
     if (isActionInProgressRef.current) return;
     isActionInProgressRef.current = true;
+
+    // Opportunistic OneSignal link on user tap
+    if (isAuthenticated) {
+      const median = (window as any).median;
+      if (median?.onesignal?.onesignalInfo) {
+        try {
+          median.onesignal.onesignalInfo((info: any) => {
+            const id = info?.oneSignalUserId;
+            if (id) {
+              supabase.functions.invoke('link-onesignal-user', {
+                body: { onesignal_id: id }
+              }).catch(() => {});
+            }
+          });
+        } catch {}
+      }
+    }
+
     try {
       if (!skipInterstitialAds) {
         const mgr = await getAdManager();
