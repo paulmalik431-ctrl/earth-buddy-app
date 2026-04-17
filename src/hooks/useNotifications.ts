@@ -76,13 +76,23 @@ export function useNotificationRegistration() {
       // Try all available Median OneSignal methods for linking user ID
       const median = (window as any).median;
 
-      console.log('[Push] Median bridge state:', {
+      const bridgeState = {
         hasMedian: !!median,
         hasOneSignal: !!median?.onesignal,
         hasExternalUserId: !!median?.onesignal?.externalUserId,
         hasLogin: !!median?.onesignal?.login,
         hasSetAlias: !!median?.onesignal?.setAlias,
-        allKeys: median?.onesignal ? Object.keys(median.onesignal) : [],
+        availableMethods: median?.onesignal ? Object.keys(median.onesignal) : [],
+      };
+
+      console.log('[Push] Median bridge state:', bridgeState);
+
+      // Log bridge state to Supabase for remote debugging
+      await supabase.from('notification_events').insert({
+        user_id: uid,
+        event_type: 'push_bridge_diagnostic',
+        channel: 'push',
+        meta: bridgeState,
       });
 
       // Method 1: externalUserId (older Median versions)
