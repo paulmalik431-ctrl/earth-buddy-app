@@ -322,25 +322,13 @@ const PiHeaderContent = memo(() => {
                 {miningRate.toFixed(4)}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => (isBroken || atRisk) && setShowRecovery(true)}
-              className={cn(
-                "text-center rounded-xl py-1 transition-all touch-manipulation",
-                isBroken
-                  ? "bg-amber-500/20 border border-amber-500/40 animate-pulse"
-                  : atRisk
-                  ? "bg-amber-500/10 border border-amber-500/20"
-                  : "border-x border-border/50"
-              )}
-            >
-              <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">
-                {isBroken ? '⚠️ Streak' : 'Streak'}
-              </p>
-              <p className="font-mono text-[13px] font-bold text-foreground tabular-nums">
-                {streak > 0 ? `🔥 ${streak}d` : '—'}
-              </p>
-            </button>
+            <TimerOrStreakCell
+              isMining={isMining}
+              streak={streak}
+              atRisk={atRisk}
+              isBroken={isBroken}
+              onPress={() => setShowRecovery(true)}
+            />
             <div className="text-center">
               <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">Session</p>
               <p className="font-mono text-[13px] font-bold text-foreground tabular-nums">
