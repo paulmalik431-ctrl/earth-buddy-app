@@ -19,6 +19,7 @@ import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBoostSubscription } from "@/hooks/useBoostSubscription";
+import { cn } from "@/lib/utils";
 
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
 const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
@@ -49,7 +50,7 @@ const PiHeaderContent = memo(() => {
 
   const {
     isMining, isLoading, miningRate, boostMultiplier,
-    sessionNumber, isSessionPaused, startMining,
+    sessionNumber, isSessionPaused, startMining, refetchBoost,
   } = useMiningState();
 
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -296,15 +297,28 @@ const PiHeaderContent = memo(() => {
         {/* ACTION BUTTONS — 3 icon row */}
         <div className="flex items-center justify-center gap-3">
           <button
-            onClick={() => navigate('/boost')}
-            className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all active:scale-95 touch-manipulation ${
-              isBoostActive
-                ? 'bg-yellow-500/20 border border-yellow-500/40 text-yellow-500'
-                : 'bg-muted/50 border border-border/50 text-foreground'
-            }`}
-            aria-label="Boost"
+            onClick={() => setShowSpeedModal(true)}
+            className={cn(
+              "relative w-12 h-12 rounded-xl flex items-center justify-center",
+              "transition-all active:scale-95 touch-manipulation",
+              boostMultiplier > 1
+                ? "bg-primary/20 border border-primary/40 text-primary"
+                : isBoostActive
+                ? "bg-yellow-500/20 border border-yellow-500/40 text-yellow-500"
+                : "bg-muted/50 border border-border/50 text-foreground"
+            )}
+            aria-label="Boost mining speed"
           >
-            <Flame className="w-[20px] h-[20px]" strokeWidth={2} fill={isBoostActive ? 'currentColor' : 'none'} />
+            <Flame
+              className="w-[20px] h-[20px]"
+              strokeWidth={2}
+              fill={boostMultiplier > 1 || isBoostActive ? "currentColor" : "none"}
+            />
+            {boostMultiplier > 1 && (
+              <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[9px] font-bold leading-none tabular-nums">
+                {boostMultiplier}x
+              </span>
+            )}
           </button>
           <button
             onClick={() => setShowInviteModal(true)}
@@ -336,7 +350,18 @@ const PiHeaderContent = memo(() => {
         {showInviteModal && <ReferralModal open={showInviteModal} onOpenChange={setShowInviteModal} />}
       </Suspense>
       <Suspense fallback={null}>
-        {showSpeedModal && <SpeedTierModal open={showSpeedModal} onOpenChange={setShowSpeedModal} currentRate={miningRate} />}
+        {showSpeedModal && (
+          <SpeedTierModal
+            open={showSpeedModal}
+            onOpenChange={setShowSpeedModal}
+            currentRate={miningRate}
+            onBoostActivated={() => {
+              refetchBoost();
+              fetchRealBalance();
+              setTimeout(refetchBoost, 2000);
+            }}
+          />
+        )}
       </Suspense>
       <Suspense fallback={null}>
         {showMiningStats && (

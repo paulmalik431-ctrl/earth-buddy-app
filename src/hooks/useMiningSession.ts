@@ -603,5 +603,6 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     getProgress,
     startMining,
     stopMining: handleStopMining,
+    refetchBoost: fetchActiveBoosts,
   };
 };
