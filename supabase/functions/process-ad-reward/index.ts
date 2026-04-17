@@ -109,45 +109,40 @@ Deno.serve(async (req) => {
     let response: AdRewardResponse = { success: true }
 
     switch (action) {
-      case 'watch_ad':
-        console.log('Processing ad watch reward with cooldown check')
-        
-        // Check for cooldown (10 minutes)
-        const { data: recentAds, error: historyError } = await supabase
+      case 'watch_ad': {
+        console.log('Processing ad watch reward with 4-hour cooldown check')
+
+        // Rate limit: max 1 ad reward per 4 hours per user (server-enforced)
+        const COOLDOWN_MS = 4 * 60 * 60 * 1000; // 4 hours
+        const { data: lastReward } = await supabase
           .from('ad_support_history')
           .select('watched_at')
           .eq('user_id', userId)
           .order('watched_at', { ascending: false })
           .limit(1)
-          .maybeSingle()
+          .maybeSingle();
 
-        if (historyError) {
-          console.error('Error checking ad history:', historyError)
-        }
-
-        if (recentAds) {
-          const lastWatchTime = new Date(recentAds.watched_at).getTime()
-          const now = Date.now()
-          const cooldownMs = 10 * 60 * 1000 // 10 minutes
-          const timeSinceLastAd = now - lastWatchTime
-
-          if (timeSinceLastAd < cooldownMs) {
-            const remainingSeconds = Math.ceil((cooldownMs - timeSinceLastAd) / 1000)
-            const nextAvailableAt = new Date(lastWatchTime + cooldownMs).toISOString()
-            
-            response = {
-              success: false,
-              error: 'Please wait before watching another support ad',
-              cooldown: {
-                active: true,
-                remainingSeconds,
-                nextAvailableAt
-              }
-            }
-            break
+        if (lastReward?.watched_at) {
+          const lastAt = new Date(lastReward.watched_at).getTime();
+          const nextAvailable = lastAt + COOLDOWN_MS;
+          const now = Date.now();
+          if (now < nextAvailable) {
+            const remainingSeconds = Math.ceil((nextAvailable - now) / 1000);
+            return new Response(
+              JSON.stringify({
+                success: false,
+                cooldown: {
+                  active: true,
+                  remainingSeconds,
+                  nextAvailableAt: new Date(nextAvailable).toISOString(),
+                },
+                error: 'Ad reward on cooldown',
+              }),
+              { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
           }
         }
-        
+
         // Award 0.001 E-coin bonus for supporting
         const ecoinBonus = 0.001
         
