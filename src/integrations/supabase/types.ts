@@ -1807,6 +1807,15 @@ export type Database = {
         Returns: number
       }
       check_streak_decay: { Args: never; Returns: undefined }
+      end_mining_session_atomic: {
+        Args: {
+          p_finished_at: string
+          p_points_earned: number
+          p_session_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       generate_referral_code: { Args: never; Returns: string }
       get_mining_boost_status: { Args: never; Returns: Json }
       get_streak_status: {
