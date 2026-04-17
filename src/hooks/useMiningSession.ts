@@ -275,6 +275,11 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
 
     } catch (error) {
       console.error('Error stopping mining:', error);
+      toast({
+        title: "Couldn't end session",
+        description: "Network issue. Tap stop again to retry.",
+        variant: "destructive",
+      });
     }
   }, [sessionToken, sessionNumber, toast, onReward, logTransaction]);
 
