@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { notificationService } from '@/services/notificationService';
 import { pushService } from '@/services/pushService';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
 import { getCache, setCache, CACHE_KEYS } from '@/lib/cache';
@@ -336,9 +335,6 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         onReward(earnedAmount);
       }
 
-      // Cancel scheduled mining notifications
-      await notificationService.cancelAllNotifications();
-
     } catch (error) {
       console.error('Error stopping mining:', error);
       toast({
@@ -528,10 +524,6 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         console.log('[useMiningSession] Server push schedule failed, using local fallback');
       });
       
-      // Also schedule local notification as fallback
-      const sessionLengthMs = data.session_length_hours * 60 * 60 * 1000;
-      notificationService.scheduleMiningEndNotification(sessionLengthMs);
-
       // Check if this is user's first session and they were referred
       if (data.is_first_session) {
         try {

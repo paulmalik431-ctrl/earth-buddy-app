@@ -16,7 +16,9 @@
 
 import { admobService } from './admobService';
 import { adFrequencyManager } from './adFrequencyManager';
-import { logAdPerf } from '@/lib/perfLogger';
+
+// No-op stub (perfLogger removed)
+const logAdPerf = (..._args: any[]) => {};
 
 // Maximum time to wait for an ad to load/show
 const AD_TIMEOUT_MS = 8000;
