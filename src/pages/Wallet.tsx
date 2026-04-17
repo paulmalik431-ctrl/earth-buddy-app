@@ -76,7 +76,7 @@ const Wallet = () => {
             </div>
             <div className="text-sm text-muted-foreground mt-1">ECOIN</div>
             {pendingAmount > 0 && (
-              <div className="mt-4 flex items-center gap-2 text-xs text-amber-500 bg-amber-500/10 rounded-lg px-3 py-2">
+              <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2">
                 <Clock className="w-3.5 h-3.5" />
                 {pendingAmount.toFixed(6)} ECOIN pending verification
               </div>
