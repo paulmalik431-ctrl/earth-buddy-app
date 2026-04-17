@@ -17,8 +17,9 @@ export const SpeedTierModal = ({ open, onOpenChange, currentRate }: SpeedTierMod
 
   const handleWatchAd = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
+
       if (!user) {
         toast({
           title: "Sign in required",
@@ -29,29 +30,46 @@ export const SpeedTierModal = ({ open, onOpenChange, currentRate }: SpeedTierMod
       }
 
       setIsWatchingAd(true);
-      
+
       // Show the interstitial ad
       await admobService.showInterstitialAd();
-      
-      // Log the ad support
-      await supabase.from('ad_support_history').insert({
-        user_id: user.id,
-        reward_amount_ecoin: 0,
-        boost_created: false,
+
+      // Server-enforced cooldown lives in process-ad-reward (4h)
+      const { data, error } = await supabase.functions.invoke('process-ad-reward', {
+        body: { action: 'watch_ad' },
       });
+
+      // Edge function returns non-2xx as error with context
+      const cooldown = (data as any)?.cooldown ?? (error as any)?.context?.cooldown;
+      const isCooldown = cooldown?.active === true;
+
+      if (isCooldown) {
+        const hours = Math.ceil((cooldown.remainingSeconds ?? 0) / 3600);
+        toast({
+          title: "Come back later",
+          description: `Next ad reward available in ${hours}h`,
+        });
+        setIsWatchingAd(false);
+        onOpenChange(false);
+        return;
+      }
+
+      if (error || (data && data.success === false)) {
+        throw new Error(error?.message || data?.error || 'Reward failed');
+      }
 
       toast({
         title: "Thank You for Your Climate Action! 🌍",
         description: "Your support helps fund decarbonization projects worldwide.",
       });
-      
+
       setIsWatchingAd(false);
       onOpenChange(false);
     } catch (error) {
       console.error('[SpeedTierModal] Ad error:', error);
       toast({
         title: "Ad Error",
-        description: String(error),
+        description: String((error as any)?.message ?? error),
         variant: "destructive",
       });
       setIsWatchingAd(false);
