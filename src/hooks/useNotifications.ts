@@ -52,41 +52,34 @@ export function useNotificationRegistration() {
       if (!isInWrapperApp()) return;
 
       const median = (window as any).median;
-      if (!median?.onesignal) return;
+      if (!median?.onesignal?.onesignalInfo) return;
 
-      // Set global callback BEFORE registering.
-      // Median calls this automatically when OneSignal
-      // subscription info is ready.
-      (window as any).median_onesignal_info = async (info: any) => {
-        const playerId = info?.oneSignalUserId;
-        if (!playerId || !uid) return;
+      // Get OneSignal ID from bridge (this works reliably)
+      const onesignalId = await new Promise<string | null>((resolve) => {
+        const timeout = setTimeout(() => resolve(null), 5000);
+        median.onesignal.onesignalInfo((info: any) => {
+          clearTimeout(timeout);
+          resolve(info?.oneSignalUserId || null);
+        });
+      });
 
-        console.log('[Push] Got player ID from callback:',
-          playerId.slice(0, 8));
+      if (!onesignalId) {
+        console.log('[Push] No OneSignal ID available');
+        return;
+      }
 
-        // Save to database
-        await supabase.from('user_push_tokens').upsert({
-          user_id: uid,
-          token: playerId,
-          platform: /android/i.test(navigator.userAgent)
-            ? 'android' : 'ios',
-          last_seen_at: new Date().toISOString(),
-        }, { onConflict: 'user_id,token' });
+      console.log('[Push] Got OneSignal ID:', onesignalId.slice(0, 8));
 
-        // Link external user ID for future targeting
-        if (median?.onesignal?.externalUserId) {
-          median.onesignal.externalUserId({ visitorId: uid });
-        }
-        if (median?.onesignal?.login) {
-          median.onesignal.login({ externalId: uid });
-        }
+      // Send to server to link via REST API — no bridge dependency
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
 
-        console.log('[Push] Token saved successfully');
-      };
+      await supabase.functions.invoke('link-onesignal-user', {
+        body: { onesignal_id: onesignalId }
+      });
 
-      // Trigger registration — Median will call
-      // median_onesignal_info automatically when ready
-      median.onesignal.register();
+      console.log('[Push] Linked successfully');
+
     } catch (error) {
       console.error('[Push] Registration error:', error);
     } finally {
