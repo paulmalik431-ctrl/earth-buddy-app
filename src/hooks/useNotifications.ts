@@ -49,140 +49,101 @@ export function useNotificationRegistration() {
     attemptingRef.current = true;
 
     try {
-      // Step 1: Check if we're in the native wrapper
       if (!isInWrapperApp()) {
-        console.log('[Push] Not in wrapper app — skipping registration');
+        console.log('[Push] Not in wrapper — skipping');
         return;
       }
 
-      // Step 2: Initialize OneSignal if not already done
-      const initState = getInitState();
-      if (initState !== 'success') {
-        // Clear session guard so we can retry after login
-        try { sessionStorage.removeItem('onesignal_v2_attempted_this_session'); } catch {}
-        
-        console.log('[Push] Initializing OneSignal...');
-        const success = await initializeOneSignal();
-        if (!success) {
-          console.warn('[Push] OneSignal init failed — will retry next session');
-          return;
-        }
-      }
-
-      // Step 3: Set external user ID (Supabase UUID → OneSignal)
-      // This is CRITICAL for server-side push targeting via include_external_user_ids
-      console.log('[Push] Setting external user ID:', uid.slice(0, 8) + '...');
-
-      // Try all available Median OneSignal methods for linking user ID
       const median = (window as any).median;
-
-      const bridgeState = {
-        hasMedian: !!median,
-        hasOneSignal: !!median?.onesignal,
-        hasExternalUserId: !!median?.onesignal?.externalUserId,
-        hasLogin: !!median?.onesignal?.login,
-        hasSetAlias: !!median?.onesignal?.setAlias,
-        availableMethods: median?.onesignal ? Object.keys(median.onesignal) : [],
-      };
-
-      console.log('[Push] Median bridge state:', bridgeState);
-
-      // Log bridge state to Supabase for remote debugging
-      await supabase.from('notification_events').insert({
-        user_id: uid,
-        event_type: 'push_bridge_diagnostic',
-        channel: 'push',
-        meta: bridgeState,
-      });
-
-      // Method 1: externalUserId (older Median versions)
-      if (median?.onesignal?.externalUserId) {
-        median.onesignal.externalUserId({ visitorId: uid });
-        console.log('[Push] Set via externalUserId');
+      if (!median?.onesignal) {
+        console.log('[Push] Median OneSignal bridge not available');
+        return;
       }
 
-      // Method 2: login (newer OneSignal SDK v5)
-      if (median?.onesignal?.login) {
-        median.onesignal.login({ externalId: uid });
-        console.log('[Push] Set via login');
+      // Step 1: Register with OneSignal
+      if (median.onesignal.register) {
+        median.onesignal.register();
       }
 
-      // Method 3: setAlias
-      if (median?.onesignal?.setAlias) {
-        median.onesignal.setAlias({ label: 'external_id', id: uid });
-        console.log('[Push] Set via setAlias');
-      }
+      // Step 2: Wait for OneSignal to be ready then get info
+      // Try up to 5 times with 2 second gaps
+      let playerId: string | null = null;
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        await new Promise(r => setTimeout(r, 2000));
 
-      // Verify the external ID was actually set by checking OneSignal info
-      setTimeout(async () => {
-        const median = (window as any).median;
-        if (!median?.onesignal?.onesignalInfo) return;
-
-        median.onesignal.onesignalInfo((info: any) => {
-          console.log('[Push] Subscription state:', {
-            playerId: info?.oneSignalUserId?.slice(0, 8),
-            subscribed: info?.oneSignalSubscribed,
-            externalId: info?.externalUserId || 'NOT SET',
-          });
-
-          // If external ID still not set, retry once
-          if (!info?.externalUserId && uid) {
-            console.log('[Push] Retrying setExternalUserId...');
-            median.onesignal.externalUserId({ visitorId: uid });
+        playerId = await new Promise<string | null>((resolve) => {
+          if (!median?.onesignal?.onesignalInfo) {
+            resolve(null);
+            return;
           }
+          const timeout = setTimeout(() => resolve(null), 3000);
+          median.onesignal.onesignalInfo((info: any) => {
+            clearTimeout(timeout);
+            console.log(`[Push] Attempt ${attempt}:`, {
+              subscribed: info?.oneSignalSubscribed,
+              playerId: info?.oneSignalUserId?.slice(0, 8) || 'NONE',
+            });
+            resolve(info?.oneSignalUserId || null);
+          });
         });
-      }, 3000);
 
-      // Step 4: Add tags for segmentation
-      addTags({
-        app_user: 'true',
-        platform: detectPlatform(),
-        registered_at: new Date().toISOString().split('T')[0],
-      });
-
-      // Step 5: Get player ID and save to database
-      const info = await getOneSignalInfo();
-      const playerId = info?.playerId;
+        if (playerId) break;
+        console.log(`[Push] No player ID yet, attempt ${attempt}/5`);
+      }
 
       if (!playerId) {
-        console.warn('[Push] No player ID available after init');
+        console.log('[Push] Could not get player ID after 5 attempts');
+        await supabase.from('notification_events').insert({
+          user_id: uid,
+          event_type: 'push_registration_failed',
+          channel: 'push',
+          meta: {
+            reason: 'no_player_id_after_retries',
+            hasRegister: !!median?.onesignal?.register,
+            hasInfo: !!median?.onesignal?.onesignalInfo,
+            allMethods: Object.keys(median?.onesignal || {}),
+          },
+        });
         return;
       }
 
-      const platform = detectPlatform();
+      // Step 3: Link external user ID
+      if (median.onesignal.externalUserId) {
+        median.onesignal.externalUserId({ visitorId: uid });
+      }
+      if (median.onesignal.login) {
+        median.onesignal.login({ externalId: uid });
+      }
 
-      // Upsert token to database for server-side targeting
+      // Step 4: Save to database
+      const platform: Platform = /android/i.test(navigator.userAgent) ? 'android' : 'ios';
       const { error } = await supabase
         .from('user_push_tokens')
-        .upsert(
-          {
-            user_id: uid,
-            token: playerId,
-            platform,
-            last_seen_at: new Date().toISOString(),
-          },
-          { onConflict: 'user_id,token' }
-        );
+        .upsert({
+          user_id: uid,
+          token: playerId,
+          platform,
+          last_seen_at: new Date().toISOString(),
+        }, { onConflict: 'user_id,token' });
 
       if (error) {
         console.error('[Push] Failed to save token:', error);
         return;
       }
 
-      console.log('[Push] ✓ Registered:', playerId.slice(0, 8) + '...');
+      console.log('[Push] Successfully registered:', playerId.slice(0, 8));
       registeredForUserId = uid;
 
-      // Step 6: Log analytics event (fire-and-forget)
-      supabase
-        .from('notification_events')
-        .insert({
-          user_id: uid,
-          event_type: 'push_token_registered',
-          channel: 'push',
-          meta: { platform, player_id_prefix: playerId.slice(0, 8) },
-        })
-        .then(() => {}, () => {});
-
+      // Step 5: Log success
+      await supabase.from('notification_events').insert({
+        user_id: uid,
+        event_type: 'push_token_registered',
+        channel: 'push',
+        meta: {
+          player_id_prefix: playerId.slice(0, 8),
+          platform,
+        },
+      });
     } catch (error) {
       console.error('[Push] Registration error:', error);
     } finally {
