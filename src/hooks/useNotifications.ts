@@ -17,7 +17,6 @@ import {
   isInWrapperApp,
   initializeOneSignal,
   getOneSignalInfo,
-  setExternalUserId,
   addTags,
   resetOneSignalState,
   getInitState,
@@ -73,7 +72,36 @@ export function useNotificationRegistration() {
       // Step 3: Set external user ID (Supabase UUID → OneSignal)
       // This is CRITICAL for server-side push targeting via include_external_user_ids
       console.log('[Push] Setting external user ID:', uid.slice(0, 8) + '...');
-      setExternalUserId(uid);
+
+      // Try all available Median OneSignal methods for linking user ID
+      const median = (window as any).median;
+
+      console.log('[Push] Median bridge state:', {
+        hasMedian: !!median,
+        hasOneSignal: !!median?.onesignal,
+        hasExternalUserId: !!median?.onesignal?.externalUserId,
+        hasLogin: !!median?.onesignal?.login,
+        hasSetAlias: !!median?.onesignal?.setAlias,
+        allKeys: median?.onesignal ? Object.keys(median.onesignal) : [],
+      });
+
+      // Method 1: externalUserId (older Median versions)
+      if (median?.onesignal?.externalUserId) {
+        median.onesignal.externalUserId({ visitorId: uid });
+        console.log('[Push] Set via externalUserId');
+      }
+
+      // Method 2: login (newer OneSignal SDK v5)
+      if (median?.onesignal?.login) {
+        median.onesignal.login({ externalId: uid });
+        console.log('[Push] Set via login');
+      }
+
+      // Method 3: setAlias
+      if (median?.onesignal?.setAlias) {
+        median.onesignal.setAlias({ label: 'external_id', id: uid });
+        console.log('[Push] Set via setAlias');
+      }
 
       // Verify the external ID was actually set by checking OneSignal info
       setTimeout(async () => {
