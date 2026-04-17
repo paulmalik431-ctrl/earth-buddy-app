@@ -47,47 +47,35 @@ export function useNotificationRegistration() {
   const registerPush = useCallback(async (uid: string) => {
     if (attemptingRef.current) return;
     attemptingRef.current = true;
-    try {
-      if (!isInWrapperApp()) return;
 
-      const linkById = async (playerId: string) => {
-        if (!playerId) return;
+    const tryLink = async (onesignalId: string) => {
+      try {
         await supabase.functions.invoke('link-onesignal-user', {
-          body: { onesignal_id: playerId }
+          body: { onesignal_id: onesignalId }
         });
-        console.log('[Push] Linked:', playerId.slice(0, 8));
-      };
-
-      // Check if already available from global callback
-      if ((window as any)._onesignal_player_id) {
-        await linkById((window as any)._onesignal_player_id);
-        attemptingRef.current = false;
-        return;
+        console.log('[Push] Linked:', onesignalId.slice(0, 8));
+      } catch (e) {
+        console.error('[Push] Link failed:', e);
       }
+    };
 
-      // Listen for the global callback event
-      const handler = async (e: any) => {
-        window.removeEventListener('onesignal_ready', handler);
-        const id = e.detail?.oneSignalUserId;
-        if (id) await linkById(id);
-      };
-      window.addEventListener('onesignal_ready', handler);
-
-      // Trigger registration which fires window.median_onesignal_info
+    const getIdAndLink = () => {
       const median = (window as any).median;
-      if (median?.onesignal?.register) {
-        median.onesignal.register();
-      }
+      if (!median?.onesignal?.onesignalInfo) return;
+      try {
+        median.onesignal.onesignalInfo((info: any) => {
+          const id = info?.oneSignalUserId;
+          if (id) tryLink(id);
+        });
+      } catch (e) {}
+    };
 
-      // Cleanup listener after 30 seconds if never fired
-      setTimeout(() => {
-        window.removeEventListener('onesignal_ready', handler);
-      }, 30000);
-    } catch (error) {
-      console.error('[Push] Error:', error);
-    } finally {
-      attemptingRef.current = false;
-    }
+    // Try at 3s, 6s, 12s, 20s after login
+    [3000, 6000, 12000, 20000].forEach(delay => {
+      setTimeout(getIdAndLink, delay);
+    });
+
+    attemptingRef.current = false;
   }, []);
 
   useEffect(() => {
