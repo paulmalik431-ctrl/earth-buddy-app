@@ -72,14 +72,26 @@ Deno.serve(async (req) => {
 
     const tokenHash = await sha256Hex(token);
 
-    // Load session by token hash
-    const { data: session, error: sessErr } = await supabase
+    // Try token hash first (normal flow)
+    let { data: session, error: sessErr } = await supabase
       .from("mining_sessions")
       .select("id, user_id, status, started_at, ends_at, last_heartbeat, boost_multiplier, streak_day, earned_points")
       .eq("session_token_hash", tokenHash)
       .eq("user_id", uid)
       .maybeSingle();
-    if (sessErr || !session) {
+
+    // Fallback: token might actually be a session UUID (resume after reinstall)
+    if (!session && token.match(/^[0-9a-f-]{36}$/i)) {
+      const { data: sessionById } = await supabase
+        .from("mining_sessions")
+        .select("id, user_id, status, started_at, ends_at, last_heartbeat, boost_multiplier, streak_day, earned_points")
+        .eq("id", token)
+        .eq("user_id", uid)
+        .maybeSingle();
+      session = sessionById;
+    }
+
+    if (!session) {
       return new Response(JSON.stringify({ error: "Session not found" }), {
         status: 404,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
