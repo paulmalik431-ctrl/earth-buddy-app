@@ -185,23 +185,36 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         const endsAt = new Date(activeSession.ends_at).getTime();
 
         if (endsAt > Date.now()) {
-          // Valid active session — resume it
+          // Valid active session — resume state from DB directly
+          // Do NOT call start_session — that would create a new session
           setCurrentSession(activeSession);
           setIsMining(true);
           setIsSessionPaused(false);
 
-          // Get fresh token from server
-          const { data: freshData } = await supabase.functions.invoke('start_session', {
-            body: {
-              device_key: 'web_dashboard',
-              fingerprint: navigator.userAgent,
-            },
-          });
-          if (freshData?.session_token) {
-            setSessionToken(freshData.session_token);
-            setBaseMiningRate(freshData.effective_rate_per_hour || BASE_HOURLY_RATE);
-            setBoostMultiplier(freshData.effective_multiplier || 1);
+          // Restore boost multiplier from session row
+          setBoostMultiplier(Number(activeSession.boost_multiplier) || 1);
+
+          // Get mining config for rate calculation
+          const { data: cfg } = await supabase
+            .from('mining_configs')
+            .select('base_rate_per_hour, streak_step_pct, streak_cap_pct, seasonal_multiplier')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (cfg) {
+            const streakMult = 1 + Math.min(
+              (activeSession.streak_day || 1) * Number(cfg.streak_step_pct),
+              Number(cfg.streak_cap_pct)
+            );
+            const rate = Number(cfg.base_rate_per_hour) * streakMult *
+                         Number(cfg.seasonal_multiplier) *
+                         Number(activeSession.boost_multiplier || 1);
+            setBaseMiningRate(rate);
           }
+
+          // Use session ID as resume key (no duplicate session creation)
+          setSessionToken(activeSession.id);
 
           // Restore session number
           const { data: status } = await supabase
