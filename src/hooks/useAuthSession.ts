@@ -31,15 +31,40 @@ const listeners = new Set<(state: AuthState) => void>();
 
 const AUTH_CACHE_KEY = 'auth_user_cache_v1';
 
+// Pre-resolve session synchronously from localStorage before React renders.
+// Supabase stores the session under 'sb-[projectRef]-auth-token'. Reading it
+// directly means returning users render authenticated on the first tick with
+// zero network calls. The auth listener still corrects state if the token is
+// stale or invalid.
+function getPersistedSupabaseSession(): Session | null {
+  try {
+    const projectRef = 'wihlzxhvqjjacictzzjb';
+    const raw = localStorage.getItem(`sb-${projectRef}-auth-token`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const expiresAt = parsed?.expires_at;
+    if (expiresAt && expiresAt * 1000 < Date.now()) return null;
+    return parsed as Session;
+  } catch {
+    return null;
+  }
+}
+
 // Try to restore from localStorage on module load
 try {
-  const cached = localStorage.getItem(AUTH_CACHE_KEY);
-  if (cached) {
-    const parsed = JSON.parse(cached);
-    if (parsed.expiry > Date.now()) {
-      cachedUser = parsed.user;
-    } else {
-      localStorage.removeItem(AUTH_CACHE_KEY);
+  const persisted = getPersistedSupabaseSession();
+  if (persisted) {
+    cachedSession = persisted;
+    cachedUser = persisted.user ?? null;
+  } else {
+    const cached = localStorage.getItem(AUTH_CACHE_KEY);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (parsed.expiry > Date.now()) {
+        cachedUser = parsed.user;
+      } else {
+        localStorage.removeItem(AUTH_CACHE_KEY);
+      }
     }
   }
 } catch { /* ignore */ }
