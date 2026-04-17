@@ -49,101 +49,44 @@ export function useNotificationRegistration() {
     attemptingRef.current = true;
 
     try {
-      if (!isInWrapperApp()) {
-        console.log('[Push] Not in wrapper — skipping');
-        return;
-      }
+      if (!isInWrapperApp()) return;
 
       const median = (window as any).median;
-      if (!median?.onesignal) {
-        console.log('[Push] Median OneSignal bridge not available');
-        return;
-      }
+      if (!median?.onesignal) return;
 
-      // Step 1: Register with OneSignal
-      if (median.onesignal.register) {
-        median.onesignal.register();
-      }
+      // Set global callback BEFORE registering.
+      // Median calls this automatically when OneSignal
+      // subscription info is ready.
+      (window as any).median_onesignal_info = async (info: any) => {
+        const playerId = info?.oneSignalUserId;
+        if (!playerId || !uid) return;
 
-      // Step 2: Wait for OneSignal to be ready then get info
-      // Try up to 5 times with 2 second gaps
-      let playerId: string | null = null;
-      for (let attempt = 1; attempt <= 5; attempt++) {
-        await new Promise(r => setTimeout(r, 2000));
+        console.log('[Push] Got player ID from callback:',
+          playerId.slice(0, 8));
 
-        playerId = await new Promise<string | null>((resolve) => {
-          if (!median?.onesignal?.onesignalInfo) {
-            resolve(null);
-            return;
-          }
-          const timeout = setTimeout(() => resolve(null), 3000);
-          median.onesignal.onesignalInfo((info: any) => {
-            clearTimeout(timeout);
-            console.log(`[Push] Attempt ${attempt}:`, {
-              subscribed: info?.oneSignalSubscribed,
-              playerId: info?.oneSignalUserId?.slice(0, 8) || 'NONE',
-            });
-            resolve(info?.oneSignalUserId || null);
-          });
-        });
-
-        if (playerId) break;
-        console.log(`[Push] No player ID yet, attempt ${attempt}/5`);
-      }
-
-      if (!playerId) {
-        console.log('[Push] Could not get player ID after 5 attempts');
-        await supabase.from('notification_events').insert({
-          user_id: uid,
-          event_type: 'push_registration_failed',
-          channel: 'push',
-          meta: {
-            reason: 'no_player_id_after_retries',
-            hasRegister: !!median?.onesignal?.register,
-            hasInfo: !!median?.onesignal?.onesignalInfo,
-            allMethods: Object.keys(median?.onesignal || {}),
-          },
-        });
-        return;
-      }
-
-      // Step 3: Link external user ID
-      if (median.onesignal.externalUserId) {
-        median.onesignal.externalUserId({ visitorId: uid });
-      }
-      if (median.onesignal.login) {
-        median.onesignal.login({ externalId: uid });
-      }
-
-      // Step 4: Save to database
-      const platform: Platform = /android/i.test(navigator.userAgent) ? 'android' : 'ios';
-      const { error } = await supabase
-        .from('user_push_tokens')
-        .upsert({
+        // Save to database
+        await supabase.from('user_push_tokens').upsert({
           user_id: uid,
           token: playerId,
-          platform,
+          platform: /android/i.test(navigator.userAgent)
+            ? 'android' : 'ios',
           last_seen_at: new Date().toISOString(),
         }, { onConflict: 'user_id,token' });
 
-      if (error) {
-        console.error('[Push] Failed to save token:', error);
-        return;
-      }
+        // Link external user ID for future targeting
+        if (median?.onesignal?.externalUserId) {
+          median.onesignal.externalUserId({ visitorId: uid });
+        }
+        if (median?.onesignal?.login) {
+          median.onesignal.login({ externalId: uid });
+        }
 
-      console.log('[Push] Successfully registered:', playerId.slice(0, 8));
-      registeredForUserId = uid;
+        console.log('[Push] Token saved successfully');
+      };
 
-      // Step 5: Log success
-      await supabase.from('notification_events').insert({
-        user_id: uid,
-        event_type: 'push_token_registered',
-        channel: 'push',
-        meta: {
-          player_id_prefix: playerId.slice(0, 8),
-          platform,
-        },
-      });
+      // Trigger registration — Median will call
+      // median_onesignal_info automatically when ready
+      median.onesignal.register();
     } catch (error) {
       console.error('[Push] Registration error:', error);
     } finally {
