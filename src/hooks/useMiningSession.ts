@@ -188,13 +188,27 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     loadSession();
   }, [checkAndResetDayAnchor]);
 
+  const fetchWithRetry = async (url: string, options: RequestInit, retries = 3): Promise<Response> => {
+    for (let i = 0; i < retries; i++) {
+      try {
+        const res = await fetch(url, options);
+        if (res.ok || res.status === 404) return res; // 404 = already ended, that's OK
+        if (i < retries - 1) await new Promise(r => setTimeout(r, 1000 * (i + 1)));
+      } catch (e) {
+        if (i === retries - 1) throw e;
+        await new Promise(r => setTimeout(r, 1000 * (i + 1)));
+      }
+    }
+    throw new Error('All retries exhausted');
+  };
+
   const handleStopMining = useCallback(async () => {
     if (!sessionToken) return;
 
     try {
       const authToken = (await supabase.auth.getSession()).data.session?.access_token;
       
-      const response = await fetch(
+      const response = await fetchWithRetry(
         'https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/end_session',
         {
           method: 'POST',
