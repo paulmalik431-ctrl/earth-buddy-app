@@ -11,7 +11,7 @@ import { SessionTimer } from "./mining/SessionTimer";
 import { useStreakSimple } from "@/hooks/useStreakSimple";
 import { Skeleton } from "./ui/skeleton";
 import { Shield, Wallet, Bell, Zap, Users, BarChart3 } from "lucide-react";
-import { Button } from "./ui/button";
+
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
@@ -40,7 +40,7 @@ const PiHeaderContent = memo(() => {
   const [realBalance, setRealBalance] = useState<number | null>(cachedBalance);
   const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
   const [userName, setUserName] = useState('');
-  const { streak, isLoading: isStreakLoading, checkin } = useStreakSimple();
+  const { streak, checkin } = useStreakSimple();
 
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
   const [rewardAmount, setRewardAmount] = useState(0);
@@ -131,16 +131,6 @@ const PiHeaderContent = memo(() => {
 
   const numericBalance = typeof realBalance === 'number' ? realBalance : 0;
   const displayBalance = numericBalance;
-  const sessionExpired = false;
-
-  // Dynamic state-driven message above the mining button
-  const stateMessage = isSessionPaused
-    ? 'Session 1 complete. Start Session 2'
-    : isMining
-    ? 'Mining in progress...'
-    : streak > 0 && !isMining
-    ? 'Mine today to protect your streak'
-    : 'Tap to start earning ECOIN';
 
   return (
     <div className="bg-background h-[100dvh] flex flex-col overflow-hidden">
