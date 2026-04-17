@@ -89,17 +89,6 @@ export const nl: Record<string, string> = {
   'team.earnBonus': 'Verdien bonussen wanneer vrienden meedoen',
   'team.friendsJoined': 'Vrienden aangesloten',
   'team.pendingInvites': 'Uitstaande uitnodigingen',
-
-  'projects.title': 'Klimaatprojecten',
-  'projects.support': 'Ondersteunen',
-  'projects.supported': 'Ondersteund',
-  'projects.impact': 'Jouw impact',
-  'projects.co2Offset': 'CO₂-compensatie',
-  'projects.treesPlanted': 'Geplante bomen',
-  'projects.energySaved': 'Bespaarde energie',
-  'projects.featured': 'Uitgelicht',
-  'projects.all': 'Alle projecten',
-
   'gigs.title': 'Klimaatopdrachten',
   'gigs.available': 'Beschikbaar',
   'gigs.completed': 'Voltooid',

@@ -97,17 +97,6 @@ export const sw = {
   'team.friendsJoined': 'Marafiki waliojiunga',
   'team.pendingInvites': 'Mialiko inayosubiri',
   
-  // Projects
-  'projects.title': 'Miradi ya hali ya hewa',
-  'projects.support': 'Unga mkono',
-  'projects.supported': 'Imeungwa mkono',
-  'projects.impact': 'Athari yako',
-  'projects.co2Offset': 'CO₂ iliyolipwa',
-  'projects.treesPlanted': 'Miti iliyopandwa',
-  'projects.energySaved': 'Nishati iliyohifadhiwa',
-  'projects.featured': 'Iliyoangaziwa',
-  'projects.all': 'Miradi yote',
-  
   // Climate Gigs
   'gigs.title': 'Kazi za hali ya hewa',
   'gigs.available': 'Zinazopatikana',

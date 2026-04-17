@@ -97,17 +97,6 @@ export const es = {
   'team.friendsJoined': 'Amigos unidos',
   'team.pendingInvites': 'Invitaciones pendientes',
   
-  // Projects
-  'projects.title': 'Proyectos climáticos',
-  'projects.support': 'Apoyar',
-  'projects.supported': 'Apoyado',
-  'projects.impact': 'Tu impacto',
-  'projects.co2Offset': 'CO₂ compensado',
-  'projects.treesPlanted': 'Árboles plantados',
-  'projects.energySaved': 'Energía ahorrada',
-  'projects.featured': 'Destacados',
-  'projects.all': 'Todos los proyectos',
-  
   // Climate Gigs
   'gigs.title': 'Trabajos climáticos',
   'gigs.available': 'Disponibles',

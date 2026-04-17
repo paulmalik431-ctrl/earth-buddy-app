@@ -97,17 +97,6 @@ export const zh = {
   'team.friendsJoined': '已加入的好友',
   'team.pendingInvites': '待处理邀请',
   
-  // Projects
-  'projects.title': '气候项目',
-  'projects.support': '支持',
-  'projects.supported': '已支持',
-  'projects.impact': '您的影响',
-  'projects.co2Offset': 'CO₂ 抵消量',
-  'projects.treesPlanted': '已种植树木',
-  'projects.energySaved': '节省能源',
-  'projects.featured': '精选',
-  'projects.all': '所有项目',
-  
   // Climate Gigs
   'gigs.title': '气候任务',
   'gigs.available': '可用',

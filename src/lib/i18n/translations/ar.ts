@@ -97,17 +97,6 @@ export const ar = {
   'team.friendsJoined': 'الأصدقاء المنضمون',
   'team.pendingInvites': 'الدعوات المعلقة',
   
-  // Projects
-  'projects.title': 'المشاريع المناخية',
-  'projects.support': 'ادعم',
-  'projects.supported': 'تم الدعم',
-  'projects.impact': 'تأثيرك',
-  'projects.co2Offset': 'CO₂ المعوض',
-  'projects.treesPlanted': 'الأشجار المزروعة',
-  'projects.energySaved': 'الطاقة الموفرة',
-  'projects.featured': 'المميزة',
-  'projects.all': 'جميع المشاريع',
-  
   // Climate Gigs
   'gigs.title': 'المهام المناخية',
   'gigs.available': 'متاحة',
