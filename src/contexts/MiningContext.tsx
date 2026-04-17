@@ -1,22 +1,26 @@
-import { createContext, useContext, ReactNode } from 'react';
+import { createContext, useContext, ReactNode, useMemo } from 'react';
 import { useMiningSession } from '@/hooks/useMiningSession';
 
-interface MiningContextType {
+interface MiningStateContextType {
   isMining: boolean;
   isLoading: boolean;
-  timeRemaining: number;
-  liveEarnings: number;
   miningRate: number;
   boostMultiplier: number;
   sessionNumber: 1 | 2;
   isSessionPaused: boolean;
-  formatTimeRemaining: () => string;
-  getProgress: () => number;
   startMining: () => Promise<void>;
   stopMining: () => Promise<void>;
 }
 
-const MiningContext = createContext<MiningContextType | undefined>(undefined);
+interface MiningTimerContextType {
+  timeRemaining: number;
+  liveEarnings: number;
+  formatTimeRemaining: () => string;
+  getProgress: () => number;
+}
+
+const MiningStateContext = createContext<MiningStateContextType | undefined>(undefined);
+const MiningTimerContext = createContext<MiningTimerContextType | undefined>(undefined);
 
 interface MiningProviderProps {
   children: ReactNode;
@@ -25,19 +29,59 @@ interface MiningProviderProps {
 }
 
 export function MiningProvider({ children, onReward, onStreakUpdate }: MiningProviderProps) {
-  const miningSession = useMiningSession(onReward, onStreakUpdate);
+  const session = useMiningSession(onReward, onStreakUpdate);
+
+  // State that changes rarely — memoized so consumers don't re-render every tick
+  const stateValue = useMemo<MiningStateContextType>(() => ({
+    isMining: session.isMining,
+    isLoading: session.isLoading,
+    miningRate: session.miningRate,
+    boostMultiplier: session.boostMultiplier,
+    sessionNumber: session.sessionNumber,
+    isSessionPaused: session.isSessionPaused,
+    startMining: session.startMining,
+    stopMining: session.stopMining,
+  }), [
+    session.isMining,
+    session.isLoading,
+    session.miningRate,
+    session.boostMultiplier,
+    session.sessionNumber,
+    session.isSessionPaused,
+    session.startMining,
+    session.stopMining,
+  ]);
+
+  // Timer values change every second — kept in a separate context
+  const timerValue: MiningTimerContextType = {
+    timeRemaining: session.timeRemaining,
+    liveEarnings: session.liveEarnings,
+    formatTimeRemaining: session.formatTimeRemaining,
+    getProgress: session.getProgress,
+  };
 
   return (
-    <MiningContext.Provider value={miningSession}>
-      {children}
-    </MiningContext.Provider>
+    <MiningStateContext.Provider value={stateValue}>
+      <MiningTimerContext.Provider value={timerValue}>
+        {children}
+      </MiningTimerContext.Provider>
+    </MiningStateContext.Provider>
   );
 }
 
+export function useMiningState() {
+  const ctx = useContext(MiningStateContext);
+  if (!ctx) throw new Error('useMiningState must be used within MiningProvider');
+  return ctx;
+}
+
+export function useMiningTimer() {
+  const ctx = useContext(MiningTimerContext);
+  if (!ctx) throw new Error('useMiningTimer must be used within MiningProvider');
+  return ctx;
+}
+
+// Backward compat — combines both contexts
 export function useMining() {
-  const context = useContext(MiningContext);
-  if (!context) {
-    throw new Error('useMining must be used within MiningProvider');
-  }
-  return context;
+  return { ...useMiningState(), ...useMiningTimer() };
 }

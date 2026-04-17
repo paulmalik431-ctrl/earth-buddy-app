@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, memo, useMemo, lazy, Suspense, useRef
 import ecoLogo from "@/assets/eco-logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useMining } from "@/contexts/MiningContext";
+import { useMiningState } from "@/contexts/MiningContext";
 import { RewardAnimation } from "./RewardAnimation";
 import { ReferralSuccessAnimation } from "./ReferralSuccessAnimation";
 import { ThemeToggle } from "./ThemeToggle";
@@ -49,10 +49,9 @@ const PiHeaderContent = memo(() => {
   const [showReferralSuccess, setShowReferralSuccess] = useState(false);
 
   const {
-    isMining, isLoading, timeRemaining, liveEarnings,
-    miningRate, boostMultiplier, sessionNumber, isSessionPaused,
-    getProgress, startMining,
-  } = useMining();
+    isMining, isLoading, miningRate, boostMultiplier,
+    sessionNumber, isSessionPaused, startMining,
+  } = useMiningState();
 
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSpeedModal, setShowSpeedModal] = useState(false);
@@ -133,9 +132,8 @@ const PiHeaderContent = memo(() => {
   };
 
   const numericBalance = typeof realBalance === 'number' ? realBalance : 0;
-  const displayBalance = numericBalance + (isMining ? liveEarnings : 0);
-  const progress = getProgress();
-  const sessionExpired = isMining && timeRemaining <= 0;
+  const displayBalance = numericBalance;
+  const sessionExpired = false;
 
   return (
     <div className="bg-background min-h-screen">
