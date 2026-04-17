@@ -48,43 +48,34 @@ export function useNotificationRegistration() {
     if (attemptingRef.current) return;
     attemptingRef.current = true;
 
-    try {
-      if (!isInWrapperApp()) return;
+    const tryLink = async (onesignalId: string) => {
+      try {
+        await supabase.functions.invoke('link-onesignal-user', {
+          body: { onesignal_id: onesignalId }
+        });
+        console.log('[Push] Linked:', onesignalId.slice(0, 8));
+      } catch (e) {
+        console.error('[Push] Link failed:', e);
+      }
+    };
 
+    const getIdAndLink = () => {
       const median = (window as any).median;
       if (!median?.onesignal?.onesignalInfo) return;
-
-      // Get OneSignal ID from bridge (this works reliably)
-      const onesignalId = await new Promise<string | null>((resolve) => {
-        const timeout = setTimeout(() => resolve(null), 5000);
+      try {
         median.onesignal.onesignalInfo((info: any) => {
-          clearTimeout(timeout);
-          resolve(info?.oneSignalUserId || null);
+          const id = info?.oneSignalUserId;
+          if (id) tryLink(id);
         });
-      });
+      } catch (e) {}
+    };
 
-      if (!onesignalId) {
-        console.log('[Push] No OneSignal ID available');
-        return;
-      }
+    // Try at 3s, 6s, 12s, 20s after login
+    [3000, 6000, 12000, 20000].forEach(delay => {
+      setTimeout(getIdAndLink, delay);
+    });
 
-      console.log('[Push] Got OneSignal ID:', onesignalId.slice(0, 8));
-
-      // Send to server to link via REST API — no bridge dependency
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      await supabase.functions.invoke('link-onesignal-user', {
-        body: { onesignal_id: onesignalId }
-      });
-
-      console.log('[Push] Linked successfully');
-
-    } catch (error) {
-      console.error('[Push] Registration error:', error);
-    } finally {
-      attemptingRef.current = false;
-    }
+    attemptingRef.current = false;
   }, []);
 
   useEffect(() => {
