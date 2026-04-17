@@ -287,65 +287,67 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   const handleStopMiningRef = useRef(handleStopMining);
   handleStopMiningRef.current = handleStopMining;
 
-  // Update countdown timer and live earnings
-  const updateCounterRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // RAF-based countdown: recomputes from authoritative ends_at on every frame.
+  // Prevents drift when WebView is backgrounded (setInterval pauses in background).
+  const rafRef = useRef<number | null>(null);
+  const lastEarningsUpdateRef = useRef<number>(0);
 
   useEffect(() => {
     if (!currentSession || !isMining) {
       setTimeRemaining(0);
       setLiveEarnings(0);
-      if (updateCounterRef.current) {
-        clearInterval(updateCounterRef.current);
-        updateCounterRef.current = null;
-      }
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
       return;
     }
 
-    // Precompute static values once
     const startedAt = new Date(currentSession.started_at).getTime();
     const endsAt = new Date(currentSession.ends_at).getTime();
-    // Capture boost at effect creation to avoid re-running effect on boost change
     const capturedBoost = boostMultiplier;
 
-    const updateTimer = () => {
+    const tick = () => {
       const now = Date.now();
       const remaining = Math.max(0, endsAt - now);
-      
-      // Only update state if value actually changed (prevents re-renders)
-      setTimeRemaining(prev => {
-        const rounded = Math.floor(remaining / 1000) * 1000;
-        const prevRounded = Math.floor(prev / 1000) * 1000;
-        if (rounded === prevRounded) return prev;
-        return remaining;
-      });
 
-      // Only update earnings every 5 seconds to reduce re-renders
-      const elapsedMs = now - startedAt;
-      const elapsedHours = elapsedMs / 3600000;
-      const boostedEarnings = BASE_HOURLY_RATE * elapsedHours * capturedBoost;
-      setLiveEarnings(prev => {
-        // Only re-render if earnings changed by > 0.000001
-        if (Math.abs(prev - boostedEarnings) < 0.000001) return prev;
-        return boostedEarnings;
-      });
+      // Computed from server endsAt, not decremented — drift-free
+      setTimeRemaining(remaining);
 
-      // Auto-stop when timer reaches 0
+      // Throttle earnings updates to every 5s to limit re-renders
+      if (now - lastEarningsUpdateRef.current >= 5000) {
+        const elapsedHours = (now - startedAt) / 3600000;
+        const earnings = BASE_HOURLY_RATE * elapsedHours * capturedBoost;
+        setLiveEarnings(earnings);
+        lastEarningsUpdateRef.current = now;
+      }
+
       if (remaining <= 0) {
         handleStopMiningRef.current();
+        return;
+      }
+
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+
+    // Visibility re-sync: when app returns to foreground, restart RAF from current time
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        if (rafRef.current) cancelAnimationFrame(rafRef.current);
+        const remaining = Math.max(0, endsAt - Date.now());
+        if (remaining <= 0) {
+          handleStopMiningRef.current();
+        } else {
+          setTimeRemaining(remaining);
+          rafRef.current = requestAnimationFrame(tick);
+        }
       }
     };
 
-    // Initial update
-    updateTimer();
-    
-    // Update every second for live display
-    updateCounterRef.current = setInterval(updateTimer, 1000);
+    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
-      if (updateCounterRef.current) {
-        clearInterval(updateCounterRef.current);
-        updateCounterRef.current = null;
-      }
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [currentSession, isMining]);
 
