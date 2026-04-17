@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
 const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
 const MiningStatsModal = lazy(() => import("./MiningStatsModal").then(m => ({ default: m.MiningStatsModal })));
-const BannerAdSlot = lazy(() => import("./ads/BannerAdSlot").then(m => ({ default: m.BannerAdSlot })));
+
 
 let adManager: typeof import('@/services/adManager').adManager | null = null;
 const getAdManager = async () => {
@@ -143,14 +143,14 @@ const PiHeaderContent = memo(() => {
     : 'Tap to start earning ECOIN';
 
   return (
-    <div className="bg-background min-h-screen">
-      <div className="container-app pt-4 safe-top pb-24 space-y-4">
+    <div className="bg-background h-[100dvh] flex flex-col overflow-hidden">
+      <div className="container-app flex-1 flex flex-col pt-3 safe-top pb-20 gap-3 min-h-0">
 
-        {/* Header — Eco brand + bell + theme */}
-        <header className="flex items-center justify-between">
+        {/* ── HEADER ── */}
+        <header className="flex items-center justify-between flex-shrink-0">
           <button
             onClick={() => navigate('/profile')}
-            className="flex items-center gap-2.5 active:scale-[0.98] transition-transform"
+            className="flex items-center gap-2.5 active:scale-[0.98] transition-transform touch-manipulation"
           >
             <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center overflow-hidden">
               <img src={ecoLogo} alt="Eco" className="w-5 h-5 object-contain" />
@@ -166,181 +166,167 @@ const PiHeaderContent = memo(() => {
           </button>
           <div className="flex items-center gap-1">
             {isAdmin && (
-              <Button variant="ghost" size="icon" className="w-9 h-9" onClick={() => navigate('/admin')} title="Admin">
+              <button
+                onClick={() => navigate('/admin')}
+                className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-muted/50 touch-manipulation"
+              >
                 <Shield className="w-[18px] h-[18px] text-primary" />
-              </Button>
+              </button>
             )}
-            <Button variant="ghost" size="icon" className="w-9 h-9" onClick={() => navigate('/settings')} title="Notifications">
+            <button
+              onClick={() => navigate('/settings')}
+              className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-muted/50 touch-manipulation"
+            >
               <Bell className="w-[18px] h-[18px] text-foreground" strokeWidth={1.75} />
-            </Button>
+            </button>
             <ThemeToggle />
           </div>
         </header>
 
-        {/* BALANCE HERO — dark card with primary top accent */}
-        <div className="relative rounded-xl bg-card border border-border/50 overflow-hidden">
+        {/* ── BALANCE CARD ── */}
+        <div className="relative rounded-xl bg-card border border-border/50 overflow-hidden flex-shrink-0">
           <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent" />
-          <div className="p-5">
-            <div className="flex items-start justify-between mb-3">
-              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-[0.2em]">
+          <div className="p-4 flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-[0.2em] mb-1">
                 ECOIN Balance
               </p>
-              <button
-                onClick={() => navigate('/wallet')}
-                className="w-9 h-9 -mt-1 -mr-1 rounded-lg bg-primary/10 text-primary flex items-center justify-center active:scale-95 transition-transform touch-manipulation"
-                aria-label="Wallet"
-              >
-                <Wallet className="w-[18px] h-[18px]" strokeWidth={2} />
-              </button>
-            </div>
-
-            {isBalanceLoading ? (
-              <Skeleton className="h-10 w-44 mb-3" />
-            ) : (
-              <div className="flex items-baseline gap-1.5 mb-3">
-                <span className="font-mono text-[40px] leading-none font-bold tracking-tight tabular-nums text-foreground">
-                  {displayBalance.toFixed(6)}
-                </span>
-                <span className="text-[11px] text-muted-foreground font-semibold">ECOIN</span>
+              {isBalanceLoading ? (
+                <Skeleton className="h-8 w-36" />
+              ) : (
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-mono text-[28px] leading-none font-bold tracking-tight tabular-nums text-foreground">
+                    {displayBalance.toFixed(6)}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground font-semibold">ECOIN</span>
+                </div>
+              )}
+              <div className="flex items-center gap-1.5 flex-wrap mt-2">
+                {isMining && (
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20">
+                    <span className="relative flex w-1.5 h-1.5">
+                      <span className="absolute inset-0 rounded-full bg-primary animate-ping opacity-75" />
+                      <span className="relative rounded-full w-1.5 h-1.5 bg-primary" />
+                    </span>
+                    <span className="text-[9px] font-semibold text-primary">Mining</span>
+                  </div>
+                )}
+                {miningRate > 0 && (
+                  <div className="px-2 py-0.5 rounded-full bg-muted/60">
+                    <span className="text-[9px] font-medium text-muted-foreground tabular-nums">
+                      {miningRate.toFixed(4)}/hr
+                    </span>
+                  </div>
+                )}
+                {boostMultiplier > 1 && (
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/15 border border-primary/25">
+                    <Zap className="w-2.5 h-2.5 text-primary" fill="currentColor" />
+                    <span className="text-[9px] font-bold text-primary tabular-nums">
+                      {boostMultiplier.toFixed(1)}x
+                    </span>
+                  </div>
+                )}
               </div>
-            )}
-
-            <div className="flex items-center gap-2 flex-wrap">
-              {isMining && (
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20">
-                  <span className="relative flex w-1.5 h-1.5">
-                    <span className="absolute inset-0 rounded-full bg-primary animate-ping opacity-75" />
-                    <span className="relative rounded-full w-1.5 h-1.5 bg-primary" />
-                  </span>
-                  <span className="text-[10px] font-semibold text-primary">Mining</span>
-                </div>
-              )}
-              {miningRate > 0 && (
-                <div className="px-2.5 py-1 rounded-full bg-muted/60">
-                  <span className="text-[10px] font-medium text-muted-foreground tabular-nums">
-                    {miningRate.toFixed(4)}/hr
-                  </span>
-                </div>
-              )}
-              {streak > 0 && (
-                <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
-                  <span className="text-[10px]">🔥</span>
-                  <span className="text-[10px] font-bold text-amber-500 tabular-nums">{streak}</span>
-                </div>
-              )}
             </div>
+
+            <button
+              onClick={() => navigate('/wallet')}
+              className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center active:scale-95 transition-transform touch-manipulation flex-shrink-0"
+              aria-label="Wallet"
+            >
+              <Wallet className="w-[18px] h-[18px]" strokeWidth={2} />
+            </button>
           </div>
         </div>
 
-        {/* Active boost indicator */}
-        {boostMultiplier > 1 && (
-          <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-primary/8 border border-primary/15">
-            <span className="text-xs font-semibold text-primary">⚡ {boostMultiplier}x Boost Active</span>
-            <BoostCountdown boostMultiplier={boostMultiplier} />
-          </div>
-        )}
+        {/* ── EARTH MINING BUTTON — fills remaining space ── */}
+        <div className="flex-1 flex flex-col items-center justify-center min-h-0 gap-3">
+          <p className="text-center text-[12px] font-medium text-muted-foreground px-4">
+            {isSessionPaused
+              ? 'Session 1 complete — tap to start Session 2'
+              : isMining
+              ? 'Mining in progress'
+              : streak > 0
+              ? 'Mine today to protect your streak'
+              : 'Tap to start earning ECOIN'}
+          </p>
 
-        {/* Dynamic state message */}
-        <p className="text-center text-[12px] font-medium text-muted-foreground -mb-1">
-          {stateMessage}
-        </p>
+          <MiningEarthSection
+            isMining={isMining}
+            isLoading={isLoading}
+            isSessionPaused={isSessionPaused}
+            sessionNumber={sessionNumber}
+            onTap={handleMiningToggle}
+          />
+        </div>
 
-        {/* Earth Mining Button + Timer (timer-bound, isolated re-renders) */}
-        <MiningEarthSection
-          isMining={isMining}
-          isLoading={isLoading}
-          isSessionPaused={isSessionPaused}
-          sessionNumber={sessionNumber}
-          onTap={handleMiningToggle}
-        />
-
-        {isSessionPaused && (
-          <div className="flex justify-center">
-            <div className="px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/25">
-              <span className="text-[11px] font-semibold text-amber-500">
-                Session 1 Complete — Tap to continue
-              </span>
+        {/* ── BOTTOM DOCK: stats + actions in one row ── */}
+        <div className="flex-shrink-0 space-y-2.5">
+          {/* Stats row */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="text-center">
+              <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">Rate/hr</p>
+              <p className="font-mono text-[13px] font-bold text-foreground tabular-nums">
+                {miningRate.toFixed(4)}
+              </p>
+            </div>
+            <div className="text-center border-x border-border/50">
+              <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">Streak</p>
+              <p className="font-mono text-[13px] font-bold text-foreground tabular-nums">
+                {streak > 0 ? `🔥 ${streak}d` : '—'}
+              </p>
+            </div>
+            <div className="text-center">
+              <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">Session</p>
+              <p className="font-mono text-[13px] font-bold text-foreground tabular-nums">
+                {sessionNumber}/2
+              </p>
             </div>
           </div>
-        )}
 
-        {/* QUICK STATS ROW */}
-        <div className="grid grid-cols-3 gap-2 px-1">
-          <div className="text-center">
-            <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
-              Today
-            </p>
-            <p className="font-mono text-[15px] font-bold text-foreground tabular-nums">
-              {miningRate.toFixed(4)}
-            </p>
-          </div>
-          <div className="text-center border-x border-border/50">
-            <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
+          {/* Actions row */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowSpeedModal(true)}
+              className={cn(
+                "flex-1 h-11 rounded-xl flex items-center justify-center",
+                "gap-1.5 text-[11px] font-semibold transition-all",
+                "active:scale-[0.97] touch-manipulation border",
+                boostMultiplier > 1 || isBoostActive
+                  ? "bg-primary/15 border-primary/30 text-primary"
+                  : "bg-muted/50 border-border/50 text-foreground"
+              )}
+              aria-label="Boost"
+            >
+              <Zap className="w-4 h-4" fill={boostMultiplier > 1 ? "currentColor" : "none"} />
               Boost
-            </p>
-            <p className="font-mono text-[15px] font-bold text-foreground tabular-nums">
-              {boostMultiplier.toFixed(1)}x
-            </p>
-          </div>
-          <div className="text-center">
-            <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
-              Session
-            </p>
-            <p className="font-mono text-[15px] font-bold text-foreground tabular-nums">
-              {sessionNumber}/2
-            </p>
+            </button>
+
+            <button
+              onClick={() => setShowInviteModal(true)}
+              className="flex-1 h-11 rounded-xl flex items-center justify-center
+                         gap-1.5 text-[11px] font-semibold bg-muted/50
+                         border border-border/50 text-foreground
+                         active:scale-[0.97] touch-manipulation transition-all"
+              aria-label="Invite"
+            >
+              <Users className="w-4 h-4" />
+              Invite
+            </button>
+
+            <button
+              onClick={() => setShowMiningStats(true)}
+              className="flex-1 h-11 rounded-xl flex items-center justify-center
+                         gap-1.5 text-[11px] font-semibold bg-muted/50
+                         border border-border/50 text-foreground
+                         active:scale-[0.97] touch-manipulation transition-all"
+              aria-label="Stats"
+            >
+              <BarChart3 className="w-4 h-4" />
+              Stats
+            </button>
           </div>
         </div>
-
-        {/* ACTION BUTTONS — 3 icon row */}
-        <div className="flex items-center justify-center gap-3">
-          <button
-            onClick={() => setShowSpeedModal(true)}
-            className={cn(
-              "relative w-12 h-12 rounded-xl flex items-center justify-center",
-              "transition-all active:scale-95 touch-manipulation",
-              boostMultiplier > 1
-                ? "bg-primary/20 border border-primary/40 text-primary"
-                : isBoostActive
-                ? "bg-yellow-500/20 border border-yellow-500/40 text-yellow-500"
-                : "bg-muted/50 border border-border/50 text-foreground"
-            )}
-            aria-label="Boost mining speed"
-          >
-            <Flame
-              className="w-[20px] h-[20px]"
-              strokeWidth={2}
-              fill={boostMultiplier > 1 || isBoostActive ? "currentColor" : "none"}
-            />
-            {boostMultiplier > 1 && (
-              <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[9px] font-bold leading-none tabular-nums">
-                {boostMultiplier}x
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setShowInviteModal(true)}
-            className="w-12 h-12 rounded-xl bg-muted/50 border border-border/50 text-foreground flex items-center justify-center transition-all active:scale-95 touch-manipulation"
-            aria-label="Invite"
-          >
-            <Users className="w-[20px] h-[20px]" strokeWidth={2} />
-          </button>
-          <button
-            onClick={() => setShowMiningStats(true)}
-            className="w-12 h-12 rounded-xl bg-muted/50 border border-border/50 text-foreground flex items-center justify-center transition-all active:scale-95 touch-manipulation"
-            aria-label="Stats"
-          >
-            <BarChart3 className="w-[20px] h-[20px]" strokeWidth={2} />
-          </button>
-        </div>
-
-        {/* Streak — compact */}
-        <StreakCardSimple streak={streak} isLoading={isStreakLoading} />
-
-        {/* Banner Ad */}
-        <Suspense fallback={null}>
-          <BannerAdSlot className="rounded-xl overflow-hidden" />
-        </Suspense>
       </div>
 
       {/* Modals */}
