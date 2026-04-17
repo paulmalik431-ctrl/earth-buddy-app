@@ -1,23 +1,18 @@
 /**
  * Schedule Mining Reminder Edge Function
- * 
- * Called when a mining session ends to schedule a reminder push notification
- * This ensures notifications are SERVER-TRIGGERED, not client-triggered
- * 
- * The notification will be delivered even if the app is:
- * - Closed
- * - Backgrounded
- * - Phone screen is locked
+ *
+ * Called when a mining session ends to schedule a reminder push notification.
+ * Uses tag-based targeting (filter on `uid` tag) so notifications are
+ * server-triggered and delivered regardless of app foreground state.
  */
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 interface ReminderRequest {
   user_id: string;
   reminder_type: 'mining_end' | 'streak_risk' | 'daily_reminder';
-  delay_minutes?: number;  // How long to wait before sending (default: immediate)
-  streak_days?: number;    // Current streak (for streak_risk type)
+  delay_minutes?: number;
+  streak_days?: number;
 }
 
 Deno.serve(async (req) => {
@@ -28,8 +23,6 @@ Deno.serve(async (req) => {
   try {
     const ONESIGNAL_APP_ID = Deno.env.get("ONESIGNAL_APP_ID");
     const ONESIGNAL_REST_API_KEY = Deno.env.get("ONESIGNAL_REST_API_KEY");
-    const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
     if (!ONESIGNAL_APP_ID || !ONESIGNAL_REST_API_KEY) {
       console.log("[reminder] OneSignal not configured - skipping notification");
@@ -49,29 +42,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Look up player ID from user_push_tokens
-    const supabaseAdmin = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
-    const { data: tokenRow } = await supabaseAdmin
-      .from('user_push_tokens')
-      .select('token')
-      .eq('user_id', user_id)
-      .order('last_seen_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    const playerId = tokenRow?.token;
-    if (!playerId) {
-      console.log('[reminder] No player ID found for user:', user_id);
-      return new Response(
-        JSON.stringify({ success: false, reason: 'no_player_id' }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Get notification content based on type
     let title: string;
     let message: string;
-    
+
     switch (reminder_type) {
       case 'mining_end':
         title = "⛏️ Ready to mine again!";
@@ -79,7 +52,7 @@ Deno.serve(async (req) => {
         break;
       case 'streak_risk':
         title = "🔥 Don't lose your streak!";
-        message = streak_days > 0 
+        message = streak_days > 0
           ? `Your ${streak_days}-day streak is at risk! Start mining now to keep it going.`
           : "Start mining to build your streak!";
         break;
@@ -92,33 +65,30 @@ Deno.serve(async (req) => {
         message = "Check your mining status";
     }
 
-    // Calculate send_after time
     let send_after: string | undefined;
     if (delay_minutes > 0) {
       const sendTime = new Date(Date.now() + delay_minutes * 60 * 1000);
       send_after = sendTime.toISOString();
     }
 
-    // Build OneSignal payload
     const notification = {
       app_id: ONESIGNAL_APP_ID,
-      include_player_ids: [playerId],
       contents: { en: message },
       headings: { en: title },
       url: "/home",
-      data: { 
+      data: {
         type: reminder_type,
         user_id,
         scheduled_at: new Date().toISOString()
       },
-      // Android settings
       small_icon: "ic_stat_onesignal_default",
       android_accent_color: "FF00B45A",
       android_channel_id: "mining-reminders",
-      // iOS settings
       ios_badgeType: "Increase",
       ios_badgeCount: 1,
-      // Scheduling
+      filters: [
+        { field: 'tag', key: 'uid', relation: '=', value: user_id },
+      ],
       ...(send_after && { send_after }),
     };
 
@@ -129,7 +99,6 @@ Deno.serve(async (req) => {
       title
     });
 
-    // Send to OneSignal
     const response = await fetch("https://onesignal.com/api/v1/notifications", {
       method: "POST",
       headers: {
@@ -143,12 +112,11 @@ Deno.serve(async (req) => {
 
     if (!response.ok) {
       console.error("[reminder] OneSignal error:", result);
-      // Don't fail the whole request - notification is optional
       return new Response(
-        JSON.stringify({ 
-          success: true, 
+        JSON.stringify({
+          success: true,
           notification_sent: false,
-          error: result.errors?.[0] || "OneSignal error" 
+          error: result.errors?.[0] || "OneSignal error"
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
@@ -160,8 +128,8 @@ Deno.serve(async (req) => {
     });
 
     return new Response(
-      JSON.stringify({ 
-        success: true, 
+      JSON.stringify({
+        success: true,
         notification_id: result.id,
         recipients: result.recipients,
         scheduled_for: send_after || 'immediate'
@@ -172,9 +140,9 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error("[reminder] Error:", error);
     return new Response(
-      JSON.stringify({ 
-        success: false, 
-        error: error instanceof Error ? error.message : "Unknown error" 
+      JSON.stringify({
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error"
       }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

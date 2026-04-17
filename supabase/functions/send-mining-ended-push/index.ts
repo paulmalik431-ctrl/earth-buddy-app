@@ -1,8 +1,8 @@
 /**
  * Send Mining Push Notification
- * 
- * Sends push notifications for mining session events.
- * Uses external_user_id first, falls back to player_id from user_push_tokens.
+ *
+ * Sends push notifications for mining session events using
+ * tag-based targeting (filters on the `uid` tag).
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const userId = claimsData.user.id;
+    const uid = claimsData.user.id;
 
     let payload: { type?: string } = {};
     try { payload = await req.json(); } catch {}
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     const { data: status } = await supabase
       .from('user_mining_status')
       .select('push_enabled')
-      .eq('user_id', userId)
+      .eq('user_id', uid)
       .maybeSingle();
 
     if (status && !status.push_enabled) {
@@ -86,33 +86,18 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Get player ID from DB
-    const { data: tokens } = await supabase
-      .from('user_push_tokens')
-      .select('token')
-      .eq('user_id', userId)
-      .order('last_seen_at', { ascending: false })
-      .limit(1);
+    console.log(`[Push] Sending ${notificationType} to user:`, uid.slice(0, 8));
 
-    const pushToken = tokens?.[0]?.token;
-
-    console.log(`[Push] Sending ${notificationType} to user:`, userId.slice(0, 8), '| player:', pushToken?.slice(0, 8) || 'none');
-
-    // Build OneSignal payload — try external user ID first, fall back to player ID
-    const onesignalPayload: Record<string, unknown> = {
+    const onesignalPayload = {
       app_id: ONESIGNAL_APP_ID,
       headings: { en: notification.title },
       contents: { en: notification.body },
       data: { type: notificationType, deepLink: 'eco://mining' },
       url: 'https://eco-app.lovable.app/home',
+      filters: [
+        { field: 'tag', key: 'uid', relation: '=', value: uid },
+      ],
     };
-
-    // Use player ID if available (more reliable), otherwise external user ID
-    if (pushToken) {
-      onesignalPayload.include_player_ids = [pushToken];
-    } else {
-      onesignalPayload.include_external_user_ids = [userId];
-    }
 
     const response = await fetch('https://onesignal.com/api/v1/notifications', {
       method: 'POST',
@@ -124,49 +109,17 @@ Deno.serve(async (req) => {
     });
 
     const result = await response.json();
-
-    // If first attempt got 0 recipients and we used player ID, try external user ID
-    if (pushToken && response.ok && result.recipients === 0) {
-      console.log('[Push] Player ID yielded 0 recipients, trying external user ID');
-      const fallbackPayload = { ...onesignalPayload };
-      delete fallbackPayload.include_player_ids;
-      fallbackPayload.include_external_user_ids = [userId];
-
-      const retryResponse = await fetch('https://onesignal.com/api/v1/notifications', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Basic ${ONESIGNAL_REST_API_KEY}`,
-        },
-        body: JSON.stringify(fallbackPayload),
-      });
-      const retryResult = await retryResponse.json();
-      console.log('[Push] Fallback result:', { id: retryResult.id, recipients: retryResult.recipients });
-
-      await supabase.from('notification_events').insert({
-        user_id: userId,
-        event_type: `${notificationType}_push`,
-        channel: 'push',
-        meta: { onesignal_id: retryResult.id, type: notificationType, fallback: true },
-      });
-
-      return new Response(
-        JSON.stringify({ success: retryResponse.ok, notification_id: retryResult.id, type: notificationType, fallback: true }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
     console.log('[Push] OneSignal response:', { id: result.id, recipients: result.recipients });
 
     await supabase.from('notification_events').insert({
-      user_id: userId,
+      user_id: uid,
       event_type: `${notificationType}_push`,
       channel: 'push',
-      meta: { onesignal_id: result.id, type: notificationType },
+      meta: { onesignal_id: result.id, type: notificationType, recipients: result.recipients },
     });
 
     return new Response(
-      JSON.stringify({ success: response.ok, notification_id: result.id, type: notificationType }),
+      JSON.stringify({ success: response.ok, notification_id: result.id, type: notificationType, recipients: result.recipients }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
