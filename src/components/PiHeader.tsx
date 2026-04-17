@@ -246,4 +246,37 @@ const PiHeaderContent = memo(() => {
 });
 
 PiHeaderContent.displayName = 'PiHeaderContent';
+
+// Isolated subtree that subscribes to MiningTimerContext.
+// Re-renders every second WITHOUT cascading into PiHeader.
+interface MiningEarthSectionProps {
+  isMining: boolean;
+  isLoading: boolean;
+  isSessionPaused: boolean;
+  sessionNumber: 1 | 2;
+  onTap: () => void;
+}
+const MiningEarthSection = memo(({ isMining, isLoading, isSessionPaused, sessionNumber, onTap }: MiningEarthSectionProps) => {
+  const { timeRemaining, liveEarnings, getProgress } = useMiningTimer();
+  const sessionExpired = isMining && timeRemaining <= 0;
+  const progress = getProgress();
+  return (
+    <>
+      <EarthMiningButton
+        isActive={isMining}
+        isPaused={sessionExpired || isSessionPaused}
+        isLoading={isLoading}
+        progress={progress}
+        earned={liveEarnings}
+        sessionNumber={sessionNumber}
+        onTap={onTap}
+      />
+      {isMining && !sessionExpired && !isSessionPaused && (
+        <SessionTimer timeRemaining={timeRemaining} isActive={true} className="py-1" />
+      )}
+    </>
+  );
+});
+MiningEarthSection.displayName = 'MiningEarthSection';
+
 export { PiHeaderContent as PiHeader };
