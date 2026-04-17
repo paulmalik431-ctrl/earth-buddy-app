@@ -61,13 +61,20 @@ export const SessionTimer = memo(({
   const time = formatTime(displayTime);
 
   return (
-    <div className={cn('flex items-center justify-center gap-2', className)}>
-      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-        Ends in
-      </span>
-      <span className="font-mono text-2xl font-bold text-foreground tabular-nums tracking-tight">
-        {time.hours}:{time.minutes}:{time.seconds}
-      </span>
+    <div className={cn('text-center', className)}>
+      {/* Label */}
+      <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
+        Time Remaining
+      </div>
+      
+      {/* Timer digits - monospace for stability */}
+      <div className="font-mono text-4xl font-bold text-foreground tracking-tight">
+        <span className="inline-block w-[1.2em] text-center">{time.hours}</span>
+        <span className="text-muted-foreground mx-0.5">:</span>
+        <span className="inline-block w-[1.2em] text-center">{time.minutes}</span>
+        <span className="text-muted-foreground mx-0.5">:</span>
+        <span className="inline-block w-[1.2em] text-center">{time.seconds}</span>
+      </div>
     </div>
   );
 });

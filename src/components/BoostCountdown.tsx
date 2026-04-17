@@ -18,9 +18,8 @@ export function BoostCountdown({ boostMultiplier }: BoostCountdownProps) {
   useEffect(() => {
     const fetchBoostExpiry = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.user) return;
-        const user = session.user;
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
 
         const now = new Date().toISOString();
         const { data: boosts } = await supabase
