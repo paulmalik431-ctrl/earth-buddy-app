@@ -215,17 +215,9 @@ export const loginWithGoogle = (): Promise<void> => {
       hasLogin: !!median?.google?.login,
     });
 
-    // Not in Median app — fall back to web OAuth redirect
     if (!median || !median.google) {
-      supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${window.location.origin}/home`,
-        },
-      }).then(({ error }) => {
-        if (error) reject(error);
-        else resolve();
-      }).catch(reject);
+      reject(new Error('Median bridge not found: median=' +
+        !!median + ' google=' + !!median?.google));
       return;
     }
 
