@@ -382,6 +382,20 @@ const PiHeaderContent = memo(() => {
       </Suspense>
       <RewardAnimation show={showRewardAnimation} amount={rewardAmount} onComplete={() => { setShowRewardAnimation(false); fetchRealBalance(); }} />
       <ReferralSuccessAnimation show={showReferralSuccess} onComplete={() => setShowReferralSuccess(false)} />
+      {showRecovery && (
+        <StreakRecoveryModal
+          open={showRecovery}
+          onOpenChange={setShowRecovery}
+          streakDays={streak}
+          recoverySecondsLeft={recoverySecondsLeft}
+          freezesAvailable={freezesAvailable}
+          ecoinBalance={typeof realBalance === 'number' ? realBalance : 0}
+          onRecovered={() => {
+            fetchStreak();
+            fetchRealBalance();
+          }}
+        />
+      )}
     </div>
   );
 });
