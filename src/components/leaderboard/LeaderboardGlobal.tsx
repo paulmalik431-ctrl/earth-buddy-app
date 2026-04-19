@@ -64,7 +64,8 @@ export const LeaderboardGlobal = () => {
       }
 
       // Fetch current user's rank
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
       if (user) {
         const { data: userData } = await supabase
           .from("leaderboard_current")
