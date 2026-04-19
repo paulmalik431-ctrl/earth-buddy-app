@@ -114,34 +114,29 @@ const Settings = () => {
         {/* Language */}
         <LanguageCard currentLanguage={currentLanguage} changeLanguage={changeLanguage} />
 
-        {/* What is ECOIN? */}
+        {/* About ECOIN */}
         <Card>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <span aria-hidden>💡</span> What is ECOIN?
+              <span aria-hidden>⛏️</span> About ECOIN
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground leading-relaxed">
-              ECOIN is a digital reward token you earn by mining daily. Unlike speculative crypto, ECOIN is designed for real-world redemption.
+              ECOIN is your mining reward. Earn it free daily just by tapping Start Mining.
             </p>
             <div className="space-y-2.5">
-              <div className="flex items-start gap-2.5 text-sm">
-                <span className="shrink-0" aria-hidden>⛏️</span>
-                <span className="text-foreground">Mine 1 ECOIN/day free (2 with Boost)</span>
-              </div>
-              <div className="flex items-start gap-2.5 text-sm">
-                <span className="shrink-0" aria-hidden>👥</span>
-                <span className="text-foreground">Earn passive ECOIN from your referral team</span>
-              </div>
-              <div className="flex items-start gap-2.5 text-sm">
-                <span className="shrink-0" aria-hidden>🛒</span>
-                <span className="text-foreground">Redeem for fuel, airtime & vouchers — Q3 2026</span>
-              </div>
-              <div className="flex items-start gap-2.5 text-sm">
-                <span className="shrink-0" aria-hidden>📈</span>
-                <span className="text-foreground">Early miners get the best accumulation rate</span>
-              </div>
+              {[
+                { icon: "⛏️", text: "Mine 1 ECOIN/day free (2 with Boost)" },
+                { icon: "🔥", text: "365-day streak unlocks redemption" },
+                { icon: "👥", text: "Earn passively from your referral team" },
+                { icon: "⚡", text: "Watch ads for +10% boost, any time" },
+              ].map((item) => (
+                <div key={item.text} className="flex items-start gap-2.5 text-sm">
+                  <span className="shrink-0" aria-hidden>{item.icon}</span>
+                  <span className="text-foreground">{item.text}</span>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
@@ -184,7 +179,7 @@ const Settings = () => {
         <Card className="bg-muted/10">
           <CardContent className="pt-6 text-center">
             <div className="text-sm text-muted-foreground space-y-1">
-              <p>Eco App v1.0</p>
+              <p>Eco App v1.0.0</p>
               <p className="text-xs">© 2026 Eco App. All rights reserved.</p>
             </div>
           </CardContent>
