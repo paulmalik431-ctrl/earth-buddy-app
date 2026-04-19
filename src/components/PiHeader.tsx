@@ -8,7 +8,6 @@ import { ReferralSuccessAnimation } from "./ReferralSuccessAnimation";
 import { ThemeToggle } from "./ThemeToggle";
 import { EarthMiningButton } from "./mining/EarthMiningButton";
 import { SessionTimer } from "./mining/SessionTimer";
-import { StreakCardSimple } from "./mining/StreakCardSimple";
 import { useStreakSimple } from "@/hooks/useStreakSimple";
 import { Skeleton } from "./ui/skeleton";
 import { Shield, Wallet, Bell, Flame, Users, BarChart3 } from "lucide-react";
@@ -24,13 +23,67 @@ import { cn } from "@/lib/utils";
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
 const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
 const MiningStatsModal = lazy(() => import("./MiningStatsModal").then(m => ({ default: m.MiningStatsModal })));
-const BannerAdSlot = lazy(() => import("./ads/BannerAdSlot").then(m => ({ default: m.BannerAdSlot })));
+
 
 let adManager: typeof import('@/services/adManager').adManager | null = null;
 const getAdManager = async () => {
   if (!adManager) { const m = await import('@/services/adManager'); adManager = m.adManager; }
   return adManager;
 };
+
+const TimerOrStreakCell = memo(({
+  isMining, streak, isBroken, atRisk, onPress
+}: {
+  isMining: boolean;
+  streak: number;
+  isBroken?: boolean;
+  atRisk?: boolean;
+  onPress: () => void;
+}) => {
+  const { timeRemaining } = useMiningTimer();
+
+  const fmt = (ms: number) => {
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor((ms % 3600000) / 60000);
+    const s = Math.floor((ms % 60000) / 1000);
+    if (h > 0) return `${h}:${String(m).padStart(2, '0')}`;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  if (isMining) {
+    return (
+      <div className="text-center">
+        <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
+          Ends in
+        </p>
+        <p className="font-mono text-[15px] font-bold text-primary tabular-nums">
+          {fmt(timeRemaining)}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      onClick={onPress}
+      className="text-center active:scale-[0.97] transition-transform touch-manipulation"
+    >
+      <p className={cn(
+        "text-[9px] uppercase tracking-wider font-semibold mb-1",
+        isBroken ? "text-amber-500" : "text-muted-foreground"
+      )}>
+        {isBroken ? '⚠️ Streak' : 'Streak'}
+      </p>
+      <p className={cn(
+        "font-mono text-[15px] font-bold tabular-nums",
+        streak > 0 ? "text-foreground" : "text-muted-foreground"
+      )}>
+        {streak > 0 ? `🔥 ${streak}d` : '—'}
+      </p>
+    </button>
+  );
+});
+TimerOrStreakCell.displayName = 'TimerOrStreakCell';
 
 const PiHeaderContent = memo(() => {
   const { toast } = useToast();
@@ -42,7 +95,7 @@ const PiHeaderContent = memo(() => {
   const [realBalance, setRealBalance] = useState<number | null>(cachedBalance);
   const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
   const [userName, setUserName] = useState('');
-  const { streak, isLoading: isStreakLoading, checkin } = useStreakSimple();
+  const { streak, checkin } = useStreakSimple();
 
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
   const [rewardAmount, setRewardAmount] = useState(0);
@@ -145,8 +198,8 @@ const PiHeaderContent = memo(() => {
     : 'Tap to start earning ECOIN';
 
   return (
-    <div className="bg-background min-h-screen">
-      <div className="container-app pt-4 safe-top pb-24 space-y-4">
+    <div className="bg-background h-[100dvh] flex flex-col overflow-hidden">
+      <div className="container-app pt-4 safe-top flex-1 flex flex-col gap-3 min-h-0 pb-20">
 
         {/* Header — Eco brand + bell + theme */}
         <header className="flex items-center justify-between">
@@ -224,12 +277,6 @@ const PiHeaderContent = memo(() => {
                   </span>
                 </div>
               )}
-              {streak > 0 && (
-                <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
-                  <span className="text-[10px]">🔥</span>
-                  <span className="text-[10px] font-bold text-amber-500 tabular-nums">{streak}</span>
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -242,19 +289,19 @@ const PiHeaderContent = memo(() => {
           </div>
         )}
 
-        {/* Dynamic state message */}
-        <p className="text-center text-[12px] font-medium text-muted-foreground -mb-1">
-          {stateMessage}
-        </p>
-
-        {/* Earth Mining Button + Timer (timer-bound, isolated re-renders) */}
-        <MiningEarthSection
-          isMining={isMining}
-          isLoading={isLoading}
-          isSessionPaused={isSessionPaused}
-          sessionNumber={sessionNumber}
-          onTap={handleMiningToggle}
-        />
+        {/* Earth Mining Button — fills remaining space */}
+        <div className="flex-1 flex flex-col items-center justify-center min-h-0">
+          <p className="text-center text-[12px] font-medium text-muted-foreground mb-3">
+            {stateMessage}
+          </p>
+          <MiningEarthSection
+            isMining={isMining}
+            isLoading={isLoading}
+            isSessionPaused={isSessionPaused}
+            sessionNumber={sessionNumber}
+            onTap={handleMiningToggle}
+          />
+        </div>
 
         {isSessionPaused && (
           <div className="flex justify-center">
@@ -276,13 +323,13 @@ const PiHeaderContent = memo(() => {
               {miningRate.toFixed(4)}
             </p>
           </div>
-          <div className="text-center border-x border-border/50">
-            <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
-              Boost
-            </p>
-            <p className="font-mono text-[15px] font-bold text-foreground tabular-nums">
-              {boostMultiplier.toFixed(1)}x
-            </p>
+          <div className="border-x border-border/50">
+            <TimerOrStreakCell
+              isMining={isMining}
+              streak={streak}
+              isBroken={false}
+              onPress={() => {}}
+            />
           </div>
           <div className="text-center">
             <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
@@ -336,13 +383,6 @@ const PiHeaderContent = memo(() => {
           </button>
         </div>
 
-        {/* Streak — compact */}
-        <StreakCardSimple streak={streak} isLoading={isStreakLoading} />
-
-        {/* Banner Ad */}
-        <Suspense fallback={null}>
-          <BannerAdSlot className="rounded-xl overflow-hidden" />
-        </Suspense>
       </div>
 
       {/* Modals */}
