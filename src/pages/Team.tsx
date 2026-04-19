@@ -1,198 +1,325 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, Copy, UserPlus, Zap, Calendar, Trophy, Globe, Map, Archive } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Users, Copy, Trophy, Zap, Globe, Map,
+  Archive, UserPlus, Share2, MessageCircle,
+  Send, MessageSquare, TrendingUp, Crown
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
-import { LeaderboardGlobal } from "@/components/leaderboard/LeaderboardGlobal";
-import { LeaderboardRegional } from "@/components/leaderboard/LeaderboardRegional";
-import { LeaderboardContinental } from "@/components/leaderboard/LeaderboardContinental";
-import { LeaderboardArchive } from "@/components/leaderboard/LeaderboardArchive";
-import { LeaderboardReferral } from "@/components/leaderboard/LeaderboardReferral";
-import { ReferralStats } from "@/components/ReferralStats";
-import { BannerAdSlot } from "@/components/ads/BannerAdSlot";
 import { useAuthSession } from "@/hooks/useAuthSession";
-// BottomNav is rendered by TabShell in App.tsx
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { LeaderboardGlobal } from "@/components/leaderboard/LeaderboardGlobal";
+import { LeaderboardReferral } from "@/components/leaderboard/LeaderboardReferral";
+import { cn } from "@/lib/utils";
+
+const REWARDS = [
+  { trigger: "Friend signs up & mines day 1", ecoin: "+0.05 ECOIN" },
+  { trigger: "Friend reaches 7-day streak", ecoin: "+0.10 ECOIN" },
+  { trigger: "Friend reaches 30-day streak", ecoin: "+0.25 ECOIN" },
+  { trigger: "Friend reaches 365-day streak", ecoin: "+1.00 ECOIN" },
+];
+
+interface TeamMember {
+  id: string;
+  invitee_id: string;
+  status: string;
+  created_at: string;
+  profile?: {
+    id: string;
+    full_name: string | null;
+    first_name: string | null;
+  };
+}
 
 const Team = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { userId, isAuthenticated } = useAuthSession();
+
   const [referralCode, setReferralCode] = useState("");
   const [teamCount, setTeamCount] = useState(0);
-  const [teamMembers, setTeamMembers] = useState<any[]>([]);
+  const [teamEarned, setTeamEarned] = useState(0);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => { fetchTeamData(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [userId, isAuthenticated]);
+  const referralLink = referralCode
+    ? `${window.location.origin}/?ref=${referralCode}` : "";
+  const shareMsg = `⛏️ Join Eco App — mine ECOIN free every day!\nUse my code: ${referralCode}\n${referralLink}`;
 
-  const fetchTeamData = async () => {
-    if (!isAuthenticated || !userId) { navigate("/auth"); return; }
-    const user = { id: userId };
-    const { data: profile } = await supabase.from("profiles").select("referral_code").eq("id", user.id).maybeSingle();
-    if (profile?.referral_code) setReferralCode(profile.referral_code);
-    const { data: referrals } = await supabase.from("referrals").select("id, invitee_id, status, created_at").eq("inviter_id", user.id);
-    const completed = referrals?.filter(r => r.status === "completed" || r.status === "first_session_complete") || [];
-    setTeamCount(completed.length);
-    if (completed.length > 0) {
-      const ids = completed.map(r => r.invitee_id);
-      const { data: profiles } = await supabase.from("profiles").select("id, full_name, first_name").in("id", ids);
-      setTeamMembers(completed.map(ref => ({ ...ref, profiles: profiles?.find(p => p.id === ref.invitee_id) })));
-    } else { setTeamMembers([]); }
-  };
+  const fetchTeamData = useCallback(async () => {
+    if (!isAuthenticated || !userId) {
+      navigate("/auth");
+      return;
+    }
+    try {
+      const [profileRes, referralsRes] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("referral_code")
+          .eq("id", userId)
+          .maybeSingle(),
+        supabase
+          .from("referrals")
+          .select("id, invitee_id, status, created_at")
+          .eq("inviter_id", userId),
+      ]);
+
+      if (profileRes.data?.referral_code) {
+        setReferralCode(profileRes.data.referral_code);
+      }
+
+      const refs = referralsRes.data ?? [];
+      const completed = refs.filter(
+        (r) => r.status === "completed" || r.status === "first_session_complete"
+      );
+      const earned = completed.length * 0.05;
+      setTeamCount(completed.length);
+      setTeamEarned(earned);
+
+      if (completed.length > 0) {
+        const ids = completed.map((r) => r.invitee_id);
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, full_name, first_name")
+          .in("id", ids);
+        setTeamMembers(
+          completed.map((ref) => ({
+            ...ref,
+            profile: profiles?.find((p) => p.id === ref.invitee_id),
+          }))
+        );
+      } else {
+        setTeamMembers([]);
+      }
+    } catch (e) {
+      console.error("[Team]", e);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [userId, isAuthenticated, navigate]);
+
+  useEffect(() => { fetchTeamData(); }, [fetchTeamData]);
 
   const copyLink = () => {
-    navigator.clipboard.writeText(`${window.location.origin}/?ref=${referralCode}`);
-    toast({ title: "✅ Link Copied!", description: "Share with friends to earn ECOIN" });
+    navigator.clipboard.writeText(referralLink);
+    toast({
+      title: "Link copied!",
+      description: "Share it to earn ECOIN from their mining",
+    });
+  };
+
+  const shareWhatsApp = () =>
+    window.open(`https://wa.me/?text=${encodeURIComponent(shareMsg)}`, "_blank");
+  const shareTelegram = () =>
+    window.open(
+      `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent(shareMsg)}`,
+      "_blank"
+    );
+  const shareNative = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: "Join Eco App",
+          text: shareMsg,
+          url: referralLink,
+        });
+      } catch {}
+    } else copyLink();
   };
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      {/* Header */}
-      <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-xl border-b border-border/50 px-5 py-4 safe-top">
-        <div className="max-w-md mx-auto flex items-center justify-center gap-2">
-          <Trophy className="w-5 h-5 text-primary" />
-          <h1 className="text-xl font-bold text-foreground">Team & Leaderboard</h1>
+      <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-md border-b border-border/40">
+        <div className="flex items-center gap-2 px-4 h-14">
+          <Users className="w-5 h-5 text-primary" />
+          <h1 className="text-lg font-bold">Team</h1>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-md mx-auto px-5 py-5 space-y-5">
-        <Tabs defaultValue="my-team" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-5 h-11">
-            <TabsTrigger value="my-team" className="flex items-center gap-1.5 text-sm font-medium">
-              <Users className="w-4 h-4" /> My Team
+      <main className="px-4 py-4">
+        <Tabs defaultValue="invite" className="w-full">
+          <TabsList className="grid grid-cols-2 w-full mb-4">
+            <TabsTrigger value="invite" className="gap-1.5">
+              <UserPlus className="w-3.5 h-3.5" /> Invite
             </TabsTrigger>
-            <TabsTrigger value="leaderboard" className="flex items-center gap-1.5 text-sm font-medium">
-              <Trophy className="w-4 h-4" /> Leaderboard
+            <TabsTrigger value="ranks" className="gap-1.5">
+              <Trophy className="w-3.5 h-3.5" /> Ranks
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="my-team" className="space-y-5">
-            <ReferralStats />
-
-            {/* Stats */}
+          {/* INVITE TAB */}
+          <TabsContent value="invite" className="space-y-4 mt-0">
+            {/* Stats row */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="card-premium p-5 text-center">
-                <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-2">
-                  <Users className="w-6 h-6 text-primary" />
+              <div className="rounded-xl border border-border/50 bg-card p-4">
+                <div className="text-2xl font-bold">
+                  {isLoading ? "—" : teamCount}
                 </div>
-                <div className="text-2xl font-bold text-foreground">{teamCount}</div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">Team Members</div>
+                <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-0.5">
+                  Active Members
+                </div>
               </div>
-              <div className="card-premium p-5 text-center">
-                <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-2">
-                  <Zap className="w-6 h-6 text-primary" />
+              <div className="rounded-xl border border-border/50 bg-gradient-to-br from-primary/10 to-primary/5 p-4">
+                <div className="text-2xl font-bold text-primary">
+                  {isLoading ? "—" : teamEarned.toFixed(2)}
                 </div>
-                <div className="text-2xl font-bold text-primary">{(teamCount * 0.05).toFixed(2)}</div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">ECOIN Earned</div>
+                <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-0.5">
+                  ECOIN Earned
+                </div>
               </div>
             </div>
 
-            {/* Invite card */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <UserPlus className="w-5 h-5 text-primary" />
-                  Invite Friends
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="rounded-xl bg-muted/30 p-3">
-                  <p className="text-[11px] text-muted-foreground mb-1.5">Your Referral Code</p>
+            {/* Referral code + share */}
+            <Card className="border-border/50">
+              <CardContent className="p-5 space-y-4">
+                <div>
+                  <div className="text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+                    Your referral code
+                  </div>
                   <div className="flex items-center gap-2">
-                    <code className="flex-1 text-sm font-mono bg-background px-3 py-2 rounded-lg border border-border text-primary truncate">
-                      {referralCode || "loading..."}
-                    </code>
-                    <Button size="sm" onClick={copyLink} disabled={!referralCode} className="shrink-0">
+                    <div className="flex-1 px-4 py-3 rounded-xl bg-muted/40 border border-border/40 font-mono text-base font-bold tracking-wider truncate">
+                      {referralCode || "—"}
+                    </div>
+                    <button
+                      onClick={copyLink}
+                      disabled={!referralCode}
+                      className="p-3 rounded-xl bg-primary text-primary-foreground active:scale-[0.97] touch-manipulation disabled:opacity-50"
+                      aria-label="Copy"
+                    >
                       <Copy className="w-4 h-4" />
-                    </Button>
+                    </button>
                   </div>
                 </div>
-                <div className="rounded-xl bg-muted/20 p-4 border border-border/30 space-y-2.5">
-                  <p className="text-sm font-semibold text-foreground">Referral rewards</p>
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-muted-foreground">Friend signs up & mines</span>
-                    <span className="text-primary font-semibold tabular-nums">+0.05 ECOIN</span>
-                  </div>
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-muted-foreground">Friend mines for 7 days</span>
-                    <span className="text-primary font-semibold tabular-nums">+0.10 ECOIN</span>
-                  </div>
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-muted-foreground">Friend mines for 30 days</span>
-                    <span className="text-primary font-semibold tabular-nums">+0.25 ECOIN</span>
-                  </div>
-                  <div className="flex justify-between items-center text-xs pt-2 border-t border-border/40">
-                    <span className="text-foreground font-medium">10 active friends =</span>
-                    <span className="text-primary font-bold tabular-nums">~4 ECOIN/mo</span>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed pt-1">
-                    No limit on invites. Team earnings are passive — they mine, you earn.
-                  </p>
+
+                <div className="text-[11px] text-muted-foreground uppercase tracking-wider">
+                  Share via
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    onClick={shareWhatsApp}
+                    disabled={!referralCode}
+                    className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-border/40 bg-card hover:bg-muted/40 active:scale-[0.97] touch-manipulation disabled:opacity-50"
+                  >
+                    <MessageCircle className="w-5 h-5 text-green-500" />
+                    <span className="text-[11px] font-medium">WhatsApp</span>
+                  </button>
+                  <button
+                    onClick={shareTelegram}
+                    disabled={!referralCode}
+                    className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-border/40 bg-card hover:bg-muted/40 active:scale-[0.97] touch-manipulation disabled:opacity-50"
+                  >
+                    <Send className="w-5 h-5 text-blue-500" />
+                    <span className="text-[11px] font-medium">Telegram</span>
+                  </button>
+                  <button
+                    onClick={shareNative}
+                    disabled={!referralCode}
+                    className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-border/40 bg-card hover:bg-muted/40 active:scale-[0.97] touch-manipulation disabled:opacity-50"
+                  >
+                    <Share2 className="w-5 h-5 text-primary" />
+                    <span className="text-[11px] font-medium">More</span>
+                  </button>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Members */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Team Members ({teamCount})</CardTitle>
+            {/* Reward tiers */}
+            <Card className="border-border/50">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-amber-500" />
+                  Reward Tiers
+                </CardTitle>
               </CardHeader>
-              <CardContent>
-                {teamMembers.length > 0 ? (
-                  <div className="space-y-2">
+              <CardContent className="space-y-2">
+                <div className="space-y-2">
+                  {REWARDS.map((r, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between gap-3 p-3 rounded-lg bg-muted/30 border border-border/30"
+                    >
+                      <span className="text-xs text-muted-foreground flex-1">
+                        {r.trigger}
+                      </span>
+                      <span className="text-xs font-bold text-primary shrink-0 tabular-nums">
+                        {r.ecoin}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed pt-1">
+                  Rewards are credited automatically as your friends mine.
+                  No limit on team size.
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Team members list */}
+            {teamMembers.length > 0 && (
+              <Card className="border-border/50">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm">
+                    Your Team ({teamCount})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="divide-y divide-border/40">
                     {teamMembers.slice(0, 10).map((m, i) => (
-                      <div key={m.id} className="flex items-center justify-between p-3 rounded-xl bg-muted/20 border border-border/30">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-primary/15 flex items-center justify-center text-primary font-bold text-sm">{i + 1}</div>
-                          <div>
-                            <p className="text-sm font-medium text-foreground">{m.profiles?.full_name || m.profiles?.first_name || "Member"}</p>
-                            <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                              <Calendar className="w-3 h-3" />
-                              {new Date(m.created_at).toLocaleDateString()}
-                            </p>
+                      <div
+                        key={m.id}
+                        className="flex items-center gap-3 px-5 py-3"
+                      >
+                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary shrink-0">
+                          {i + 1}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-semibold truncate">
+                            {m.profile?.full_name ||
+                             m.profile?.first_name ||
+                             "Member"}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground">
+                            Joined{" "}
+                            {new Date(m.created_at).toLocaleDateString()}
                           </div>
                         </div>
-                        <span className="text-[11px] font-semibold text-primary">Active</span>
+                        <div className="text-[11px] font-medium text-primary px-2 py-0.5 rounded-full bg-primary/10 shrink-0">
+                          Active
+                        </div>
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <div className="text-center py-10">
-                    <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3">
-                      <Users className="w-6 h-6 text-muted-foreground" />
-                    </div>
-                    <p className="text-sm font-medium text-foreground mb-1">No team members yet</p>
-                    <p className="text-xs text-muted-foreground mb-4">Share your code to get started</p>
-                    <Button onClick={copyLink} variant="outline" size="sm">
-                      <Copy className="w-4 h-4 mr-2" /> Copy Referral Link
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
 
-          <TabsContent value="leaderboard" className="space-y-5">
-            <Tabs defaultValue="referrals" className="w-full">
-              <TabsList className="grid w-full grid-cols-5 mb-4">
-                <TabsTrigger value="referrals" className="text-xs px-1"><Users className="w-3 h-3 mr-0.5" />Refs</TabsTrigger>
-                <TabsTrigger value="global" className="text-xs px-1"><Globe className="w-3 h-3 mr-0.5" />Global</TabsTrigger>
-                <TabsTrigger value="regional" className="text-xs px-1"><Map className="w-3 h-3 mr-0.5" />Region</TabsTrigger>
-                <TabsTrigger value="continental" className="text-xs px-1">🌍</TabsTrigger>
-                <TabsTrigger value="archive" className="text-xs px-1"><Archive className="w-3 h-3 mr-0.5" />Past</TabsTrigger>
+          {/* LEADERBOARD TAB */}
+          <TabsContent value="ranks" className="mt-0">
+            <Tabs defaultValue="global" className="w-full">
+              <TabsList className="grid grid-cols-2 w-full mb-3">
+                <TabsTrigger value="global" className="gap-1.5">
+                  <Globe className="w-3.5 h-3.5" /> Global
+                </TabsTrigger>
+                <TabsTrigger value="referrals" className="gap-1.5">
+                  <UserPlus className="w-3.5 h-3.5" /> Referrals
+                </TabsTrigger>
               </TabsList>
-              <TabsContent value="referrals"><LeaderboardReferral /></TabsContent>
-              <TabsContent value="global"><LeaderboardGlobal /></TabsContent>
-              <TabsContent value="regional"><LeaderboardRegional /></TabsContent>
-              <TabsContent value="continental"><LeaderboardContinental /></TabsContent>
-              <TabsContent value="archive"><LeaderboardArchive /></TabsContent>
+              <TabsContent value="global" className="mt-0">
+                <LeaderboardGlobal />
+              </TabsContent>
+              <TabsContent value="referrals" className="mt-0">
+                <LeaderboardReferral />
+              </TabsContent>
             </Tabs>
           </TabsContent>
         </Tabs>
-
-        <BannerAdSlot className="rounded-2xl overflow-hidden" />
-      </div>
+      </main>
     </div>
   );
 };
