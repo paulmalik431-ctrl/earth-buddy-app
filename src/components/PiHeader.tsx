@@ -95,7 +95,7 @@ const PiHeaderContent = memo(() => {
   const [realBalance, setRealBalance] = useState<number | null>(cachedBalance);
   const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
   const [userName, setUserName] = useState('');
-  const { streak, isLoading: isStreakLoading, checkin } = useStreakSimple();
+  const { streak, checkin } = useStreakSimple();
 
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
   const [rewardAmount, setRewardAmount] = useState(0);
