@@ -276,14 +276,22 @@ const PiHeaderContent = memo(() => {
               {miningRate.toFixed(4)}
             </p>
           </div>
-          <div className="text-center border-x border-border/50">
+          <button
+            type="button"
+            onClick={() => (isBroken || atRisk) && setShowRecovery(true)}
+            disabled={!(isBroken || atRisk)}
+            className={cn(
+              "text-center border-x border-border/50 transition-all",
+              isBroken && "bg-amber-500/10 rounded-lg"
+            )}
+          >
             <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
-              Boost
+              {isBroken ? '⚠️ Streak' : 'Streak'}
             </p>
             <p className="font-mono text-[15px] font-bold text-foreground tabular-nums">
-              {boostMultiplier.toFixed(1)}x
+              {streak > 0 ? `🔥 ${streak}d` : '—'}
             </p>
-          </div>
+          </button>
           <div className="text-center">
             <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
               Session
