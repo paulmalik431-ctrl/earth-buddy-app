@@ -303,9 +303,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         
         // Send push notification for session 1 end
         // Uses exact copy: "Mining paused" / "Session 1 is complete. Tap Continue Mining..."
-        sendMiningEndedNotification('session_1_ended').catch(e => {
-          console.log('[useMiningSession] Session 1 end push failed:', e);
-        });
+        sendMiningEndedNotification('session_1_ended').catch(() => {});
         
         toast({
           title: "⏸️ Session 1 Complete!",
@@ -317,9 +315,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         
         // Send push notification for daily mining complete
         // Uses exact copy: "Daily mining complete" / "You finished today's mining..."
-        sendMiningEndedNotification('daily_complete').catch(e => {
-          console.log('[useMiningSession] Daily complete push failed:', e);
-        });
+        sendMiningEndedNotification('daily_complete').catch(() => {});
         
         toast({
           title: "🎉 Daily Mining Complete!",

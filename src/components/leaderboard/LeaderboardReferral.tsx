@@ -25,7 +25,8 @@ export const LeaderboardReferral = () => {
 
   const fetchReferralLeaderboard = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
 
       // Fetch user's referral code from profiles
       if (user) {

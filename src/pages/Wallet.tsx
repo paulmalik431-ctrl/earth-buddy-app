@@ -5,7 +5,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BottomNav } from "@/components/BottomNav";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { format } from "date-fns";
 
@@ -157,8 +156,6 @@ const Wallet = () => {
           </CardContent>
         </Card>
       </main>
-
-      <BottomNav />
     </div>
   );
 };
