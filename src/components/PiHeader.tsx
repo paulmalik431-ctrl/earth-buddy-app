@@ -224,12 +224,6 @@ const PiHeaderContent = memo(() => {
                   </span>
                 </div>
               )}
-              {streak > 0 && (
-                <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
-                  <span className="text-[10px]">🔥</span>
-                  <span className="text-[10px] font-bold text-amber-500 tabular-nums">{streak}</span>
-                </div>
-              )}
             </div>
           </div>
         </div>

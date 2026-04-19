@@ -216,8 +216,16 @@ export const loginWithGoogle = (): Promise<void> => {
     });
 
     if (!median || !median.google) {
-      reject(new Error('Median bridge not found: median=' +
-        !!median + ' google=' + !!median?.google));
+      // Browser/web fallback — OAuth redirect flow
+      supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin + '/home',
+        },
+      }).then(({ error }) => {
+        if (error) reject(error);
+        else resolve();
+      }).catch(reject);
       return;
     }
 

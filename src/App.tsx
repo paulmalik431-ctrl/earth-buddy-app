@@ -92,8 +92,10 @@ function AppContent() {
   useNotificationRegistration();
 
   const handleStreakUpdate = useCallback((newStreak: number) => {
-    setCelebrationStreak(newStreak);
-    setShowStreakCelebration(true);
+    if (newStreak > 1) {
+      setCelebrationStreak(newStreak);
+      setShowStreakCelebration(true);
+    }
   }, []);
 
   const handleReward = useCallback((amount: number) => {

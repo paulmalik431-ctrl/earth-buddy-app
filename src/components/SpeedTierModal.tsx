@@ -94,7 +94,7 @@ export const SpeedTierModal = ({
     }
   };
 
-  const boostedRate = currentRate * 2;
+  const boostedRate = currentRate * 1.1;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -132,20 +132,14 @@ export const SpeedTierModal = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="font-bold text-foreground text-sm">
-                      Watch Ad — Get 2x Boost
+                      Watch Ad — Get +10% Boost
                     </span>
                     <span className="text-[10px] font-bold text-primary bg-primary/20 px-2 py-0.5 rounded-full">
                       FREE
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Boosts your rate from{" "}
-                    <span className="font-mono text-foreground">{currentRate.toFixed(4)}</span>
-                    {" "}→{" "}
-                    <span className="font-mono text-primary font-semibold">
-                      {boostedRate.toFixed(4)}
-                    </span>
-                    /hr for 1 hour
+                    Adds +10% to your mining rate for 30 minutes
                   </p>
                 </div>
               </div>
@@ -169,7 +163,7 @@ export const SpeedTierModal = ({
               <CheckCircle className="w-12 h-12 text-green-500 mx-auto" strokeWidth={2.5} />
               <div>
                 <p className="font-bold text-foreground text-base mb-1">
-                  2x Boost Activated! ⚡
+                  +10% Boost Activated! ⚡
                 </p>
                 <p className="text-sm text-muted-foreground mb-2">
                   Your mining rate is now{" "}

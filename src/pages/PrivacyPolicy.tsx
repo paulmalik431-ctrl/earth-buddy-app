@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 const PrivacyPolicy = () => {
   const navigate = useNavigate();
-  const lastUpdated = "December 17, 2024";
+  const lastUpdated = "April 2026";
   const appName = "Eco App";
   const companyEmail = "privacy@ecoapp.com";
 
