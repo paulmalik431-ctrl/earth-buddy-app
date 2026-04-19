@@ -10,6 +10,7 @@ import { EarthMiningButton } from "./mining/EarthMiningButton";
 import { SessionTimer } from "./mining/SessionTimer";
 import { StreakCardSimple } from "./mining/StreakCardSimple";
 import { useStreakSimple } from "@/hooks/useStreakSimple";
+import { StreakRecoveryModal } from "./mining/StreakRecoveryModal";
 import { Skeleton } from "./ui/skeleton";
 import { Shield, Wallet, Bell, Flame, Users, BarChart3 } from "lucide-react";
 import { Button } from "./ui/button";
@@ -42,7 +43,11 @@ const PiHeaderContent = memo(() => {
   const [realBalance, setRealBalance] = useState<number | null>(cachedBalance);
   const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
   const [userName, setUserName] = useState('');
-  const { streak, isLoading: isStreakLoading, checkin } = useStreakSimple();
+  const {
+    streak, isBroken, canRecover, recoverySecondsLeft,
+    freezesAvailable, atRisk, isLoading: isStreakLoading,
+    checkin, fetchStreak,
+  } = useStreakSimple();
 
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
   const [rewardAmount, setRewardAmount] = useState(0);
@@ -56,6 +61,7 @@ const PiHeaderContent = memo(() => {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSpeedModal, setShowSpeedModal] = useState(false);
   const [showMiningStats, setShowMiningStats] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
 
   const { isActive: isBoostActive, skipInterstitialAds } = useBoostSubscription();
 
