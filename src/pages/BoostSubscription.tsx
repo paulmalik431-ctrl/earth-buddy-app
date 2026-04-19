@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Zap, Crown, Shield, Fuel, BarChart3, Bell, TrendingUp } from "lucide-react";
+import { ArrowLeft, Zap, Crown, Shield, Fuel, Bell, TrendingUp, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useBoostSubscription } from "@/hooks/useBoostSubscription";
@@ -14,7 +14,7 @@ const PERKS = [
   { icon: Fuel, title: "+10% Fuel Discount", desc: "Extra 10% off on fuel subsidies" },
   { icon: Crown, title: "Daily Streak Bonus", desc: "+0.5 ECOIN/day for consecutive mining" },
   { icon: Bell, title: "Premium Alerts", desc: "Real-time arbitrage price gap notifications" },
-  { icon: BarChart3, title: "1M Purchase Limit", desc: "Buy up to 1,000,000 ECOIN per transaction" },
+  { icon: Gift, title: "Early Redemption Access", desc: "First access to fuel & airtime redemption partners" },
   { icon: Shield, title: "No Mining Ads", desc: "No interstitial ads during mining sessions" },
 ];
 
@@ -66,7 +66,7 @@ const BoostSubscription = () => {
             <Crown className="w-12 h-12 text-yellow-500 mx-auto mb-3" />
             <h2 className="text-2xl font-bold text-foreground mb-1">Go Premium</h2>
             <div className="flex items-baseline justify-center gap-1 mb-2">
-              <span className="text-4xl font-bold text-primary">$100</span>
+              <span className="text-4xl font-bold text-primary">$9.99</span>
               <span className="text-muted-foreground">/month</span>
             </div>
             <p className="text-sm text-muted-foreground">Unlock 2x mining, zero fees, and more</p>
@@ -88,7 +88,7 @@ const BoostSubscription = () => {
         {!isActive && (
           <CryptoPaymentFlow
             paymentType="boost"
-            amountUsd={100}
+            amountUsd={9.99}
             ecoinAmount={0}
             onSuccess={() => navigate("/wallet")}
           />

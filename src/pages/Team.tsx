@@ -108,13 +108,27 @@ const Team = () => {
                     </Button>
                   </div>
                 </div>
-                <div className="rounded-xl bg-muted/20 p-4 border border-border/30">
-                  <p className="text-sm font-semibold text-foreground mb-2">How it works</p>
-                  <ul className="text-xs text-muted-foreground space-y-1.5">
-                    <li>• Share your code with friends</li>
-                    <li>• They sign up and start mining → you earn <span className="text-primary font-medium">0.05 ECOIN</span></li>
-                    <li>• No limit on invites!</li>
-                  </ul>
+                <div className="rounded-xl bg-muted/20 p-4 border border-border/30 space-y-2.5">
+                  <p className="text-sm font-semibold text-foreground">Referral rewards</p>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-muted-foreground">Friend signs up & mines</span>
+                    <span className="text-primary font-semibold tabular-nums">+0.05 ECOIN</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-muted-foreground">Friend mines for 7 days</span>
+                    <span className="text-primary font-semibold tabular-nums">+0.10 ECOIN</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-muted-foreground">Friend mines for 30 days</span>
+                    <span className="text-primary font-semibold tabular-nums">+0.25 ECOIN</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs pt-2 border-t border-border/40">
+                    <span className="text-foreground font-medium">10 active friends =</span>
+                    <span className="text-primary font-bold tabular-nums">~4 ECOIN/mo</span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed pt-1">
+                    No limit on invites. Team earnings are passive — they mine, you earn.
+                  </p>
                 </div>
               </CardContent>
             </Card>

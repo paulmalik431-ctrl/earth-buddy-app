@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Coins, Clock, TrendingUp, Zap } from "lucide-react";
+import { ArrowLeft, Coins, Clock, TrendingUp, Zap, Gift } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -83,20 +83,51 @@ const Wallet = () => {
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-2 gap-3">
+        {/* ECOIN Value Guide */}
+        <Card className="border-border/40">
+          <CardContent className="p-4">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+              ECOIN Value Guide
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl bg-muted/30 p-3 text-center">
+                <p className="text-base font-bold text-foreground tabular-nums">$1.00</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">Buy price</p>
+              </div>
+              <div className="rounded-xl bg-muted/30 p-3 text-center">
+                <p className="text-base font-bold text-primary tabular-nums">1 ECOIN</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">1 day mining</p>
+              </div>
+              <div className="rounded-xl bg-muted/30 p-3 text-center">
+                <p className="text-base font-bold text-amber-500 tabular-nums">Q3 2026</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">Redemption</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-3 gap-2">
           <Button
             onClick={() => navigate("/buy-ecoin")}
-            className="h-12 touch-manipulation active:scale-[0.97]"
+            className="h-12 text-xs touch-manipulation active:scale-[0.97]"
           >
-            <TrendingUp className="w-4 h-4 mr-2" />
-            Buy ECOIN
+            <TrendingUp className="w-4 h-4 mr-1.5" />
+            Buy
+          </Button>
+          <Button
+            onClick={() => navigate("/redeem")}
+            variant="outline"
+            className="h-12 text-xs touch-manipulation active:scale-[0.97] border-primary/40 text-primary"
+          >
+            <Gift className="w-4 h-4 mr-1.5" />
+            Redeem
           </Button>
           <Button
             onClick={() => navigate("/boost")}
             variant="outline"
-            className="h-12 touch-manipulation active:scale-[0.97]"
+            className="h-12 text-xs touch-manipulation active:scale-[0.97]"
           >
-            <Zap className="w-4 h-4 mr-2" />
+            <Zap className="w-4 h-4 mr-1.5" />
             Boost
           </Button>
         </div>

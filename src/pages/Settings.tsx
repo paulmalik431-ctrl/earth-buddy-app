@@ -114,6 +114,38 @@ const Settings = () => {
         {/* Language */}
         <LanguageCard currentLanguage={currentLanguage} changeLanguage={changeLanguage} />
 
+        {/* What is ECOIN? */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <span aria-hidden>💡</span> What is ECOIN?
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              ECOIN is a digital reward token you earn by mining daily. Unlike speculative crypto, ECOIN is designed for real-world redemption.
+            </p>
+            <div className="space-y-2.5">
+              <div className="flex items-start gap-2.5 text-sm">
+                <span className="shrink-0" aria-hidden>⛏️</span>
+                <span className="text-foreground">Mine 1 ECOIN/day free (2 with Boost)</span>
+              </div>
+              <div className="flex items-start gap-2.5 text-sm">
+                <span className="shrink-0" aria-hidden>👥</span>
+                <span className="text-foreground">Earn passive ECOIN from your referral team</span>
+              </div>
+              <div className="flex items-start gap-2.5 text-sm">
+                <span className="shrink-0" aria-hidden>🛒</span>
+                <span className="text-foreground">Redeem for fuel, airtime & vouchers — Q3 2026</span>
+              </div>
+              <div className="flex items-start gap-2.5 text-sm">
+                <span className="shrink-0" aria-hidden>📈</span>
+                <span className="text-foreground">Early miners get the best accumulation rate</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Help & Legal */}
         <Card>
           <CardHeader><CardTitle className="text-lg">Help & Legal</CardTitle></CardHeader>

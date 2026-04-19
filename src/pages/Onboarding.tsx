@@ -7,6 +7,28 @@ import { supabase } from "@/integrations/supabase/client";
 import { clearAuthState } from "@/lib/authHelpers";
 import { useLanguage, languages } from "@/contexts/LanguageContext";
 
+const VALUE_PROPS = [
+  {
+    icon: '⛏️',
+    title: 'Mine ECOIN daily — free',
+    desc: 'Tap once. Two 12-hour sessions earn you ECOIN automatically while you live your life.'
+  },
+  {
+    icon: '📈',
+    title: 'ECOIN is appreciating',
+    desc: 'Early miners get ECOIN at the lowest rate. As adoption grows, so does its value.'
+  },
+  {
+    icon: '👥',
+    title: 'Your network multiplies earnings',
+    desc: 'Every person you invite mines alongside you. Their activity boosts your earnings.'
+  },
+  {
+    icon: '🌍',
+    title: 'Real utility coming Q3 2026',
+    desc: 'Fuel discounts, airtime, data bundles — spend your ECOIN at partner merchants.'
+  },
+];
 
 const Onboarding = () => {
   const navigate = useNavigate();
@@ -85,21 +107,37 @@ const Onboarding = () => {
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center text-center px-6 safe-top safe-bottom" style={{ background: 'hsl(0 0% 0%)' }}>
-      <div className="flex flex-col items-center -mt-16">
-        <img src="/logo.png" alt="Eco App logo" className="mx-auto h-28 w-28" width={112} height={112} loading="eager" decoding="sync" fetchPriority="high" />
-        <h1 className="mt-5 text-3xl font-bold text-white tracking-tight">Eco App</h1>
-        <p className="mt-2 text-white/60 text-sm max-w-[260px]">Mine rewards for climate action</p>
+    <div className="min-h-screen flex flex-col px-6 safe-top safe-bottom py-8" style={{ background: 'hsl(0 0% 0%)' }}>
+      <div className="flex flex-col items-center mt-4">
+        <img src="/logo.png" alt="Eco App logo" className="mx-auto h-20 w-20" width={80} height={80} loading="eager" decoding="sync" fetchPriority="high" />
+        <h1 className="mt-4 text-2xl font-bold text-white tracking-tight">Eco App</h1>
+        <p className="mt-1 text-white/60 text-sm">Mine rewards for climate action</p>
       </div>
 
-      <div className="absolute bottom-12 w-full px-6 safe-bottom">
+      <div className="flex-1 flex flex-col justify-center max-w-md mx-auto w-full py-6 space-y-3">
+        {VALUE_PROPS.map((item) => (
+          <div key={item.title} className="flex gap-3 rounded-2xl bg-white/5 border border-white/10 p-4">
+            <span className="text-2xl shrink-0" aria-hidden>{item.icon}</span>
+            <div className="min-w-0">
+              <p className="text-white font-semibold text-sm leading-tight">
+                {item.title}
+              </p>
+              <p className="text-white/60 text-xs mt-1 leading-relaxed">
+                {item.desc}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="w-full max-w-md mx-auto safe-bottom">
         <Button
           onClick={() => navigate("/auth", { state: { mode: "signup" } })}
-          className="mx-auto block w-full max-w-md rounded-full h-14 text-base font-bold touch-manipulation active:scale-[0.97] transition-transform bg-primary text-primary-foreground"
+          className="block w-full rounded-full h-14 text-base font-bold touch-manipulation active:scale-[0.97] transition-transform bg-primary text-primary-foreground"
         >
-          Create Account
+          Start Mining — It's Free
         </Button>
-        <p className="mt-4 text-white/50 text-sm">
+        <p className="mt-3 text-center text-white/50 text-sm">
           Already have an account?
           <Button onClick={() => navigate("/auth")} variant="ghost" size="sm"
             className="ml-1.5 h-auto p-1.5 text-white font-semibold underline hover:bg-white/10 hover:no-underline touch-manipulation">
