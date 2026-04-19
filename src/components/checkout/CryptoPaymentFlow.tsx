@@ -113,7 +113,8 @@ export default function CryptoPaymentFlow({ paymentType, amountUsd, ecoinAmount 
 
     setIsSubmitting(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user) {
         toast.error("Please log in first");
         setIsSubmitting(false);
