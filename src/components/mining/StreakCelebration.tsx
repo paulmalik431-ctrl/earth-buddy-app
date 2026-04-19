@@ -10,7 +10,7 @@ interface StreakCelebrationProps {
 const getMilestone = (days: number) => {
   if (days >= 365) return { emoji: '👑', label: 'LEGEND',
     color: 'from-yellow-400 to-amber-500',
-    sub: 'One full year of mining!', shield: true };
+    sub: 'Redemption unlocked! 🎉', shield: true };
   if (days >= 100) return { emoji: '🏆', label: 'CENTURY',
     color: 'from-amber-400 to-yellow-500',
     sub: '100 days strong!', shield: true };
@@ -22,7 +22,7 @@ const getMilestone = (days: number) => {
     sub: 'One week streak!', shield: true };
   return { emoji: '⚡', label: 'STREAK',
     color: 'from-primary to-emerald-400',
-    sub: 'Keep it up!', shield: false };
+    sub: 'Keep mining daily!', shield: false };
 };
 
 export const StreakCelebration = ({

@@ -6,7 +6,7 @@ const PrivacyPolicy = () => {
   const navigate = useNavigate();
   const lastUpdated = "April 2026";
   const appName = "Eco App";
-  const companyEmail = "privacy@ecoapp.com";
+  const companyEmail = "support@ecoapp.co";
 
   const sections = [
     {
@@ -17,7 +17,7 @@ const PrivacyPolicy = () => {
         "Profile Data: Country, avatar, and preferences you choose to provide.",
         "Usage Data: Mining sessions, transaction history, referral activity, and app interactions.",
         "Device Information: Device type, operating system, and unique device identifiers for security and fraud prevention.",
-        "Location Data: Country-level location for regional leaderboards (precise location only when you opt-in for climate gigs)."
+        "Location Data: Country-level location for regional leaderboards and ECOIN mining rewards and redemption services."
       ]
     },
     {
@@ -40,7 +40,7 @@ const PrivacyPolicy = () => {
         "AdMob may collect device identifiers and usage data to serve personalized ads.",
         "You can opt-out of personalized advertising in your device settings.",
         "Watching rewarded ads is voluntary and provides Ecoin bonuses and mining boosts.",
-        "Ad revenue helps fund climate action projects and maintain free app access."
+        "Ad revenue helps fund ECOIN mining rewards and redemption services and maintain free app access."
       ]
     },
     {
@@ -60,7 +60,7 @@ const PrivacyPolicy = () => {
       content: [
         "We do not sell your personal information to third parties.",
         "Public leaderboard data (username, country, mining stats) is visible to other users.",
-        "We may share anonymized, aggregated data for research and climate impact reporting.",
+        "We may share anonymized, aggregated data for research and product improvement reporting.",
         "Service providers (hosting, analytics) may process data on our behalf under strict agreements.",
         "We may disclose information if required by law or to protect our rights and safety."
       ]
@@ -111,7 +111,7 @@ const PrivacyPolicy = () => {
           </div>
           <p className="text-sm text-muted-foreground leading-relaxed">
             Eco App is committed to protecting your privacy. This policy explains how we collect, 
-            use, and safeguard your information when you use our climate action and rewards platform. 
+            use, and safeguard your information when you use our ECOIN mining rewards and redemption services. 
             By using Eco App, you agree to the practices described in this policy.
           </p>
         </div>
