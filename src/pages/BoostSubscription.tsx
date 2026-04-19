@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useBoostSubscription } from "@/hooks/useBoostSubscription";
 import { toast } from "sonner";
-import CryptoPaymentFlow from "@/components/checkout/CryptoPaymentFlow";
+
 
 const PERKS = [
   { icon: Zap, title: "2x Mining Speed", desc: "Earn 1 ECOIN per 12h session (2/day)" },
@@ -84,14 +84,15 @@ const BoostSubscription = () => {
           ))}
         </div>
 
-        {/* Payment Flow - only show if not active */}
+        {/* Subscribe CTA — payment flow removed */}
         {!isActive && (
-          <CryptoPaymentFlow
-            paymentType="boost"
-            amountUsd={9.99}
-            ecoinAmount={0}
-            onSuccess={() => navigate("/wallet")}
-          />
+          <Button
+            onClick={() => toast.info("Subscription checkout coming soon")}
+            className="w-full h-12 text-base font-bold touch-manipulation active:scale-[0.97]"
+          >
+            <Crown className="w-4 h-4 mr-2" />
+            Subscribe — $9.99/month
+          </Button>
         )}
 
         {/* Mining comparison */}

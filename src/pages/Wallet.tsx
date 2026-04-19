@@ -106,18 +106,10 @@ const Wallet = () => {
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-3 gap-2">
-          <Button
-            onClick={() => navigate("/buy-ecoin")}
-            className="h-12 text-xs touch-manipulation active:scale-[0.97]"
-          >
-            <TrendingUp className="w-4 h-4 mr-1.5" />
-            Buy
-          </Button>
+        <div className="grid grid-cols-2 gap-2">
           <Button
             onClick={() => navigate("/redeem")}
-            variant="outline"
-            className="h-12 text-xs touch-manipulation active:scale-[0.97] border-primary/40 text-primary"
+            className="h-12 text-xs touch-manipulation active:scale-[0.97]"
           >
             <Gift className="w-4 h-4 mr-1.5" />
             Redeem
