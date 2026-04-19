@@ -1,190 +1,156 @@
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Clock, CheckCircle2, ChevronRight, Coins } from "lucide-react";
+import { ArrowLeft, Lock, Trophy, ChevronRight } from "lucide-react";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-
-const REDEMPTION_OPTIONS = [
-  {
-    id: "fuel",
-    icon: "⛽",
-    title: "Fuel Discount",
-    desc: "Save on petrol & diesel at partner stations",
-    rate: "100 ECOIN = 10% discount voucher",
-  },
-  {
-    id: "airtime",
-    icon: "📱",
-    title: "Mobile Airtime",
-    desc: "Top up airtime on any network",
-    rate: "10 ECOIN = $1 airtime",
-  },
-  {
-    id: "data",
-    icon: "🌐",
-    title: "Data Bundles",
-    desc: "Buy internet data for your phone",
-    rate: "15 ECOIN = 1GB data",
-  },
-  {
-    id: "shopping",
-    icon: "🛒",
-    title: "Shopping Vouchers",
-    desc: "Redeem at partner supermarkets & stores",
-    rate: "50 ECOIN = $5 voucher",
-  },
-];
+import { cn } from "@/lib/utils";
 
 const Redeem = () => {
   const navigate = useNavigate();
   const { userId } = useAuthSession();
+  const [streak, setStreak] = useState(0);
   const [balance, setBalance] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [notified, setNotified] = useState(false);
+
+  const isUnlocked = streak >= 365;
+  const daysLeft = Math.max(365 - streak, 0);
+  const progress = Math.min((streak / 365) * 100, 100);
 
   useEffect(() => {
     if (!userId) return;
-    supabase
-      .from("eco_balances")
-      .select("balance_points")
-      .eq("user_id", userId)
-      .maybeSingle()
-      .then(({ data }) => {
-        setBalance(Number(data?.balance_points) || 0);
-        setIsLoading(false);
-      });
+    Promise.all([
+      supabase
+        .from("eco_balances")
+        .select("balance_points")
+        .eq("user_id", userId)
+        .maybeSingle(),
+      supabase
+        .from("user_streaks_simple")
+        .select("current_streak_days")
+        .eq("user_id", userId)
+        .maybeSingle(),
+    ]).then(([bal, str]) => {
+      setBalance(Number(bal.data?.balance_points ?? 0));
+      setStreak(Number(str.data?.current_streak_days ?? 0));
+      setIsLoading(false);
+    });
   }, [userId]);
-
-  const handleNotifyMe = () => {
-    if (notified) return;
-    setNotified(true);
-  };
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      {/* Header */}
-      <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-xl border-b border-border/50 px-4 py-3 safe-top">
-        <div className="max-w-md mx-auto flex items-center gap-3">
+      <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-md border-b border-border/40">
+        <div className="flex items-center gap-2 px-4 h-14">
           <button
             onClick={() => navigate(-1)}
-            className="p-2 -ml-2 rounded-xl hover:bg-muted/50 touch-manipulation active:scale-[0.97] transition"
-            aria-label="Back"
+            className="p-2 -ml-2 rounded-xl hover:bg-muted/50 touch-manipulation"
           >
-            <ArrowLeft className="w-5 h-5 text-foreground" />
+            <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold text-foreground">Redeem ECOIN</h1>
+          <h1 className="text-lg font-bold">Redeem ECOIN</h1>
         </div>
       </header>
 
-      <main className="max-w-md mx-auto px-4 py-5 space-y-5">
-        {/* Balance */}
-        <Card className="border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card">
-          <CardContent className="p-6 text-center">
-            <Coins className="w-6 h-6 text-primary mx-auto mb-2" />
-            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">
-              Available to Redeem
-            </p>
-            <p className="text-4xl font-bold tabular-nums tracking-tight text-foreground">
-              {isLoading ? "—" : balance.toFixed(4)}
-              <span className="text-base text-muted-foreground ml-2 font-medium">ECOIN</span>
-            </p>
-            <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
-              Keep mining daily to grow your balance before redemption launches.
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* Launch notice */}
-        <Card className="border-amber-500/20 bg-amber-500/5">
-          <CardContent className="p-4 flex gap-3">
-            <Clock className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold text-foreground text-sm">
-                Redemption launching Q3 2026
+      <main className="px-4 py-4 space-y-4">
+        {/* Status card */}
+        <div
+          className={cn(
+            "relative overflow-hidden rounded-2xl border p-6 text-center",
+            isUnlocked
+              ? "border-amber-500/30 bg-gradient-to-br from-amber-500/15 to-yellow-500/5"
+              : "border-border/50 bg-card"
+          )}
+        >
+          {isUnlocked ? (
+            <>
+              <Trophy className="w-12 h-12 text-amber-500 mx-auto mb-3" />
+              <h2 className="text-2xl font-bold mb-2">Redemption Unlocked!</h2>
+              <p className="text-sm text-muted-foreground mb-4">
+                365-day streak achieved. You can now redeem your{" "}
+                <span className="font-bold text-foreground">
+                  {balance.toFixed(4)} ECOIN
+                </span>
+                .
               </p>
-              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                Partners are being onboarded across Kenya, Nigeria, Ghana, South Africa and Tanzania. Get notified when your country goes live.
+              <div className="text-xs text-amber-500/90 bg-amber-500/10 rounded-lg px-3 py-2 font-medium">
+                🚀 Redemption marketplace coming soon. You're on the early access list!
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-3">
+                <Lock className="w-7 h-7 text-muted-foreground" />
+              </div>
+              <h2 className="text-xl font-bold mb-2">Locked</h2>
+              <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
+                Mine every day for{" "}
+                <span className="font-bold text-foreground">
+                  365 consecutive days
+                </span>{" "}
+                to unlock ECOIN redemption.
               </p>
-              <Button
-                onClick={handleNotifyMe}
-                disabled={notified}
-                size="sm"
-                variant="outline"
-                className="mt-3 h-8 text-xs border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
-              >
-                {notified ? (
-                  <>
-                    <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
-                    You'll be notified!
-                  </>
-                ) : (
-                  <>Notify me when live →</>
-                )}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+              <div className="text-5xl font-bold tracking-tight mb-1 tabular-nums">
+                {isLoading ? "—" : daysLeft}
+              </div>
+              <div className="text-xs text-muted-foreground uppercase tracking-wider mb-4">
+                days remaining
+              </div>
+              <div className="h-2 bg-muted/60 rounded-full overflow-hidden mb-2">
+                <div
+                  className="h-full bg-gradient-to-r from-primary to-emerald-400 rounded-full transition-all duration-500"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+              <div className="text-[11px] text-muted-foreground tabular-nums">
+                {streak} / 365 days
+              </div>
+            </>
+          )}
+        </div>
 
-        {/* Options */}
-        <div>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
-            Coming soon
-          </p>
-          <div className="space-y-2">
-            {REDEMPTION_OPTIONS.map((opt) => (
-              <Card key={opt.id} className="border-border/40">
-                <CardContent className="p-4 flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-muted/50 flex items-center justify-center text-2xl shrink-0">
-                    {opt.icon}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-foreground truncate">
-                        {opt.title}
-                      </p>
-                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">
-                        Soon
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                      {opt.desc}
-                    </p>
-                    <p className="text-xs text-primary font-medium mt-1">
-                      {opt.rate}
-                    </p>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-                </CardContent>
-              </Card>
+        {/* Why 365 days */}
+        <div className="bg-card border border-border/50 rounded-2xl p-5">
+          <h3 className="text-sm font-bold mb-4">Why 365 days?</h3>
+          <div className="space-y-3">
+            {[
+              {
+                icon: "🏆",
+                text: "Only committed miners can redeem — this keeps ECOIN valuable for everyone.",
+              },
+              {
+                icon: "🔥",
+                text: "Miss a day? Recover your streak by watching an ad or spending 0.1 ECOIN.",
+              },
+              {
+                icon: "⚡",
+                text: "Boost Premium users mine 2x faster — reach 365 days with more ECOIN in wallet.",
+              },
+              {
+                icon: "👥",
+                text: "Earn ECOIN from your team's mining. Referrals grow your balance passively.",
+              },
+            ].map((item, i) => (
+              <div key={i} className="flex gap-3">
+                <div className="w-8 h-8 shrink-0 rounded-lg bg-muted/50 flex items-center justify-center text-base">
+                  {item.icon}
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed pt-1.5">
+                  {item.text}
+                </p>
+              </div>
             ))}
           </div>
         </div>
 
-        {/* How it will work */}
-        <Card className="border-border/40">
-          <CardContent className="p-5">
-            <p className="text-sm font-semibold text-foreground mb-4">
-              How redemption will work
-            </p>
-            <div className="space-y-3">
-              {[
-                "Select a redemption category",
-                "Enter amount and confirm",
-                "ECOIN deducted from your wallet",
-                "Voucher code sent instantly",
-              ].map((step, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div className="w-7 h-7 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center shrink-0">
-                    {i + 1}
-                  </div>
-                  <p className="text-sm text-foreground">{step}</p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        {/* Keep mining CTA */}
+        {!isUnlocked && (
+          <button
+            onClick={() => navigate("/home")}
+            className="w-full py-4 rounded-2xl bg-primary text-primary-foreground font-bold text-base active:scale-[0.98] transition-transform touch-manipulation flex items-center justify-center gap-2"
+          >
+            Keep Mining
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        )}
       </main>
     </div>
   );
