@@ -9,24 +9,24 @@ import { useLanguage, languages } from "@/contexts/LanguageContext";
 
 const VALUE_PROPS = [
   {
-    icon: '⛏️',
-    title: 'Mine ECOIN daily — free',
-    desc: 'Tap once. Two 12-hour sessions earn you ECOIN automatically while you live your life.'
+    icon: "⛏️",
+    title: "Mine free every day",
+    desc: "Tap once. Two 12-hour sessions earn ECOIN automatically — no effort needed.",
   },
   {
-    icon: '📈',
-    title: 'ECOIN is appreciating',
-    desc: 'Early miners get ECOIN at the lowest rate. As adoption grows, so does its value.'
+    icon: "🔥",
+    title: "365-day streak = redemption",
+    desc: "Mine every day for a year and unlock ECOIN redemption. Miss a day? Recover with an ad.",
   },
   {
-    icon: '👥',
-    title: 'Your network multiplies earnings',
-    desc: 'Every person you invite mines alongside you. Their activity boosts your earnings.'
+    icon: "👥",
+    title: "Passive earnings from your team",
+    desc: "Invite friends and earn ECOIN from their mining forever — no limit on team size.",
   },
   {
-    icon: '🌍',
-    title: 'Real utility coming Q3 2026',
-    desc: 'Fuel discounts, airtime, data bundles — spend your ECOIN at partner merchants.'
+    icon: "⚡",
+    title: "Double your rate anytime",
+    desc: "Watch an ad for +10% boost. Go premium for permanent 2x speed and no ads.",
   },
 ];
 
@@ -35,17 +35,16 @@ const Onboarding = () => {
   const isRedirectingRef = useRef(false);
   const { currentLanguage, changeLanguage } = useLanguage();
 
-  // Show language picker on first visit
-  const [showLangPicker, setShowLangPicker] = useState(() => {
-    return !localStorage.getItem("language_selected");
-  });
+  const [showLangPicker, setShowLangPicker] = useState(
+    () => !localStorage.getItem("language_selected"),
+  );
 
   useEffect(() => {
-    document.title = "Eco App – Mine rewards for climate action";
+    document.title = "Eco App – Mine ECOIN Daily";
   }, []);
 
   useEffect(() => {
-    const checkSession = async () => {
+    const check = async () => {
       if (isRedirectingRef.current) return;
       try {
         const { data: { session } } = await supabase.auth.getSession();
@@ -53,26 +52,33 @@ const Onboarding = () => {
           isRedirectingRef.current = true;
           navigate("/home", { replace: true });
         }
-      } catch (e) {
+      } catch {
         await clearAuthState().catch(() => {});
       }
     };
-    checkSession();
+    check();
   }, [navigate]);
 
-  const handleSelectLanguage = useCallback((lang: typeof languages[0]) => {
-    changeLanguage(lang);
-    localStorage.setItem("language_selected", "true");
-    setShowLangPicker(false);
-  }, [changeLanguage]);
+  const handleSelectLanguage = useCallback(
+    (lang: typeof languages[0]) => {
+      changeLanguage(lang);
+      localStorage.setItem("language_selected", "true");
+      setShowLangPicker(false);
+    },
+    [changeLanguage],
+  );
 
-  // Language selection screen
   if (showLangPicker) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-6 safe-top safe-bottom" style={{ background: 'hsl(0 0% 0%)' }}>
+      <div
+        className="min-h-screen flex flex-col items-center justify-center px-6 safe-top safe-bottom"
+        style={{ background: "hsl(0 0% 0%)" }}
+      >
         <Globe className="w-10 h-10 text-primary mb-4" />
         <h1 className="text-2xl font-bold text-white mb-1">Choose Language</h1>
-        <p className="text-white/50 text-sm mb-6">Select your preferred language</p>
+        <p className="text-white/50 text-sm mb-6">
+          Select your preferred language
+        </p>
 
         <ScrollArea className="h-80 w-full max-w-sm rounded-xl border border-white/10 bg-white/5">
           <div className="p-3 space-y-1">
@@ -87,7 +93,9 @@ const Onboarding = () => {
                   <span className="font-medium">{lang.name}</span>
                   <span className="text-white/50 text-xs ml-2">{lang.nativeName}</span>
                 </span>
-                {currentLanguage.code === lang.code && <Check className="w-4 h-4 text-primary" />}
+                {currentLanguage.code === lang.code && (
+                  <Check className="w-4 h-4 text-primary" />
+                )}
               </Button>
             ))}
           </div>
@@ -107,17 +115,47 @@ const Onboarding = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col px-6 safe-top safe-bottom py-8" style={{ background: 'hsl(0 0% 0%)' }}>
-      <div className="flex flex-col items-center mt-4">
-        <img src="/logo.png" alt="Eco App logo" className="mx-auto h-20 w-20" width={80} height={80} loading="eager" decoding="sync" fetchPriority="high" />
-        <h1 className="mt-4 text-2xl font-bold text-white tracking-tight">Eco App</h1>
-        <p className="mt-1 text-white/60 text-sm">Mine rewards for climate action</p>
+    <div
+      className="relative min-h-screen flex flex-col px-6 safe-top safe-bottom py-8 overflow-hidden"
+      style={{ background: "hsl(0 0% 0%)" }}
+    >
+      {/* Ambient glow */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[480px] h-[480px] rounded-full blur-3xl opacity-30"
+        style={{ background: "radial-gradient(circle, hsl(var(--primary)) 0%, transparent 60%)" }}
+      />
+
+      {/* Content */}
+      <div className="relative flex flex-col items-center mt-2 z-10">
+        <img
+          src="/logo.png"
+          alt="Eco App logo"
+          className="h-16 w-16"
+          width={64}
+          height={64}
+          loading="eager"
+          decoding="sync"
+          fetchPriority="high"
+        />
+        <h1 className="mt-3 text-2xl font-bold text-white tracking-tight">
+          Eco App
+        </h1>
+        <p className="mt-1 text-white/60 text-sm text-center max-w-[280px]">
+          Mine ECOIN free. Build a 365-day streak. Unlock real rewards.
+        </p>
       </div>
 
-      <div className="flex-1 flex flex-col justify-center max-w-md mx-auto w-full py-6 space-y-3">
+      {/* Value props */}
+      <div className="relative flex-1 flex flex-col justify-center max-w-md mx-auto w-full py-6 space-y-3 z-10">
         {VALUE_PROPS.map((item) => (
-          <div key={item.title} className="flex gap-3 rounded-2xl bg-white/5 border border-white/10 p-4">
-            <span className="text-2xl shrink-0" aria-hidden>{item.icon}</span>
+          <div
+            key={item.title}
+            className="flex gap-3 rounded-2xl bg-white/5 border border-white/10 p-4 backdrop-blur-sm"
+          >
+            <span className="text-2xl shrink-0" aria-hidden>
+              {item.icon}
+            </span>
             <div className="min-w-0">
               <p className="text-white font-semibold text-sm leading-tight">
                 {item.title}
@@ -130,20 +168,21 @@ const Onboarding = () => {
         ))}
       </div>
 
-      <div className="w-full max-w-md mx-auto safe-bottom">
+      {/* CTAs */}
+      <div className="relative w-full max-w-md mx-auto safe-bottom z-10 space-y-2">
         <Button
           onClick={() => navigate("/auth", { state: { mode: "signup" } })}
-          className="block w-full rounded-full h-14 text-base font-bold touch-manipulation active:scale-[0.97] transition-transform bg-primary text-primary-foreground"
+          className="w-full rounded-full h-14 text-base font-bold touch-manipulation active:scale-[0.97] transition-transform bg-primary text-primary-foreground"
         >
-          Start Mining — It's Free
+          Start Mining Free
         </Button>
-        <p className="mt-3 text-center text-white/50 text-sm">
-          Already have an account?
-          <Button onClick={() => navigate("/auth")} variant="ghost" size="sm"
-            className="ml-1.5 h-auto p-1.5 text-white font-semibold underline hover:bg-white/10 hover:no-underline touch-manipulation">
-            Log In
-          </Button>
-        </p>
+        <Button
+          onClick={() => navigate("/auth")}
+          variant="ghost"
+          className="w-full h-12 text-white/60 hover:text-white hover:bg-white/5 touch-manipulation font-medium"
+        >
+          I already have an account
+        </Button>
       </div>
     </div>
   );
