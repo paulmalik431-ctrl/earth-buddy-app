@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Trophy, Medal, Award, TrendingUp } from "lucide-react";
+import { Trophy, Medal, Award, TrendingUp, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 interface LeaderboardEntry {
   id: string;
@@ -25,6 +26,28 @@ export const LeaderboardGlobal = () => {
 
   useEffect(() => {
     fetchGlobalLeaderboard();
+
+    const interval = setInterval(fetchGlobalLeaderboard, 60000);
+
+    const channel = supabase
+      .channel('leaderboard-global')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'eco_balances'
+      }, () => {
+        clearTimeout((window as any)._lbDebounce);
+        (window as any)._lbDebounce = setTimeout(
+          fetchGlobalLeaderboard, 2000
+        );
+      })
+      .subscribe();
+
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+      clearTimeout((window as any)._lbDebounce);
+    };
   }, []);
 
   const fetchGlobalLeaderboard = async () => {
@@ -174,10 +197,20 @@ export const LeaderboardGlobal = () => {
       {/* Global Leaderboard */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-primary" />
-            Global Top 100
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-primary" />
+              Global Top 100
+            </CardTitle>
+            <button
+              onClick={fetchGlobalLeaderboard}
+              disabled={loading}
+              className="w-8 h-8 rounded-full bg-muted/40 hover:bg-muted/70 flex items-center justify-center transition-colors active:scale-95 touch-manipulation disabled:opacity-50"
+              aria-label="Refresh leaderboard"
+            >
+              <RefreshCw className={cn("w-4 h-4 text-muted-foreground", loading && "animate-spin")} />
+            </button>
+          </div>
         </CardHeader>
         <CardContent>
           {leaders.length > 0 ? (
