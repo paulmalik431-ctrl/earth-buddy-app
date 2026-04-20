@@ -414,4 +414,54 @@ const MiningEarthSection = memo(({ isMining, isLoading, isSessionPaused, session
 });
 MiningEarthSection.displayName = 'MiningEarthSection';
 
+// Stats cell that subscribes to MiningTimerContext for live "Ends in HH:MM"
+interface StreakStatsCellProps {
+  isMining: boolean;
+  streak: number;
+  isBroken: boolean;
+  atRisk: boolean;
+  onOpenRecovery: () => void;
+}
+const StreakStatsCell = memo(({ isMining, streak, isBroken, atRisk, onOpenRecovery }: StreakStatsCellProps) => {
+  const { timeRemaining } = useMiningTimer();
+
+  const formatEndsIn = (ms: number) => {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(total / 3600).toString().padStart(2, '0');
+    const m = Math.floor((total % 3600) / 60).toString().padStart(2, '0');
+    return `${h}:${m}`;
+  };
+
+  const tappable = isBroken || atRisk;
+
+  return (
+    <button
+      type="button"
+      onClick={() => tappable && onOpenRecovery()}
+      disabled={!tappable}
+      className={cn(
+        "text-center border-x border-border/50 transition-all",
+        isBroken && "bg-amber-500/10 rounded-lg"
+      )}
+    >
+      <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
+        {isBroken ? '⚠️ Streak' : isMining ? 'Ends In' : 'Streak'}
+      </p>
+      <p
+        className={cn(
+          "font-mono text-[15px] font-bold tabular-nums",
+          isBroken ? "text-destructive" : "text-foreground"
+        )}
+      >
+        {isMining
+          ? formatEndsIn(timeRemaining)
+          : streak > 0
+          ? `🔥 ${streak}d`
+          : '—'}
+      </p>
+    </button>
+  );
+});
+StreakStatsCell.displayName = 'StreakStatsCell';
+
 export { PiHeaderContent as PiHeader };
