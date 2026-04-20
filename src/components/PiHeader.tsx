@@ -50,7 +50,6 @@ const PiHeaderContent = memo(() => {
 
   const [showRewardAnimation, setShowRewardAnimation] = useState(false);
   const [rewardAmount, setRewardAmount] = useState(0);
-  const [showReferralSuccess, setShowReferralSuccess] = useState(false);
 
   const {
     isMining, isLoading, miningRate, boostMultiplier,
