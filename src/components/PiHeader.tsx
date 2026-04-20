@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
 const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
 const MiningStatsModal = lazy(() => import("./MiningStatsModal").then(m => ({ default: m.MiningStatsModal })));
-const BannerAdSlot = lazy(() => import("./ads/BannerAdSlot").then(m => ({ default: m.BannerAdSlot })));
+
 
 let adManager: typeof import('@/services/adManager').adManager | null = null;
 const getAdManager = async () => {
@@ -97,8 +97,7 @@ const PiHeaderContent = memo(() => {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'eco_balances', filter: `user_id=eq.${userId}` }, () => { if (isMountedRef.current) fetchRealBalance(); })
         .subscribe();
     }, 2000);
-    const at = setTimeout(async () => { const mgr = await getAdManager(); mgr.initBannerDeferred(500); }, 3000);
-    return () => { clearTimeout(rt); clearTimeout(at); if (channel) supabase.removeChannel(channel); getAdManager().then(mgr => mgr.hideBanner()).catch(() => {}); };
+    return () => { clearTimeout(rt); if (channel) supabase.removeChannel(channel); };
   }, [fetchRealBalance, fetchUserProfile]);
 
   const isActionInProgressRef = useRef(false);
@@ -347,10 +346,6 @@ const PiHeaderContent = memo(() => {
         {/* Streak — compact */}
         <StreakCardSimple streak={streak} isLoading={isStreakLoading} />
 
-        {/* Banner Ad */}
-        <Suspense fallback={null}>
-          <BannerAdSlot className="rounded-xl overflow-hidden" />
-        </Suspense>
       </div>
 
       {/* Modals */}

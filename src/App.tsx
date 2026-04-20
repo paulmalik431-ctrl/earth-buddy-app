@@ -1,4 +1,5 @@
-import { Suspense, useState, useCallback } from "react";
+import { Suspense, useState, useCallback, useEffect } from "react";
+import { admobService } from "@/services/admobService";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -90,6 +91,21 @@ function AppContent() {
   const [rewardAmt, setRewardAmt] = useState(0);
 
   useNotificationRegistration();
+
+  // Persistent banner ad — initialize once, never disable.
+  // AdMob native banners persist across navigation at the OS level.
+  useEffect(() => {
+    const ua = navigator.userAgent.toLowerCase();
+    const isMedian = ua.includes('median') || ua.includes('gonative');
+    if (!isMedian) return;
+    const t = setTimeout(async () => {
+      try {
+        await admobService.initialize();
+        await admobService.showBannerAd();
+      } catch {}
+    }, 3000);
+    return () => clearTimeout(t);
+  }, []);
 
   const handleStreakUpdate = useCallback((newStreak: number) => {
     if (newStreak > 1) {
