@@ -16,6 +16,8 @@ import { LeaderboardGlobal } from "@/components/leaderboard/LeaderboardGlobal";
 import { LeaderboardReferral } from "@/components/leaderboard/LeaderboardReferral";
 import { cn } from "@/lib/utils";
 
+const APP_DOMAIN = 'https://app.ecoapp.co';
+
 const REWARDS = [
   { trigger: "Friend signs up & mines day 1", ecoin: "+0.05 ECOIN" },
   { trigger: "Friend reaches 7-day streak", ecoin: "+0.10 ECOIN" },
@@ -47,7 +49,7 @@ const Team = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   const referralLink = referralCode
-    ? `${window.location.origin}/?ref=${referralCode}` : "";
+    ? `${APP_DOMAIN}/?ref=${referralCode}` : "";
   const shareMsg = `⛏️ Join Eco App — mine ECOIN free every day!\nUse my code: ${referralCode}\n${referralLink}`;
 
   const fetchTeamData = useCallback(async () => {

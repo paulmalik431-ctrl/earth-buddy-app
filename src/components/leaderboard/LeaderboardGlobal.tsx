@@ -10,7 +10,6 @@ interface LeaderboardEntry {
   total_mined: number;
   mining_rate: number;
   global_rank: number;
-  co2_offset: number;
   profiles?: {
     full_name?: string;
     first_name?: string;
@@ -155,7 +154,7 @@ export const LeaderboardGlobal = () => {
                     #{userRank.global_rank}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {userRank.total_mined.toFixed(3)} E-coins mined
+                    {userRank.total_mined.toFixed(3)} ECOIN mined
                   </div>
                 </div>
               </div>
@@ -200,10 +199,8 @@ export const LeaderboardGlobal = () => {
                           entry.profiles?.first_name ||
                           "Anonymous Miner"}
                       </div>
-                      <div className="text-xs text-muted-foreground flex items-center gap-2">
-                        <span>{entry.total_mined.toFixed(3)} E-coins</span>
-                        <span className="text-primary">•</span>
-                        <span>{entry.co2_offset.toFixed(2)} tons CO₂</span>
+                      <div className="text-xs text-muted-foreground">
+                        <span>{entry.total_mined.toFixed(3)} ECOIN</span>
                       </div>
                     </div>
                   </div>

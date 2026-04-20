@@ -12,6 +12,7 @@ interface ReferralModalProps {
 }
 
 const REFERRAL_REWARD = 0.05;
+const APP_DOMAIN = 'https://app.ecoapp.co';
 
 export const ReferralModal = ({ open, onOpenChange }: ReferralModalProps) => {
   const { toast } = useToast();
@@ -32,7 +33,7 @@ export const ReferralModal = ({ open, onOpenChange }: ReferralModalProps) => {
         .from("profiles").select("referral_code").eq("id", user.id).single();
       if (profile?.referral_code) {
         setReferralCode(profile.referral_code);
-        setReferralLink(`${window.location.origin}/?ref=${profile.referral_code}`);
+        setReferralLink(`${APP_DOMAIN}/?ref=${profile.referral_code}`);
       }
 
       const { data: referrals } = await supabase
@@ -44,7 +45,7 @@ export const ReferralModal = ({ open, onOpenChange }: ReferralModalProps) => {
     fetch();
   }, [open]);
 
-  const shareMessage = `🌍 Join me on Eco App — mine ECOIN for climate action! Use my code: ${referralCode}\n${referralLink}`;
+  const shareMessage = `⛏️ Join me on Eco App — mine ECOIN free every day! Use my code: ${referralCode}\n${referralLink}`;
 
   const copyLink = () => {
     navigator.clipboard.writeText(referralLink);
@@ -186,7 +187,7 @@ export const ReferralModal = ({ open, onOpenChange }: ReferralModalProps) => {
                   <span className="text-primary">+</span> Climb the leaderboard faster
                 </li>
                 <li className="flex items-center gap-1.5">
-                  <span className="text-primary">+</span> Build your climate action team
+                  <span className="text-primary">+</span> Earn passively forever — no effort needed
                 </li>
                 <li className="flex items-center gap-1.5">
                   <span className="text-primary">+</span> No limit on invites
