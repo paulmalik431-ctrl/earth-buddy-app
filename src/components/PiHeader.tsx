@@ -4,7 +4,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useMiningState, useMiningTimer } from "@/contexts/MiningContext";
 import { RewardAnimation } from "./RewardAnimation";
-import { ReferralSuccessAnimation } from "./ReferralSuccessAnimation";
 import { ThemeToggle } from "./ThemeToggle";
 import { EarthMiningButton } from "./mining/EarthMiningButton";
 import { SessionTimer } from "./mining/SessionTimer";
