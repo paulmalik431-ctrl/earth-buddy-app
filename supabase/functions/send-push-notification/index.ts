@@ -151,9 +151,8 @@ Deno.serve(async (req) => {
     if (user_id && response.ok && (result.recipients === 0 || result.errors?.includes("All included players are not subscribed"))) {
       console.log("[send-push] External user ID yielded 0 recipients — trying player ID fallback");
 
-      if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
-        const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-        const { data: tokens } = await supabase
+      {
+        const { data: tokens } = await adminClient
           .from('user_push_tokens')
           .select('token')
           .eq('user_id', user_id)
