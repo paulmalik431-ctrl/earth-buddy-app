@@ -8,6 +8,7 @@
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { verifyAdmin } from "../_shared/adminCheck.ts";
 
 interface NotificationRequest {
   user_id?: string;
@@ -46,8 +47,51 @@ Deno.serve(async (req) => {
       );
     }
 
+    // ── AUTH: Require a valid JWT for all callers ─────────────────────────────
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      console.error("[send-push] Missing Supabase service credentials");
+      return new Response(
+        JSON.stringify({ success: false, error: "Server misconfigured" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
+    const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY ?? SUPABASE_SERVICE_ROLE_KEY, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: userResult, error: userError } = await authClient.auth.getUser();
+    const caller = userResult?.user;
+    if (userError || !caller) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const body: NotificationRequest = await req.json();
     const { user_id, player_ids, include_all, title, message, url, data, send_after, delayed_option, delivery_time_of_day } = body;
+
+    // ── AUTHZ: Restrict cross-user / broadcast targeting to admins ────────────
+    const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const targetsOthers = (user_id && user_id !== caller.id) || (player_ids && player_ids.length > 0) || include_all;
+    if (targetsOthers) {
+      const isAdmin = await verifyAdmin(adminClient, caller.id);
+      if (!isAdmin) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Forbidden - admin required for cross-user or broadcast notifications" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
 
     // Build base notification payload
     const notification: Record<string, unknown> = {
