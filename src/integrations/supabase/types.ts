@@ -1309,39 +1309,6 @@ export type Database = {
         }
         Relationships: []
       }
-      user_accounts: {
-        Row: {
-          created_at: string | null
-          id: string
-          is_active: boolean | null
-          name: string | null
-          password_hash: string
-          phone: string
-          ticket_number: string | null
-          updated_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          id?: string
-          is_active?: boolean | null
-          name?: string | null
-          password_hash: string
-          phone: string
-          ticket_number?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          id?: string
-          is_active?: boolean | null
-          name?: string | null
-          password_hash?: string
-          phone?: string
-          ticket_number?: string | null
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
       user_badges: {
         Row: {
           badge_name: string
@@ -1823,14 +1790,6 @@ export type Database = {
       }
     }
     Functions: {
-      authenticate_user: {
-        Args: { password_input: string; phone_input: string }
-        Returns: {
-          user_id: string
-          user_name: string
-          user_phone: string
-        }[]
-      }
       calculate_mining_rate: {
         Args: { user_id_param: string }
         Returns: number
@@ -1868,18 +1827,6 @@ export type Database = {
         Returns: Json
       }
       recover_mining_streak: { Args: { p_user_id: string }; Returns: Json }
-      register_user: {
-        Args: {
-          name_input?: string
-          password_input: string
-          phone_input: string
-        }
-        Returns: {
-          message: string
-          success: boolean
-          user_id: string
-        }[]
-      }
       streak_checkin: { Args: { p_timezone?: string }; Returns: Json }
       streak_checkin_simple: { Args: { p_timezone?: string }; Returns: Json }
       streak_recover: { Args: { p_timezone?: string }; Returns: Json }
