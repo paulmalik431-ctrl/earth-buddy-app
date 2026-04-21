@@ -81,11 +81,9 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
 }
 
 const TabShell = ({ children, skeleton }: { children: React.ReactNode; skeleton: React.ReactNode }) => (
-  <div className="min-h-screen bg-background pb-24">
-    <Suspense fallback={<div className="min-h-screen bg-background">{skeleton}</div>}>
-      {children}
-    </Suspense>
-  </div>
+  <Suspense fallback={skeleton}>
+    {children}
+  </Suspense>
 );
 
 function AppNav() {
@@ -197,9 +195,7 @@ function AppContent() {
               {/* Protected — redirect to /auth if not logged in */}
               <Route path="/home" element={
                 <ProtectedRoute>
-                  <div className="min-h-screen bg-background pb-24">
-                    <Suspense fallback={<div className="min-h-screen bg-background"><HomeSkeleton /></div>}><Index /></Suspense>
-                  </div>
+                  <Suspense fallback={<HomeSkeleton />}><Index /></Suspense>
                 </ProtectedRoute>
               } />
               <Route path="/team" element={
