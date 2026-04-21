@@ -81,11 +81,9 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
 }
 
 const TabShell = ({ children, skeleton }: { children: React.ReactNode; skeleton: React.ReactNode }) => (
-  <div className="min-h-screen bg-background pb-24">
-    <Suspense fallback={<div className="min-h-screen bg-background">{skeleton}</div>}>
-      {children}
-    </Suspense>
-  </div>
+  <Suspense fallback={skeleton}>
+    {children}
+  </Suspense>
 );
 
 function AppNav() {
