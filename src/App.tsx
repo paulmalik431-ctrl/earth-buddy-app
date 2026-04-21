@@ -178,7 +178,7 @@ function AppContent() {
               } />
               <Route path="/profile" element={
                 <ProtectedRoute>
-                  <Suspense fallback={<PageSkeleton />}><Profile /></Suspense>
+                  <TabShell skeleton={<PageSkeleton />}><Profile /></TabShell>
                 </ProtectedRoute>
               } />
               <Route path="/profile-completion" element={
@@ -203,9 +203,7 @@ function AppContent() {
               } />
               <Route path="/wallet" element={
                 <ProtectedRoute>
-                  <div className="min-h-screen bg-background">
-                    <Suspense fallback={<PageSkeleton />}><Wallet /></Suspense>
-                  </div>
+                  <TabShell skeleton={<PageSkeleton />}><Wallet /></TabShell>
                 </ProtectedRoute>
               } />
               <Route path="/redeem" element={

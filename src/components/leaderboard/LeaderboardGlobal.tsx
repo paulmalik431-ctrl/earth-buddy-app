@@ -180,7 +180,7 @@ export const LeaderboardGlobal = () => {
                     #{userRank.global_rank}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {userRank.total_mined.toFixed(3)} ECOIN mined
+                    {userRank.total_mined.toFixed(3)} ECOIN
                   </div>
                 </div>
               </div>

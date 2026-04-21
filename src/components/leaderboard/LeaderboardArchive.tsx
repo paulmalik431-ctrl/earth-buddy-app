@@ -187,15 +187,9 @@ export const LeaderboardArchive = () => {
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-muted-foreground">ECO Earned</div>
+                    <div className="text-xs text-muted-foreground">ECOIN Earned</div>
                     <div className="text-2xl font-bold text-primary">
                       {userArchive.total_mined.toFixed(2)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">CO₂ Offset</div>
-                    <div className="text-lg font-semibold text-green-600 dark:text-green-400">
-                      {userArchive.co2_offset.toFixed(2)} tons
                     </div>
                   </div>
                   <div>

@@ -3,10 +3,17 @@ import { Home, Users, Settings, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 
+const isMedianApp = () => {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent.toLowerCase();
+  return ua.includes('median') || ua.includes('gonative');
+};
+
 export const BottomNav = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useLanguage();
+  const isMedian = isMedianApp();
 
   const navItems = [
     { href: "/home", labelKey: "nav.home", icon: Home },
@@ -18,7 +25,10 @@ export const BottomNav = () => {
   const isActive = (href: string) => location.pathname === href;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-xl border-t border-border/50 safe-bottom">
+    <nav
+      className="fixed bottom-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-xl border-t border-border/50 safe-bottom"
+      style={isMedian ? { paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 50px)' } : undefined}
+    >
       <div className="max-w-md mx-auto">
         <div className="flex items-center justify-around py-1.5">
           {navItems.map((item) => {
