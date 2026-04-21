@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, memo, useMemo, lazy, Suspense, useRef } from "react";
+import { useEffect, useState, useCallback, memo, useMemo, useRef } from "react";
 import ecoLogo from "@/assets/eco-logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -17,10 +17,9 @@ import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBoostSubscription } from "@/hooks/useBoostSubscription";
 import { cn } from "@/lib/utils";
-
-const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
-const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
-const MiningStatsModal = lazy(() => import("./MiningStatsModal").then(m => ({ default: m.MiningStatsModal })));
+import { ReferralModal } from "./ReferralModal";
+import { SpeedTierModal } from "./SpeedTierModal";
+import { MiningStatsModal } from "./MiningStatsModal";
 
 
 let adManager: typeof import('@/services/adManager').adManager | null = null;
@@ -344,32 +343,23 @@ const PiHeaderContent = memo(() => {
       </div>
 
       {/* Modals */}
-      <Suspense fallback={null}>
-        {showInviteModal && <ReferralModal open={showInviteModal} onOpenChange={setShowInviteModal} />}
-      </Suspense>
-      <Suspense fallback={null}>
-        {showSpeedModal && (
-          <SpeedTierModal
-            open={showSpeedModal}
-            onOpenChange={setShowSpeedModal}
-            currentRate={miningRate}
-            onBoostActivated={() => {
-              refetchBoost();
-              fetchRealBalance();
-              setTimeout(refetchBoost, 2000);
-            }}
-          />
-        )}
-      </Suspense>
-      <Suspense fallback={null}>
-        {showMiningStats && (
-          <MiningStatsModal
-            open={showMiningStats}
-            onClose={() => setShowMiningStats(false)}
-            onUpgrade={() => { setShowMiningStats(false); setShowSpeedModal(true); }}
-          />
-        )}
-      </Suspense>
+      <ReferralModal open={showInviteModal} onOpenChange={setShowInviteModal} />
+      <SpeedTierModal
+        open={showSpeedModal}
+        onOpenChange={setShowSpeedModal}
+        currentRate={miningRate}
+        onBoostActivated={() => {
+          refetchBoost();
+          fetchRealBalance();
+          setTimeout(refetchBoost, 2000);
+        }}
+      />
+      <MiningStatsModal
+        open={showMiningStats}
+        onClose={() => setShowMiningStats(false)}
+        onUpgrade={() => { setShowMiningStats(false); setShowSpeedModal(true); }}
+      />
+
       {showRecovery && (
         <StreakRecoveryModal
           open={showRecovery}
