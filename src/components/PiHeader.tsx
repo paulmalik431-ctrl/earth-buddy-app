@@ -205,7 +205,10 @@ const PiHeaderContent = memo(() => {
               <Skeleton className="h-9 w-44 mb-2" />
             ) : (
               <div className="flex items-baseline gap-1.5 mb-2">
-                <span className="font-mono text-[34px] leading-none font-bold tracking-tight tabular-nums text-foreground">
+                <span
+                  key={displayBalance}
+                  className="font-mono text-[34px] leading-none font-bold tracking-tight tabular-nums text-foreground animate-fade-in"
+                >
                   {displayBalance.toFixed(6)}
                 </span>
                 <span className="text-[11px] text-muted-foreground font-semibold">ECOIN</span>
