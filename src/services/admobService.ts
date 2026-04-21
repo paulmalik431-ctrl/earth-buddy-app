@@ -182,52 +182,6 @@ const createWebInterstitial = (): Promise<void> => {
   });
 };
 
-// Dev mode simulator
-const createSimulatedInterstitial = (): Promise<void> => {
-  return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.id = 'admob-sim-interstitial';
-    overlay.style.cssText = `
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.95);
-      z-index: 99999;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-family: system-ui, -apple-system, sans-serif;
-    `;
-    
-    overlay.innerHTML = `
-      <div style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 32px; border-radius: 16px; text-align: center; max-width: 320px;">
-        <div style="width: 64px; height: 64px; background: linear-gradient(135deg, #4ade80, #22c55e); border-radius: 12px; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center;">
-          <span style="font-size: 32px;">🎬</span>
-        </div>
-        <div style="color: #fff; font-size: 18px; font-weight: 600; margin-bottom: 8px;">Simulated Ad</div>
-        <div style="color: #94a3b8; font-size: 14px; margin-bottom: 20px;">Dev Mode</div>
-        <div id="sim-countdown" style="color: #4ade80; font-size: 24px; font-weight: bold;">2</div>
-      </div>
-    `;
-    
-    document.body.appendChild(overlay);
-    
-    let countdown = 2;
-    const countdownEl = overlay.querySelector('#sim-countdown');
-    
-    const interval = setInterval(() => {
-      countdown--;
-      if (countdownEl) countdownEl.textContent = countdown.toString();
-      
-      if (countdown <= 0) {
-        clearInterval(interval);
-        overlay.remove();
-        resolve();
-      }
-    }, 1000);
-  });
-};
-
 class AdMobService {
   private static instance: AdMobService | null = null;
   private initialized = false;
@@ -326,12 +280,6 @@ class AdMobService {
   }
 
   async showInterstitialAd(): Promise<void> {
-    // Dev mode - quick simulation
-    if (this.isDevMode() && !isMedianOrGoNative()) {
-      await createSimulatedInterstitial();
-      return;
-    }
-
     // Check if we can attempt (rate limiting)
     if (!canAttemptInterstitial()) {
       logAd('Interstitial attempt rate-limited, skipping');
