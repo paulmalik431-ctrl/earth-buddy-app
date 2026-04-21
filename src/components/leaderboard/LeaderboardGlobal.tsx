@@ -61,26 +61,24 @@ export const LeaderboardGlobal = () => {
       const season = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
       setCurrentSeason(season);
 
-      // Fetch top 100 global leaders
-      const { data: leaderData } = await supabase
-        .from("leaderboard_current")
-        .select("*")
-        .eq("season_month", season)
-        .order("global_rank", { ascending: true })
-        .limit(100);
+      // Fetch top 100 global leaders via secure RPC (avoids broad table SELECT)
+      const { data: leaderData } = await supabase.rpc("get_leaderboard_top", {
+        p_season_month: season,
+        p_limit: 100,
+      });
 
       if (leaderData && leaderData.length > 0) {
-        // Fetch profiles for these users
-        const userIds = leaderData.map(l => l.user_id);
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("id, full_name, first_name, avatar_url")
-          .in("id", userIds);
-
-        // Merge profiles with leaderboard data
-        const leadersWithProfiles = leaderData.map(leader => ({
-          ...leader,
-          profiles: profiles?.find(p => p.id === leader.user_id)
+        const leadersWithProfiles = (leaderData as any[]).map((row) => ({
+          id: row.id,
+          user_id: row.user_id,
+          global_rank: row.global_rank,
+          mining_rate: row.mining_rate,
+          total_mined: row.total_mined,
+          profiles: {
+            full_name: row.full_name,
+            first_name: row.first_name,
+            avatar_url: row.avatar_url,
+          },
         }));
         setLeaders(leadersWithProfiles as any);
       } else {

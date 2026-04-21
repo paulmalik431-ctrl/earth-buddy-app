@@ -1795,6 +1795,24 @@ export type Database = {
         }
         Relationships: []
       }
+      leaderboard_public: {
+        Row: {
+          avatar_url: string | null
+          co2_offset: number | null
+          continent: string | null
+          country: string | null
+          first_name: string | null
+          full_name: string | null
+          global_rank: number | null
+          id: string | null
+          mining_rate: number | null
+          regional_rank: number | null
+          season_month: string | null
+          total_mined: number | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
       partner_stations_public: {
         Row: {
           address: string | null
@@ -1851,6 +1869,23 @@ export type Database = {
         Returns: Json
       }
       generate_referral_code: { Args: never; Returns: string }
+      get_leaderboard_top: {
+        Args: { p_limit?: number; p_season_month: string }
+        Returns: {
+          avatar_url: string
+          co2_offset: number
+          continent: string
+          country: string
+          first_name: string
+          full_name: string
+          global_rank: number
+          id: string
+          mining_rate: number
+          regional_rank: number
+          total_mined: number
+          user_id: string
+        }[]
+      }
       get_mining_boost_status: { Args: never; Returns: Json }
       get_streak_status: {
         Args: { p_timezone?: string; p_user_id: string }
