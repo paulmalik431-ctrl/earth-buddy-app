@@ -2,7 +2,7 @@ import { Skeleton, SkeletonAvatar } from "@/components/ui/skeleton";
 
 /** Home/Dashboard tab skeleton */
 export const HomeSkeleton = () => (
-  <div className="min-h-screen bg-background pb-24 container-app py-4 space-y-4 animate-fade-in">
+  <div className="min-h-screen bg-background container-app py-4 space-y-4">
     {/* Header */}
     <div className="bg-card rounded-xl p-4">
       <div className="flex items-center justify-between">
