@@ -70,7 +70,7 @@ const Settings = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-24 page-enter">
+    <div className="min-h-screen bg-background pb-24">
       <div className="sticky top-0 z-40 bg-card border-b border-border px-4 py-4">
         <div className="max-w-md mx-auto">
           <h1 className="text-2xl font-bold text-center text-foreground">Settings</h1>
