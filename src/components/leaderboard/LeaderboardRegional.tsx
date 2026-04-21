@@ -154,7 +154,7 @@ export const LeaderboardRegional = () => {
                             "Anonymous Miner"}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {entry.total_mined.toFixed(3)} E-coins • {entry.co2_offset.toFixed(2)} tons CO₂
+                          {entry.total_mined.toFixed(3)} ECOIN
                         </div>
                       </div>
                     </div>

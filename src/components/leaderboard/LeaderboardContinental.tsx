@@ -76,21 +76,18 @@ export const LeaderboardContinental = () => {
 
   return (
     <div className="space-y-6">
-      {/* Global Impact Banner */}
-      <Card className="bg-gradient-to-r from-green-500/10 to-emerald-500/10 border-green-500/30">
+      {/* Global Mining Banner */}
+      <Card className="bg-gradient-to-r from-primary/10 to-primary/5 border-primary/30">
         <CardContent className="pt-6">
           <div className="text-center">
             <div className="text-sm text-muted-foreground mb-2">
-              🌎 Global Environmental Impact
+              🌎 Global Mining Activity
             </div>
-            <div className="text-3xl font-bold text-green-600 dark:text-green-400">
-              {totalGlobalCO2.toLocaleString()} tons CO₂
+            <div className="text-3xl font-bold text-primary">
+              {continentalStats.reduce((s, c) => s + Number(c.total_eco_mined), 0).toLocaleString()} ECOIN
             </div>
             <div className="text-xs text-muted-foreground mt-2">
-              offset this season — equivalent to planting{" "}
-              <span className="font-semibold text-primary">
-                {Math.round(totalGlobalCO2 * 45).toLocaleString()} trees
-              </span>
+              mined this season across all continents
             </div>
           </div>
         </CardContent>
@@ -139,15 +136,15 @@ export const LeaderboardContinental = () => {
 
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <div className="text-xs text-muted-foreground">ECO Mined</div>
+                      <div className="text-xs text-muted-foreground">ECOIN Mined</div>
                       <div className="text-lg font-bold text-primary">
                         {stat.total_eco_mined.toLocaleString()}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-muted-foreground">CO₂ Offset</div>
-                      <div className="text-lg font-bold text-green-600 dark:text-green-400">
-                        {stat.total_co2_offset.toLocaleString()} tons
+                      <div className="text-xs text-muted-foreground">Leading</div>
+                      <div className="text-lg font-bold text-foreground truncate">
+                        {stat.leading_country || "N/A"}
                       </div>
                     </div>
                     <div>

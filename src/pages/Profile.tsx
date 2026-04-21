@@ -9,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Upload, ArrowLeft, LogOut, User } from "lucide-react";
-import { BottomNav } from "@/components/BottomNav";
 import { useAuthSession } from "@/hooks/useAuthSession";
 
 const Profile = () => {
@@ -346,8 +345,6 @@ const Profile = () => {
 
         </Tabs>
       </main>
-      
-      <BottomNav />
     </div>
   );
 };
