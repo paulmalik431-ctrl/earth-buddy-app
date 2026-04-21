@@ -90,7 +90,7 @@ export function useBoostSubscription() {
         expires_at: expiresAt.toISOString(),
         auto_renew: true,
         payment_method: 'crypto',
-        amount_usd: 9.99,
+        amount_usd: 50,
       }, { onConflict: 'user_id' });
 
       if (error) {
@@ -101,7 +101,7 @@ export function useBoostSubscription() {
       // Log the purchase
       await supabase.from('ecoin_purchases').insert({
         user_id: session.user.id,
-        amount_usd: 9.99,
+        amount_usd: 50,
         ecoin_amount: 0,
         payment_method: 'crypto',
         tx_hash: txHash || null,
