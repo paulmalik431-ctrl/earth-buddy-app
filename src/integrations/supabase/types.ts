@@ -122,6 +122,7 @@ export type Database = {
           payment_method: string
           started_at: string
           status: string
+          tier: string
           updated_at: string
           user_id: string
         }
@@ -134,6 +135,7 @@ export type Database = {
           payment_method?: string
           started_at?: string
           status?: string
+          tier?: string
           updated_at?: string
           user_id: string
         }
@@ -146,6 +148,7 @@ export type Database = {
           payment_method?: string
           started_at?: string
           status?: string
+          tier?: string
           updated_at?: string
           user_id?: string
         }
