@@ -66,17 +66,18 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
 // Redirects unauthenticated users to /auth
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuthSession();
-  if (isLoading) return null;
-  if (!isAuthenticated) return <Navigate to="/auth" replace />;
-  return <>{children}</>;
+  const { isAuthenticated, isLoading, user } = useAuthSession();
+  // If we have ANY user data (even cached), render immediately.
+  if (user || isAuthenticated) return <>{children}</>;
+  if (isLoading) return <Spinner />;
+  return <Navigate to="/auth" replace />;
 }
 
 // Redirects authenticated users away from public-only pages
 function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuthSession();
-  if (isLoading) return null;
-  if (isAuthenticated) return <Navigate to="/home" replace />;
+  const { isAuthenticated, isLoading, user } = useAuthSession();
+  if (user || isAuthenticated) return <Navigate to="/home" replace />;
+  if (isLoading) return <Spinner />;
   return <>{children}</>;
 }
 
