@@ -40,15 +40,17 @@ export const BottomNav = () => {
                 key={item.href}
                 onClick={() => navigate(item.href)}
                 className={cn(
-                  'relative flex flex-col items-center gap-0.5 px-4 py-2 rounded-xl',
+                  'relative flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl',
                   'transition-all duration-200 touch-manipulation',
                   'active:scale-95',
                   active ? 'text-primary' : 'text-muted-foreground'
                 )}
               >
                 <div className={cn(
-                  'relative flex items-center justify-center w-7 h-7',
-                  active && 'icon-glow'
+                  'flex items-center justify-center transition-all duration-200',
+                  active
+                    ? 'w-9 h-9 rounded-2xl bg-primary/15'
+                    : 'w-9 h-9'
                 )}>
                   <IconComponent className="w-[22px] h-[22px]" strokeWidth={active ? 2.2 : 1.8} />
                 </div>
@@ -58,9 +60,6 @@ export const BottomNav = () => {
                 )}>
                   {t(item.labelKey)}
                 </span>
-                {active && (
-                  <div className="absolute -top-0.5 w-6 h-0.5 bg-primary rounded-full" />
-                )}
               </button>
             );
           })}
