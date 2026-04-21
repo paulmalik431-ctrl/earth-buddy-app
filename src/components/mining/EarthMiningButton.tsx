@@ -22,7 +22,9 @@ export const EarthMiningButton = memo(({
   onTap,
   className,
 }: EarthMiningButtonProps) => {
-  const size = 200;
+  const size = typeof window !== 'undefined'
+    ? Math.min(200, Math.max(160, window.innerHeight * 0.28))
+    : 200;
   const showPaused = isPaused;
 
   return (
