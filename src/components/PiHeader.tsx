@@ -218,32 +218,68 @@ const PiHeaderContent = memo(() => {
               </div>
             )}
 
-            <div className="flex items-center gap-2 flex-wrap">
-              {isMining && (
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20">
-                  <span className="relative flex w-1.5 h-1.5">
-                    <span className="absolute inset-0 rounded-full bg-primary animate-ping opacity-75" />
-                    <span className="relative rounded-full w-1.5 h-1.5 bg-primary" />
-                  </span>
-                  <span className="text-[10px] font-semibold text-primary">Mining</span>
-                </div>
-              )}
-              {miningRate > 0 && (
-                <div className="px-2.5 py-1 rounded-full bg-muted/60">
-                  <span className="text-[10px] font-medium text-muted-foreground tabular-nums">
-                    {miningRate.toFixed(4)}/hr
-                  </span>
-                </div>
-              )}
-              {boostMultiplier > 1 && (
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20">
-                  <span className="text-[10px] font-semibold text-primary">⚡ {boostMultiplier}x</span>
-                  <BoostCountdown boostMultiplier={boostMultiplier} />
-                </div>
-              )}
-            </div>
           </div>
         </div>
+
+        {/* DEDICATED STREAK ROW */}
+        <button
+          onClick={() => (isBroken || atRisk) && setShowRecovery(true)}
+          className={cn(
+            "flex items-center justify-between px-4 py-2.5",
+            "rounded-2xl border flex-shrink-0 transition-all",
+            "active:scale-[0.98] touch-manipulation w-full",
+            isBroken
+              ? "bg-red-500/10 border-red-500/25"
+              : atRisk
+              ? "bg-amber-500/10 border-amber-500/25"
+              : streak > 0
+              ? "bg-muted/40 border-border/40"
+              : "bg-muted/20 border-border/20"
+          )}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="text-2xl flex-shrink-0">
+              {isBroken ? "💔" : streak >= 30 ? "🏆" : streak >= 7 ? "🔥" : "⚡"}
+            </span>
+            <div className="text-left min-w-0">
+              <p className="text-sm font-bold text-foreground leading-tight truncate">
+                {isBroken
+                  ? "Streak at risk — tap to recover"
+                  : streak === 0
+                  ? "Start your streak today"
+                  : `${streak}-day streak`}
+              </p>
+              <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
+                {isBroken
+                  ? `${Math.floor(recoverySecondsLeft / 3600)}h to recover`
+                  : streak === 0
+                  ? "Mine daily to build your streak"
+                  : `${365 - streak} days to redemption`}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {isMining && (
+              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20">
+                <span className="relative flex w-1.5 h-1.5">
+                  <span className="absolute inset-0 rounded-full bg-primary animate-ping opacity-75" />
+                  <span className="relative rounded-full w-1.5 h-1.5 bg-primary" />
+                </span>
+                <span className="text-[10px] font-semibold text-primary">Active</span>
+              </div>
+            )}
+            {boostMultiplier > 1 && (
+              <span className="text-[10px] font-bold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">
+                ⚡{boostMultiplier}x
+              </span>
+            )}
+            {(isBroken || atRisk) && (
+              <span className="text-[10px] font-semibold text-amber-500">
+                Tap →
+              </span>
+            )}
+          </div>
+        </button>
 
         {/* Earth Mining Button fills remaining space */}
         <div className="flex-1 flex flex-col items-center justify-center min-h-0">

@@ -330,7 +330,7 @@ export const SpeedTierModal = ({
                   Always 2x
                 </p>
                 <p className="text-[11px] text-muted-foreground mt-auto">
-                  $9.99/mo
+                  $50/mo
                 </p>
               </button>
             </div>
