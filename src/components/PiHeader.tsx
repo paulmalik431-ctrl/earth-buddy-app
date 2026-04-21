@@ -6,7 +6,6 @@ import { useMiningState, useMiningTimer } from "@/contexts/MiningContext";
 import { RewardAnimation } from "./RewardAnimation";
 import { ThemeToggle } from "./ThemeToggle";
 import { EarthMiningButton } from "./mining/EarthMiningButton";
-import { SessionTimer } from "./mining/SessionTimer";
 
 import { useStreakSimple } from "@/hooks/useStreakSimple";
 import { StreakRecoveryModal } from "./mining/StreakRecoveryModal";
