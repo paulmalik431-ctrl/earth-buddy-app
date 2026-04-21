@@ -10,7 +10,7 @@ import { EarthMiningButton } from "./mining/EarthMiningButton";
 import { useStreakSimple } from "@/hooks/useStreakSimple";
 import { StreakRecoveryModal } from "./mining/StreakRecoveryModal";
 import { Skeleton } from "./ui/skeleton";
-import { Shield, Wallet, Bell, Flame, Users, BarChart3 } from "lucide-react";
+import { Shield, Wallet, Bell, Flame, Users, BarChart3, Zap } from "lucide-react";
 import { Button } from "./ui/button";
 import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
