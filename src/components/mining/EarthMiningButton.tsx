@@ -153,18 +153,6 @@ export const EarthMiningButton = memo(({
           </div>
         </button>
       </div>
-
-      {/* Status chip */}
-      <div className={cn(
-        'mt-2 px-4 py-1.5 rounded-full text-xs font-semibold border transition-colors',
-        isActive && !showPaused
-          ? 'bg-primary/10 text-primary border-primary/20'
-          : showPaused
-          ? 'bg-warning/10 text-warning border-warning/20'
-          : 'bg-muted text-muted-foreground border-border'
-      )}>
-        {isActive && !showPaused ? '⚡ Mining Active' : showPaused ? '⏸ Session Paused' : '● Ready to Mine'}
-      </div>
     </div>
   );
 });
