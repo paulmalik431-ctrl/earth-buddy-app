@@ -255,6 +255,7 @@ function AppContent() {
                 <Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>
               } />
             </Routes>
+            <AppNav />
           </BrowserRouter>
         </TooltipProvider>
       </LanguageProvider>
