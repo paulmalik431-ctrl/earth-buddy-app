@@ -1,18 +1,16 @@
 /**
- * useBoostSubscription - Manages premium Boost subscription ($100/month)
- * 
- * Perks when active:
- * - 2x mining rate (1 ECOIN per 12h session instead of 0.5)
- * - 25% bonus on purchases
- * - Zero transaction fees on fuel & arbitrage
- * - +10% fuel subsidy discount
- * - Daily streak bonus (0.5 ECOIN/day for consecutive mining)
- * - Large purchase limit (1M ECOIN)
- * - No interstitial ads during mining
+ * useBoostSubscription - Manages 3-tier premium subscriptions
+ *
+ * Tiers:
+ *  - boost ($50/mo): 2x mining, no mining ads, 1 streak shield/mo, normal referrals
+ *  - pro   ($100/mo): 3x mining, no ads anywhere, 2 shields/mo, 2x referrals, +5% team bonus
+ *  - elite ($150/mo): 5x mining, ad-free, auto streak recovery, 3x referrals, +10% team bonus
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+
+export type BoostTier = 'boost' | 'pro' | 'elite';
 
 interface BoostSubscription {
   id: string;
@@ -21,7 +19,42 @@ interface BoostSubscription {
   expires_at: string;
   auto_renew: boolean;
   amount_usd: number;
+  tier: BoostTier;
 }
+
+export const TIER_PRICE: Record<BoostTier, number> = {
+  boost: 50,
+  pro: 100,
+  elite: 150,
+};
+
+export const TIER_MINING_MULTIPLIER: Record<BoostTier | 'free', number> = {
+  free: 1,
+  boost: 2,
+  pro: 3,
+  elite: 5,
+};
+
+export const TIER_REFERRAL_MULTIPLIER: Record<BoostTier | 'free', number> = {
+  free: 1,
+  boost: 1,
+  pro: 2,
+  elite: 3,
+};
+
+export const TIER_STREAK_SHIELDS: Record<BoostTier | 'free', number> = {
+  free: 0,
+  boost: 1,
+  pro: 2,
+  elite: 0, // elite gets auto-recovery instead
+};
+
+export const TIER_TEAM_BONUS_PCT: Record<BoostTier | 'free', number> = {
+  free: 0,
+  boost: 0,
+  pro: 5,
+  elite: 10,
+};
 
 export function useBoostSubscription() {
   const [subscription, setSubscription] = useState<BoostSubscription | null>(null);
@@ -75,13 +108,14 @@ export function useBoostSubscription() {
     return () => clearTimeout(timer);
   }, [fetchSubscription]);
 
-  const subscribe = useCallback(async (txHash?: string): Promise<boolean> => {
+  const subscribe = useCallback(async (tier: BoostTier, txHash?: string): Promise<boolean> => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) return false;
 
       const expiresAt = new Date();
       expiresAt.setMonth(expiresAt.getMonth() + 1);
+      const amount = TIER_PRICE[tier];
 
       const { error } = await supabase.from('boost_subscriptions').upsert({
         user_id: session.user.id,
@@ -90,23 +124,14 @@ export function useBoostSubscription() {
         expires_at: expiresAt.toISOString(),
         auto_renew: true,
         payment_method: 'crypto',
-        amount_usd: 50,
-      }, { onConflict: 'user_id' });
+        amount_usd: amount,
+        tier,
+      } as any, { onConflict: 'user_id' });
 
       if (error) {
         console.error('[useBoostSubscription] Subscribe error:', error);
         return false;
       }
-
-      // Log the purchase
-      await supabase.from('ecoin_purchases').insert({
-        user_id: session.user.id,
-        amount_usd: 50,
-        ecoin_amount: 0,
-        payment_method: 'crypto',
-        tx_hash: txHash || null,
-        status: 'pending',
-      });
 
       await fetchSubscription();
       return true;
@@ -132,20 +157,30 @@ export function useBoostSubscription() {
     } catch { return false; }
   }, [fetchSubscription]);
 
+  const tier: BoostTier | 'free' = isActive && subscription?.tier ? subscription.tier : 'free';
+
   return {
     subscription,
     isActive,
     isLoading,
     daysRemaining,
+    tier,
     subscribe,
     cancel,
     refetch: fetchSubscription,
     // Perk calculations
-    miningMultiplier: isActive ? 2 : 1,
+    miningMultiplier: TIER_MINING_MULTIPLIER[tier],
+    referralMultiplier: TIER_REFERRAL_MULTIPLIER[tier],
+    teamBonusPct: TIER_TEAM_BONUS_PCT[tier],
+    streakShieldsPerMonth: TIER_STREAK_SHIELDS[tier],
+    autoStreakRecovery: tier === 'elite',
+    // Ad skipping: pro/elite skip ads everywhere; boost only during mining
+    skipInterstitialAds: isActive,
+    skipAllAds: tier === 'pro' || tier === 'elite',
+    // Legacy fields kept for back-compat with any callers
     purchaseBonusPercent: isActive ? 25 : 0,
     fuelDiscountExtra: isActive ? 10 : 0,
     maxPurchaseLimit: isActive ? 1000000 : 100000,
-    skipInterstitialAds: isActive,
     dailyStreakBonus: isActive ? 0.5 : 0,
   };
 }
