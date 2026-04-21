@@ -140,15 +140,6 @@ const PiHeaderContent = memo(() => {
   const displayBalance = numericBalance;
   const sessionExpired = false;
 
-  // Dynamic state-driven message above the mining button
-  const stateMessage = isSessionPaused
-    ? 'Session 1 complete. Start Session 2'
-    : isMining
-    ? 'Mining in progress...'
-    : streak > 0 && !isMining
-    ? 'Mine today to protect your streak'
-    : 'Tap to start earning ECOIN';
-
   return (
     <div
       className="bg-background flex flex-col safe-top"
