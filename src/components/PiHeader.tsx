@@ -86,16 +86,19 @@ const PiHeaderContent = memo(() => {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    fetchRealBalance();
-    fetchUserProfile();
+    // Defer data fetches so React finishes painting first
+    const t = setTimeout(() => {
+      fetchRealBalance();
+      fetchUserProfile();
+    }, 50);
     let channel: ReturnType<typeof supabase.channel> | null = null;
     const rt = setTimeout(() => {
       channel = supabase.channel(`balance-${userId}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'eco_balances', filter: `user_id=eq.${userId}` }, () => { if (isMountedRef.current) fetchRealBalance(); })
         .subscribe();
     }, 2000);
-    return () => { clearTimeout(rt); if (channel) supabase.removeChannel(channel); };
-  }, [fetchRealBalance, fetchUserProfile]);
+    return () => { clearTimeout(t); clearTimeout(rt); if (channel) supabase.removeChannel(channel); };
+  }, [fetchRealBalance, fetchUserProfile, isAuthenticated, userId]);
 
   const isActionInProgressRef = useRef(false);
 

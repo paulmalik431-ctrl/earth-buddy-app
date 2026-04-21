@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { TrendingUp, Award, Zap, Calendar } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+
+type RechartsModule = typeof import("recharts");
 
 interface MiningSession {
   id: string;
@@ -22,9 +23,11 @@ interface ChartData {
 export const MiningHistoryTab = () => {
   const [sessions, setSessions] = useState<MiningSession[]>([]);
   const [loading, setLoading] = useState(true);
+  const [Recharts, setRecharts] = useState<RechartsModule | null>(null);
 
   useEffect(() => {
     fetchMiningHistory();
+    import("recharts").then((m) => setRecharts(m)).catch(() => {});
   }, []);
 
   const fetchMiningHistory = async () => {
@@ -170,43 +173,47 @@ export const MiningHistoryTab = () => {
       {/* Line Chart */}
       <div className="bg-muted/20 rounded-xl p-4 border border-border">
         <h4 className="text-sm font-semibold text-foreground mb-4">Earnings Trend</h4>
-        <ResponsiveContainer width="100%" height={200}>
-          <LineChart data={chartData}>
-            <defs>
-              <linearGradient id="colorEco" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
-                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
-              </linearGradient>
-            </defs>
-            <CartesianGrid 
-              strokeDasharray="3 3" 
-              stroke="hsl(var(--border))" 
-              opacity={0.5}
-            />
-            <XAxis 
-              dataKey="date" 
-              stroke="hsl(var(--muted-foreground))"
-              fontSize={11}
-              tickLine={false}
-            />
-            <YAxis 
-              stroke="hsl(var(--muted-foreground))"
-              fontSize={11}
-              tickLine={false}
-              tickFormatter={(value) => value.toFixed(3)}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Line 
-              type="monotone" 
-              dataKey="ecoin" 
-              stroke="hsl(var(--primary))" 
-              strokeWidth={2}
-              dot={{ fill: "hsl(var(--primary))", strokeWidth: 2, r: 4 }}
-              activeDot={{ r: 6 }}
-              fill="url(#colorEco)"
-            />
-          </LineChart>
-        </ResponsiveContainer>
+        {Recharts ? (
+          <Recharts.ResponsiveContainer width="100%" height={200}>
+            <Recharts.LineChart data={chartData}>
+              <defs>
+                <linearGradient id="colorEco" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
+                  <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
+                </linearGradient>
+              </defs>
+              <Recharts.CartesianGrid
+                strokeDasharray="3 3"
+                stroke="hsl(var(--border))"
+                opacity={0.5}
+              />
+              <Recharts.XAxis
+                dataKey="date"
+                stroke="hsl(var(--muted-foreground))"
+                fontSize={11}
+                tickLine={false}
+              />
+              <Recharts.YAxis
+                stroke="hsl(var(--muted-foreground))"
+                fontSize={11}
+                tickLine={false}
+                tickFormatter={(value: number) => value.toFixed(3)}
+              />
+              <Recharts.Tooltip content={<CustomTooltip />} />
+              <Recharts.Line
+                type="monotone"
+                dataKey="ecoin"
+                stroke="hsl(var(--primary))"
+                strokeWidth={2}
+                dot={{ fill: "hsl(var(--primary))", strokeWidth: 2, r: 4 }}
+                activeDot={{ r: 6 }}
+                fill="url(#colorEco)"
+              />
+            </Recharts.LineChart>
+          </Recharts.ResponsiveContainer>
+        ) : (
+          <div className="h-[200px] rounded-lg bg-muted/40 animate-pulse" />
+        )}
       </div>
 
       {/* Streak Visualization */}
