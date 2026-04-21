@@ -29,21 +29,6 @@ export const EarthMiningButton = memo(({
 
   return (
     <div className={cn('flex flex-col items-center py-2', className)}>
-      {/* Session dots */}
-      <div className="flex items-center gap-3 mb-4">
-        <div className={cn(
-          'w-2 h-2 rounded-full transition-colors',
-          sessionNumber === 1 && isActive && !showPaused ? 'bg-primary eco-glow-sm' : 'bg-muted-foreground/30'
-        )} />
-        <span className="text-[11px] text-muted-foreground font-medium tracking-wide uppercase">
-          Session {sessionNumber} of 2
-        </span>
-        <div className={cn(
-          'w-2 h-2 rounded-full transition-colors',
-          sessionNumber === 2 && isActive && !showPaused ? 'bg-primary eco-glow-sm' : 'bg-muted-foreground/20'
-        )} />
-      </div>
-
       {/* Outer glow ring */}
       <div className="relative" style={{ width: size + 24, height: size + 24 }}>
         {/* Pulsing ring when active */}
