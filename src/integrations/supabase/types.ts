@@ -430,6 +430,13 @@ export type Database = {
             referencedRelation: "partner_stations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "fuel_redemptions_partner_station_id_fkey"
+            columns: ["partner_station_id"]
+            isOneToOne: false
+            referencedRelation: "partner_stations_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       fuel_subsidy_rates: {
@@ -1785,6 +1792,45 @@ export type Database = {
           full_name: string | null
           id: string | null
           rank: number | null
+        }
+        Relationships: []
+      }
+      partner_stations_public: {
+        Row: {
+          address: string | null
+          city: string | null
+          country_code: string | null
+          created_at: string | null
+          id: string | null
+          is_active: boolean | null
+          name: string | null
+          owner_user_id: string | null
+          total_redemptions: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          country_code?: string | null
+          created_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          name?: string | null
+          owner_user_id?: string | null
+          total_redemptions?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          country_code?: string | null
+          created_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          name?: string | null
+          owner_user_id?: string | null
+          total_redemptions?: number | null
+          updated_at?: string | null
         }
         Relationships: []
       }
