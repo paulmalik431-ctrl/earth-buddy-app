@@ -81,9 +81,11 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
 }
 
 const TabShell = ({ children, skeleton }: { children: React.ReactNode; skeleton: React.ReactNode }) => (
-  <Suspense fallback={skeleton}>
-    {children}
-  </Suspense>
+  <div className="min-h-screen bg-background">
+    <Suspense fallback={<div className="min-h-screen bg-background pb-20">{skeleton}</div>}>
+      {children}
+    </Suspense>
+  </div>
 );
 
 function AppNav() {
@@ -104,25 +106,14 @@ function AppContent() {
 
   useNotificationRegistration();
 
-  // Preload home chunk as soon as we know user is logged in
+  // Preload all tab chunks immediately on login so navigation is instant
   useEffect(() => {
     if (!userId) return;
-    const t = setTimeout(() => {
-      import("./pages/Index").catch(() => {});
-    }, 1000);
-    return () => clearTimeout(t);
-  }, [userId]);
-
-  // Preload all tab chunks silently after app is stable
-  // so navigation is always instant
-  useEffect(() => {
-    if (!userId) return;
-    const t = setTimeout(() => {
-      import("./pages/Team").catch(() => {});
-      import("./pages/Wallet").catch(() => {});
-      import("./pages/Settings").catch(() => {});
-    }, 2000);
-    return () => clearTimeout(t);
+    import("./pages/Index").catch(() => {});
+    import("./pages/Team").catch(() => {});
+    import("./pages/Wallet").catch(() => {});
+    import("./pages/Settings").catch(() => {});
+    import("./pages/Profile").catch(() => {});
   }, [userId]);
 
   // Persistent banner ad — initialize once, never disable.

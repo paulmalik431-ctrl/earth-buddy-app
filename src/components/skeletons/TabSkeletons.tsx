@@ -2,7 +2,7 @@ import { Skeleton, SkeletonAvatar } from "@/components/ui/skeleton";
 
 /** Home/Dashboard tab skeleton */
 export const HomeSkeleton = () => (
-  <div className="min-h-screen bg-background pb-24 container-app py-4 space-y-4 animate-fade-in">
+  <div className="min-h-screen bg-background container-app py-4 space-y-4">
     {/* Header */}
     <div className="bg-card rounded-xl p-4">
       <div className="flex items-center justify-between">
@@ -44,7 +44,7 @@ export const HomeSkeleton = () => (
 
 /** Wallet tab skeleton */
 export const WalletSkeleton = () => (
-  <div className="min-h-screen bg-background pb-24 container-app py-4 space-y-4 animate-fade-in">
+  <div className="min-h-screen bg-background container-app py-4 space-y-4">
     {/* Balance card */}
     <div className="bg-card rounded-xl p-6">
       <Skeleton className="w-20 h-4 mb-2" />
@@ -84,7 +84,7 @@ export const WalletSkeleton = () => (
 
 /** Team/Leaderboard tab skeleton */
 export const TeamSkeleton = () => (
-  <div className="min-h-screen bg-background pb-24 container-app py-4 space-y-4 animate-fade-in">
+  <div className="min-h-screen bg-background container-app py-4 space-y-4">
     {/* Header */}
     <div className="flex items-center justify-between">
       <Skeleton className="w-24 h-7" />
@@ -124,7 +124,7 @@ export const TeamSkeleton = () => (
 
 /** Hub/Gigs tab skeleton */
 export const HubSkeleton = () => (
-  <div className="min-h-screen bg-background pb-24 container-app py-4 space-y-4 animate-fade-in">
+  <div className="min-h-screen bg-background container-app py-4 space-y-4">
     {/* Header */}
     <div className="flex items-center justify-between">
       <Skeleton className="w-20 h-7" />
@@ -159,7 +159,7 @@ export const HubSkeleton = () => (
 
 /** Settings tab skeleton */
 export const SettingsSkeleton = () => (
-  <div className="min-h-screen bg-background pb-24 container-app py-4 space-y-4 animate-fade-in">
+  <div className="min-h-screen bg-background container-app py-4 space-y-4">
     {/* Profile card */}
     <div className="bg-card rounded-xl p-4">
       <div className="flex items-center gap-4">
