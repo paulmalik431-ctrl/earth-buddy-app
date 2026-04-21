@@ -39,7 +39,8 @@ export const useOneSignal = () => {
       localStorage.setItem(PUSH_INITIALIZED_KEY, 'true');
 
       // Link user
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
       if (user) {
         setExternalUserId(user.id);
         addTags({
