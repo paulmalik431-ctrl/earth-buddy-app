@@ -274,31 +274,6 @@ const PiHeaderContent = memo(() => {
 
         {/* Earth Mining Button fills remaining space */}
         <div className="flex-1 flex flex-col items-center justify-center min-h-0">
-          <div className={cn(
-            "flex items-center gap-2 mb-2 px-3 py-1.5 rounded-full text-sm font-semibold transition-colors",
-            isMining && !isSessionPaused
-              ? "bg-primary/10 text-primary"
-              : isSessionPaused
-              ? "bg-amber-500/10 text-amber-500"
-              : "text-muted-foreground"
-          )}>
-            {isMining && !isSessionPaused ? (
-              <>
-                <span className="relative flex w-2 h-2">
-                  <span className="absolute inset-0 rounded-full bg-primary animate-ping opacity-75" />
-                  <span className="relative rounded-full w-2 h-2 bg-primary" />
-                </span>
-                Mining Active
-              </>
-            ) : isSessionPaused ? (
-              <>
-                <span className="w-2 h-2 rounded-full bg-amber-500" />
-                Session 1 Complete
-              </>
-            ) : (
-              <>Tap to start earning ECOIN</>
-            )}
-          </div>
           <MiningEarthSection
             isMining={isMining}
             isLoading={isLoading}
