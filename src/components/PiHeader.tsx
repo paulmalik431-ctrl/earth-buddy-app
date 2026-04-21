@@ -6,7 +6,6 @@ import { useMiningState, useMiningTimer } from "@/contexts/MiningContext";
 import { RewardAnimation } from "./RewardAnimation";
 import { ThemeToggle } from "./ThemeToggle";
 import { EarthMiningButton } from "./mining/EarthMiningButton";
-import { SessionTimer } from "./mining/SessionTimer";
 
 import { useStreakSimple } from "@/hooks/useStreakSimple";
 import { StreakRecoveryModal } from "./mining/StreakRecoveryModal";
@@ -406,10 +405,8 @@ const MiningEarthSection = memo(({ isMining, isLoading, isSessionPaused, session
         sessionNumber={sessionNumber}
         onTap={onTap}
       />
-      {isMining && !sessionExpired && !isSessionPaused && (
-        <SessionTimer timeRemaining={timeRemaining} isActive={true} className="py-1" />
-      )}
     </>
+
   );
 });
 MiningEarthSection.displayName = 'MiningEarthSection';

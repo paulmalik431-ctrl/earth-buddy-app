@@ -22,6 +22,7 @@ export const LeaderboardGlobal = () => {
   const [leaders, setLeaders] = useState<LeaderboardEntry[]>([]);
   const [userRank, setUserRank] = useState<LeaderboardEntry | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [currentSeason, setCurrentSeason] = useState("");
 
   useEffect(() => {
@@ -53,6 +54,7 @@ export const LeaderboardGlobal = () => {
   const fetchGlobalLeaderboard = async () => {
     try {
       setLoading(true);
+      setIsRefreshing(true);
       
       // Get current season (YYYY-MM)
       const now = new Date();
@@ -110,6 +112,7 @@ export const LeaderboardGlobal = () => {
       console.error("Error fetching global leaderboard:", error);
     } finally {
       setLoading(false);
+      setIsRefreshing(false);
     }
   };
 
@@ -204,11 +207,11 @@ export const LeaderboardGlobal = () => {
             </CardTitle>
             <button
               onClick={fetchGlobalLeaderboard}
-              disabled={loading}
+              disabled={isRefreshing}
               className="w-8 h-8 rounded-full bg-muted/40 hover:bg-muted/70 flex items-center justify-center transition-colors active:scale-95 touch-manipulation disabled:opacity-50"
               aria-label="Refresh leaderboard"
             >
-              <RefreshCw className={cn("w-4 h-4 text-muted-foreground", loading && "animate-spin")} />
+              <RefreshCw className={cn("w-4 h-4 text-muted-foreground", isRefreshing && "animate-spin")} />
             </button>
           </div>
         </CardHeader>

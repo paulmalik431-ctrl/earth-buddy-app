@@ -41,7 +41,8 @@ class PushService {
     lastMiningReminderScheduled = now;
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user) {
         console.log('[PushService] No user - skipping push schedule');
         return false;
@@ -89,7 +90,8 @@ class PushService {
     lastStreakReminderScheduled = now;
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user) return false;
 
       const { data, error } = await supabase.functions.invoke('schedule-mining-reminder', {
@@ -119,7 +121,8 @@ class PushService {
    */
   async sendImmediateNotification(title: string, message: string, data?: Record<string, unknown>): Promise<boolean> {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user) return false;
 
       const { error } = await supabase.functions.invoke('send-push-notification', {
