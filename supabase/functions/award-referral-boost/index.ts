@@ -148,8 +148,28 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Award ECOIN when invitee completes first mining session
-      console.log("Awarding referral reward: 0.05 ECOIN");
+      // Determine inviter's tier-based reward amount
+      const { data: boostSub } = await supabaseAdmin
+        .from('boost_subscriptions')
+        .select('tier, status, expires_at')
+        .eq('user_id', inviter_id)
+        .maybeSingle();
+
+      const isActiveBoost = boostSub?.status === 'active' &&
+        boostSub?.expires_at && new Date(boostSub.expires_at) > new Date();
+
+      const tier = isActiveBoost ? (boostSub!.tier as string) : 'free';
+
+      const REWARD_BY_TIER: Record<string, number> = {
+        elite: 0.15,
+        pro: 0.10,
+        boost: 0.075,
+        free: 0.05,
+      };
+
+      const rewardEcoin = REWARD_BY_TIER[tier] ?? 0.05;
+
+      console.log(`Awarding referral reward: ${rewardEcoin} ECOIN (tier: ${tier})`);
 
       // Check if referral exists and is in signed_up status (idempotency check)
       const { data: referral, error: referralError } = await supabaseAdmin
@@ -182,10 +202,10 @@ Deno.serve(async (req) => {
         );
       }
 
-      // Credit the referrer exactly 0.05 ECOIN
+      // Credit the referrer with tier-based reward
       const { error: balanceError } = await supabaseAdmin.rpc('increment_balance', {
         p_user_id: inviter_id,
-        p_amount: REFERRAL_REWARD_ECOIN
+        p_amount: rewardEcoin
       });
 
       if (balanceError) {
@@ -201,8 +221,8 @@ Deno.serve(async (req) => {
           await supabaseAdmin
             .from("eco_balances")
             .update({
-              balance_points: existingBalance.balance_points + REFERRAL_REWARD_ECOIN,
-              lifetime_points: existingBalance.lifetime_points + REFERRAL_REWARD_ECOIN,
+              balance_points: existingBalance.balance_points + rewardEcoin,
+              lifetime_points: existingBalance.lifetime_points + rewardEcoin,
               updated_at: new Date().toISOString()
             })
             .eq("user_id", inviter_id);
@@ -211,8 +231,8 @@ Deno.serve(async (req) => {
             .from("eco_balances")
             .insert({
               user_id: inviter_id,
-              balance_points: REFERRAL_REWARD_ECOIN,
-              lifetime_points: REFERRAL_REWARD_ECOIN
+              balance_points: rewardEcoin,
+              lifetime_points: rewardEcoin
             });
         }
       }
@@ -222,9 +242,9 @@ Deno.serve(async (req) => {
         .from("transactions")
         .insert({
           user_id: inviter_id,
-          amount: REFERRAL_REWARD_ECOIN,
+          amount: rewardEcoin,
           type: "referral_reward",
-          description: `Referral reward: +${REFERRAL_REWARD_ECOIN} ECOIN for successful invite`
+          description: `Referral reward (${tier} tier): +${rewardEcoin} ECOIN for successful invite`
         });
 
       // Also record in eco_ledger for complete audit
@@ -233,9 +253,10 @@ Deno.serve(async (req) => {
         .insert({
           user_id: inviter_id,
           type: "earn",
-          amount: REFERRAL_REWARD_ECOIN,
-          meta: { 
+          amount: rewardEcoin,
+          meta: {
             source: "referral",
+            tier: tier,
             invitee_id: invitee_id,
             referral_id: referral.id
           }
@@ -250,13 +271,14 @@ Deno.serve(async (req) => {
 
       const inviteeName = inviteeProfile?.first_name || inviteeProfile?.full_name || "Someone";
 
-      console.log(`Referral reward awarded successfully: ${REFERRAL_REWARD_ECOIN} ECOIN to ${inviter_id}`);
+      console.log(`Referral reward awarded successfully: ${rewardEcoin} ECOIN (${tier} tier) to ${inviter_id}`);
 
       return new Response(
         JSON.stringify({
           success: true,
-          message: `Referral bonus awarded! +${REFERRAL_REWARD_ECOIN} ECOIN`,
-          reward_ecoin: REFERRAL_REWARD_ECOIN,
+          message: `Referral bonus awarded! +${rewardEcoin} ECOIN`,
+          reward_ecoin: rewardEcoin,
+          tier,
           inviter_id,
           invitee_name: inviteeName,
           notify_inviter: true,

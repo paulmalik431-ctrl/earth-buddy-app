@@ -175,7 +175,9 @@ function AppContent() {
           <BrowserRouter>
             <Routes>
               {/* Onboarding — public landing */}
-              <Route path="/" element={<Onboarding />} />
+              <Route path="/" element={
+                <PublicOnlyRoute><Onboarding /></PublicOnlyRoute>
+              } />
 
               {/* Public-only — redirect to /home if logged in */}
               <Route path="/auth" element={

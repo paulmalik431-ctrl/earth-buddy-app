@@ -3,16 +3,14 @@ import ecoLogo from "@/assets/eco-logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useMiningState, useMiningTimer } from "@/contexts/MiningContext";
-import { RewardAnimation } from "./RewardAnimation";
 import { ThemeToggle } from "./ThemeToggle";
 import { EarthMiningButton } from "./mining/EarthMiningButton";
 
 import { useStreakSimple } from "@/hooks/useStreakSimple";
 import { StreakRecoveryModal } from "./mining/StreakRecoveryModal";
 import { Skeleton } from "./ui/skeleton";
-import { Shield, Wallet, Bell, Flame, Users, BarChart3, Zap } from "lucide-react";
+import { Shield, Wallet, Bell, Users, BarChart3, Zap } from "lucide-react";
 import { Button } from "./ui/button";
-import { BoostCountdown } from "./BoostCountdown";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
@@ -46,9 +44,6 @@ const PiHeaderContent = memo(() => {
     freezesAvailable, atRisk, isLoading: isStreakLoading,
     checkin, fetchStreak,
   } = useStreakSimple();
-
-  const [showRewardAnimation, setShowRewardAnimation] = useState(false);
-  const [rewardAmount, setRewardAmount] = useState(0);
 
   const {
     isMining, isLoading, miningRate, boostMultiplier,
@@ -138,7 +133,6 @@ const PiHeaderContent = memo(() => {
 
   const numericBalance = typeof realBalance === 'number' ? realBalance : 0;
   const displayBalance = numericBalance;
-  const sessionExpired = false;
 
   return (
     <div
@@ -376,7 +370,6 @@ const PiHeaderContent = memo(() => {
           />
         )}
       </Suspense>
-      <RewardAnimation show={showRewardAnimation} amount={rewardAmount} onComplete={() => { setShowRewardAnimation(false); fetchRealBalance(); }} />
       {showRecovery && (
         <StreakRecoveryModal
           open={showRecovery}

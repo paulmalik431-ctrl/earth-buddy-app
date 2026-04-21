@@ -185,8 +185,11 @@ export const SpeedTierModal = ({
               </h2>
               <p className="text-base text-muted-foreground">
                 <span className="font-mono font-bold text-foreground">
-                  +10% → {boostedRate.toFixed(4)}/hr
+                  +10% active • New rate: {boostedRate.toFixed(6)}/hr
                 </span>
+              </p>
+              <p className="text-xs text-muted-foreground mt-2">
+                Boost lasts 30 minutes then resets automatically
               </p>
             </div>
 
@@ -327,10 +330,10 @@ export const SpeedTierModal = ({
                   Go Premium
                 </p>
                 <p className="text-lg font-extrabold text-amber-500 leading-tight mb-1">
-                  Always 2x
+                  From $50/mo
                 </p>
                 <p className="text-[11px] text-muted-foreground mt-auto">
-                  $50/mo
+                  Choose Boost, Pro or Elite — from $50/mo
                 </p>
               </button>
             </div>
