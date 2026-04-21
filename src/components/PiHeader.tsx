@@ -318,20 +318,25 @@ const PiHeaderContent = memo(() => {
 
         {/* ACTION BUTTONS — pill-shaped with labels */}
         <div className="flex items-center gap-2 w-full flex-shrink-0">
-          <button
-            onClick={() => setShowSpeedModal(true)}
-            className={cn(
-              "flex-1 flex items-center justify-center gap-1.5 h-11 rounded-2xl border touch-manipulation active:scale-[0.97] transition-all text-xs font-semibold",
-              boostMultiplier > 1
-                ? "bg-primary/15 border-primary/30 text-primary"
-                : "bg-muted/50 border-border/50 text-foreground"
-            )}
-          >
-            <Zap className="w-4 h-4" /> Boost
+          <div className="relative flex-1">
             {boostMultiplier > 1 && (
-              <span className="ml-0.5 text-[10px] font-bold tabular-nums">{boostMultiplier}x</span>
+              <div className="absolute inset-0 rounded-2xl border-2 border-primary/40 animate-ping opacity-30 pointer-events-none" />
             )}
-          </button>
+            <button
+              onClick={() => setShowSpeedModal(true)}
+              className={cn(
+                "relative w-full flex items-center justify-center gap-1.5 h-11 rounded-2xl border touch-manipulation active:scale-[0.97] transition-all text-xs font-semibold",
+                boostMultiplier > 1
+                  ? "bg-primary/15 border-primary/30 text-primary"
+                  : "bg-muted/50 border-border/50 text-foreground"
+              )}
+            >
+              <Zap className="w-4 h-4" /> Boost
+              {boostMultiplier > 1 && (
+                <span className="ml-0.5 text-[10px] font-bold tabular-nums">{boostMultiplier}x</span>
+              )}
+            </button>
+          </div>
           <button
             onClick={() => setShowInviteModal(true)}
             className="flex-1 flex items-center justify-center gap-1.5 h-11 rounded-2xl bg-muted/50 border border-border/50 text-foreground touch-manipulation active:scale-[0.97] transition-all text-xs font-semibold"
@@ -436,6 +441,15 @@ interface StreakStatsCellProps {
 }
 const StreakStatsCell = memo(({ isMining, streak, isBroken, atRisk, onOpenRecovery }: StreakStatsCellProps) => {
   const { timeRemaining } = useMiningTimer();
+  const [pulseAttention, setPulseAttention] = useState(false);
+
+  useEffect(() => {
+    if (atRisk) {
+      setPulseAttention(true);
+      const t = setTimeout(() => setPulseAttention(false), 3000);
+      return () => clearTimeout(t);
+    }
+  }, [atRisk]);
 
   const formatEndsIn = (ms: number) => {
     const total = Math.max(0, Math.floor(ms / 1000));
@@ -452,8 +466,9 @@ const StreakStatsCell = memo(({ isMining, streak, isBroken, atRisk, onOpenRecove
       onClick={() => tappable && onOpenRecovery()}
       disabled={!tappable}
       className={cn(
-        "text-center border-x border-border/50 transition-all",
-        isBroken && "bg-amber-500/10 rounded-lg"
+        "text-center border-x border-border/50 transition-all rounded-lg",
+        isBroken && "bg-amber-500/10",
+        pulseAttention && "animate-pulse bg-amber-500/10"
       )}
     >
       <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
