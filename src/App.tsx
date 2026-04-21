@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MiningProvider } from "@/contexts/MiningContext";
@@ -81,11 +81,20 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
 }
 
 const TabShell = ({ children, skeleton }: { children: React.ReactNode; skeleton: React.ReactNode }) => (
-  <div className="min-h-screen bg-background">
-    <Suspense fallback={skeleton}>{children}</Suspense>
-    <BottomNav />
+  <div className="min-h-screen bg-background pb-24">
+    <Suspense fallback={<div className="min-h-screen bg-background">{skeleton}</div>}>
+      {children}
+    </Suspense>
   </div>
 );
+
+function AppNav() {
+  const location = useLocation();
+  const tabRoutes = ["/home", "/wallet", "/team", "/settings", "/profile"];
+  const showNav = tabRoutes.some(r => location.pathname.startsWith(r));
+  if (!showNav) return null;
+  return <BottomNav />;
+}
 
 // Inner app — has access to useAuthSession
 function AppContent() {
@@ -103,6 +112,18 @@ function AppContent() {
     const t = setTimeout(() => {
       import("./pages/Index").catch(() => {});
     }, 1000);
+    return () => clearTimeout(t);
+  }, [userId]);
+
+  // Preload all tab chunks silently after app is stable
+  // so navigation is always instant
+  useEffect(() => {
+    if (!userId) return;
+    const t = setTimeout(() => {
+      import("./pages/Team").catch(() => {});
+      import("./pages/Wallet").catch(() => {});
+      import("./pages/Settings").catch(() => {});
+    }, 2000);
     return () => clearTimeout(t);
   }, [userId]);
 
@@ -174,9 +195,8 @@ function AppContent() {
               {/* Protected — redirect to /auth if not logged in */}
               <Route path="/home" element={
                 <ProtectedRoute>
-                  <div className="min-h-screen bg-background">
-                    <Suspense fallback={<HomeSkeleton />}><Index /></Suspense>
-                    <BottomNav />
+                  <div className="min-h-screen bg-background pb-24">
+                    <Suspense fallback={<div className="min-h-screen bg-background"><HomeSkeleton /></div>}><Index /></Suspense>
                   </div>
                 </ProtectedRoute>
               } />
