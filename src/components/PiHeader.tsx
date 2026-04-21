@@ -343,32 +343,23 @@ const PiHeaderContent = memo(() => {
       </div>
 
       {/* Modals */}
-      <Suspense fallback={null}>
-        {showInviteModal && <ReferralModal open={showInviteModal} onOpenChange={setShowInviteModal} />}
-      </Suspense>
-      <Suspense fallback={null}>
-        {showSpeedModal && (
-          <SpeedTierModal
-            open={showSpeedModal}
-            onOpenChange={setShowSpeedModal}
-            currentRate={miningRate}
-            onBoostActivated={() => {
-              refetchBoost();
-              fetchRealBalance();
-              setTimeout(refetchBoost, 2000);
-            }}
-          />
-        )}
-      </Suspense>
-      <Suspense fallback={null}>
-        {showMiningStats && (
-          <MiningStatsModal
-            open={showMiningStats}
-            onClose={() => setShowMiningStats(false)}
-            onUpgrade={() => { setShowMiningStats(false); setShowSpeedModal(true); }}
-          />
-        )}
-      </Suspense>
+      <ReferralModal open={showInviteModal} onOpenChange={setShowInviteModal} />
+      <SpeedTierModal
+        open={showSpeedModal}
+        onOpenChange={setShowSpeedModal}
+        currentRate={miningRate}
+        onBoostActivated={() => {
+          refetchBoost();
+          fetchRealBalance();
+          setTimeout(refetchBoost, 2000);
+        }}
+      />
+      <MiningStatsModal
+        open={showMiningStats}
+        onClose={() => setShowMiningStats(false)}
+        onUpgrade={() => { setShowMiningStats(false); setShowSpeedModal(true); }}
+      />
+
       {showRecovery && (
         <StreakRecoveryModal
           open={showRecovery}
