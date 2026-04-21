@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "./ui/sheet";
-import { Zap, Crown, Play, CheckCircle, Clock, TrendingUp } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Sheet, SheetContent } from "./ui/sheet";
+import { Zap, Crown, Play, Lock, Clock } from "lucide-react";
 import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -14,28 +14,81 @@ interface SpeedTierModalProps {
   onBoostActivated?: () => void;
 }
 
+const COOLDOWN_KEY = "boost_cooldown_until";
+
+const formatCooldown = (seconds: number) => {
+  if (seconds <= 0) return "0m";
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+};
+
 export const SpeedTierModal = ({
   open,
   onOpenChange,
   currentRate,
   onBoostActivated,
 }: SpeedTierModalProps) => {
-  const [adState, setAdState] = useState<
-    "idle" | "loading" | "success" | "cooldown"
-  >("idle");
-  const [cooldownHours, setCooldownHours] = useState(0);
-  const [boostMinutes, setBoostMinutes] = useState(0);
+  const [adState, setAdState] = useState<"idle" | "loading" | "success">("idle");
+  const [cooldownRemaining, setCooldownRemaining] = useState(0);
+  const [boostMinutes, setBoostMinutes] = useState(30);
+  const [flashGreen, setFlashGreen] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
+  const autoCloseRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Hydrate cooldown from localStorage on open
+  useEffect(() => {
+    if (!open) return;
+    const stored = localStorage.getItem(COOLDOWN_KEY);
+    if (stored) {
+      const until = parseInt(stored, 10);
+      const remaining = Math.max(0, Math.floor((until - Date.now()) / 1000));
+      setCooldownRemaining(remaining);
+      if (remaining === 0) localStorage.removeItem(COOLDOWN_KEY);
+    } else {
+      setCooldownRemaining(0);
+    }
+  }, [open]);
+
+  // Live countdown tick
+  useEffect(() => {
+    if (cooldownRemaining <= 0) return;
+    const interval = setInterval(() => {
+      setCooldownRemaining((prev) => {
+        const next = prev - 1;
+        if (next <= 0) {
+          localStorage.removeItem(COOLDOWN_KEY);
+          return 0;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [cooldownRemaining]);
 
   // Reset state when sheet closes
   useEffect(() => {
     if (!open) {
-      setTimeout(() => setAdState("idle"), 300);
+      setTimeout(() => {
+        setAdState("idle");
+        setFlashGreen(false);
+      }, 300);
+      if (autoCloseRef.current) {
+        clearTimeout(autoCloseRef.current);
+        autoCloseRef.current = null;
+      }
     }
   }, [open]);
 
+  const onCooldown = cooldownRemaining > 0;
+
   const handleWatchAd = async () => {
+    if (onCooldown || adState === "loading") return;
+
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) {
@@ -49,24 +102,23 @@ export const SpeedTierModal = ({
 
       setAdState("loading");
 
-      // Show the interstitial ad
       await admobService.showInterstitialAd();
 
-      // Call server to validate and grant boost
       const { data, error } = await supabase.functions.invoke(
         "process-ad-reward",
         { body: { action: "watch_ad" } }
       );
 
-      // Check for server-enforced cooldown (429)
       const cooldown =
         (data as any)?.cooldown ?? (error as any)?.context?.cooldown;
       const isCooldown = cooldown?.active === true;
 
       if (isCooldown) {
-        const hours = Math.ceil((cooldown.remainingSeconds ?? 0) / 3600);
-        setCooldownHours(hours);
-        setAdState("cooldown");
+        const remainingSeconds = cooldown.remainingSeconds ?? 0;
+        const until = Date.now() + remainingSeconds * 1000;
+        localStorage.setItem(COOLDOWN_KEY, String(until));
+        setCooldownRemaining(remainingSeconds);
+        setAdState("idle");
         return;
       }
 
@@ -76,13 +128,26 @@ export const SpeedTierModal = ({
         );
       }
 
-      // Success — show what the user earned
-      const minutes = (data as any)?.boost?.durationMinutes ?? 60;
+      const minutes = (data as any)?.boost?.durationMinutes ?? 30;
       setBoostMinutes(minutes);
+
+      // Persist cooldown locally (default 4h if server didn't echo back)
+      const cooldownSeconds = (data as any)?.boost?.cooldownSeconds ?? 4 * 3600;
+      const until = Date.now() + cooldownSeconds * 1000;
+      localStorage.setItem(COOLDOWN_KEY, String(until));
+      setCooldownRemaining(cooldownSeconds);
+
+      // Flash green then show success
+      setFlashGreen(true);
+      setTimeout(() => setFlashGreen(false), 600);
       setAdState("success");
 
-      // Notify parent to refetch boost multiplier
       onBoostActivated?.();
+
+      // Auto-close after 3s
+      autoCloseRef.current = setTimeout(() => {
+        onOpenChange(false);
+      }, 3000);
     } catch (err: any) {
       console.error("[SpeedTierModal]", err);
       toast({
@@ -98,153 +163,206 @@ export const SpeedTierModal = ({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-3xl max-h-[90vh] overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle className="flex items-center gap-2">
-            <Zap className="w-5 h-5 text-primary" />
-            Boost Mining Speed
-          </SheetTitle>
-        </SheetHeader>
+      <SheetContent
+        side="bottom"
+        className={cn(
+          "rounded-t-3xl max-h-[90vh] overflow-y-auto p-0 border-0 transition-colors duration-500",
+          flashGreen ? "bg-green-500/20" : "bg-background"
+        )}
+      >
+        {/* Drag handle */}
+        <div className="flex justify-center pt-3 pb-1">
+          <div className="w-12 h-1.5 rounded-full bg-muted-foreground/30" />
+        </div>
 
-        <div className="space-y-4 mt-4">
-          {/* Current rate info */}
-          <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-muted/50 border border-border/50">
-            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Current rate
-            </span>
-            <span className="font-mono text-sm font-bold text-foreground tabular-nums">
-              {currentRate.toFixed(6)}/hr
-            </span>
-          </div>
+        {adState === "success" ? (
+          /* ── SUCCESS STATE ── */
+          <div className="px-6 py-8 text-center space-y-5 animate-in fade-in zoom-in-95 duration-300">
+            <div className="text-7xl animate-bounce">⚡</div>
+            <div>
+              <h2 className="text-3xl font-extrabold text-green-500 mb-2">
+                Boost Active!
+              </h2>
+              <p className="text-base text-muted-foreground">
+                <span className="font-mono font-bold text-foreground">
+                  +10% → {boostedRate.toFixed(4)}/hr
+                </span>
+              </p>
+            </div>
 
-          {/* ── Free Boost via Ad ── */}
-          {adState === "idle" && (
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-500/10 border border-green-500/30">
+              <Clock className="w-4 h-4 text-green-500" />
+              <span className="text-sm font-semibold text-green-500">
+                Active for {boostMinutes} minutes
+              </span>
+            </div>
+
             <button
-              onClick={handleWatchAd}
-              className="w-full p-4 rounded-2xl bg-primary/10 border border-primary/30
-                         hover:bg-primary/15 active:scale-[0.98] transition-all
-                         touch-manipulation text-left"
+              onClick={() => {
+                if (autoCloseRef.current) clearTimeout(autoCloseRef.current);
+                onOpenChange(false);
+              }}
+              className="w-full py-4 rounded-2xl bg-green-500 text-white font-bold text-base
+                         active:scale-[0.98] transition-transform touch-manipulation
+                         shadow-lg shadow-green-500/30"
             >
-              <div className="flex items-start gap-3">
-                <div className="w-11 h-11 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
-                  <Play className="w-5 h-5 text-primary" fill="currentColor" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="font-bold text-foreground text-sm">
-                      Watch Ad — Get +10% Boost
-                    </span>
-                    <span className="text-[10px] font-bold text-primary bg-primary/20 px-2 py-0.5 rounded-full">
-                      FREE
-                    </span>
+              Start Mining
+            </button>
+            <p className="text-xs text-muted-foreground">Auto-closing in 3s…</p>
+          </div>
+        ) : (
+          /* ── DEFAULT / LOADING / COOLDOWN STATE ── */
+          <div className="px-5 pb-6 pt-2 space-y-5">
+            {/* Title */}
+            <h2 className="text-2xl font-extrabold text-center text-foreground">
+              ⚡ Boost Your Mining
+            </h2>
+
+            {/* Current rate pill */}
+            <div className="flex justify-center">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted/60 border border-border/50">
+                <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                  Current
+                </span>
+                <span className="font-mono text-xs font-bold text-foreground tabular-nums">
+                  {currentRate.toFixed(4)}/hr
+                </span>
+              </div>
+            </div>
+
+            {/* Two-card grid */}
+            <div className="grid grid-cols-2 gap-3">
+              {/* ── LEFT: Free Boost ── */}
+              <button
+                onClick={handleWatchAd}
+                disabled={onCooldown || adState === "loading"}
+                className={cn(
+                  "relative rounded-2xl p-4 text-left transition-all touch-manipulation",
+                  "bg-gradient-to-br from-green-500/10 to-emerald-500/5",
+                  "border-2 min-h-[180px] flex flex-col",
+                  onCooldown
+                    ? "border-muted opacity-60"
+                    : adState === "loading"
+                    ? "border-green-500/50"
+                    : "border-green-500/40 active:scale-[0.97] hover:border-green-500/70"
+                )}
+              >
+                {adState === "loading" ? (
+                  <div className="flex-1 flex flex-col items-center justify-center gap-3">
+                    <div className="w-12 h-12 border-[3px] border-green-500 border-t-transparent rounded-full animate-spin" />
+                    <p className="text-sm font-semibold text-foreground">
+                      Loading ad…
+                    </p>
+                    <p className="text-[11px] text-muted-foreground text-center">
+                      Don't close
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Adds +10% to your mining rate for 30 minutes
+                ) : onCooldown ? (
+                  <>
+                    <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-3">
+                      <Lock className="w-6 h-6 text-muted-foreground" />
+                    </div>
+                    <p className="font-bold text-foreground text-sm mb-1">
+                      Watch Ad
+                    </p>
+                    <p className="text-xs text-muted-foreground mb-auto">
+                      On cooldown
+                    </p>
+                    <div className="mt-3 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-muted/80">
+                      <Clock className="w-3 h-3 text-muted-foreground" />
+                      <span className="text-[11px] font-mono font-semibold text-muted-foreground tabular-nums">
+                        Next in {formatCooldown(cooldownRemaining)}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
+                        <Play
+                          className="w-6 h-6 text-green-500"
+                          fill="currentColor"
+                        />
+                      </div>
+                      <span className="text-[10px] font-extrabold text-green-600 dark:text-green-400 bg-green-500/20 px-2 py-0.5 rounded-full">
+                        FREE
+                      </span>
+                    </div>
+                    <p className="font-bold text-foreground text-sm mb-1">
+                      Watch Ad
+                    </p>
+                    <p className="text-lg font-extrabold text-green-500 leading-tight mb-1">
+                      +10%
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-auto">
+                      for 30 min
+                    </p>
+                  </>
+                )}
+              </button>
+
+              {/* ── RIGHT: Premium ── */}
+              <button
+                onClick={() => {
+                  onOpenChange(false);
+                  navigate("/boost");
+                }}
+                className="relative rounded-2xl p-4 text-left transition-all touch-manipulation
+                           bg-gradient-to-br from-amber-500/15 to-yellow-500/5
+                           border-2 border-amber-500/40 min-h-[180px] flex flex-col
+                           active:scale-[0.97] hover:border-amber-500/70"
+              >
+                <div className="flex items-start justify-between mb-3">
+                  <div className="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center">
+                    <Crown
+                      className="w-6 h-6 text-amber-500"
+                      fill="currentColor"
+                    />
+                  </div>
+                  <span className="text-[10px] font-extrabold text-amber-600 dark:text-amber-400 bg-amber-500/20 px-2 py-0.5 rounded-full">
+                    BEST
+                  </span>
+                </div>
+                <p className="font-bold text-foreground text-sm mb-1">
+                  Go Premium
+                </p>
+                <p className="text-lg font-extrabold text-amber-500 leading-tight mb-1">
+                  Always 2x
+                </p>
+                <p className="text-[11px] text-muted-foreground mt-auto">
+                  $9.99/mo
+                </p>
+              </button>
+            </div>
+
+            {/* Premium banner below */}
+            <button
+              onClick={() => {
+                onOpenChange(false);
+                navigate("/boost");
+              }}
+              className="w-full p-4 rounded-2xl text-left touch-manipulation
+                         bg-gradient-to-r from-amber-500/10 via-yellow-500/10 to-amber-500/10
+                         border border-amber-500/30 active:scale-[0.99] transition-transform"
+            >
+              <div className="flex items-center gap-3">
+                <Zap className="w-5 h-5 text-amber-500 shrink-0" fill="currentColor" />
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-foreground text-sm">
+                    Premium = No Ads + 2x Forever
+                  </p>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Permanent boost · Zero fees · +0.5 streak bonus/day
                   </p>
                 </div>
               </div>
             </button>
-          )}
 
-          {adState === "loading" && (
-            <div className="p-6 rounded-2xl bg-primary/10 border border-primary/30 text-center">
-              <div className="flex justify-center mb-3">
-                <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-              </div>
-              <p className="font-bold text-foreground text-sm mb-1">Loading Ad...</p>
-              <p className="text-xs text-muted-foreground">
-                Please wait — your boost is on the way
-              </p>
-            </div>
-          )}
-
-          {adState === "success" && (
-            <div className="p-5 rounded-2xl bg-green-500/10 border border-green-500/30 text-center space-y-3">
-              <CheckCircle className="w-12 h-12 text-green-500 mx-auto" strokeWidth={2.5} />
-              <div>
-                <p className="font-bold text-foreground text-base mb-1">
-                  +10% Boost Activated! ⚡
-                </p>
-                <p className="text-sm text-muted-foreground mb-2">
-                  Your mining rate is now{" "}
-                  <span className="font-mono font-bold text-green-500">
-                    {boostedRate.toFixed(6)}/hr
-                  </span>
-                </p>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-500/15 text-green-500 text-xs font-semibold">
-                  <Clock className="w-3 h-3" />
-                  Active for {boostMinutes >= 60
-                    ? `${Math.round(boostMinutes / 60)} hour${boostMinutes >= 120 ? "s" : ""}`
-                    : `${boostMinutes} minutes`}
-                </div>
-              </div>
-              <button
-                onClick={() => onOpenChange(false)}
-                className="w-full py-3 rounded-xl bg-green-500 text-white font-bold
-                           active:scale-[0.98] transition-transform touch-manipulation"
-              >
-                Start Mining with Boost
-              </button>
-            </div>
-          )}
-
-          {adState === "cooldown" && (
-            <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-center space-y-2">
-              <Clock className="w-10 h-10 text-amber-500 mx-auto" />
-              <p className="font-bold text-foreground text-sm">Ad boost on cooldown</p>
-              <p className="text-xs text-muted-foreground">
-                You can watch another ad in{" "}
-                <span className="font-bold text-amber-500">{cooldownHours}h</span>
-              </p>
-              <p className="text-[11px] text-muted-foreground pt-2 border-t border-amber-500/20">
-                Subscribe to remove ads and get permanent 2x speed
-              </p>
-            </div>
-          )}
-
-          {/* Divider */}
-          <div className="flex items-center gap-3 py-1">
-            <div className="flex-1 h-px bg-border" />
-            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">OR</span>
-            <div className="flex-1 h-px bg-border" />
+            <p className="text-[11px] text-center text-muted-foreground">
+              Ad boosts reset every 4 hours. Premium is always-on.
+            </p>
           </div>
-
-          {/* ── Premium Subscription ── */}
-          <button
-            onClick={() => {
-              onOpenChange(false);
-              navigate("/boost");
-            }}
-            className="w-full p-4 rounded-2xl bg-gradient-to-r from-yellow-500/10
-                       to-amber-500/10 border border-yellow-500/30
-                       hover:from-yellow-500/20 hover:to-amber-500/20
-                       active:scale-[0.98] transition-all touch-manipulation text-left"
-          >
-            <div className="flex items-start gap-3">
-              <div className="w-11 h-11 rounded-xl bg-yellow-500/20 flex items-center justify-center shrink-0">
-                <Crown className="w-5 h-5 text-yellow-500" fill="currentColor" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-bold text-foreground text-sm">
-                    Boost Premium
-                  </span>
-                  <span className="text-[10px] font-bold text-yellow-500 bg-yellow-500/20 px-2 py-0.5 rounded-full">
-                    $100/mo
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Permanent 2x speed · No ads · Zero fees · +0.5 streak bonus/day
-                </p>
-              </div>
-              <TrendingUp className="w-4 h-4 text-yellow-500 shrink-0 mt-1" />
-            </div>
-          </button>
-
-          <p className="text-[11px] text-center text-muted-foreground pt-1">
-            Ad boosts reset every 4 hours. Premium is always-on.
-          </p>
-        </div>
+        )}
       </SheetContent>
     </Sheet>
   );
