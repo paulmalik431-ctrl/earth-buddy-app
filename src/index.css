@@ -7,6 +7,7 @@
   to   { opacity: 1; }
 }
 .page-enter { animation: fadeIn 0.15s ease-out; }
+.animate-fade-in { animation: fadeIn 0.2s ease-out; }
 
 /* ============================================
    ECO APP — Premium Climate Fintech Design System

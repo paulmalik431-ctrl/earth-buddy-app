@@ -213,7 +213,7 @@ const PrivacyPolicy = () => {
           </p>
           <div className="space-y-1 text-sm">
             <p><span className="text-muted-foreground">Email:</span> <a href={`mailto:${companyEmail}`} className="text-primary hover:underline">{companyEmail}</a></p>
-            <p><span className="text-muted-foreground">Website:</span> <a href="https://ecoapp.com" className="text-primary hover:underline">ecoapp.com</a></p>
+            <p><span className="text-muted-foreground">Website:</span> <a href="https://app.ecoapp.co" className="text-primary hover:underline">app.ecoapp.co</a></p>
             <p className="text-muted-foreground mt-2">Response time: Within 30 days of receiving your request.</p>
           </div>
         </div>

@@ -29,4 +29,7 @@ export default defineConfig(({ mode }) => ({
     },
     minify: "esbuild",
   },
+  esbuild: {
+    drop: mode === "production" ? ["console", "debugger"] : [],
+  },
 }));
