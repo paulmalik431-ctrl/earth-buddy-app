@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, memo, useMemo, lazy, Suspense, useRef } from "react";
+import { useEffect, useState, useCallback, memo, useMemo, useRef } from "react";
 import ecoLogo from "@/assets/eco-logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -17,10 +17,9 @@ import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBoostSubscription } from "@/hooks/useBoostSubscription";
 import { cn } from "@/lib/utils";
-
-const ReferralModal = lazy(() => import("./ReferralModal").then(m => ({ default: m.ReferralModal })));
-const SpeedTierModal = lazy(() => import("./SpeedTierModal").then(m => ({ default: m.SpeedTierModal })));
-const MiningStatsModal = lazy(() => import("./MiningStatsModal").then(m => ({ default: m.MiningStatsModal })));
+import { ReferralModal } from "./ReferralModal";
+import { SpeedTierModal } from "./SpeedTierModal";
+import { MiningStatsModal } from "./MiningStatsModal";
 
 
 let adManager: typeof import('@/services/adManager').adManager | null = null;
