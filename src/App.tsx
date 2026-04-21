@@ -39,9 +39,12 @@ const Redeem = lazyWithRetry(() => import("./pages/Redeem"), 'Redeem');
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60000,
-      gcTime: 300000,
+      staleTime: 5 * 60 * 1000,
+      gcTime: 10 * 60 * 1000,
       refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+      retry: 1,
+      retryDelay: 1000,
     },
   },
 });
@@ -52,10 +55,12 @@ const Spinner = () => (
   </div>
 );
 
-// Shows spinner while auth resolves — never flickers content
+// Only show spinner on cold start when there is no cached user yet.
+// If we already have a user from localStorage, render immediately —
+// the auth listener will correct state in the background if needed.
 function AuthGate({ children }: { children: React.ReactNode }) {
-  const { isLoading } = useAuthSession();
-  if (isLoading) return <Spinner />;
+  const { isLoading, user } = useAuthSession();
+  if (isLoading && !user) return <Spinner />;
   return <>{children}</>;
 }
 
@@ -92,6 +97,15 @@ function AppContent() {
 
   useNotificationRegistration();
 
+  // Preload home chunk as soon as we know user is logged in
+  useEffect(() => {
+    if (!userId) return;
+    const t = setTimeout(() => {
+      import("./pages/Index").catch(() => {});
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [userId]);
+
   // Persistent banner ad — initialize once, never disable.
   // AdMob native banners persist across navigation at the OS level.
   useEffect(() => {
@@ -103,7 +117,7 @@ function AppContent() {
         await admobService.initialize();
         await admobService.showBannerAd();
       } catch {}
-    }, 3000);
+    }, 5000);
     return () => clearTimeout(t);
   }, []);
 

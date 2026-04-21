@@ -73,31 +73,26 @@ const STORAGE_KEY_LANGUAGE = 'eco_app_language';
 const STORAGE_KEY_COUNTRY = 'eco_app_country';
 
 export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) => {
-  const [currentLanguage, setCurrentLanguage] = useState<Language>(defaultLanguage);
-  const [currentCountry, setCurrentCountry] = useState<string>('US');
-
-  // Load saved preferences on mount
-  useEffect(() => {
-    const savedLanguage = localStorage.getItem(STORAGE_KEY_LANGUAGE);
-    const savedCountry = localStorage.getItem(STORAGE_KEY_COUNTRY);
-    
-    if (savedLanguage) {
-      try {
-        const parsed = JSON.parse(savedLanguage);
-        const found = getLanguageByCode(parsed.code);
-        if (found) {
-          setCurrentLanguage(found);
+  const [currentLanguage, setCurrentLanguage] = useState<Language>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_LANGUAGE);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.code && parsed?.name) {
+          const found = getLanguageByCode(parsed.code);
+          if (found) return found;
         }
-      } catch (error) {
-        console.debug('Error parsing saved language:', error);
-        localStorage.removeItem(STORAGE_KEY_LANGUAGE);
       }
+    } catch {}
+    return defaultLanguage;
+  });
+  const [currentCountry, setCurrentCountry] = useState<string>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_COUNTRY) || 'US';
+    } catch {
+      return 'US';
     }
-    
-    if (savedCountry) {
-      setCurrentCountry(savedCountry);
-    }
-  }, []);
+  });
 
   // Update document direction for RTL languages
   useEffect(() => {

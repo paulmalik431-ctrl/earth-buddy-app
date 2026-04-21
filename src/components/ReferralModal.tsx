@@ -4,7 +4,7 @@ import { Button } from "./ui/button";
 import { Copy, Share2, QrCode, X, MessageCircle, Send, MessageSquare, Users, Trophy, TrendingUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import QRCodeLib from "qrcode";
+
 
 interface ReferralModalProps {
   open: boolean;
@@ -77,6 +77,7 @@ export const ReferralModal = ({ open, onOpenChange }: ReferralModalProps) => {
   const generateQRCode = async () => {
     if (!referralLink) return;
     try {
+      const QRCodeLib = (await import("qrcode")).default;
       const url = await QRCodeLib.toDataURL(referralLink, {
         width: 300, margin: 2,
         color: { dark: "#0A4D3C", light: "#FFFFFF" },
