@@ -55,26 +55,25 @@ export const LeaderboardRegional = () => {
     try {
       setLoading(true);
       
-      const { data } = await supabase
-        .from("leaderboard_current")
-        .select("*")
-        .eq("season_month", currentSeason)
-        .eq("country", selectedCountry)
-        .order("regional_rank", { ascending: true })
-        .limit(50);
+      const { data } = await supabase.rpc("get_leaderboard_regional", {
+        p_season_month: currentSeason,
+        p_country: selectedCountry,
+        p_limit: 50,
+      });
 
       if (data && data.length > 0) {
-        // Fetch profiles for these users
-        const userIds = data.map(l => l.user_id);
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("id, full_name, first_name")
-          .in("id", userIds);
-
-        // Merge profiles with leaderboard data
-        const leadersWithProfiles = data.map(leader => ({
-          ...leader,
-          profiles: profiles?.find(p => p.id === leader.user_id)
+        const leadersWithProfiles = (data as any[]).map((row) => ({
+          id: row.id,
+          user_id: row.user_id,
+          regional_rank: row.regional_rank,
+          mining_rate: row.mining_rate,
+          total_mined: row.total_mined,
+          country: row.country,
+          co2_offset: row.co2_offset,
+          profiles: {
+            full_name: row.full_name,
+            first_name: row.first_name,
+          },
         }));
         setLeaders(leadersWithProfiles as any);
       } else {
