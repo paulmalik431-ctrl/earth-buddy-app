@@ -281,15 +281,6 @@ const PiHeaderContent = memo(() => {
             sessionNumber={sessionNumber}
             onTap={handleMiningToggle}
           />
-          {isSessionPaused && (
-            <div className="flex justify-center mt-2">
-              <div className="px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/25">
-                <span className="text-[11px] font-semibold text-amber-500">
-                  Session 1 Complete — Tap to continue
-                </span>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* QUICK STATS ROW — wrapped in cohesive card */}
