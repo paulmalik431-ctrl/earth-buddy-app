@@ -268,8 +268,8 @@ const PiHeaderContent = memo(() => {
           </div>
         </button>
 
-        {/* Earth Mining Button fills remaining space */}
-        <div className="flex-1 flex flex-col items-center justify-center min-h-0">
+        {/* Earth Mining Button */}
+        <div className="flex flex-col items-center justify-center py-2">
           <MiningEarthSection
             isMining={isMining}
             isLoading={isLoading}
