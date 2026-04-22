@@ -163,7 +163,7 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
                   )} />
                   <div className={cn(
                     "flex-1 h-1 rounded-full transition-colors",
-                    step === "uploading" || step === "done" ? "bg-primary" : "bg-muted/40"
+                    step === "uploading" ? "bg-primary" : "bg-muted/40"
                   )} />
                 </div>
               )}
