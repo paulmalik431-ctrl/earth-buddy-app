@@ -228,6 +228,7 @@ export type Database = {
           ecoin_awarded: number
           gps_displacement_meters: number
           id: string
+          multiplier: number
           updated_at: string
           user_id: string
           value: number
@@ -240,6 +241,7 @@ export type Database = {
           ecoin_awarded?: number
           gps_displacement_meters?: number
           id?: string
+          multiplier?: number
           updated_at?: string
           user_id: string
           value?: number
@@ -252,6 +254,7 @@ export type Database = {
           ecoin_awarded?: number
           gps_displacement_meters?: number
           id?: string
+          multiplier?: number
           updated_at?: string
           user_id?: string
           value?: number
@@ -550,6 +553,60 @@ export type Database = {
           reward_min?: number
           slug?: string
           title?: string
+        }
+        Relationships: []
+      }
+      green_journeys: {
+        Row: {
+          avg_speed_kmh: number
+          classification: string
+          created_at: string
+          distance_meters: number
+          duration_seconds: number
+          ecoin_awarded: number
+          ended_at: string | null
+          id: string
+          max_speed_kmh: number
+          multiplier_applied: number
+          route_points: Json
+          started_at: string
+          sustained_transit_seconds: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avg_speed_kmh?: number
+          classification?: string
+          created_at?: string
+          distance_meters?: number
+          duration_seconds?: number
+          ecoin_awarded?: number
+          ended_at?: string | null
+          id?: string
+          max_speed_kmh?: number
+          multiplier_applied?: number
+          route_points?: Json
+          started_at?: string
+          sustained_transit_seconds?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avg_speed_kmh?: number
+          classification?: string
+          created_at?: string
+          distance_meters?: number
+          duration_seconds?: number
+          ecoin_awarded?: number
+          ended_at?: string | null
+          id?: string
+          max_speed_kmh?: number
+          multiplier_applied?: number
+          route_points?: Json
+          started_at?: string
+          sustained_transit_seconds?: number
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1940,6 +1997,19 @@ export type Database = {
       increment_balance: {
         Args: { p_amount: number; p_user_id: string }
         Returns: undefined
+      }
+      record_green_journey: {
+        Args: {
+          p_avg_speed_kmh: number
+          p_distance_meters: number
+          p_duration_seconds: number
+          p_journey_id: string
+          p_max_speed_kmh: number
+          p_route_points: Json
+          p_sustained_transit_seconds: number
+          p_timezone?: string
+        }
+        Returns: Json
       }
       record_mining_day: {
         Args: { p_day_key: string; p_timezone?: string; p_user_id: string }
