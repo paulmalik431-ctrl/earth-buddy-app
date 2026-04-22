@@ -413,6 +413,11 @@ const AdminDashboard = () => {
               ))
             )}
           </TabsContent>
+
+          {/* Carbon Credits */}
+          <TabsContent value="carbon">
+            <CarbonCreditsTab />
+          </TabsContent>
         </Tabs>
       </div>
 
