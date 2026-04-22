@@ -138,10 +138,10 @@ const PiHeaderContent = memo(() => {
 
   return (
     <div
-      className="bg-background flex flex-col safe-top"
-      style={{ height: '100dvh', paddingBottom: '64px' }}
+      className="bg-background min-h-[100dvh] safe-top overflow-y-auto"
+      style={{ paddingBottom: 'calc(64px + env(safe-area-inset-bottom))' }}
     >
-      <div className="flex flex-col flex-1 min-h-0 px-5 pt-4 gap-3 overflow-hidden">
+      <div className="flex flex-col px-5 pt-4 gap-3">
 
         {/* Header — Eco brand + bell + theme */}
         <header className="flex items-center justify-between flex-shrink-0">
