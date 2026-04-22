@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { TrendingUp, Award, Zap, Calendar } from "lucide-react";
+import { TrendingUp, Award, Zap, Calendar, Footprints, CheckCircle2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
 type RechartsModule = typeof import("recharts");
