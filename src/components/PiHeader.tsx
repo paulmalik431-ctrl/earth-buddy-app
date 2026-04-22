@@ -22,6 +22,7 @@ import { SpeedTierModal } from "./SpeedTierModal";
 import { MiningStatsModal } from "./MiningStatsModal";
 import { GreenActionsCard } from "./GreenActionsCard";
 import { GreenJourneyCard } from "./GreenJourneyCard";
+import { TreePlantingCard } from "./TreePlantingCard";
 
 
 let adManager: typeof import('@/services/adManager').adManager | null = null;
@@ -312,6 +313,9 @@ const PiHeaderContent = memo(() => {
 
         {/* GREEN JOURNEY — Public transport tracker */}
         <GreenJourneyCard onAwarded={() => fetchRealBalance()} />
+
+        {/* TREE PLANTING — Plant a Tree green action */}
+        <TreePlantingCard onAwarded={() => fetchRealBalance()} />
 
         {/* ACTION BUTTONS — pill-shaped with labels */}
         <div className="flex items-center gap-2 w-full flex-shrink-0">
