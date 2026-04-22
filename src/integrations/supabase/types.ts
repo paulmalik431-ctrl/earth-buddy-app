@@ -181,6 +181,105 @@ export type Database = {
         }
         Relationships: []
       }
+      carbon_credit_batches: {
+        Row: {
+          actions_count: number
+          buyer_info: Json | null
+          certificate_number: string
+          created_at: string
+          id: string
+          issued_at: string | null
+          metadata: Json | null
+          period_end: string
+          period_start: string
+          sale_price_usd: number | null
+          sold_at: string | null
+          status: string
+          total_kg_co2: number
+          updated_at: string
+          user_count: number
+        }
+        Insert: {
+          actions_count?: number
+          buyer_info?: Json | null
+          certificate_number: string
+          created_at?: string
+          id?: string
+          issued_at?: string | null
+          metadata?: Json | null
+          period_end: string
+          period_start: string
+          sale_price_usd?: number | null
+          sold_at?: string | null
+          status?: string
+          total_kg_co2?: number
+          updated_at?: string
+          user_count?: number
+        }
+        Update: {
+          actions_count?: number
+          buyer_info?: Json | null
+          certificate_number?: string
+          created_at?: string
+          id?: string
+          issued_at?: string | null
+          metadata?: Json | null
+          period_end?: string
+          period_start?: string
+          sale_price_usd?: number | null
+          sold_at?: string | null
+          status?: string
+          total_kg_co2?: number
+          updated_at?: string
+          user_count?: number
+        }
+        Relationships: []
+      }
+      carbon_engine_runs: {
+        Row: {
+          actions_processed: number
+          batches_created: number
+          created_at: string
+          error_message: string | null
+          id: string
+          metadata: Json | null
+          period_end: string
+          period_start: string
+          run_date: string
+          status: string
+          total_kg_processed: number
+          users_processed: number
+        }
+        Insert: {
+          actions_processed?: number
+          batches_created?: number
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          metadata?: Json | null
+          period_end: string
+          period_start: string
+          run_date?: string
+          status?: string
+          total_kg_processed?: number
+          users_processed?: number
+        }
+        Update: {
+          actions_processed?: number
+          batches_created?: number
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          metadata?: Json | null
+          period_end?: string
+          period_start?: string
+          run_date?: string
+          status?: string
+          total_kg_processed?: number
+          users_processed?: number
+        }
+        Relationships: []
+      }
       continental_stats: {
         Row: {
           avg_mining_speed: number
@@ -1499,6 +1598,62 @@ export type Database = {
         }
         Relationships: []
       }
+      user_carbon_contributions: {
+        Row: {
+          actions_count: number
+          batch_id: string | null
+          created_at: string
+          id: string
+          kg_co2: number
+          period_end: string
+          period_start: string
+          recycling_kg: number
+          steps_kg: number
+          transport_kg: number
+          trees_kg: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          actions_count?: number
+          batch_id?: string | null
+          created_at?: string
+          id?: string
+          kg_co2?: number
+          period_end: string
+          period_start: string
+          recycling_kg?: number
+          steps_kg?: number
+          transport_kg?: number
+          trees_kg?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          actions_count?: number
+          batch_id?: string | null
+          created_at?: string
+          id?: string
+          kg_co2?: number
+          period_end?: string
+          period_start?: string
+          recycling_kg?: number
+          steps_kg?: number
+          transport_kg?: number
+          trees_kg?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_carbon_contributions_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "carbon_credit_batches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_earnings: {
         Row: {
           amount_usd: number
@@ -2001,6 +2156,7 @@ export type Database = {
         Returns: Json
       }
       generate_referral_code: { Args: never; Returns: string }
+      get_carbon_credit_stats: { Args: never; Returns: Json }
       get_leaderboard_regional: {
         Args: { p_country: string; p_limit?: number; p_season_month: string }
         Returns: {
