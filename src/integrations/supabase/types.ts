@@ -220,6 +220,45 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_green_actions: {
+        Row: {
+          action_type: string
+          created_at: string
+          date: string
+          ecoin_awarded: number
+          gps_displacement_meters: number
+          id: string
+          updated_at: string
+          user_id: string
+          value: number
+          verified: boolean
+        }
+        Insert: {
+          action_type?: string
+          created_at?: string
+          date: string
+          ecoin_awarded?: number
+          gps_displacement_meters?: number
+          id?: string
+          updated_at?: string
+          user_id: string
+          value?: number
+          verified?: boolean
+        }
+        Update: {
+          action_type?: string
+          created_at?: string
+          date?: string
+          ecoin_awarded?: number
+          gps_displacement_meters?: number
+          id?: string
+          updated_at?: string
+          user_id?: string
+          value?: number
+          verified?: boolean
+        }
+        Relationships: []
+      }
       daily_supports: {
         Row: {
           day_key: string
@@ -1904,6 +1943,14 @@ export type Database = {
       }
       record_mining_day: {
         Args: { p_day_key: string; p_timezone?: string; p_user_id: string }
+        Returns: Json
+      }
+      record_step_progress: {
+        Args: {
+          p_gps_displacement_meters: number
+          p_steps: number
+          p_timezone?: string
+        }
         Returns: Json
       }
       recover_mining_streak: { Args: { p_user_id: string }; Returns: Json }
