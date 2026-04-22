@@ -412,6 +412,127 @@ export type Database = {
         }
         Relationships: []
       }
+      dividend_corporate_contributions: {
+        Row: {
+          company_name: string
+          contribution_date: string
+          contribution_ecoin: number
+          created_at: string
+          id: string
+          logo_url: string | null
+          pool_id: string | null
+          updated_at: string
+          website_url: string | null
+        }
+        Insert: {
+          company_name: string
+          contribution_date?: string
+          contribution_ecoin?: number
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          pool_id?: string | null
+          updated_at?: string
+          website_url?: string | null
+        }
+        Update: {
+          company_name?: string
+          contribution_date?: string
+          contribution_ecoin?: number
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          pool_id?: string | null
+          updated_at?: string
+          website_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dividend_corporate_contributions_pool_id_fkey"
+            columns: ["pool_id"]
+            isOneToOne: false
+            referencedRelation: "dividend_pool"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dividend_distributions: {
+        Row: {
+          amount_ecoin: number
+          created_at: string
+          id: string
+          month: string
+          paid_at: string | null
+          pool_id: string | null
+          share_score: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_ecoin?: number
+          created_at?: string
+          id?: string
+          month: string
+          paid_at?: string | null
+          pool_id?: string | null
+          share_score?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_ecoin?: number
+          created_at?: string
+          id?: string
+          month?: string
+          paid_at?: string | null
+          pool_id?: string | null
+          share_score?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dividend_distributions_pool_id_fkey"
+            columns: ["pool_id"]
+            isOneToOne: false
+            referencedRelation: "dividend_pool"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dividend_pool: {
+        Row: {
+          created_at: string
+          distributed_at: string | null
+          id: string
+          month: string
+          notes: string | null
+          total_amount_ecoin: number
+          total_eligible_users: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          distributed_at?: string | null
+          id?: string
+          month: string
+          notes?: string | null
+          total_amount_ecoin?: number
+          total_eligible_users?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          distributed_at?: string | null
+          id?: string
+          month?: string
+          notes?: string | null
+          total_amount_ecoin?: number
+          total_eligible_users?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       eco_balances: {
         Row: {
           balance_points: number

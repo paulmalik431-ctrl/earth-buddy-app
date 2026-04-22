@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { Home, Users, Settings, Wallet } from "lucide-react";
+import { Home, Users, Settings, Wallet, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -18,6 +18,7 @@ export const BottomNav = () => {
   const navItems = [
     { href: "/home", labelKey: "nav.home", icon: Home },
     { href: "/wallet", labelKey: "nav.wallet", icon: Wallet },
+    { href: "/dividend", labelKey: "nav.dividend", icon: Sparkles, fallback: "Dividend" },
     { href: "/team", labelKey: "nav.team", icon: Users },
     { href: "/settings", labelKey: "nav.settings", icon: Settings },
   ];
@@ -58,7 +59,10 @@ export const BottomNav = () => {
                   'text-[10px] font-medium leading-none',
                   active ? 'text-primary' : 'text-muted-foreground'
                 )}>
-                  {t(item.labelKey)}
+                  {(() => {
+                    const label = t(item.labelKey);
+                    return label === item.labelKey && (item as any).fallback ? (item as any).fallback : label;
+                  })()}
                 </span>
               </button>
             );
