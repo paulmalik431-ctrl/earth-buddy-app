@@ -231,15 +231,12 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
                       if (f) handlePhotoSelected(f);
                     }}
                   />
-                  {(() => {
-                    const isUploading = step === "uploading";
-                    return (
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    disabled={isUploading || submitting}
+                    disabled={(step as Step) === "uploading" || submitting}
                     className="w-full h-12 rounded-2xl bg-primary text-primary-foreground font-bold text-sm touch-manipulation active:scale-[0.98] inline-flex items-center justify-center gap-2 disabled:opacity-60"
                   >
-                    {isUploading ? (
+                    {(step as Step) === "uploading" ? (
                       <><Loader2 className="w-4 h-4 animate-spin" /> Uploading…</>
                     ) : (
                       <><Upload className="w-4 h-4" /> Choose Tree Photo</>
