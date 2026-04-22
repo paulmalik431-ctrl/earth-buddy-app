@@ -9,9 +9,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Shield, CheckCircle, XCircle, Clock, AlertCircle, ArrowLeft, UserCheck } from "lucide-react";
+import { Shield, CheckCircle, XCircle, Clock, AlertCircle, ArrowLeft, UserCheck, Leaf } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { CarbonCreditsTab } from "@/components/admin/CarbonCreditsTab";
 
 interface Withdrawal {
   id: string;
