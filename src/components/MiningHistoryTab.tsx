@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { TrendingUp, Award, Zap, Calendar } from "lucide-react";
+import { TrendingUp, Award, Zap, Calendar, Footprints, CheckCircle2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
 type RechartsModule = typeof import("recharts");
@@ -20,8 +20,18 @@ interface ChartData {
   day: number;
 }
 
+interface GreenAction {
+  id: string;
+  date: string;
+  action_type: string;
+  value: number;
+  ecoin_awarded: number;
+  verified: boolean;
+}
+
 export const MiningHistoryTab = () => {
   const [sessions, setSessions] = useState<MiningSession[]>([]);
+  const [greenActions, setGreenActions] = useState<GreenAction[]>([]);
   const [loading, setLoading] = useState(true);
   const [Recharts, setRecharts] = useState<RechartsModule | null>(null);
 
@@ -36,16 +46,25 @@ export const MiningHistoryTab = () => {
       const user = session?.user;
       if (!user) return;
 
-      const { data, error } = await supabase
-        .from('mining_sessions')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('status', 'ended')
-        .order('started_at', { ascending: false })
-        .limit(7);
+      const [sessionsRes, greenRes] = await Promise.all([
+        supabase
+          .from('mining_sessions')
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('status', 'ended')
+          .order('started_at', { ascending: false })
+          .limit(7),
+        supabase
+          .from('daily_green_actions' as any)
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('action_type', 'steps')
+          .order('date', { ascending: false })
+          .limit(7),
+      ]);
 
-      if (error) throw error;
-      setSessions(data || []);
+      if (!sessionsRes.error) setSessions(sessionsRes.data || []);
+      if (!greenRes.error) setGreenActions((greenRes.data as any) || []);
     } catch (error) {
       console.error('Error fetching mining history:', error);
     } finally {
@@ -232,6 +251,49 @@ export const MiningHistoryTab = () => {
           {sessions.length} consecutive sessions tracked
         </div>
       </div>
+
+      {/* Green Action Achievements — Step Counter */}
+      {greenActions.length > 0 && (
+        <div className="bg-muted/20 rounded-xl p-4 border border-border">
+          <div className="flex items-center gap-2 mb-3">
+            <Footprints className="w-4 h-4 text-primary" />
+            <h4 className="text-sm font-semibold text-foreground">Step Achievements</h4>
+          </div>
+          <div className="space-y-2">
+            {greenActions.map((g) => (
+              <div
+                key={g.id}
+                className="flex items-center justify-between py-2 px-3 rounded-lg bg-background/40 border border-border/50"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  {g.verified ? (
+                    <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
+                  ) : (
+                    <Footprints className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground">
+                      {Number(g.value).toLocaleString()} steps
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {new Date(g.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={
+                    g.verified
+                      ? "text-xs font-bold text-primary tabular-nums"
+                      : "text-[10px] text-muted-foreground"
+                  }
+                >
+                  {g.verified ? `+${Number(g.ecoin_awarded).toFixed(2)} ECOIN` : 'In progress'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Performance Insight */}
       <div className="bg-primary/5 rounded-xl p-4 border border-primary/10">

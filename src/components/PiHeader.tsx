@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { ReferralModal } from "./ReferralModal";
 import { SpeedTierModal } from "./SpeedTierModal";
 import { MiningStatsModal } from "./MiningStatsModal";
+import { GreenActionsCard } from "./GreenActionsCard";
 
 
 let adManager: typeof import('@/services/adManager').adManager | null = null;
@@ -304,6 +305,9 @@ const PiHeaderContent = memo(() => {
             </div>
           </div>
         </div>
+
+        {/* GREEN ACTIONS — Step counter */}
+        <GreenActionsCard onAwarded={() => fetchRealBalance()} />
 
         {/* ACTION BUTTONS — pill-shaped with labels */}
         <div className="flex items-center gap-2 w-full flex-shrink-0">
