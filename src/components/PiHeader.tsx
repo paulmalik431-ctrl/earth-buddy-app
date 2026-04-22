@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { ReferralModal } from "./ReferralModal";
 import { SpeedTierModal } from "./SpeedTierModal";
 import { MiningStatsModal } from "./MiningStatsModal";
+import { GreenActionsCard } from "./GreenActionsCard";
 
 
 let adManager: typeof import('@/services/adManager').adManager | null = null;
