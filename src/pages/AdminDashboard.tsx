@@ -257,7 +257,7 @@ const AdminDashboard = () => {
       {/* Content */}
       <div className="max-w-7xl mx-auto px-4 py-6">
         <Tabs defaultValue="pending" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 max-w-md">
+          <TabsList className="grid w-full grid-cols-4 max-w-2xl">
             <TabsTrigger value="pending" className="relative">
               Pending
               {pendingWithdrawals.length > 0 && (
@@ -268,6 +268,10 @@ const AdminDashboard = () => {
             </TabsTrigger>
             <TabsTrigger value="approved">Approved</TabsTrigger>
             <TabsTrigger value="rejected">Rejected</TabsTrigger>
+            <TabsTrigger value="carbon" className="flex items-center gap-1">
+              <Leaf className="w-3.5 h-3.5" />
+              Carbon
+            </TabsTrigger>
           </TabsList>
 
           {/* Pending Withdrawals */}
