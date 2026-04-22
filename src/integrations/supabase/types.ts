@@ -995,6 +995,60 @@ export type Database = {
           },
         ]
       }
+      planting_records: {
+        Row: {
+          created_at: string
+          ecoin_awarded: number
+          followup_due_at: string
+          followup_photo_url: string | null
+          followup_submitted_at: string | null
+          gps_lat: number
+          gps_lng: number
+          id: string
+          photo_hash: string
+          photo_url: string
+          planted_at: string
+          rejection_reason: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          ecoin_awarded?: number
+          followup_due_at?: string
+          followup_photo_url?: string | null
+          followup_submitted_at?: string | null
+          gps_lat: number
+          gps_lng: number
+          id?: string
+          photo_hash: string
+          photo_url: string
+          planted_at?: string
+          rejection_reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          ecoin_awarded?: number
+          followup_due_at?: string
+          followup_photo_url?: string | null
+          followup_submitted_at?: string | null
+          gps_lat?: number
+          gps_lng?: number
+          id?: string
+          photo_hash?: string
+          photo_url?: string
+          planted_at?: string
+          rejection_reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1982,6 +2036,20 @@ export type Database = {
         }[]
       }
       get_mining_boost_status: { Args: never; Returns: Json }
+      get_my_forest: {
+        Args: never
+        Returns: {
+          ecoin_awarded: number
+          followup_due_at: string
+          followup_submitted_at: string
+          gps_lat: number
+          gps_lng: number
+          id: string
+          photo_url: string
+          planted_at: string
+          status: string
+        }[]
+      }
       get_streak_status: {
         Args: { p_timezone?: string; p_user_id: string }
         Returns: Json
@@ -2032,6 +2100,26 @@ export type Database = {
       streak_status: { Args: { p_timezone?: string }; Returns: Json }
       streak_status_simple: { Args: { p_timezone?: string }; Returns: Json }
       streak_use_freeze: { Args: { p_timezone?: string }; Returns: Json }
+      submit_planting: {
+        Args: {
+          p_gps_lat: number
+          p_gps_lng: number
+          p_photo_hash: string
+          p_photo_url: string
+        }
+        Returns: Json
+      }
+      submit_planting_followup: {
+        Args: {
+          p_current_lat?: number
+          p_current_lng?: number
+          p_followup_photo_hash: string
+          p_followup_photo_url: string
+          p_max_distance_meters?: number
+          p_planting_id: string
+        }
+        Returns: Json
+      }
       support_checkin: { Args: never; Returns: Json }
       support_project_and_boost: {
         Args: { p_ad_shown?: boolean; p_project_id: string }
