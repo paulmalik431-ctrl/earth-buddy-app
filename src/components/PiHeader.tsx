@@ -306,6 +306,9 @@ const PiHeaderContent = memo(() => {
           </div>
         </div>
 
+        {/* GREEN ACTIONS — Step counter */}
+        <GreenActionsCard onAwarded={() => fetchRealBalance()} />
+
         {/* ACTION BUTTONS — pill-shaped with labels */}
         <div className="flex items-center gap-2 w-full flex-shrink-0">
           <div className="relative flex-1">
