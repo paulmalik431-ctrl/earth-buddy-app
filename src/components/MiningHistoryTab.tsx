@@ -20,8 +20,18 @@ interface ChartData {
   day: number;
 }
 
+interface GreenAction {
+  id: string;
+  date: string;
+  action_type: string;
+  value: number;
+  ecoin_awarded: number;
+  verified: boolean;
+}
+
 export const MiningHistoryTab = () => {
   const [sessions, setSessions] = useState<MiningSession[]>([]);
+  const [greenActions, setGreenActions] = useState<GreenAction[]>([]);
   const [loading, setLoading] = useState(true);
   const [Recharts, setRecharts] = useState<RechartsModule | null>(null);
 
@@ -36,16 +46,25 @@ export const MiningHistoryTab = () => {
       const user = session?.user;
       if (!user) return;
 
-      const { data, error } = await supabase
-        .from('mining_sessions')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('status', 'ended')
-        .order('started_at', { ascending: false })
-        .limit(7);
+      const [sessionsRes, greenRes] = await Promise.all([
+        supabase
+          .from('mining_sessions')
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('status', 'ended')
+          .order('started_at', { ascending: false })
+          .limit(7),
+        supabase
+          .from('daily_green_actions' as any)
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('action_type', 'steps')
+          .order('date', { ascending: false })
+          .limit(7),
+      ]);
 
-      if (error) throw error;
-      setSessions(data || []);
+      if (!sessionsRes.error) setSessions(sessionsRes.data || []);
+      if (!greenRes.error) setGreenActions((greenRes.data as any) || []);
     } catch (error) {
       console.error('Error fetching mining history:', error);
     } finally {
