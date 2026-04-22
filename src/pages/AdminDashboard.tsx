@@ -9,9 +9,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Shield, CheckCircle, XCircle, Clock, AlertCircle, ArrowLeft, UserCheck } from "lucide-react";
+import { Shield, CheckCircle, XCircle, Clock, AlertCircle, ArrowLeft, UserCheck, Leaf } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { CarbonCreditsTab } from "@/components/admin/CarbonCreditsTab";
 
 interface Withdrawal {
   id: string;
@@ -256,7 +257,7 @@ const AdminDashboard = () => {
       {/* Content */}
       <div className="max-w-7xl mx-auto px-4 py-6">
         <Tabs defaultValue="pending" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 max-w-md">
+          <TabsList className="grid w-full grid-cols-4 max-w-2xl">
             <TabsTrigger value="pending" className="relative">
               Pending
               {pendingWithdrawals.length > 0 && (
@@ -267,6 +268,10 @@ const AdminDashboard = () => {
             </TabsTrigger>
             <TabsTrigger value="approved">Approved</TabsTrigger>
             <TabsTrigger value="rejected">Rejected</TabsTrigger>
+            <TabsTrigger value="carbon" className="flex items-center gap-1">
+              <Leaf className="w-3.5 h-3.5" />
+              Carbon
+            </TabsTrigger>
           </TabsList>
 
           {/* Pending Withdrawals */}
@@ -407,6 +412,11 @@ const AdminDashboard = () => {
                 </Card>
               ))
             )}
+          </TabsContent>
+
+          {/* Carbon Credits */}
+          <TabsContent value="carbon">
+            <CarbonCreditsTab />
           </TabsContent>
         </Tabs>
       </div>
