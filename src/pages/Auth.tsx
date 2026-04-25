@@ -243,10 +243,9 @@ const AuthPage = () => {
                 </div>
                 <Input 
                   type="tel"
-                  placeholder={t('auth.phone')}
+                  placeholder={`${t('auth.phone')} (Optional)`}
                   value={phone}
                   onChange={(e) => { setPhone(e.target.value.replace(/\D/g, '')); clearError(); }}
-                  required
                   maxLength={12}
                   disabled={loading || !country}
                   className="h-12 rounded-xl bg-muted/50 border-border text-base flex-1"
