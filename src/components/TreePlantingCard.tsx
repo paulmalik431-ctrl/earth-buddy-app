@@ -51,7 +51,7 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
     reset();
   };
 
-  const handleCaptureLocation = async () => {
+  const captureLocationFlow = async () => {
     setStepError(null);
     setStep("locating");
     try {
@@ -62,6 +62,24 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
       setStepError(e?.message ?? "Could not capture location");
       setStep("idle");
     }
+  };
+
+  const locationGate = usePermissionGate("location", () => {
+    void captureLocationFlow();
+  });
+
+  const cameraGate = usePermissionGate("camera", () => {
+    fileInputRef.current?.click();
+  });
+
+  const handleCaptureLocation = () => {
+    // Show explanation card before triggering native location prompt
+    void locationGate.request();
+  };
+
+  const handleOpenCamera = () => {
+    // Show explanation card before triggering native camera prompt
+    void cameraGate.request();
   };
 
   const handlePhotoSelected = async (file: File) => {
