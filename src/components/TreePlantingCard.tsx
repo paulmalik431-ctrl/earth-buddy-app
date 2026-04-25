@@ -2,6 +2,8 @@ import { memo, useState, useRef, lazy, Suspense, useCallback } from "react";
 import { TreePine, MapPin, Camera, X, Sparkles, Clock, CheckCircle2, Upload, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTreePlanting, type PlantedTree } from "@/hooks/useTreePlanting";
+import { usePermissionGate } from "@/hooks/usePermissionGate";
+import { PermissionSheet } from "@/components/permissions/PermissionSheet";
 
 const MyForestMap = lazy(() => import("./MyForestMap").then((m) => ({ default: m.MyForestMap })));
 
@@ -49,7 +51,7 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
     reset();
   };
 
-  const handleCaptureLocation = async () => {
+  const captureLocationFlow = async () => {
     setStepError(null);
     setStep("locating");
     try {
@@ -60,6 +62,24 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
       setStepError(e?.message ?? "Could not capture location");
       setStep("idle");
     }
+  };
+
+  const locationGate = usePermissionGate("location", () => {
+    void captureLocationFlow();
+  });
+
+  const cameraGate = usePermissionGate("camera", () => {
+    fileInputRef.current?.click();
+  });
+
+  const handleCaptureLocation = () => {
+    // Show explanation card before triggering native location prompt
+    void locationGate.request();
+  };
+
+  const handleOpenCamera = () => {
+    // Show explanation card before triggering native camera prompt
+    void cameraGate.request();
   };
 
   const handlePhotoSelected = async (file: File) => {
@@ -232,7 +252,7 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
                     }}
                   />
                   <button
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={handleOpenCamera}
                     disabled={(step as Step) === "uploading" || submitting}
                     className="w-full h-12 rounded-2xl bg-primary text-primary-foreground font-bold text-sm touch-manipulation active:scale-[0.98] inline-flex items-center justify-center gap-2 disabled:opacity-60"
                   >
@@ -385,6 +405,25 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
           </div>
         </div>
       )}
+
+      <PermissionSheet
+        kind="location"
+        open={locationGate.isOpen}
+        status={locationGate.status}
+        isAsking={locationGate.isAsking}
+        onAllow={locationGate.allow}
+        onSnooze={locationGate.snooze}
+        onDismiss={locationGate.dismiss}
+      />
+      <PermissionSheet
+        kind="camera"
+        open={cameraGate.isOpen}
+        status={cameraGate.status}
+        isAsking={cameraGate.isAsking}
+        onAllow={cameraGate.allow}
+        onSnooze={cameraGate.snooze}
+        onDismiss={cameraGate.dismiss}
+      />
     </>
   );
 });

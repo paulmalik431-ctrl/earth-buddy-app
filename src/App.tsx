@@ -17,6 +17,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { useNotificationRegistration } from "@/hooks/useNotifications";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { RewardAnimation } from "@/components/RewardAnimation";
+import { NotificationPermissionGate } from "@/components/permissions/NotificationPermissionGate";
 
 import Onboarding from "./pages/Onboarding";
 
@@ -164,6 +165,7 @@ function AppContent() {
             amount={rewardAmt}
             onComplete={() => setShowReward(false)}
           />
+          <NotificationPermissionGate />
           <BrowserRouter>
             <Routes>
               {/* Onboarding — public landing */}
