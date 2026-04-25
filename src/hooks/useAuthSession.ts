@@ -200,107 +200,36 @@ export function getCachedUser(): User | null {
 }
 
 /**
- * Sign in with Google via Median's native Google Sign In bridge.
- * Handles multiple bridge variations and logs diagnostic info.
+ * Sign in with Apple via Supabase OAuth.
+ *
+ * IMPORTANT: The following URLs MUST be added in the Supabase dashboard under
+ * Authentication → URL Configuration → Redirect URLs:
+ *   - https://e-coin.live/auth/callback
+ *   - http://localhost:5173/auth/callback   (for local dev)
+ * Site URL must be set to: https://e-coin.live
+ *
+ * Apple provider must be enabled in Supabase Auth → Providers.
  */
-export const loginWithGoogle = (): Promise<void> => {
+export const loginWithApple = (): Promise<void> => {
   return new Promise((resolve, reject) => {
-    const win = window as any;
-    const median = win.median;
-
-    // Not in Median — use web OAuth redirect.
-    // IMPORTANT: The following URLs MUST be added in the Supabase dashboard under
-    // Authentication → URL Configuration → Redirect URLs:
-    //   - https://e-coin.live/auth/callback
-    //   - http://localhost:5173/auth/callback   (for local dev)
-    // Site URL must be set to: https://e-coin.live
-    if (!median?.google) {
-      // Use skipBrowserRedirect so we control navigation ourselves and stay
-      // in the same window (critical inside Median webview — keeps the app
-      // in control of the OAuth return instead of opening a system browser).
-      supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.origin + '/auth/callback',
-          skipBrowserRedirect: true,
-        },
-      }).then(({ data, error }) => {
-        if (error) {
-          reject(error);
-          return;
-        }
-        if (data?.url) {
-          // Same-window navigation — app retains control on return.
-          window.location.href = data.url;
-          resolve();
-        } else {
-          reject(new Error('No OAuth URL returned from Supabase'));
-        }
-      }).catch(reject);
-      return;
-    }
-
-    // Median Google Sign In
-    // The callback is set on window BEFORE calling login
-    win.median_google_sign_in_callback = async (data: any) => {
-      delete win.median_google_sign_in_callback;
-      console.log('[Google] Raw callback:', JSON.stringify(data));
-
-      if (!data || data.error) {
-        reject(new Error(data?.error || 'Google Sign In failed'));
+    supabase.auth.signInWithOAuth({
+      provider: 'apple',
+      options: {
+        redirectTo: window.location.origin + '/auth/callback',
+        skipBrowserRedirect: true,
+      },
+    }).then(({ data, error }) => {
+      if (error) {
+        reject(error);
         return;
       }
-
-      // Median can return the token in different fields
-      const idToken =
-        data.id_token ||
-        data.idToken ||
-        data.credential ||
-        data.serverAuthCode ||
-        data.accessToken ||
-        data.token;
-
-      if (!idToken) {
-        // Log all keys to diagnose
-        reject(new Error(
-          'No token found. Keys received: ' +
-          Object.keys(data).join(', ')
-        ));
-        return;
-      }
-
-      try {
-        const { data: authData, error } =
-          await supabase.auth.signInWithIdToken({
-            provider: 'google',
-            token: idToken,
-          });
-        if (error) reject(error);
-        else resolve();
-      } catch (err) {
-        reject(err);
-      }
-    };
-
-    // Try all known Median Google login methods
-    try {
-      if (typeof median.google.login === 'function') {
-        median.google.login();
-      } else if (typeof median.google.signIn === 'function') {
-        median.google.signIn(win.median_google_sign_in_callback);
-      } else if (typeof median.google.authenticate === 'function') {
-        median.google.authenticate(win.median_google_sign_in_callback);
+      if (data?.url) {
+        window.location.href = data.url;
+        resolve();
       } else {
-        delete win.median_google_sign_in_callback;
-        reject(new Error(
-          'No login method found. Available: ' +
-          Object.keys(median.google).join(', ')
-        ));
+        reject(new Error('No OAuth URL returned from Supabase'));
       }
-    } catch (e: any) {
-      delete win.median_google_sign_in_callback;
-      reject(new Error('Google bridge threw: ' + e.message));
-    }
+    }).catch(reject);
   });
 };
 
