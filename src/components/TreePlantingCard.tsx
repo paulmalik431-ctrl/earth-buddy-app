@@ -2,6 +2,8 @@ import { memo, useState, useRef, lazy, Suspense, useCallback } from "react";
 import { TreePine, MapPin, Camera, X, Sparkles, Clock, CheckCircle2, Upload, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTreePlanting, type PlantedTree } from "@/hooks/useTreePlanting";
+import { usePermissionGate } from "@/hooks/usePermissionGate";
+import { PermissionSheet } from "@/components/permissions/PermissionSheet";
 
 const MyForestMap = lazy(() => import("./MyForestMap").then((m) => ({ default: m.MyForestMap })));
 
