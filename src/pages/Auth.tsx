@@ -156,7 +156,7 @@ const AuthPage = () => {
         const nameParts = fullName.trim().split(" ");
         const firstName = nameParts[0] || "";
         const lastName = nameParts.slice(1).join(" ") || "";
-        const fullPhoneNumber = `${dialCode}${phone}`;
+        const fullPhoneNumber = phone.trim().length > 0 ? `${dialCode}${phone}` : null;
 
         const { data, error } = await withTimeout(
           supabase.auth.signUp({
