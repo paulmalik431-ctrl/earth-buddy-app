@@ -2,6 +2,8 @@ import { memo, useEffect, useState } from "react";
 import { Footprints, Sparkles, MapPin, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStepCounter } from "@/hooks/useStepCounter";
+import { usePermissionGate } from "@/hooks/usePermissionGate";
+import { PermissionSheet } from "@/components/permissions/PermissionSheet";
 
 interface GreenActionsCardProps {
   onAwarded?: (amount: number) => void;
@@ -17,6 +19,16 @@ export const GreenActionsCard = memo(({ onAwarded }: GreenActionsCardProps) => {
     steps, goal, gpsMeters, minGpsMeters, awarded, justAwarded,
     permissionState, requestPermission, acknowledgeAward,
   } = useStepCounter();
+
+  const locationGate = usePermissionGate("location", () => {
+    // After location is granted, also kick the device-motion permission on iOS
+    requestPermission();
+  });
+
+  const handleEnableTracking = () => {
+    // Always show the explanation card first
+    locationGate.request();
+  };
 
   const [celebrate, setCelebrate] = useState(false);
 
@@ -106,10 +118,10 @@ export const GreenActionsCard = memo(({ onAwarded }: GreenActionsCardProps) => {
           </div>
         </div>
 
-        {/* Permission CTA (iOS) */}
-        {permissionState === "idle" && (window as any).DeviceMotionEvent?.requestPermission && (
+        {/* Permission CTA — always show explanation card before native prompt */}
+        {permissionState === "idle" && locationGate.status !== "granted" && (
           <button
-            onClick={requestPermission}
+            onClick={handleEnableTracking}
             className="mt-2 w-full text-[11px] font-semibold text-primary bg-primary/10 border border-primary/20 rounded-xl py-1.5 touch-manipulation active:scale-[0.98]"
           >
             Enable step tracking
