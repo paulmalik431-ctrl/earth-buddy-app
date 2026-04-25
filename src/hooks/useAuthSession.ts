@@ -199,39 +199,6 @@ export function getCachedUser(): User | null {
   return cachedUser;
 }
 
-/**
- * Sign in with Apple via Supabase OAuth.
- *
- * IMPORTANT: The following URLs MUST be added in the Supabase dashboard under
- * Authentication → URL Configuration → Redirect URLs:
- *   - https://e-coin.live/auth/callback
- *   - http://localhost:5173/auth/callback   (for local dev)
- * Site URL must be set to: https://e-coin.live
- *
- * Apple provider must be enabled in Supabase Auth → Providers.
- */
-export const loginWithApple = (): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    supabase.auth.signInWithOAuth({
-      provider: 'apple',
-      options: {
-        redirectTo: window.location.origin + '/auth/callback',
-        skipBrowserRedirect: true,
-      },
-    }).then(({ data, error }) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-      if (data?.url) {
-        window.location.href = data.url;
-        resolve();
-      } else {
-        reject(new Error('No OAuth URL returned from Supabase'));
-      }
-    }).catch(reject);
-  });
-};
 
 /**
  * Get user with initialization (for use in callbacks)
