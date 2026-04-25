@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 import { supabase } from '@/integrations/supabase/client';
 import { useAuthSession } from '@/hooks/useAuthSession';
 
-type Theme = 'light' | 'dark' | 'system';
+type Theme = 'light' | 'dark';
 
 interface ThemeContextType {
   theme: Theme;
@@ -12,58 +12,29 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-// Get initial theme synchronously to prevent FOUC
+// Always default to dark. Ignore device system preference entirely.
 const getInitialTheme = (): Theme => {
   if (typeof window === 'undefined') return 'dark';
-  const stored = localStorage.getItem('theme') as Theme;
-  if (stored) return stored;
-  // Default to system preference
-  return 'system';
-};
-
-const getEffectiveTheme = (theme: Theme): 'light' | 'dark' => {
-  if (theme === 'system') {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-  return theme;
+  const stored = localStorage.getItem('theme');
+  if (stored === 'light' || stored === 'dark') return stored;
+  // Persist the default so subsequent reads are stable
+  try { localStorage.setItem('theme', 'dark'); } catch {}
+  return 'dark';
 };
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // Initialize synchronously to prevent flash
   const [theme, setThemeState] = useState<Theme>(getInitialTheme);
-  const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>(() => 
-    getEffectiveTheme(getInitialTheme())
-  );
   const { userId } = useAuthSession();
 
-  // Apply theme class immediately on mount and changes
+  // Apply theme class on mount and when it changes
   useEffect(() => {
     const root = window.document.documentElement;
-    const applied = getEffectiveTheme(theme);
-    
     root.classList.remove('light', 'dark');
-    root.classList.add(applied);
-    setEffectiveTheme(applied);
+    root.classList.add(theme);
   }, [theme]);
 
-  // Listen for system theme changes
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = () => {
-      if (theme === 'system') {
-        const applied = mediaQuery.matches ? 'dark' : 'light';
-        const root = window.document.documentElement;
-        root.classList.remove('light', 'dark');
-        root.classList.add(applied);
-        setEffectiveTheme(applied);
-      }
-    };
-    
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [theme]);
-
-  // Sync with Supabase profile in background (non-blocking)
+  // Sync with Supabase profile in background (non-blocking).
+  // Only adopt 'light' or 'dark' — ignore legacy 'system' values.
   useEffect(() => {
     if (!userId) return;
 
@@ -77,9 +48,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
         const prefs = profile?.preferences as Record<string, unknown> | null;
         if (prefs && typeof prefs === 'object' && 'theme' in prefs) {
-          const profileTheme = prefs.theme as Theme;
-          // Only update if different and no local storage preference
-          if (!localStorage.getItem('theme') && profileTheme !== theme) {
+          const profileTheme = prefs.theme;
+          if ((profileTheme === 'light' || profileTheme === 'dark') && profileTheme !== theme) {
             setThemeState(profileTheme);
             localStorage.setItem('theme', profileTheme);
           }
@@ -89,7 +59,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    // Defer so we never block initial paint.
     if ('requestIdleCallback' in window) {
       (window as any).requestIdleCallback(syncWithProfile, { timeout: 2500 });
     } else {
@@ -98,10 +67,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [userId]);
 
   const setTheme = useCallback(async (newTheme: Theme) => {
-    setThemeState(newTheme);
-    localStorage.setItem('theme', newTheme);
-    
-    // Save to Supabase in background (non-blocking)
+    // Guard against legacy 'system' callers
+    const safe: Theme = newTheme === 'light' ? 'light' : 'dark';
+    setThemeState(safe);
+    localStorage.setItem('theme', safe);
+
     if (!userId) return;
 
     const save = async () => {
@@ -119,7 +89,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           .update({
             preferences: {
               ...(typeof currentPrefs === 'object' ? currentPrefs : {}),
-              theme: newTheme,
+              theme: safe,
             },
           })
           .eq('id', userId);
@@ -136,7 +106,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [userId]);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, effectiveTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, effectiveTheme: theme }}>
       {children}
     </ThemeContext.Provider>
   );
