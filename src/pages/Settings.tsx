@@ -10,7 +10,6 @@ import {
   FileText,
   Moon,
   Sun,
-  Monitor,
   Search,
   Check,
   LogOut,
