@@ -2,6 +2,8 @@ import { memo, useState, lazy, Suspense } from "react";
 import { Bus, Footprints, Car, MapPin, Play, Square, Sparkles, X, Gauge } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGreenJourney, type JourneyClassification } from "@/hooks/useGreenJourney";
+import { usePermissionGate } from "@/hooks/usePermissionGate";
+import { PermissionSheet } from "@/components/permissions/PermissionSheet";
 
 const GreenJourneyMap = lazy(() => import("./GreenJourneyMap").then((m) => ({ default: m.GreenJourneyMap })));
 
@@ -44,9 +46,18 @@ export const GreenJourneyCard = memo(({ onAwarded }: GreenJourneyCardProps) => {
     }
   };
 
-  const handleStart = async () => {
+  const startJourney = async () => {
     setShowResult(false);
     await start();
+  };
+
+  const locationGate = usePermissionGate("location", () => {
+    void startJourney();
+  });
+
+  const handleStart = () => {
+    // Always show explanation card before triggering native prompt
+    void locationGate.request();
   };
 
   const km = (distanceMeters / 1000).toFixed(2);
