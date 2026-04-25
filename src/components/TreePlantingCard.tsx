@@ -405,6 +405,25 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
           </div>
         </div>
       )}
+
+      <PermissionSheet
+        kind="location"
+        open={locationGate.isOpen}
+        status={locationGate.status}
+        isAsking={locationGate.isAsking}
+        onAllow={locationGate.allow}
+        onSnooze={locationGate.snooze}
+        onDismiss={locationGate.dismiss}
+      />
+      <PermissionSheet
+        kind="camera"
+        open={cameraGate.isOpen}
+        status={cameraGate.status}
+        isAsking={cameraGate.isAsking}
+        onAllow={cameraGate.allow}
+        onSnooze={cameraGate.snooze}
+        onDismiss={cameraGate.dismiss}
+      />
     </>
   );
 });
