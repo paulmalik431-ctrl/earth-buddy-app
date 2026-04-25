@@ -18,8 +18,22 @@ import { clearAuthState } from "@/lib/authHelpers";
 export function DeleteAccountSection() {
   const navigate = useNavigate();
   const [showDialog, setShowDialog] = useState(false);
+  const [step, setStep] = useState<1 | 2>(1);
   const [confirmText, setConfirmText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const openDialog = () => {
+    setStep(1);
+    setConfirmText("");
+    setShowDialog(true);
+  };
+
+  const closeDialog = () => {
+    if (isDeleting) return;
+    setShowDialog(false);
+    setStep(1);
+    setConfirmText("");
+  };
 
   const handleDelete = async () => {
     if (confirmText !== "DELETE") return;
