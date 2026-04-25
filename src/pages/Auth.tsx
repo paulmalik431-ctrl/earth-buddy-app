@@ -176,9 +176,11 @@ const AuthPage = () => {
         if (error) throw error;
         
         if (data?.user) {
-          supabase.from('profiles').update({ 
-            recovery_phone: fullPhoneNumber, country, first_name: firstName, last_name: lastName, full_name: fullName.trim(),
-          }).eq('id', data.user.id).then(() => {});
+          const updatePayload: Record<string, unknown> = { 
+            country, first_name: firstName, last_name: lastName, full_name: fullName.trim(),
+          };
+          if (fullPhoneNumber) updatePayload.recovery_phone = fullPhoneNumber;
+          supabase.from('profiles').update(updatePayload).eq('id', data.user.id).then(() => {});
         }
         toast({ title: t('auth.welcomeToEco'), description: referralCode ? t('auth.referralBonus') : undefined });
       } else {
