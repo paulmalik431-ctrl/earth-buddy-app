@@ -186,10 +186,6 @@ function AppContent() {
                 <Suspense fallback={<PageSkeleton />}><ResetPassword /></Suspense>
               } />
 
-              {/* OAuth callback — no auth guard, the page handles routing */}
-              <Route path="/auth/callback" element={
-                <Suspense fallback={<PageSkeleton />}><AuthCallback /></Suspense>
-              } />
 
               {/* Protected — redirect to /auth if not logged in */}
               <Route path="/home" element={
