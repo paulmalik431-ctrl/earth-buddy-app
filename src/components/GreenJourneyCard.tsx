@@ -241,6 +241,16 @@ export const GreenJourneyCard = memo(({ onAwarded }: GreenJourneyCardProps) => {
           </div>
         </div>
       )}
+
+      <PermissionSheet
+        kind="location"
+        open={locationGate.isOpen}
+        status={locationGate.status}
+        isAsking={locationGate.isAsking}
+        onAllow={locationGate.allow}
+        onSnooze={locationGate.snooze}
+        onDismiss={locationGate.dismiss}
+      />
     </>
   );
 });
