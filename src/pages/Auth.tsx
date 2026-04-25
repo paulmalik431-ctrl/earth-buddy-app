@@ -1,98 +1,77 @@
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { User } from "@supabase/supabase-js";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
-import ecoLogo from "@/assets/eco-logo.png";
-import { 
-  clearAuthState, 
-  getUserFriendlyError, 
-  withTimeout 
+import { Eye, EyeOff, Loader2, ArrowLeft, Mail } from "lucide-react";
+import {
+  clearAuthState,
+  getUserFriendlyError,
+  withTimeout,
 } from "@/lib/authHelpers";
-import { CountrySelector } from "@/components/CountrySelector";
-import { useLanguage } from "@/contexts/LanguageContext";
-
-// Country dial codes mapping
-const countryDialCodes: Record<string, string> = {
-  AF: "+93", AL: "+355", DZ: "+213", AD: "+376", AO: "+244", AG: "+1268", AR: "+54", AM: "+374",
-  AU: "+61", AT: "+43", AZ: "+994", BS: "+1242", BH: "+973", BD: "+880", BB: "+1246", BY: "+375",
-  BE: "+32", BZ: "+501", BJ: "+229", BT: "+975", BO: "+591", BA: "+387", BW: "+267", BR: "+55",
-  BN: "+673", BG: "+359", BF: "+226", BI: "+257", KH: "+855", CM: "+237", CA: "+1", CV: "+238",
-  CF: "+236", TD: "+235", CL: "+56", CN: "+86", CO: "+57", KM: "+269", CG: "+242", CR: "+506",
-  HR: "+385", CU: "+53", CY: "+357", CZ: "+420", DK: "+45", DJ: "+253", DM: "+1767", DO: "+1809",
-  EC: "+593", EG: "+20", SV: "+503", GQ: "+240", ER: "+291", EE: "+372", ET: "+251", FJ: "+679",
-  FI: "+358", FR: "+33", GA: "+241", GM: "+220", GE: "+995", DE: "+49", GH: "+233", GR: "+30",
-  GD: "+1473", GT: "+502", GN: "+224", GW: "+245", GY: "+592", HT: "+509", HN: "+504", HU: "+36",
-  IS: "+354", IN: "+91", ID: "+62", IR: "+98", IQ: "+964", IE: "+353", IL: "+972", IT: "+39",
-  JM: "+1876", JP: "+81", JO: "+962", KZ: "+7", KE: "+254", KI: "+686", KW: "+965", KG: "+996",
-  LA: "+856", LV: "+371", LB: "+961", LS: "+266", LR: "+231", LY: "+218", LI: "+423", LT: "+370",
-  LU: "+352", MG: "+261", MW: "+265", MY: "+60", MV: "+960", ML: "+223", MT: "+356", MH: "+692",
-  MR: "+222", MU: "+230", MX: "+52", FM: "+691", MD: "+373", MC: "+377", MN: "+976", ME: "+382",
-  MA: "+212", MZ: "+258", MM: "+95", NA: "+264", NR: "+674", NP: "+977", NL: "+31", NZ: "+64",
-  NI: "+505", NE: "+227", NG: "+234", KP: "+850", MK: "+389", NO: "+47", OM: "+968", PK: "+92",
-  PW: "+680", PA: "+507", PG: "+675", PY: "+595", PE: "+51", PH: "+63", PL: "+48", PT: "+351",
-  QA: "+974", RO: "+40", RU: "+7", RW: "+250", KN: "+1869", LC: "+1758", VC: "+1784", WS: "+685",
-  SM: "+378", ST: "+239", SA: "+966", SN: "+221", RS: "+381", SC: "+248", SL: "+232", SG: "+65",
-  SK: "+421", SI: "+386", SB: "+677", SO: "+252", ZA: "+27", KR: "+82", SS: "+211", ES: "+34",
-  LK: "+94", SD: "+249", SR: "+597", SE: "+46", CH: "+41", SY: "+963", TW: "+886", TJ: "+992",
-  TZ: "+255", TH: "+66", TL: "+670", TG: "+228", TO: "+676", TT: "+1868", TN: "+216", TR: "+90",
-  TM: "+993", TV: "+688", UG: "+256", UA: "+380", AE: "+971", GB: "+44", US: "+1", UY: "+598",
-  UZ: "+998", VU: "+678", VA: "+379", VE: "+58", VN: "+84", YE: "+967", ZM: "+260", ZW: "+263",
-};
 
 const emailSchema = z.string().email({ message: "Please enter a valid email" }).max(255);
 const passwordSchema = z.string().min(8, { message: "Password must be at least 8 characters" }).max(72);
 const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max(100);
-const countrySchema = z.string().length(2, { message: "Please select a country" });
-const phoneSchema = z.string()
-  .min(4, { message: "Phone number is required" })
-  .max(15, { message: "Phone number too long" })
-  .regex(/^[0-9]+$/, { message: "Please enter digits only (without country code)" });
+
+type Screen = "signup" | "signin" | "verify";
+
+const inputClass =
+  "h-[56px] w-full rounded-[14px] text-white text-base placeholder:text-white/40 focus-visible:ring-1 focus-visible:ring-[#00cc44]";
+const inputStyle: React.CSSProperties = {
+  background: "#111111",
+  border: "1px solid #222222",
+  paddingLeft: 18,
+  paddingRight: 18,
+};
+
+const primaryBtnStyle: React.CSSProperties = {
+  background: "#00cc44",
+  color: "#000000",
+};
 
 const AuthPage = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const { toast } = useToast();
+  const isRedirectingRef = useRef(false);
+
+  const initialMode: Screen =
+    (location.state as { mode?: Screen } | null)?.mode === "signup" ? "signup" : "signin";
+  const [screen, setScreen] = useState<Screen>(initialMode);
+
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [country, setCountry] = useState("");
-  const [phone, setPhone] = useState("");
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [inlineError, setInlineError] = useState<string | null>(null);
-  const { toast } = useToast();
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const { t, setLanguageByCountry } = useLanguage();
-  const isRedirectingRef = useRef(false);
-  
+  const [verifiedEmail, setVerifiedEmail] = useState("");
+
   const referralCode = searchParams.get("ref");
-  const dialCode = country ? countryDialCodes[country] || "" : "";
 
   const clearError = useCallback(() => {
     if (inlineError) setInlineError(null);
   }, [inlineError]);
 
   useEffect(() => {
-    if (country) setLanguageByCountry(country);
-  }, [country, setLanguageByCountry]);
-
-  useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, currentSession) => {
-      if (event === 'SIGNED_IN' && currentSession?.user && !isRedirectingRef.current) {
+      if (event === "SIGNED_IN" && currentSession?.user && !isRedirectingRef.current) {
         isRedirectingRef.current = true;
-        handlePostSignup(currentSession.user);
+        handlePostAuth(currentSession.user);
       }
     });
     return () => subscription.unsubscribe();
-  }, [navigate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const handlePostSignup = async (signedInUser: User) => {
+  const handlePostAuth = async (signedInUser: User) => {
     navigate("/home");
-    
+
     const storedReferralCode = localStorage.getItem("referral_code");
     if (storedReferralCode) {
       try {
@@ -100,33 +79,77 @@ const AuthPage = () => {
           .from("profiles").select("id").eq("referral_code", storedReferralCode).maybeSingle();
         if (inviter) {
           const authToken = (await supabase.auth.getSession()).data.session?.access_token;
-          await fetch('https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/award-referral-boost', {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ inviter_id: inviter.id, invitee_id: signedInUser.id, action: 'record_signup' }),
+          await fetch("https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/award-referral-boost", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${authToken}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ inviter_id: inviter.id, invitee_id: signedInUser.id, action: "record_signup" }),
           });
         }
         localStorage.removeItem("referral_code");
-      } catch (error) { console.debug("Referral processing error:", error); }
-    }
-    
-    checkProfileCompletion(signedInUser.id);
-  };
-
-  const checkProfileCompletion = async (userId: string) => {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
-      const { data: profile } = await supabase.from('profiles').select('first_name, last_name, country')
-        .eq('id', userId).abortSignal(controller.signal).single();
-      clearTimeout(timeoutId);
-      if (!profile?.first_name || !profile?.last_name || !profile?.country) {
-        navigate("/profile-completion", { replace: true });
+      } catch (error) {
+        console.debug("Referral processing error:", error);
       }
-    } catch (error) { console.debug("Profile check error:", error); }
+    }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+    setLoading(true);
+    setInlineError(null);
+
+    try {
+      const nameValidation = nameSchema.safeParse(fullName);
+      if (!nameValidation.success) throw new Error(nameValidation.error.errors[0].message);
+      const emailValidation = emailSchema.safeParse(email);
+      if (!emailValidation.success) throw new Error(emailValidation.error.errors[0].message);
+      const passwordValidation = passwordSchema.safeParse(password);
+      if (!passwordValidation.success) throw new Error(passwordValidation.error.errors[0].message);
+
+      if (referralCode) localStorage.setItem("referral_code", referralCode);
+      await clearAuthState();
+
+      const nameParts = fullName.trim().split(" ");
+      const firstName = nameParts[0] || "";
+      const lastName = nameParts.slice(1).join(" ") || "";
+
+      const { data, error } = await withTimeout(
+        supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/home`,
+            data: { first_name: firstName, last_name: lastName, full_name: fullName.trim() },
+          },
+        }),
+        12000,
+        "Request timed out",
+      );
+
+      // Email confirmation required
+      if (data?.user && !data?.session) {
+        setVerifiedEmail(email);
+        setScreen("verify");
+        setLoading(false);
+        return;
+      }
+      if (error) throw error;
+
+      if (data?.user) {
+        supabase.from("profiles")
+          .update({ first_name: firstName, last_name: lastName, full_name: fullName.trim() })
+          .eq("id", data.user.id).then(() => {});
+      }
+    } catch (err: unknown) {
+      const friendlyMessage = getUserFriendlyError(err);
+      setInlineError(friendlyMessage);
+      setTimeout(() => setInlineError(null), 5000);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
     setLoading(true);
@@ -138,58 +161,13 @@ const AuthPage = () => {
       const passwordValidation = passwordSchema.safeParse(password);
       if (!passwordValidation.success) throw new Error(passwordValidation.error.errors[0].message);
 
-      if (mode === "signup") {
-        const nameValidation = nameSchema.safeParse(fullName);
-        if (!nameValidation.success) throw new Error(nameValidation.error.errors[0].message);
-        const countryValidation = countrySchema.safeParse(country);
-        if (!countryValidation.success) throw new Error(countryValidation.error.errors[0].message);
-        // Phone is optional — only validate if user entered something
-        if (phone.trim().length > 0) {
-          const phoneValidation = phoneSchema.safeParse(phone);
-          if (!phoneValidation.success) throw new Error(phoneValidation.error.errors[0].message);
-        }
-
-        if (referralCode) localStorage.setItem("referral_code", referralCode);
-        await clearAuthState();
-
-        const nameParts = fullName.trim().split(" ");
-        const firstName = nameParts[0] || "";
-        const lastName = nameParts.slice(1).join(" ") || "";
-        const fullPhoneNumber = phone.trim().length > 0 ? `${dialCode}${phone}` : null;
-
-        const { data, error } = await withTimeout(
-          supabase.auth.signUp({
-            email, password,
-            options: { 
-              emailRedirectTo: `${window.location.origin}/home`,
-              data: { first_name: firstName, last_name: lastName, full_name: fullName.trim(), phone: fullPhoneNumber, country },
-            },
-          }), 12000, 'Request timed out'
-        );
-        
-        if (data?.user && !data?.session) {
-          toast({ title: t('auth.checkEmail'), description: t('auth.confirmationSent') });
-          setLoading(false);
-          return;
-        }
-        if (error) throw error;
-        
-        if (data?.user) {
-          const updatePayload: Record<string, unknown> = { 
-            country, first_name: firstName, last_name: lastName, full_name: fullName.trim(),
-          };
-          if (fullPhoneNumber) updatePayload.recovery_phone = fullPhoneNumber;
-          supabase.from('profiles').update(updatePayload).eq('id', data.user.id).then(() => {});
-        }
-        toast({ title: t('auth.welcomeToEco'), description: referralCode ? t('auth.referralBonus') : undefined });
-      } else {
-        await clearAuthState();
-        const { error } = await withTimeout(
-          supabase.auth.signInWithPassword({ email, password }), 12000, 'Request timed out'
-        );
-        if (error) throw error;
-        toast({ title: t('auth.welcomeBack') });
-      }
+      await clearAuthState();
+      const { error } = await withTimeout(
+        supabase.auth.signInWithPassword({ email, password }),
+        12000,
+        "Request timed out",
+      );
+      if (error) throw error;
     } catch (err: unknown) {
       const friendlyMessage = getUserFriendlyError(err);
       setInlineError(friendlyMessage);
@@ -199,161 +177,278 @@ const AuthPage = () => {
     }
   };
 
+  const handleResendEmail = async () => {
+    if (!verifiedEmail) return;
+    try {
+      await supabase.auth.resend({ type: "signup", email: verifiedEmail });
+      toast({ title: "Email sent", description: "Check your inbox for the verification link." });
+    } catch {
+      toast({ title: "Could not resend", description: "Please try again in a moment.", variant: "destructive" });
+    }
+  };
 
+  // ============== VERIFY EMAIL SCREEN ==============
+  if (screen === "verify") {
+    return (
+      <main
+        className="min-h-screen flex flex-col px-6 safe-top safe-bottom py-10 animate-fade-in"
+        style={{ background: "#000000" }}
+      >
+        <div className="flex-1 flex flex-col items-center justify-center -mt-10 max-w-sm mx-auto w-full text-center">
+          <div
+            className="w-20 h-20 rounded-full flex items-center justify-center mb-6"
+            style={{ background: "#00cc4422" }}
+          >
+            <Mail className="w-10 h-10" style={{ color: "#00cc44" }} strokeWidth={2} />
+          </div>
+          <h1 className="text-[24px] font-bold text-white tracking-tight">Check your email</h1>
+          <p className="mt-3 text-[16px] text-white/50 leading-relaxed">
+            We sent a verification link to{" "}
+            <span className="text-white/80 font-medium break-all">{verifiedEmail}</span>
+          </p>
 
-  return (
-    <main className="min-h-screen bg-background flex flex-col items-center justify-center px-5">
-      {/* Logo - compact */}
-      <div className="mb-10 flex flex-col items-center">
-        <img 
-          src={ecoLogo} 
-          alt="Eco App" 
-          className="w-20 h-20 object-contain"
-          loading="eager"
-          decoding="sync"
-        />
-        <h1 className="text-2xl font-bold text-foreground mt-2 tracking-tight">Eco App</h1>
-      </div>
+          <div className="w-full mt-10 space-y-4">
+            <Button
+              onClick={() => { window.location.href = "mailto:"; }}
+              className="w-full rounded-full h-14 text-base font-bold touch-manipulation active:scale-[0.97] transition-transform"
+              style={primaryBtnStyle}
+            >
+              Open Email App
+            </Button>
 
-      {/* Auth Form - clean, minimal */}
-      <section className="w-full max-w-sm">
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-          {mode === "signup" && (
-            <>
-              <Input 
-                type="text"
-                placeholder={t('auth.fullName')}
-                value={fullName}
-                onChange={(e) => { setFullName(e.target.value); clearError(); }}
+            <button
+              type="button"
+              onClick={handleResendEmail}
+              className="block w-full text-center text-sm text-white/60 hover:text-white transition-colors py-2"
+            >
+              Resend email
+            </button>
+            <button
+              type="button"
+              onClick={() => { setScreen("signup"); setVerifiedEmail(""); }}
+              className="block w-full text-center text-sm text-white/40 hover:text-white/70 transition-colors"
+            >
+              Wrong email? Go back
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  // ============== SIGNUP SCREEN ==============
+  if (screen === "signup") {
+    return (
+      <main
+        className="min-h-screen flex flex-col px-6 safe-top safe-bottom py-6 animate-fade-in"
+        style={{ background: "#000000" }}
+      >
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/5 transition-colors"
+          aria-label="Go back"
+        >
+          <ArrowLeft className="w-6 h-6" />
+        </button>
+
+        <div className="flex-1 flex flex-col justify-center -mt-6 max-w-sm mx-auto w-full">
+          <h1 className="text-[24px] font-bold text-white tracking-tight mb-8">
+            Create your account
+          </h1>
+
+          <form onSubmit={handleSignup} className="space-y-3">
+            <Input
+              type="text"
+              placeholder="Your full name"
+              value={fullName}
+              onChange={(e) => { setFullName(e.target.value); clearError(); }}
+              required
+              maxLength={100}
+              disabled={loading}
+              className={inputClass}
+              style={inputStyle}
+              autoComplete="name"
+            />
+            <Input
+              type="email"
+              inputMode="email"
+              placeholder="Email address"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); clearError(); }}
+              required
+              maxLength={255}
+              disabled={loading}
+              className={inputClass}
+              style={inputStyle}
+              autoComplete="email"
+            />
+            <div className="relative">
+              <Input
+                type={showPassword ? "text" : "password"}
+                placeholder="Password"
+                value={password}
+                onChange={(e) => { setPassword(e.target.value); clearError(); }}
                 required
-                maxLength={100}
+                minLength={8}
+                maxLength={72}
                 disabled={loading}
-                className="h-12 rounded-xl bg-muted/50 border-border text-base"
-                autoComplete="name"
+                className={`${inputClass} pr-12`}
+                style={inputStyle}
+                autoComplete="new-password"
               />
-              <CountrySelector
-                value={country}
-                onChange={(val) => { setCountry(val); clearError(); }}
-                disabled={loading}
-              />
-              <div className="flex gap-2">
-                <div className="flex items-center justify-center h-12 px-3 bg-muted/50 border border-border rounded-xl text-sm text-muted-foreground min-w-[64px] font-medium">
-                  {dialCode || "+---"}
-                </div>
-                <Input 
-                  type="tel"
-                  placeholder={`${t('auth.phone')} (Optional)`}
-                  value={phone}
-                  onChange={(e) => { setPhone(e.target.value.replace(/\D/g, '')); clearError(); }}
-                  maxLength={12}
-                  disabled={loading || !country}
-                  className="h-12 rounded-xl bg-muted/50 border-border text-base flex-1"
-                  autoComplete="tel"
-                />
-              </div>
-            </>
-          )}
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white p-2"
+                tabIndex={-1}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
+            </div>
 
-          <Input 
+            {inlineError && (
+              <div
+                className="rounded-[14px] px-4 py-3 text-sm"
+                style={{ background: "#ff3b3022", border: "1px solid #ff3b3044", color: "#ff8a80" }}
+              >
+                {inlineError}
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-full h-14 text-base font-bold touch-manipulation active:scale-[0.97] transition-transform mt-4"
+              style={primaryBtnStyle}
+            >
+              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Continue"}
+            </Button>
+
+            <p className="text-center text-[12px] text-white/40 leading-relaxed pt-3 px-2">
+              By continuing you agree to our{" "}
+              <Link to="/privacy-policy" className="text-white/70 underline underline-offset-2">Terms</Link>
+              {" "}and{" "}
+              <Link to="/privacy-policy" className="text-white/70 underline underline-offset-2">Privacy Policy</Link>
+            </p>
+          </form>
+
+          <div className="mt-8 text-center">
+            <button
+              type="button"
+              onClick={() => { setScreen("signin"); clearError(); }}
+              disabled={loading}
+              className="text-sm text-white/50 hover:text-white transition-colors"
+            >
+              Already have an account?{" "}
+              <span className="text-white font-semibold">Log in</span>
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  // ============== SIGNIN SCREEN ==============
+  return (
+    <main
+      className="min-h-screen flex flex-col px-6 safe-top safe-bottom py-6 animate-fade-in"
+      style={{ background: "#000000" }}
+    >
+      <button
+        type="button"
+        onClick={() => navigate("/")}
+        className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/5 transition-colors"
+        aria-label="Go back"
+      >
+        <ArrowLeft className="w-6 h-6" />
+      </button>
+
+      <div className="flex-1 flex flex-col justify-center -mt-6 max-w-sm mx-auto w-full">
+        <h1 className="text-[24px] font-bold text-white tracking-tight mb-8">
+          Welcome back
+        </h1>
+
+        <form onSubmit={handleSignin} className="space-y-3">
+          <Input
             type="email"
-            placeholder={t('auth.email')}
+            inputMode="email"
+            placeholder="Email address"
             value={email}
             onChange={(e) => { setEmail(e.target.value); clearError(); }}
             required
             maxLength={255}
             disabled={loading}
-            className="h-12 rounded-xl bg-muted/50 border-border text-base"
+            className={inputClass}
+            style={inputStyle}
             autoComplete="email"
           />
-
           <div className="relative">
-            <Input 
+            <Input
               type={showPassword ? "text" : "password"}
-              placeholder={t('auth.password')}
+              placeholder="Password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); clearError(); }}
               required
               minLength={8}
               maxLength={72}
               disabled={loading}
-              className="h-12 rounded-xl bg-muted/50 border-border text-base pr-11"
-              autoComplete={mode === "signin" ? "current-password" : "new-password"}
+              className={`${inputClass} pr-12`}
+              style={inputStyle}
+              autoComplete="current-password"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white p-2"
               tabIndex={-1}
+              aria-label={showPassword ? "Hide password" : "Show password"}
             >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
-          
+
           {inlineError && (
-            <div className="rounded-xl bg-destructive/10 border border-destructive/20 px-4 py-2.5 text-sm text-destructive">
+            <div
+              className="rounded-[14px] px-4 py-3 text-sm"
+              style={{ background: "#ff3b3022", border: "1px solid #ff3b3044", color: "#ff8a80" }}
+            >
               {inlineError}
             </div>
           )}
-          
-          <Button 
-            type="submit" 
-            className="w-full h-12 font-semibold text-base rounded-xl mt-1" 
+
+          <Button
+            type="submit"
             disabled={loading}
+            className="w-full rounded-full h-14 text-base font-bold touch-manipulation active:scale-[0.97] transition-transform mt-4"
+            style={primaryBtnStyle}
           >
-            {loading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              mode === "signup" ? "Create Account" : "Log In"
-            )}
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Log in"}
           </Button>
-          {mode === "signin" && (
-            <div className="text-center pt-1">
-              <Link 
-                to="/forgot-password" 
-                className="text-sm text-muted-foreground hover:text-primary transition-colors"
-              >
-                {t('auth.forgotPassword')}
-              </Link>
-            </div>
-          )}
+
+          <div className="text-center pt-2">
+            <Link
+              to="/forgot-password"
+              className="text-sm text-white/60 hover:text-white transition-colors"
+            >
+              Forgot password?
+            </Link>
+          </div>
         </form>
 
-        {/* Toggle login/signup */}
-        <div className="mt-6 text-center">
-          {mode === "signin" ? (
-            <p className="text-sm text-muted-foreground">
-              {t('auth.noAccount')}{" "}
-              <button 
-                className="text-primary font-semibold" 
-                onClick={() => { setMode("signup"); clearError(); }}
-                disabled={loading}
-              >
-                {t('auth.signup')}
-              </button>
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {t('auth.haveAccount')}{" "}
-              <button 
-                className="text-primary font-semibold" 
-                onClick={() => { setMode("signin"); clearError(); }}
-                disabled={loading}
-              >
-                {t('auth.login')}
-              </button>
-            </p>
-          )}
+        <div className="mt-8 text-center">
+          <button
+            type="button"
+            onClick={() => { setScreen("signup"); clearError(); }}
+            disabled={loading}
+            className="text-sm text-white/50 hover:text-white transition-colors"
+          >
+            New to Eco App?{" "}
+            <span className="text-white font-semibold">Create account</span>
+          </button>
         </div>
-
-        <div className="mt-6 text-center">
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
-            {t('auth.agreeTerms')}{' '}
-            <Link to="/privacy-policy" className="text-primary hover:underline">{t('auth.privacyPolicy')}</Link>
-            {' & '}
-            <Link to="/privacy-policy" className="text-primary hover:underline">{t('auth.termsOfService')}</Link>
-          </p>
-        </div>
-      </section>
+      </div>
     </main>
   );
 };
