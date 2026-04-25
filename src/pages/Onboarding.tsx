@@ -1,11 +1,28 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Check, Globe } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { clearAuthState } from "@/lib/authHelpers";
 import { useLanguage, languages } from "@/contexts/LanguageContext";
+import type { Language } from "@/lib/i18n/types";
+
+type FeaturedLang = { code: string; flag: string };
+
+const FEATURED_LANGUAGES: FeaturedLang[] = [
+  { code: "en", flag: "🇬🇧" },
+  { code: "es", flag: "🇪🇸" },
+  { code: "fr", flag: "🇫🇷" },
+  { code: "de", flag: "🇩🇪" },
+  { code: "it", flag: "🇮🇹" },
+  { code: "pt", flag: "🇵🇹" },
+  { code: "sw", flag: "🇰🇪" },
+  { code: "ar", flag: "🇸🇦" },
+  { code: "hi", flag: "🇮🇳" },
+  { code: "ja", flag: "🇯🇵" },
+  { code: "ko", flag: "🇰🇷" },
+  { code: "zh", flag: "🇨🇳" },
+];
 
 const Onboarding = () => {
   const navigate = useNavigate();
@@ -15,6 +32,7 @@ const Onboarding = () => {
   const [showLangPicker, setShowLangPicker] = useState(
     () => !localStorage.getItem("language_selected"),
   );
+  const [pendingCode, setPendingCode] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = "Eco App – Mine ECOIN Daily";
@@ -37,56 +55,71 @@ const Onboarding = () => {
   }, [navigate]);
 
   const handleSelectLanguage = useCallback(
-    (lang: typeof languages[0]) => {
-      changeLanguage(lang);
-      localStorage.setItem("language_selected", "true");
-      setShowLangPicker(false);
+    (code: string) => {
+      if (pendingCode) return;
+      const lang = languages.find((l) => l.code === code);
+      if (!lang) return;
+      setPendingCode(code);
+      changeLanguage(lang as Language);
+      window.setTimeout(() => {
+        localStorage.setItem("language_selected", "true");
+        setShowLangPicker(false);
+        setPendingCode(null);
+      }, 400);
     },
-    [changeLanguage],
+    [changeLanguage, pendingCode],
   );
 
   if (showLangPicker) {
     return (
       <div
-        className="min-h-screen flex flex-col items-center justify-center px-6 safe-top safe-bottom"
+        className="min-h-screen flex flex-col items-center px-5 safe-top safe-bottom py-8 overflow-y-auto"
         style={{ background: "hsl(0 0% 0%)" }}
       >
-        <Globe className="w-10 h-10 text-primary mb-4" />
-        <h1 className="text-2xl font-bold text-white mb-1">Choose Language</h1>
-        <p className="text-white/50 text-sm mb-6">
-          Select your preferred language
-        </p>
+        <div className="flex flex-col items-center mt-2 mb-6">
+          <Globe className="w-10 h-10 text-primary mb-3" />
+          <h1 className="text-2xl font-bold text-white mb-1">Choose Language</h1>
+          <p className="text-white/50 text-sm text-center">
+            You can change this later in Settings.
+          </p>
+        </div>
 
-        <ScrollArea className="h-80 w-full max-w-sm rounded-xl border border-white/10 bg-white/5">
-          <div className="p-3 space-y-1">
-            {languages.map((lang) => (
-              <Button
-                key={lang.code}
-                variant={currentLanguage.code === lang.code ? "secondary" : "ghost"}
-                className="w-full justify-between h-auto py-3 text-white hover:bg-white/10 touch-manipulation"
-                onClick={() => handleSelectLanguage(lang)}
+        <div className="w-full max-w-md grid grid-cols-2 gap-3">
+          {FEATURED_LANGUAGES.map(({ code, flag }) => {
+            const lang = languages.find((l) => l.code === code);
+            if (!lang) return null;
+            const isSelected =
+              pendingCode === code ||
+              (!pendingCode && currentLanguage.code === code);
+            return (
+              <button
+                key={code}
+                onClick={() => handleSelectLanguage(code)}
+                className={`relative rounded-2xl p-4 flex flex-col items-center justify-center text-center min-h-[120px] touch-manipulation transition-all duration-200 active:scale-[0.96] border-2 ${
+                  isSelected
+                    ? "border-[#00cc44] bg-[#1a1a1a]"
+                    : "border-transparent bg-[#1a1a1a] hover:border-white/10"
+                }`}
+                style={{ WebkitTapHighlightColor: "transparent" }}
               >
-                <span className="text-left">
-                  <span className="font-medium">{lang.name}</span>
-                  <span className="text-white/50 text-xs ml-2">{lang.nativeName}</span>
-                </span>
-                {currentLanguage.code === lang.code && (
-                  <Check className="w-4 h-4 text-primary" />
+                {isSelected && (
+                  <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#00cc44] flex items-center justify-center">
+                    <Check className="w-3.5 h-3.5 text-black" strokeWidth={3} />
+                  </span>
                 )}
-              </Button>
-            ))}
-          </div>
-        </ScrollArea>
-
-        <Button
-          onClick={() => {
-            localStorage.setItem("language_selected", "true");
-            setShowLangPicker(false);
-          }}
-          className="mt-6 w-full max-w-sm rounded-full h-12 text-base font-bold bg-primary text-primary-foreground touch-manipulation"
-        >
-          Continue
-        </Button>
+                <span className="text-[32px] leading-none mb-2" aria-hidden>
+                  {flag}
+                </span>
+                <span className="text-white font-bold text-sm leading-tight">
+                  {lang.name}
+                </span>
+                <span className="text-white/50 text-xs mt-0.5 leading-tight">
+                  {lang.nativeName}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     );
   }
