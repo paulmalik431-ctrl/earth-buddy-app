@@ -165,6 +165,7 @@ function AppContent() {
             amount={rewardAmt}
             onComplete={() => setShowReward(false)}
           />
+          <NotificationPermissionGate />
           <BrowserRouter>
             <Routes>
               {/* Onboarding — public landing */}
