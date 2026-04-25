@@ -252,7 +252,7 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
                     }}
                   />
                   <button
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={handleOpenCamera}
                     disabled={(step as Step) === "uploading" || submitting}
                     className="w-full h-12 rounded-2xl bg-primary text-primary-foreground font-bold text-sm touch-manipulation active:scale-[0.98] inline-flex items-center justify-center gap-2 disabled:opacity-60"
                   >
