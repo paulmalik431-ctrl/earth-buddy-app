@@ -144,8 +144,11 @@ const AuthPage = () => {
         if (!nameValidation.success) throw new Error(nameValidation.error.errors[0].message);
         const countryValidation = countrySchema.safeParse(country);
         if (!countryValidation.success) throw new Error(countryValidation.error.errors[0].message);
-        const phoneValidation = phoneSchema.safeParse(phone);
-        if (!phoneValidation.success) throw new Error(phoneValidation.error.errors[0].message);
+        // Phone is optional — only validate if user entered something
+        if (phone.trim().length > 0) {
+          const phoneValidation = phoneSchema.safeParse(phone);
+          if (!phoneValidation.success) throw new Error(phoneValidation.error.errors[0].message);
+        }
 
         if (referralCode) localStorage.setItem("referral_code", referralCode);
         await clearAuthState();
