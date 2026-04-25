@@ -208,11 +208,19 @@ export const loginWithGoogle = (): Promise<void> => {
     const win = window as any;
     const median = win.median;
 
-    // Not in Median — use web OAuth redirect
+    // Not in Median — use web OAuth redirect.
+    // IMPORTANT: The following URLs MUST be added in the Supabase dashboard under
+    // Authentication → URL Configuration → Redirect URLs:
+    //   - https://e-coin.live/auth/callback
+    //   - http://localhost:5173/auth/callback   (for local dev)
+    // Site URL must be set to: https://e-coin.live
     if (!median?.google) {
       supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin + '/home' },
+        options: {
+          redirectTo: window.location.origin + '/auth/callback',
+          skipBrowserRedirect: false,
+        },
       }).then(({ error }) => {
         if (error) reject(error); else resolve();
       }).catch(reject);

@@ -36,6 +36,7 @@ const BoostSubscription = lazyWithRetry(() => import("./pages/BoostSubscription"
 const Wallet = lazyWithRetry(() => import("./pages/Wallet"), 'Wallet');
 const Redeem = lazyWithRetry(() => import("./pages/Redeem"), 'Redeem');
 const Dividend = lazyWithRetry(() => import("./pages/Dividend"), 'Dividend');
+const AuthCallback = lazyWithRetry(() => import("./pages/AuthCallback"), 'AuthCallback');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -183,6 +184,11 @@ function AppContent() {
               } />
               <Route path="/reset-password" element={
                 <Suspense fallback={<PageSkeleton />}><ResetPassword /></Suspense>
+              } />
+
+              {/* OAuth callback — no auth guard, the page handles routing */}
+              <Route path="/auth/callback" element={
+                <Suspense fallback={<PageSkeleton />}><AuthCallback /></Suspense>
               } />
 
               {/* Protected — redirect to /auth if not logged in */}
