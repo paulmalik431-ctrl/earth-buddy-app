@@ -144,8 +144,11 @@ const AuthPage = () => {
         if (!nameValidation.success) throw new Error(nameValidation.error.errors[0].message);
         const countryValidation = countrySchema.safeParse(country);
         if (!countryValidation.success) throw new Error(countryValidation.error.errors[0].message);
-        const phoneValidation = phoneSchema.safeParse(phone);
-        if (!phoneValidation.success) throw new Error(phoneValidation.error.errors[0].message);
+        // Phone is optional — only validate if user entered something
+        if (phone.trim().length > 0) {
+          const phoneValidation = phoneSchema.safeParse(phone);
+          if (!phoneValidation.success) throw new Error(phoneValidation.error.errors[0].message);
+        }
 
         if (referralCode) localStorage.setItem("referral_code", referralCode);
         await clearAuthState();
@@ -153,7 +156,7 @@ const AuthPage = () => {
         const nameParts = fullName.trim().split(" ");
         const firstName = nameParts[0] || "";
         const lastName = nameParts.slice(1).join(" ") || "";
-        const fullPhoneNumber = `${dialCode}${phone}`;
+        const fullPhoneNumber = phone.trim().length > 0 ? `${dialCode}${phone}` : null;
 
         const { data, error } = await withTimeout(
           supabase.auth.signUp({
@@ -173,9 +176,11 @@ const AuthPage = () => {
         if (error) throw error;
         
         if (data?.user) {
-          supabase.from('profiles').update({ 
-            recovery_phone: fullPhoneNumber, country, first_name: firstName, last_name: lastName, full_name: fullName.trim(),
-          }).eq('id', data.user.id).then(() => {});
+          const updatePayload: Record<string, unknown> = { 
+            country, first_name: firstName, last_name: lastName, full_name: fullName.trim(),
+          };
+          if (fullPhoneNumber) updatePayload.recovery_phone = fullPhoneNumber;
+          supabase.from('profiles').update(updatePayload).eq('id', data.user.id).then(() => {});
         }
         toast({ title: t('auth.welcomeToEco'), description: referralCode ? t('auth.referralBonus') : undefined });
       } else {
@@ -238,10 +243,9 @@ const AuthPage = () => {
                 </div>
                 <Input 
                   type="tel"
-                  placeholder={t('auth.phone')}
+                  placeholder={`${t('auth.phone')} (Optional)`}
                   value={phone}
                   onChange={(e) => { setPhone(e.target.value.replace(/\D/g, '')); clearError(); }}
-                  required
                   maxLength={12}
                   disabled={loading || !country}
                   className="h-12 rounded-xl bg-muted/50 border-border text-base flex-1"
