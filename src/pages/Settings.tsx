@@ -67,7 +67,6 @@ const Settings = () => {
   const themeOptions = [
     { value: "dark", label: "Dark", icon: Moon },
     { value: "light", label: "Light", icon: Sun },
-    { value: "system", label: "System", icon: Monitor },
   ];
 
   return (
@@ -86,7 +85,7 @@ const Settings = () => {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label>Theme Mode</Label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {themeOptions.map((opt) => {
                   const Icon = opt.icon;
                   return (
