@@ -25,6 +25,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
 import { DeleteAccountSection } from "@/components/settings/DeleteAccountSection";
+import { DataExportSection } from "@/components/settings/DataExportSection";
 import { useAuthSession } from "@/hooks/useAuthSession";
 
 const Settings = () => {
@@ -163,14 +164,18 @@ const Settings = () => {
           </CardContent>
         </Card>
 
-        {/* Account Actions */}
+        {/* Account & Data */}
         <Card className="border-destructive/20">
-          <CardContent className="pt-6 space-y-3">
+          <CardHeader>
+            <CardTitle className="text-lg">Account & Data</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
             <Button variant="outline"
-              className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30 touch-manipulation"
+              className="w-full justify-start touch-manipulation"
               onClick={handleLogout}>
-              <LogOut className="w-5 h-5 mr-3" /> Sign Out
+              <LogOut className="w-5 h-5 mr-3 text-primary" /> Sign Out
             </Button>
+            <DataExportSection />
             <DeleteAccountSection />
           </CardContent>
         </Card>
