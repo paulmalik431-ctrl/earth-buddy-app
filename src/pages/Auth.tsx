@@ -15,7 +15,7 @@ import {
 } from "@/lib/authHelpers";
 import { CountrySelector } from "@/components/CountrySelector";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { loginWithGoogle } from "@/hooks/useAuthSession";
+import { loginWithApple } from "@/hooks/useAuthSession";
 
 // Country dial codes mapping
 const countryDialCodes: Record<string, string> = {
