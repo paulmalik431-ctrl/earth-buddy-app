@@ -13,6 +13,17 @@ const Onboarding = () => {
     document.title = "Welcome to Eco App";
   }, []);
 
+  // First-launch language picker gate
+  useEffect(() => {
+    try {
+      const picked = localStorage.getItem("eco_app_language_picked");
+      if (!picked) {
+        isRedirectingRef.current = true;
+        navigate("/language", { replace: true });
+      }
+    } catch {}
+  }, [navigate]);
+
   useEffect(() => {
     const check = async () => {
       if (isRedirectingRef.current) return;
