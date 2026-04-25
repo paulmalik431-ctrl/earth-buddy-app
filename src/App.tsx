@@ -21,6 +21,7 @@ import { NotificationPermissionGate } from "@/components/permissions/Notificatio
 
 import Onboarding from "./pages/Onboarding";
 
+const LanguageSelect = lazyWithRetry(() => import("./pages/LanguageSelect"), 'LanguageSelect');
 const Index = lazyWithRetry(() => import("./pages/Index"), 'Index');
 const NotFound = lazyWithRetry(() => import("./pages/NotFound"), 'NotFound');
 const ProfileCompletion = lazyWithRetry(() => import("./pages/ProfileCompletion"), 'ProfileCompletion');
@@ -168,6 +169,11 @@ function AppContent() {
           <NotificationPermissionGate />
           <BrowserRouter>
             <Routes>
+              {/* First-launch language picker */}
+              <Route path="/language" element={
+                <Suspense fallback={<Spinner />}><LanguageSelect /></Suspense>
+              } />
+
               {/* Onboarding — public landing */}
               <Route path="/" element={
                 <PublicOnlyRoute><Onboarding /></PublicOnlyRoute>
