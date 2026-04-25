@@ -72,58 +72,75 @@ export function DeleteAccountSection() {
       <Button
         variant="outline"
         className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30 touch-manipulation"
-        onClick={() => setShowDialog(true)}
+        onClick={openDialog}
       >
         <Trash2 className="w-5 h-5 mr-3" />
-        Delete Account
+        Delete My Account
       </Button>
 
-      <Dialog open={showDialog} onOpenChange={(open) => { if (!isDeleting) setShowDialog(open); }}>
+      <Dialog open={showDialog} onOpenChange={(open) => { if (!open) closeDialog(); }}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive">
-              <AlertTriangle className="w-5 h-5" />
-              Delete Account
-            </DialogTitle>
-            <DialogDescription className="text-left space-y-2 pt-2">
-              <p>This action is <strong>permanent and irreversible</strong>. All your data will be deleted:</p>
-              <ul className="text-xs space-y-1 list-disc pl-4 text-muted-foreground">
-                <li>ECOIN balance and mining history</li>
-                <li>Referral data and team connections</li>
-                <li>Leaderboard rankings and badges</li>
-                <li>Profile and account information</li>
-              </ul>
-              <p className="pt-2 font-medium text-foreground">
-                Type <code className="bg-muted px-1.5 py-0.5 rounded text-destructive font-bold">DELETE</code> to confirm:
-              </p>
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            value={confirmText}
-            onChange={(e) => setConfirmText(e.target.value.toUpperCase())}
-            placeholder="Type DELETE"
-            className="font-mono"
-            disabled={isDeleting}
-          />
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setShowDialog(false)} disabled={isDeleting}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={confirmText !== "DELETE" || isDeleting}
-            >
-              {isDeleting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Deleting...
-                </>
-              ) : (
-                "Delete My Account"
-              )}
-            </Button>
-          </DialogFooter>
+          {step === 1 ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-destructive">
+                  <AlertTriangle className="w-5 h-5" />
+                  Delete Account
+                </DialogTitle>
+                <DialogDescription className="text-left pt-2 text-foreground/90">
+                  Deleting your account is permanent. All your ECOIN balance, streak history,
+                  and green actions will be lost and cannot be recovered.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className="gap-2 sm:gap-0">
+                <Button variant="outline" onClick={closeDialog}>
+                  Cancel
+                </Button>
+                <Button variant="destructive" onClick={() => setStep(2)}>
+                  Continue
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-destructive">
+                  <AlertTriangle className="w-5 h-5" />
+                  Confirm Deletion
+                </DialogTitle>
+                <DialogDescription className="text-left pt-2">
+                  Type <code className="bg-muted px-1.5 py-0.5 rounded text-destructive font-bold">DELETE</code> to permanently delete your account.
+                </DialogDescription>
+              </DialogHeader>
+              <Input
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value.toUpperCase())}
+                placeholder="Type DELETE"
+                className="font-mono"
+                disabled={isDeleting}
+                autoFocus
+              />
+              <DialogFooter className="gap-2 sm:gap-0">
+                <Button variant="outline" onClick={closeDialog} disabled={isDeleting}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleDelete}
+                  disabled={confirmText !== "DELETE" || isDeleting}
+                >
+                  {isDeleting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    "Delete Account"
+                  )}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </>
