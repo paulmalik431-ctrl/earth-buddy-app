@@ -154,7 +154,7 @@ export const LeaderboardGlobal = () => {
               {new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              🎯 New Mining Season — Compete to rank higher this month!
+              🎯 New Earning Season — Compete to rank higher this month!
             </p>
           </div>
         </CardContent>
