@@ -89,14 +89,16 @@ Deno.serve(async (req) => {
       const expiresAt = new Date();
       expiresAt.setMinutes(expiresAt.getMinutes() + 10); // 10 minute expiry
 
+      // Store OTP in server-only phone_verifications table (not user-readable)
       await supabase
-        .from('user_mining_status')
+        .from('phone_verifications')
         .upsert({
           user_id: userId,
           phone_e164: body.phone,
-          phone_verification_code: otp,
-          phone_verification_expires_at: expiresAt.toISOString(),
-          phone_verified: false,
+          verification_code: otp,
+          expires_at: expiresAt.toISOString(),
+          attempts: 0,
+          updated_at: new Date().toISOString(),
         }, { onConflict: 'user_id' });
 
       // Send SMS via Twilio
@@ -134,50 +136,55 @@ Deno.serve(async (req) => {
       );
 
     } else if (body.action === 'verify') {
-      // Get stored code
-      const { data: status } = await supabase
-        .from('user_mining_status')
-        .select('phone_e164, phone_verification_code, phone_verification_expires_at')
+      // Get stored code from server-only table
+      const { data: pending } = await supabase
+        .from('phone_verifications')
+        .select('phone_e164, verification_code, expires_at')
         .eq('user_id', userId)
         .maybeSingle();
 
-      if (!status) {
+      if (!pending) {
         return new Response(
           JSON.stringify({ error: 'No verification pending' }),
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      if (status.phone_e164 !== body.phone) {
+      if (pending.phone_e164 !== body.phone) {
         return new Response(
           JSON.stringify({ error: 'Phone number mismatch' }),
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      if (new Date() > new Date(status.phone_verification_expires_at)) {
+      if (new Date() > new Date(pending.expires_at)) {
         return new Response(
           JSON.stringify({ error: 'Verification code expired' }),
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      if (status.phone_verification_code !== body.code) {
+      if (pending.verification_code !== body.code) {
         return new Response(
           JSON.stringify({ error: 'Invalid verification code' }),
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      // Mark as verified
+      // Mark as verified on user_mining_status (service role bypasses protect trigger)
       await supabase
         .from('user_mining_status')
-        .update({
+        .upsert({
+          user_id: userId,
+          phone_e164: body.phone,
           phone_verified: true,
-          phone_verification_code: null,
-          phone_verification_expires_at: null,
           sms_enabled: true,
-        })
+        }, { onConflict: 'user_id' });
+
+      // Clear the OTP record
+      await supabase
+        .from('phone_verifications')
+        .delete()
         .eq('user_id', userId);
 
       console.log('[SMS] Phone verified for user', userId);
