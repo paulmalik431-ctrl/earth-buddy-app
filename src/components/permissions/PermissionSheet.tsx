@@ -152,25 +152,15 @@ export const PermissionSheet = ({
                 </button>
               </>
             ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={onAllow}
-                  disabled={isAsking}
-                  className="w-full rounded-full h-14 text-[15px] font-bold touch-manipulation active:scale-[0.97] transition-transform inline-flex items-center justify-center gap-2 disabled:opacity-70"
-                  style={{ background: "#00cc44", color: "#000000" }}
-                >
-                  {isAsking ? <Loader2 className="w-5 h-5 animate-spin" /> : primary}
-                </button>
-                <button
-                  type="button"
-                  onClick={onSnooze}
-                  disabled={isAsking}
-                  className="w-full text-center text-[13px] text-white/50 hover:text-white py-2 transition-colors"
-                >
-                  {secondary}
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={onAllow}
+                disabled={isAsking}
+                className="w-full rounded-full h-14 text-[15px] font-bold touch-manipulation active:scale-[0.97] transition-transform inline-flex items-center justify-center gap-2 disabled:opacity-70"
+                style={{ background: "#00cc44", color: "#000000" }}
+              >
+                {isAsking ? <Loader2 className="w-5 h-5 animate-spin" /> : primary}
+              </button>
             )}
           </div>
         </div>
