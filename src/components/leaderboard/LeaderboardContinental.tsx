@@ -76,7 +76,7 @@ export const LeaderboardContinental = () => {
 
   return (
     <div className="space-y-6">
-      {/* Global Mining Banner */}
+      {/* Global Earning Banner */}
       <Card className="bg-gradient-to-r from-primary/10 to-primary/5 border-primary/30">
         <CardContent className="pt-6">
           <div className="text-center">
@@ -136,7 +136,7 @@ export const LeaderboardContinental = () => {
 
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <div className="text-xs text-muted-foreground">EcoPoints Earned</div>
+                      <div className="text-xs text-muted-foreground">Total Earned</div>
                       <div className="text-lg font-bold text-primary">
                         {stat.total_eco_mined.toLocaleString()}
                       </div>
@@ -148,7 +148,7 @@ export const LeaderboardContinental = () => {
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-muted-foreground">Active Miners</div>
+                      <div className="text-xs text-muted-foreground">Active Earners</div>
                       <div className="text-lg font-bold text-foreground">
                         {stat.total_users.toLocaleString()}
                       </div>
