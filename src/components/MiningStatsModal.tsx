@@ -198,7 +198,7 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
         <div className="bg-primary/5 rounded-xl p-4 border border-primary/20">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-sm font-semibold mb-1">Upgrade Mining Speed</div>
+              <div className="text-sm font-semibold mb-1">Upgrade Earning Speed</div>
               <div className="text-xs text-muted-foreground">
                 Increase your earnings by up to 25%
               </div>
