@@ -245,7 +245,7 @@ export const LeaderboardArchive = () => {
                           <div className="font-medium text-foreground text-sm">
                             {entry.profiles?.full_name ||
                               entry.profiles?.first_name ||
-                              "Anonymous Miner"}
+                              "Anonymous Earner"}
                           </div>
                           <div className="text-xs text-muted-foreground">
                             {entry.total_mined.toFixed(3)} E-coins

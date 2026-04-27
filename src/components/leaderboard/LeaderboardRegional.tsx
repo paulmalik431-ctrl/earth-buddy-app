@@ -125,7 +125,7 @@ export const LeaderboardRegional = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Trophy className="w-5 h-5 text-primary" />
-              {selectedCountry} Top Miners
+              {selectedCountry} Top Earners
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -150,7 +150,7 @@ export const LeaderboardRegional = () => {
                         <div className="font-medium text-foreground text-sm">
                           {entry.profiles?.full_name ||
                             entry.profiles?.first_name ||
-                            "Anonymous Miner"}
+                            "Anonymous Earner"}
                         </div>
                         <div className="text-xs text-muted-foreground">
                           {entry.total_mined.toFixed(3)} EcoPoints
@@ -164,7 +164,7 @@ export const LeaderboardRegional = () => {
               <div className="text-center py-8">
                 <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
                 <p className="text-sm text-muted-foreground">
-                  No miners from {selectedCountry} yet. Be the first!
+                  No earners from {selectedCountry} yet. Be the first!
                 </p>
               </div>
             )}

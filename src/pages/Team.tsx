@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 const APP_DOMAIN = 'https://app.ecoapp.co';
 
 const REWARDS = [
-  { trigger: "Friend signs up & mines day 1", ecoin: "+0.05 EcoPoints" },
+  { trigger: "Friend signs up & earns day 1", ecoin: "+0.05 EcoPoints" },
   { trigger: "Friend reaches 7-day streak", ecoin: "+0.10 EcoPoints" },
   { trigger: "Friend reaches 30-day streak", ecoin: "+0.25 EcoPoints" },
   { trigger: "Friend reaches 365-day streak", ecoin: "+1.00 EcoPoints" },
