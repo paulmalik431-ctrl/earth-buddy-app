@@ -291,3 +291,11 @@ These require native changes in Median Dashboard:
   streak_days?: number    // For streak_risk type
 }
 ```
+
+## iOS Permission Strings
+
+Set the following in your Median iOS app config / Info.plist:
+
+**NSLocationWhenInUseUsageDescription:**
+
+> Eco App uses your location only while you are actively using the Green Journey feature. For example, when you tap Start Journey, the app tracks your GPS route to confirm whether you walked or took public transport, so it can award the correct EcoPoints bonus. Location tracking stops automatically when your journey ends. Your location data is never stored on our servers, shared with third parties, or used for advertising.

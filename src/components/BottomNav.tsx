@@ -18,7 +18,7 @@ export const BottomNav = () => {
   const navItems = [
     { href: "/home", labelKey: "nav.home", icon: Home },
     { href: "/wallet", labelKey: "nav.wallet", icon: Gift, fallback: "Rewards" },
-    { href: "/dividend", labelKey: "nav.dividend", icon: Sparkles, fallback: "Dividend" },
+    { href: "/dividend", labelKey: "nav.dividend", icon: Sparkles, fallback: "Impact" },
     { href: "/team", labelKey: "nav.team", icon: Users },
     { href: "/settings", labelKey: "nav.settings", icon: Settings },
   ];
