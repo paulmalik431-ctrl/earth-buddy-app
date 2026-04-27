@@ -50,7 +50,7 @@ const Team = () => {
 
   const referralLink = referralCode
     ? `${APP_DOMAIN}/?ref=${referralCode}` : "";
-  const shareMsg = `⛏️ I'm mining ECOIN on Eco App — totally free!\nJoin my team and we both earn more.\nMy code: ${referralCode}\n${referralLink}`;
+  const shareMsg = `⛏️ I'm earning ECOIN on Eco App — totally free!\nJoin my team and we both earn more.\nMy code: ${referralCode}\n${referralLink}`;
 
   const fetchTeamData = useCallback(async () => {
     if (!isAuthenticated || !userId) {
