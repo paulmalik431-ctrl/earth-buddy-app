@@ -196,7 +196,7 @@ const Wallet = () => {
                   No transactions yet
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  Start mining to see your earnings here
+                  Start earning to see your transactions here
                 </div>
               </div>
             ) : (
