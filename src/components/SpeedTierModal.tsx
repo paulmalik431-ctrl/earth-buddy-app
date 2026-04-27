@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { Sheet, SheetContent } from "./ui/sheet";
-import { Zap, Crown, Play, Lock, Clock } from "lucide-react";
+import { Play, Lock, Clock } from "lucide-react";
 import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 interface SpeedTierModalProps {
