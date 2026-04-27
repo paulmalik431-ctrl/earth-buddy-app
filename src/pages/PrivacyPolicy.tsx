@@ -149,7 +149,7 @@ const PrivacyPolicy = () => {
             </li>
             <li className="flex gap-3 text-sm text-muted-foreground">
               <span className="text-primary mt-1">•</span>
-              <span>To ensure only one active mining session per device.</span>
+              <span>To ensure only one active earning session per device.</span>
             </li>
             <li className="flex gap-3 text-sm text-muted-foreground">
               <span className="text-primary mt-1">•</span>
