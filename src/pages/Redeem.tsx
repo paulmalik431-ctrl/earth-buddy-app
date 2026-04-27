@@ -147,7 +147,7 @@ const Redeem = () => {
             onClick={() => navigate("/home")}
             className="w-full py-4 rounded-2xl bg-primary text-primary-foreground font-bold text-base active:scale-[0.98] transition-transform touch-manipulation flex items-center justify-center gap-2"
           >
-            Keep Mining
+            Keep Earning
             <ChevronRight className="w-5 h-5" />
           </button>
         )}
