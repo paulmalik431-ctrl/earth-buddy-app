@@ -34,7 +34,7 @@ const AdminControls = lazyWithRetry(() => import("./pages/AdminControls"), 'Admi
 const PrivacyPolicy = lazyWithRetry(() => import("./pages/PrivacyPolicy"), 'PrivacyPolicy');
 const ForgotPassword = lazyWithRetry(() => import("./pages/ForgotPassword"), 'ForgotPassword');
 const ResetPassword = lazyWithRetry(() => import("./pages/ResetPassword"), 'ResetPassword');
-const BoostSubscription = lazyWithRetry(() => import("./pages/BoostSubscription"), 'BoostSubscription');
+
 const Wallet = lazyWithRetry(() => import("./pages/Wallet"), 'Wallet');
 const Redeem = lazyWithRetry(() => import("./pages/Redeem"), 'Redeem');
 const Dividend = lazyWithRetry(() => import("./pages/Dividend"), 'Dividend');
@@ -229,11 +229,6 @@ function AppContent() {
               <Route path="/admin-controls" element={
                 <ProtectedRoute>
                   <Suspense fallback={<PageSkeleton />}><AdminControls /></Suspense>
-                </ProtectedRoute>
-              } />
-              <Route path="/boost" element={
-                <ProtectedRoute>
-                  <Suspense fallback={<PageSkeleton />}><BoostSubscription /></Suspense>
                 </ProtectedRoute>
               } />
               <Route path="/wallet" element={

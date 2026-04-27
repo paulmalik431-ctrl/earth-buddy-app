@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { Sheet, SheetContent } from "./ui/sheet";
-import { Zap, Crown, Play, Lock, Clock } from "lucide-react";
+import { Play, Lock, Clock } from "lucide-react";
 import { admobService } from "@/services/admobService";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 interface SpeedTierModalProps {
@@ -37,7 +36,7 @@ export const SpeedTierModal = ({
   const [boostMinutes, setBoostMinutes] = useState(30);
   const [flashGreen, setFlashGreen] = useState(false);
   const { toast } = useToast();
-  const navigate = useNavigate();
+  
   const autoCloseRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Hydrate cooldown from localStorage on open
@@ -233,14 +232,13 @@ export const SpeedTierModal = ({
               </div>
             </div>
 
-            {/* Two-card grid */}
-            <div className="grid grid-cols-2 gap-3">
-              {/* ── LEFT: Free Boost ── */}
+            {/* Single watch-ad card */}
+            <div>
               <button
                 onClick={handleWatchAd}
                 disabled={onCooldown || adState === "loading"}
                 className={cn(
-                  "relative rounded-2xl p-4 text-left transition-all touch-manipulation",
+                  "relative w-full rounded-2xl p-5 text-left transition-all touch-manipulation",
                   "bg-gradient-to-br from-green-500/10 to-emerald-500/5",
                   "border-2 min-h-[180px] flex flex-col",
                   onCooldown
@@ -303,66 +301,10 @@ export const SpeedTierModal = ({
                   </>
                 )}
               </button>
-
-              {/* ── RIGHT: Premium ── */}
-              <button
-                onClick={() => {
-                  onOpenChange(false);
-                  navigate("/boost");
-                }}
-                className="relative rounded-2xl p-4 text-left transition-all touch-manipulation
-                           bg-gradient-to-br from-amber-500/15 to-yellow-500/5
-                           border-2 border-amber-500/40 min-h-[180px] flex flex-col
-                           active:scale-[0.97] hover:border-amber-500/70"
-              >
-                <div className="flex items-start justify-between mb-3">
-                  <div className="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center">
-                    <Crown
-                      className="w-6 h-6 text-amber-500"
-                      fill="currentColor"
-                    />
-                  </div>
-                  <span className="text-[10px] font-extrabold text-amber-600 dark:text-amber-400 bg-amber-500/20 px-2 py-0.5 rounded-full">
-                    BEST
-                  </span>
-                </div>
-                <p className="font-bold text-foreground text-sm mb-1">
-                  Go Premium
-                </p>
-                <p className="text-lg font-extrabold text-amber-500 leading-tight mb-1">
-                  From $50/mo
-                </p>
-                <p className="text-[11px] text-muted-foreground mt-auto">
-                  Choose Boost, Pro or Elite — from $50/mo
-                </p>
-              </button>
             </div>
 
-            {/* Premium banner below */}
-            <button
-              onClick={() => {
-                onOpenChange(false);
-                navigate("/boost");
-              }}
-              className="w-full p-4 rounded-2xl text-left touch-manipulation
-                         bg-gradient-to-r from-amber-500/10 via-yellow-500/10 to-amber-500/10
-                         border border-amber-500/30 active:scale-[0.99] transition-transform"
-            >
-              <div className="flex items-center gap-3">
-                <Zap className="w-5 h-5 text-amber-500 shrink-0" fill="currentColor" />
-                <div className="flex-1 min-w-0">
-                  <p className="font-bold text-foreground text-sm">
-                    Premium = No Ads + 2x Forever
-                  </p>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    Permanent boost · Zero fees · +0.5 streak bonus/day
-                  </p>
-                </div>
-              </div>
-            </button>
-
             <p className="text-[11px] text-center text-muted-foreground">
-              Ad boosts reset every 4 hours. Premium is always-on.
+              Ad boosts reset every 4 hours.
             </p>
           </div>
         )}
