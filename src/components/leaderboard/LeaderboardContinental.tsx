@@ -157,7 +157,7 @@ export const LeaderboardContinental = () => {
 
                   <div className="mt-3 pt-3 border-t border-border/50">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Avg Mining Speed</span>
+                      <span className="text-muted-foreground">Avg Earning Speed</span>
                       <span className="font-semibold text-primary flex items-center gap-1">
                         <TrendingUp className="w-3 h-3" />
                         {stat.avg_mining_speed.toFixed(3)}x
