@@ -36,7 +36,7 @@ const COPY: Record<PermissionKind, SheetCopy> = {
     Icon: Bell,
     title: "Stay on your streak",
     body:
-      "Get reminded when your mining session is ready and when your trees are verified.",
+      "Get reminded when your earning session is ready and when your trees are verified.",
     primary: "Continue",
     secondary: "",
   },
