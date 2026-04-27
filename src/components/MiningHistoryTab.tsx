@@ -144,7 +144,7 @@ export const MiningHistoryTab = () => {
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-2">
               <TrendingUp className="w-4 h-4 text-primary" />
-              <span className="text-xs text-muted-foreground">Total Mined</span>
+              <span className="text-xs text-muted-foreground">Total Earned</span>
             </div>
             <div className="text-lg font-bold text-primary">
               {totalEarned.toFixed(6)} E-coins
