@@ -167,7 +167,7 @@ const Wallet = () => {
             <div className="text-left">
               <div className="text-sm font-bold">Go Boost Premium</div>
               <div className="text-xs text-muted-foreground">
-                2x mining · No ads · $9.99/month
+                2x earning · No ads · $9.99/month
               </div>
             </div>
           </div>
