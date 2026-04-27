@@ -24,10 +24,10 @@ const PrivacyPolicy = () => {
       icon: Eye,
       title: "How We Use Your Information",
       content: [
-        "To provide and maintain the Eco App services including mining, wallet, and rewards features.",
+        "To provide and maintain the Eco App services including earning, wallet, and rewards features.",
         "To process transactions and maintain your Ecoin balance.",
         "To display leaderboards and community features.",
-        "To send important updates about your account and mining sessions.",
+        "To send important updates about your account and earning sessions.",
         "To improve our services and develop new features.",
         "To prevent fraud and ensure platform security."
       ]
