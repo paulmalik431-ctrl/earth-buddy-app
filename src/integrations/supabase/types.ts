@@ -1215,6 +1215,36 @@ export type Database = {
           },
         ]
       }
+      phone_verifications: {
+        Row: {
+          attempts: number
+          created_at: string
+          expires_at: string
+          phone_e164: string
+          updated_at: string
+          user_id: string
+          verification_code: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          expires_at: string
+          phone_e164: string
+          updated_at?: string
+          user_id: string
+          verification_code: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          expires_at?: string
+          phone_e164?: string
+          updated_at?: string
+          user_id?: string
+          verification_code?: string
+        }
+        Relationships: []
+      }
       planting_records: {
         Row: {
           created_at: string
@@ -1849,8 +1879,6 @@ export type Database = {
           mining_session_number: number | null
           mining_session_started_at: string | null
           phone_e164: string | null
-          phone_verification_code: string | null
-          phone_verification_expires_at: string | null
           phone_verified: boolean
           push_enabled: boolean
           sms_enabled: boolean
@@ -1874,8 +1902,6 @@ export type Database = {
           mining_session_number?: number | null
           mining_session_started_at?: string | null
           phone_e164?: string | null
-          phone_verification_code?: string | null
-          phone_verification_expires_at?: string | null
           phone_verified?: boolean
           push_enabled?: boolean
           sms_enabled?: boolean
@@ -1899,8 +1925,6 @@ export type Database = {
           mining_session_number?: number | null
           mining_session_started_at?: string | null
           phone_e164?: string | null
-          phone_verification_code?: string | null
-          phone_verification_expires_at?: string | null
           phone_verified?: boolean
           push_enabled?: boolean
           sms_enabled?: boolean
