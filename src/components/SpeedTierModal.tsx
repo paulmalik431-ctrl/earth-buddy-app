@@ -94,7 +94,7 @@ export const SpeedTierModal = ({
       if (!session?.user) {
         toast({
           title: "Sign in required",
-          description: "Please sign in to boost your mining.",
+          description: "Please sign in to boost your earning.",
           variant: "destructive",
         });
         return;
