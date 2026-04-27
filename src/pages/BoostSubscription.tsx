@@ -115,9 +115,9 @@ const PLANS: PlanDef[] = [
 ];
 
 const COMPARISON: { label: string; values: Record<BoostTier, string> }[] = [
-  { label: "Mining speed",      values: { boost: "2x",     pro: "3x",     elite: "5x" } },
+  { label: "Earning speed",     values: { boost: "2x",     pro: "3x",     elite: "5x" } },
   { label: "Daily ECOIN",       values: { boost: "2",      pro: "3",      elite: "5" } },
-  { label: "Ads removed",       values: { boost: "Mining", pro: "All",    elite: "All" } },
+  { label: "Ads removed",       values: { boost: "Earning", pro: "All",   elite: "All" } },
   { label: "Streak shields",    values: { boost: "1/mo",   pro: "2/mo",   elite: "Auto" } },
   { label: "Referral earnings", values: { boost: "1x",     pro: "2x",     elite: "3x" } },
   { label: "Team bonus",        values: { boost: "—",      pro: "+5%",    elite: "+10%" } },
