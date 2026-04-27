@@ -22,7 +22,7 @@ const getMilestone = (days: number) => {
     sub: 'One week streak!', shield: true };
   return { emoji: '⚡', label: 'STREAK',
     color: 'from-primary to-emerald-400',
-    sub: 'Keep mining daily!', shield: false };
+    sub: 'Keep earning daily!', shield: false };
 };
 
 export const StreakCelebration = ({
