@@ -218,7 +218,7 @@ export const SpeedTierModal = ({
           <div className="px-5 pb-6 pt-2 space-y-5">
             {/* Title */}
             <h2 className="text-2xl font-extrabold text-center text-foreground">
-              ⚡ Boost Your Mining
+              ⚡ Boost Your Earning
             </h2>
 
             {/* Current rate pill */}
