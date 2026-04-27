@@ -122,11 +122,11 @@ const Redeem = () => {
               },
               {
                 icon: "⚡",
-                text: "Boost Premium users mine 2x faster — reach 365 days with more ECOIN in wallet.",
+                text: "Boost Premium users earn 2x faster — reach 365 days with more ECOIN in wallet.",
               },
               {
                 icon: "👥",
-                text: "Earn ECOIN from your team's mining. Referrals grow your balance passively.",
+                text: "Earn ECOIN from your team's earning. Referrals grow your balance passively.",
               },
             ].map((item, i) => (
               <div key={i} className="flex gap-3">
