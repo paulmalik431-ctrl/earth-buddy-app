@@ -250,7 +250,7 @@ export const LeaderboardGlobal = () => {
             <div className="text-center py-8">
               <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
               <p className="text-sm text-muted-foreground">
-                No leaderboard data yet. Start mining to compete!
+                No leaderboard data yet. Start earning to compete!
               </p>
             </div>
           )}
