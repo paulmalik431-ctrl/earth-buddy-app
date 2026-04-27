@@ -15,9 +15,9 @@ const PrivacyPolicy = () => {
       content: [
         "Account Information: Phone number, name, and optional email address when you create an account.",
         "Profile Data: Country, avatar, and preferences you choose to provide.",
-        "Usage Data: Mining sessions, transaction history, referral activity, and app interactions.",
+        "Usage Data: Earning sessions, transaction history, referral activity, and app interactions.",
         "Device Information: Device type, operating system, and unique device identifiers for security and fraud prevention.",
-        "Location Data: Country-level location for regional leaderboards and ECOIN mining rewards and redemption services."
+        "Location Data: Country-level location for regional leaderboards and ECOIN earning rewards and redemption services."
       ]
     },
     {
