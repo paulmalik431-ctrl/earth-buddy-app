@@ -107,7 +107,7 @@ export const MiningHistoryTab = () => {
     return (
       <div className="py-12 text-center">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4 animate-spin" />
-        <p className="text-sm text-muted-foreground">Loading mining history...</p>
+        <p className="text-sm text-muted-foreground">Loading earning history...</p>
       </div>
     );
   }
