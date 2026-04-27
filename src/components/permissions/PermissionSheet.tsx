@@ -82,7 +82,7 @@ export const PermissionSheet = ({
   }, [open]);
 
   if (!open) return null;
-  const { Icon, title, body, primary, secondary } = COPY[kind];
+  const { Icon, title, body, primary } = COPY[kind];
   const showDenied = status === "denied";
 
   return (
@@ -92,14 +92,17 @@ export const PermissionSheet = ({
       aria-modal="true"
       aria-label={title}
     >
-      {/* Overlay */}
-      <button
-        type="button"
-        aria-label="Close"
-        onClick={onDismiss}
-        className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
-      />
-
+      {/* Overlay — only dismissible when showing the denied/recovery view */}
+      {showDenied ? (
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={onDismiss}
+          className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
+        />
+      ) : (
+        <div className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" />
+      )}
       {/* Sheet */}
       <div
         className={cn(
