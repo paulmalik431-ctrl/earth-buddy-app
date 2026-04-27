@@ -414,7 +414,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       if (!session?.user) {
         toast({
           title: "Authentication required",
-          description: "Please sign in to start mining",
+          description: "Please sign in to start earning",
           variant: "destructive",
         });
         setIsLoading(false);
