@@ -35,7 +35,7 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-4">
             <TabsTrigger value="current">Current Session</TabsTrigger>
-            <TabsTrigger value="history">Mining History</TabsTrigger>
+            <TabsTrigger value="history">Earning History</TabsTrigger>
           </TabsList>
 
           <TabsContent value="current" className="mt-0">
