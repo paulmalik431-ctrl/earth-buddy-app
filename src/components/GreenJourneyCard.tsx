@@ -213,7 +213,7 @@ export const GreenJourneyCard = memo(({ onAwarded }: GreenJourneyCardProps) => {
                     </p>
                     {lastResult.multiplier > 1 && (
                       <p className="text-[11px] text-primary font-semibold mt-1">
-                        {lastResult.multiplier}x mining bonus active today ⚡
+                        {lastResult.multiplier}x earning bonus active today ⚡
                       </p>
                     )}
                   </>
