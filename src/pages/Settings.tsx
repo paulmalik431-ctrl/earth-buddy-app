@@ -122,11 +122,11 @@ const Settings = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground leading-relaxed">
-              ECOIN is your mining reward. Earn it free daily just by tapping Start Mining.
+              ECOIN is your earning reward. Earn it free daily just by tapping Start Earning.
             </p>
             <div className="space-y-2.5">
               {[
-                { icon: "⛏️", text: "Mine 1 ECOIN/day free (2 with Boost)" },
+                { icon: "⛏️", text: "Earn 1 ECOIN/day free (2 with Boost)" },
                 { icon: "🔥", text: "365-day streak unlocks redemption" },
                 { icon: "👥", text: "Earn passively from your referral team" },
                 { icon: "⚡", text: "Watch ads for +10% boost, any time" },
