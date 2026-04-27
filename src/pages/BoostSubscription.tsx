@@ -392,7 +392,7 @@ const BoostSubscription = () => {
           <>
             <div className="text-center pt-3 pb-1">
               <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold">Premium Plans</p>
-              <h2 className="text-xl font-bold text-foreground mt-1">Mine more. Earn more.</h2>
+              <h2 className="text-xl font-bold text-foreground mt-1">Earn more. Earn more.</h2>
               <p className="text-xs text-muted-foreground mt-1">Cancel anytime. No hidden fees.</p>
             </div>
 
