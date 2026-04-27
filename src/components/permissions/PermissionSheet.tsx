@@ -48,7 +48,7 @@ const DENIED_COPY: Record<PermissionKind, string> = {
   camera:
     "Camera access is needed to verify your tree planting. You can enable it anytime in your phone settings.",
   notifications:
-    "Enable notifications in your phone settings so you don't miss your mining session.",
+    "Enable notifications in your phone settings so you don't miss your earning session.",
 };
 
 interface PermissionSheetProps {
