@@ -68,7 +68,7 @@ export function BoostCountdown({ boostMultiplier }: BoostCountdownProps) {
         hasNotified.current = true;
         toast({
           title: "⚡ Boost Expiring Soon!",
-          description: "Your 1.5x mining boost expires in 5 minutes. Watch an ad to extend it!",
+          description: "Your 1.5x earning boost expires in 5 minutes. Watch an ad to extend it!",
         });
       }
     };
