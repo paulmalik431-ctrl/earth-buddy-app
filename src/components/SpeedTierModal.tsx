@@ -209,7 +209,7 @@ export const SpeedTierModal = ({
                          active:scale-[0.98] transition-transform touch-manipulation
                          shadow-lg shadow-green-500/30"
             >
-              Start Mining
+              Start Earning
             </button>
             <p className="text-xs text-muted-foreground">Auto-closing in 3s…</p>
           </div>
