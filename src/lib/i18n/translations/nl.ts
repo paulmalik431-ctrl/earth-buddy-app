@@ -28,7 +28,7 @@ export const nl: Record<string, string> = {
   'auth.agreeTerms': 'Door verder te gaan, ga je akkoord met onze',
 
   'nav.home': 'Home',
-  'nav.wallet': 'Portemonnee',
+  'nav.wallet': 'Rewards',
   'nav.team': 'Team',
   'nav.hub': 'Hub',
   'nav.settings': 'Instellingen',

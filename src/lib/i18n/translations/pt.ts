@@ -31,7 +31,7 @@ export const pt = {
   
   // Navigation
   'nav.home': 'Início',
-  'nav.wallet': 'Carteira',
+  'nav.wallet': 'Rewards',
   'nav.team': 'Equipe',
   'nav.hub': 'Hub',
   'nav.settings': 'Configurações',

@@ -31,7 +31,7 @@ export const zh = {
   
   // Navigation
   'nav.home': '首页',
-  'nav.wallet': '钱包',
+  'nav.wallet': 'Rewards',
   'nav.team': '团队',
   'nav.hub': '中心',
   'nav.settings': '设置',
