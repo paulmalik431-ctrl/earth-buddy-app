@@ -318,7 +318,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         sendMiningEndedNotification('daily_complete').catch(() => {});
         
         toast({
-          title: "🎉 Daily Mining Complete!",
+          title: "🎉 Daily Earning Complete!",
           description: `Earned ${earnedAmount.toFixed(6)} ECOIN today. See you tomorrow!`,
         });
       }
