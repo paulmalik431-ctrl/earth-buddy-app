@@ -553,7 +553,7 @@ const BoostSubscription = () => {
             </div>
             <button onClick={() => navigate("/home")}
               className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-bold active:scale-[0.98] touch-manipulation">
-              Back to Mining
+              Back to Earning
             </button>
           </div>
         )}
