@@ -157,22 +157,6 @@ const Wallet = () => {
           </CardContent>
         </Card>
 
-        {/* Boost button */}
-        <button
-          onClick={() => navigate("/boost")}
-          className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl bg-gradient-to-r from-amber-500/10 to-yellow-500/10 border border-amber-500/25 active:scale-[0.98] touch-manipulation"
-        >
-          <div className="flex items-center gap-3">
-            <Zap className="w-5 h-5 text-amber-500" />
-            <div className="text-left">
-              <div className="text-sm font-bold">Go Boost Premium</div>
-              <div className="text-xs text-muted-foreground">
-                2x earning · No ads · $9.99/month
-              </div>
-            </div>
-          </div>
-          <ChevronRight className="w-4 h-4 text-muted-foreground" />
-        </button>
 
         {/* Transaction History */}
         <Card className="border-border/50">
