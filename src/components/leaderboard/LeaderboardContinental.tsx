@@ -171,7 +171,7 @@ export const LeaderboardContinental = () => {
             <div className="text-center py-8">
               <Globe2 className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
               <p className="text-sm text-muted-foreground">
-                No continental data yet. Start mining to contribute!
+                No continental data yet. Start earning to contribute!
               </p>
             </div>
           )}
