@@ -240,7 +240,7 @@ const PiHeaderContent = memo(() => {
                 {isBroken
                   ? `${Math.floor(recoverySecondsLeft / 3600)}h to recover`
                   : streak === 0
-                  ? "Mine daily to build your streak"
+                  ? "Earn daily to build your streak"
                   : `${365 - streak} days to redemption`}
               </p>
             </div>
