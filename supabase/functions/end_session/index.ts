@@ -123,7 +123,19 @@ Deno.serve(async (req) => {
     let pointsToAdd = 0;
     if (to > lastHb.getTime()) {
       const elapsedHours = (to - lastHb.getTime()) / 36e5;
-      const base = Number(cfg?.base_rate_per_hour || 10);
+
+      // Hard failure if mining config is unavailable - prevents over-crediting
+      if (!cfg) {
+        return new Response(
+          JSON.stringify({ error: "Mining configuration unavailable. Please try again." }),
+          { 
+            status: 503, 
+            headers: { ...corsHeaders, "Content-Type": "application/json" } 
+          }
+        );
+      }
+
+      const base = Number(cfg.base_rate_per_hour);
       const streakMult = 1 + Math.min(
         (session.streak_day || 1) * Number(cfg?.streak_step_pct || 0.05),
         Number(cfg?.streak_cap_pct || 0.5)
