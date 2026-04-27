@@ -305,10 +305,10 @@ export const MiningHistoryTab = () => {
             <p className="text-sm font-semibold text-foreground mb-1">Performance Insight</p>
             <p className="text-xs text-muted-foreground">
               {sessions.length >= 7 
-                ? "You've maintained a 7-day streak! Keep it up to unlock bonus mining rates."
+                ? "You've maintained a 7-day streak! Keep it up to unlock bonus earning rates."
                 : sessions.length >= 3
-                ? `You're on a ${sessions.length}-day streak. Keep mining to reach 7 days and unlock rewards!`
-                : "Start mining daily to build your streak and unlock higher earnings."}
+                ? `You're on a ${sessions.length}-day streak. Keep earning to reach 7 days and unlock rewards!`
+                : "Start earning daily to build your streak and unlock higher earnings."}
             </p>
           </div>
         </div>
