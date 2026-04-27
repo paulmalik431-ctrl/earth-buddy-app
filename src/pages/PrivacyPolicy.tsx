@@ -39,8 +39,8 @@ const PrivacyPolicy = () => {
         "We use Google AdMob to display advertisements within the app.",
         "AdMob may collect device identifiers and usage data to serve personalized ads.",
         "You can opt-out of personalized advertising in your device settings.",
-        "Watching rewarded ads is voluntary and provides Ecoin bonuses and mining boosts.",
-        "Ad revenue helps fund ECOIN mining rewards and redemption services and maintain free app access."
+        "Watching rewarded ads is voluntary and provides Ecoin bonuses and earning boosts.",
+        "Ad revenue helps fund ECOIN earning rewards and redemption services and maintain free app access."
       ]
     },
     {
