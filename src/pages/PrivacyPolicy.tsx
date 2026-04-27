@@ -111,7 +111,7 @@ const PrivacyPolicy = () => {
           </div>
           <p className="text-sm text-muted-foreground leading-relaxed">
             Eco App is committed to protecting your privacy. This policy explains how we collect, 
-            use, and safeguard your information when you use our ECOIN mining rewards and redemption services. 
+            use, and safeguard your information when you use our ECOIN earning rewards and redemption services. 
             By using Eco App, you agree to the practices described in this policy.
           </p>
         </div>
