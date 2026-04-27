@@ -25,7 +25,7 @@ const PrivacyPolicy = () => {
       title: "How We Use Your Information",
       content: [
         "To provide and maintain the Eco App services including earning, wallet, and rewards features.",
-        "To process transactions and maintain your Ecoin balance.",
+        "To process transactions and maintain your EcoPoints balance.",
         "To display leaderboards and community features.",
         "To send important updates about your account and earning sessions.",
         "To improve our services and develop new features.",
@@ -39,7 +39,7 @@ const PrivacyPolicy = () => {
         "We use Google AdMob to display advertisements within the app.",
         "AdMob may collect device identifiers and usage data to serve personalized ads.",
         "You can opt-out of personalized advertising in your device settings.",
-        "Watching rewarded ads is voluntary and provides Ecoin bonuses and earning boosts.",
+        "Watching rewarded ads is voluntary and provides EcoPoints bonuses and earning boosts.",
         "Ad revenue helps fund EcoPoints earning rewards and redemption services and maintain free app access."
       ]
     },
