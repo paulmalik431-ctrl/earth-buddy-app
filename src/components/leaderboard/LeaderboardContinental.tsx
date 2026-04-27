@@ -81,13 +81,13 @@ export const LeaderboardContinental = () => {
         <CardContent className="pt-6">
           <div className="text-center">
             <div className="text-sm text-muted-foreground mb-2">
-              🌎 Global Mining Activity
+              🌎 Global Earning Activity
             </div>
             <div className="text-3xl font-bold text-primary">
               {continentalStats.reduce((s, c) => s + Number(c.total_eco_mined), 0).toLocaleString()} ECOIN
             </div>
             <div className="text-xs text-muted-foreground mt-2">
-              mined this season across all continents
+              earned this season across all continents
             </div>
           </div>
         </CardContent>
