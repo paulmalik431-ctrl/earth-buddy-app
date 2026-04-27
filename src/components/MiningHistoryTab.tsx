@@ -117,9 +117,9 @@ export const MiningHistoryTab = () => {
       <div className="py-12 text-center space-y-4">
         <Calendar className="w-16 h-16 mx-auto text-muted-foreground opacity-50" />
         <div>
-          <p className="text-lg font-semibold text-foreground mb-2">No Mining History Yet</p>
+          <p className="text-lg font-semibold text-foreground mb-2">No Earning History Yet</p>
           <p className="text-sm text-muted-foreground">
-            Complete your first mining session to see your history here
+            Complete your first earning session to see your history here
           </p>
         </div>
       </div>
