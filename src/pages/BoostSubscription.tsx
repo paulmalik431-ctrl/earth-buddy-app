@@ -435,7 +435,7 @@ const BoostSubscription = () => {
                   <div>
                     <p className="text-xs font-bold text-foreground mb-0.5">Team Bonus</p>
                     <p className="text-[11px] text-muted-foreground leading-relaxed">
-                      You earn a % of what your referrals mine every day, automatically added to your balance. The more active your team, the more you earn doing nothing.
+                      You earn a % of what your referrals earn every day, automatically added to your balance. The more active your team, the more you earn doing nothing.
                     </p>
                   </div>
                 </div>
