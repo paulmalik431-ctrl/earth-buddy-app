@@ -59,7 +59,7 @@ const PrivacyPolicy = () => {
       title: "Data Sharing",
       content: [
         "We do not sell your personal information to third parties.",
-        "Public leaderboard data (username, country, mining stats) is visible to other users.",
+        "Public leaderboard data (username, country, earning stats) is visible to other users.",
         "We may share anonymized, aggregated data for research and product improvement reporting.",
         "Service providers (hosting, analytics) may process data on our behalf under strict agreements.",
         "We may disclose information if required by law or to protect our rights and safety."
