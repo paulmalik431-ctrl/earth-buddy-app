@@ -231,11 +231,6 @@ function AppContent() {
                   <Suspense fallback={<PageSkeleton />}><AdminControls /></Suspense>
                 </ProtectedRoute>
               } />
-              <Route path="/boost" element={
-                <ProtectedRoute>
-                  <Suspense fallback={<PageSkeleton />}><BoostSubscription /></Suspense>
-                </ProtectedRoute>
-              } />
               <Route path="/wallet" element={
                 <ProtectedRoute>
                   <TabShell skeleton={<PageSkeleton />}><Wallet /></TabShell>
