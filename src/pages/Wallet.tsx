@@ -20,7 +20,7 @@ interface Transaction {
 }
 
 const TX_CONFIG: Record<string, { icon: string; label: string; color: string }> = {
-  mining:   { icon: "⛏️", label: "Mining",    color: "text-primary" },
+  mining:   { icon: "⛏️", label: "Earning",   color: "text-primary" },
   referral: { icon: "👥", label: "Referral",  color: "text-blue-500" },
   bonus:    { icon: "🎁", label: "Bonus",     color: "text-amber-500" },
   boost:    { icon: "⚡", label: "Boost",     color: "text-amber-500" },
