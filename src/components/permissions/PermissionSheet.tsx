@@ -21,24 +21,24 @@ const COPY: Record<PermissionKind, SheetCopy> = {
     title: "Allow Location Access",
     body:
       "Eco App uses your location to verify green actions like walking and public transport journeys. Your location is never shared publicly.",
-    primary: "Allow Location",
-    secondary: "Not now",
+    primary: "Continue",
+    secondary: "",
   },
   camera: {
     Icon: Camera,
     title: "Allow Camera & Photos",
     body:
       "We need camera access to verify your tree planting. Your photos are only used for verification and are stored securely.",
-    primary: "Allow Access",
-    secondary: "Not now",
+    primary: "Continue",
+    secondary: "",
   },
   notifications: {
     Icon: Bell,
     title: "Stay on your streak",
     body:
       "Get reminded when your mining session is ready and when your trees are verified.",
-    primary: "Turn on Notifications",
-    secondary: "Maybe later",
+    primary: "Continue",
+    secondary: "",
   },
 };
 
