@@ -110,7 +110,7 @@ const Team = () => {
     navigator.clipboard.writeText(referralLink);
     toast({
       title: "Link copied!",
-      description: "Share it to earn ECOIN from their mining",
+      description: "Share it to earn ECOIN from their earning",
     });
   };
 
