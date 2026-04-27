@@ -36,7 +36,7 @@ export const SpeedTierModal = ({
   const [boostMinutes, setBoostMinutes] = useState(30);
   const [flashGreen, setFlashGreen] = useState(false);
   const { toast } = useToast();
-  const navigate = useNavigate();
+  
   const autoCloseRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Hydrate cooldown from localStorage on open
