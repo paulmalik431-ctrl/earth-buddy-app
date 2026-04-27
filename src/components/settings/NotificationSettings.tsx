@@ -196,7 +196,7 @@ export function NotificationSettings() {
           </div>
           <div>
             <p className="font-medium text-foreground">Push Reminders</p>
-            <p className="text-xs text-muted-foreground">Get notified when mining ends</p>
+            <p className="text-xs text-muted-foreground">Get notified when earning ends</p>
           </div>
         </div>
         <Switch
