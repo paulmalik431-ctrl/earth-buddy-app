@@ -72,10 +72,10 @@ const PLANS: PlanDef[] = [
     badgeIcon: Zap,
     multiplier: "2x",
     multiplierLabel: "2 ECOIN/day",
-    tagline: "For daily miners ready to go serious",
+    tagline: "For daily earners ready to go serious",
     perks: [
-      { icon: Zap, label: "2x mining speed" },
-      { icon: Shield, label: "No mining ads" },
+      { icon: Zap, label: "2x earning speed" },
+      { icon: Shield, label: "No earning ads" },
       { icon: CheckCircle, label: "1 streak shield/month" },
       { icon: Trophy, label: "Early redemption access" },
     ],
