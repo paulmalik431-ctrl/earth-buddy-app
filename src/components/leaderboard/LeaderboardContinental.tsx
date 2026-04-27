@@ -136,7 +136,7 @@ export const LeaderboardContinental = () => {
 
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <div className="text-xs text-muted-foreground">ECOIN Mined</div>
+                      <div className="text-xs text-muted-foreground">ECOIN Earned</div>
                       <div className="text-lg font-bold text-primary">
                         {stat.total_eco_mined.toLocaleString()}
                       </div>
