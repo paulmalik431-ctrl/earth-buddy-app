@@ -150,8 +150,8 @@ const Wallet = () => {
             ) : (
               <p className="text-xs text-muted-foreground leading-relaxed">
                 {daysLeft > 0
-                  ? `${daysLeft} more consecutive mining days to unlock redemption.`
-                  : "Mine today to continue your streak!"}
+                  ? `${daysLeft} more consecutive earning days to unlock redemption.`
+                  : "Earn today to continue your streak!"}
               </p>
             )}
           </CardContent>
