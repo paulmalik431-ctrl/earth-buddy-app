@@ -31,7 +31,7 @@ export const sw = {
   
   // Navigation
   'nav.home': 'Nyumbani',
-  'nav.wallet': 'Mkoba',
+  'nav.wallet': 'Rewards',
   'nav.team': 'Timu',
   'nav.hub': 'Kituo',
   'nav.settings': 'Mipangilio',

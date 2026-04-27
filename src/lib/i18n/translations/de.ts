@@ -31,7 +31,7 @@ export const de: Record<string, string> = {
 
   // Navigation
   'nav.home': 'Start',
-  'nav.wallet': 'Wallet',
+  'nav.wallet': 'Rewards',
   'nav.team': 'Team',
   'nav.hub': 'Hub',
   'nav.settings': 'Einstellungen',

@@ -89,7 +89,7 @@ const Wallet = () => {
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold">Wallet</h1>
+          <h1 className="text-lg font-bold">My Rewards</h1>
         </div>
       </header>
 

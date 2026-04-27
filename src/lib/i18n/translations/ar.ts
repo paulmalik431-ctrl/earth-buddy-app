@@ -31,7 +31,7 @@ export const ar = {
   
   // Navigation
   'nav.home': 'الرئيسية',
-  'nav.wallet': 'المحفظة',
+  'nav.wallet': 'Rewards',
   'nav.team': 'الفريق',
   'nav.hub': 'المركز',
   'nav.settings': 'الإعدادات',

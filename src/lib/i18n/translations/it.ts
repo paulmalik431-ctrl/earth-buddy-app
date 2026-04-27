@@ -28,7 +28,7 @@ export const it: Record<string, string> = {
   'auth.agreeTerms': 'Continuando, accetti i nostri',
 
   'nav.home': 'Home',
-  'nav.wallet': 'Portafoglio',
+  'nav.wallet': 'Rewards',
   'nav.team': 'Squadra',
   'nav.hub': 'Hub',
   'nav.settings': 'Impostazioni',
