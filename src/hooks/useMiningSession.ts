@@ -42,10 +42,10 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   const [sessionNumber, setSessionNumber] = useState<1 | 2>(1);
   const [isSessionPaused, setIsSessionPaused] = useState(false);
   
-  // Base rate: 1.0 ECOIN per 24h = 0.5 ECOIN per 12h session
-  // = 0.041666666666666667 ECOIN/hour
-  const BASE_DAILY_ECOIN = 1.0;
-  const BASE_HOURLY_RATE = BASE_DAILY_ECOIN / 24; // 0.041666666666666667
+  // Base rate: 1.0 EcoPoints per 24h = 0.5 EcoPoints per 12h session
+  // = 0.041666666666666667 EcoPoints/hour
+  const BASE_DAILY_EcoPoints = 1.0;
+  const BASE_HOURLY_RATE = BASE_DAILY_EcoPoints / 24; // 0.041666666666666667
   
   const [baseMiningRate, setBaseMiningRate] = useState<number>(BASE_HOURLY_RATE);
   
@@ -307,7 +307,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         
         toast({
           title: "⏸️ Session 1 Complete!",
-          description: `Earned ${earnedAmount.toFixed(6)} ECOIN. Tap to start Session 2.`,
+          description: `Earned ${earnedAmount.toFixed(6)} EcoPoints. Tap to start Session 2.`,
         });
       } else {
         // Session 2 complete - daily cycle done
@@ -319,7 +319,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         
         toast({
           title: "🎉 Daily Earning Complete!",
-          description: `Earned ${earnedAmount.toFixed(6)} ECOIN today. See you tomorrow!`,
+          description: `Earned ${earnedAmount.toFixed(6)} EcoPoints today. See you tomorrow!`,
         });
       }
 
@@ -539,7 +539,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       const sessionLabel = newSessionNumber === 1 ? 'Session 1' : 'Session 2';
       toast({
         title: `⚡ ${sessionLabel} Started!`,
-        description: `Earning at ${data.effective_rate_per_hour.toFixed(6)} ECOIN/hour for 12 hours`,
+        description: `Earning at ${data.effective_rate_per_hour.toFixed(6)} EcoPoints/hour for 12 hours`,
       });
     } catch (error: any) {
       console.error('Error starting mining:', error);

@@ -178,7 +178,7 @@ export const LeaderboardGlobal = () => {
                     #{userRank.global_rank}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {userRank.total_mined.toFixed(3)} ECOIN
+                    {userRank.total_mined.toFixed(3)} EcoPoints
                   </div>
                 </div>
               </div>
@@ -234,7 +234,7 @@ export const LeaderboardGlobal = () => {
                           "Anonymous Miner"}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        <span>{entry.total_mined.toFixed(3)} ECOIN</span>
+                        <span>{entry.total_mined.toFixed(3)} EcoPoints</span>
                       </div>
                     </div>
                   </div>

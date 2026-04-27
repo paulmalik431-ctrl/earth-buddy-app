@@ -129,10 +129,10 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
               )}
             </div>
             <p className="font-mono text-[15px] font-bold text-foreground tabular-nums leading-tight">
-              {trees.length} <span className="text-[11px] text-muted-foreground font-semibold">trees · {totalEarned.toFixed(0)} ECOIN</span>
+              {trees.length} <span className="text-[11px] text-muted-foreground font-semibold">trees · {totalEarned.toFixed(0)} EcoPoints</span>
             </p>
             <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
-              100 ECOIN now · 400 ECOIN after 30-day check-in
+              100 EcoPoints now · 400 EcoPoints after 30-day check-in
             </p>
           </div>
           <div className="flex flex-col gap-1.5">
@@ -275,7 +275,7 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
                       <p className="text-[10px] uppercase tracking-wider text-primary font-bold">Planting Deposit</p>
                     </div>
                     <p className="font-mono text-3xl font-bold text-primary tabular-nums">
-                      +{awardedAmount.toFixed(0)} ECOIN
+                      +{awardedAmount.toFixed(0)} EcoPoints
                     </p>
                     <p className="text-[11px] text-foreground font-semibold mt-2">🌱 Tree registered as pending</p>
                   </div>
@@ -284,7 +284,7 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
                     <div>
                       <p className="text-xs font-semibold text-foreground">30-day check-in required</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">
-                        We'll remind you in 30 days to take a follow-up photo at the same location to unlock the remaining <strong className="text-foreground">+400 ECOIN</strong>.
+                        We'll remind you in 30 days to take a follow-up photo at the same location to unlock the remaining <strong className="text-foreground">+400 EcoPoints</strong>.
                       </p>
                     </div>
                   </div>
@@ -364,7 +364,7 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
                         {Number(t.gps_lat).toFixed(4)}, {Number(t.gps_lng).toFixed(4)}
                       </p>
                       <p className="text-[10px] text-foreground font-semibold mt-0.5">
-                        +{Number(t.ecoin_awarded).toFixed(0)} ECOIN
+                        +{Number(t.ecoin_awarded).toFixed(0)} EcoPoints
                         {!verified && (
                           <span className="text-muted-foreground font-normal ml-1">
                             · {followupReady ? "follow-up ready" : `${daysUntil(t.followup_due_at)}d left`}

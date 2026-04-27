@@ -45,11 +45,11 @@ export const ReferralModal = ({ open, onOpenChange }: ReferralModalProps) => {
     fetch();
   }, [open]);
 
-  const shareMessage = `⛏️ I'm earning ECOIN on Eco App — totally free!\nJoin my team and we both earn more.\nMy code: ${referralCode}\n${referralLink}`;
+  const shareMessage = `⛏️ I'm earning EcoPoints on Eco App — totally free!\nJoin my team and we both earn more.\nMy code: ${referralCode}\n${referralLink}`;
 
   const copyLink = () => {
     navigator.clipboard.writeText(referralLink);
-    toast({ title: "Link copied!", description: "Share it with friends to earn ECOIN" });
+    toast({ title: "Link copied!", description: "Share it with friends to earn EcoPoints" });
   };
 
   const shareWhatsApp = () => {
@@ -104,7 +104,7 @@ export const ReferralModal = ({ open, onOpenChange }: ReferralModalProps) => {
             <div className="text-center p-4 rounded-2xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent border border-primary/15">
               <div className="text-3xl mb-2">🚀</div>
               <p className="text-sm font-semibold text-foreground mb-1">
-                Every friend you invite earns you <span className="text-primary">{REFERRAL_REWARD} ECOIN</span>
+                Every friend you invite earns you <span className="text-primary">{REFERRAL_REWARD} EcoPoints</span>
               </p>
               <p className="text-xs text-muted-foreground">
                 More friends = more rewards, higher rank, faster growth
@@ -123,7 +123,7 @@ export const ReferralModal = ({ open, onOpenChange }: ReferralModalProps) => {
               </div>
               <div className="text-center p-3 rounded-xl bg-card border border-border/50">
                 <div className="text-xl font-bold text-primary">{stats.earned.toFixed(2)}</div>
-                <div className="text-[10px] text-muted-foreground mt-0.5">ECOIN Earned</div>
+                <div className="text-[10px] text-muted-foreground mt-0.5">EcoPoints Earned</div>
               </div>
             </div>
 
@@ -182,7 +182,7 @@ export const ReferralModal = ({ open, onOpenChange }: ReferralModalProps) => {
               </div>
               <ul className="text-[11px] text-muted-foreground space-y-1">
                 <li className="flex items-center gap-1.5">
-                  <span className="text-primary">+</span> Earn {REFERRAL_REWARD} ECOIN per friend
+                  <span className="text-primary">+</span> Earn {REFERRAL_REWARD} EcoPoints per friend
                 </li>
                 <li className="flex items-center gap-1.5">
                   <span className="text-primary">+</span> Climb the leaderboard faster

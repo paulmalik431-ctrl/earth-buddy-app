@@ -29,7 +29,7 @@ export const RewardAnimation = ({ show, amount, onComplete }: RewardAnimationPro
     <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-50">
       <div className="bg-gradient-to-r from-primary to-primary-bright text-white px-6 py-4 rounded-xl shadow-lg text-center">
         <div className="text-2xl mb-1">🎉</div>
-        <div className="text-lg font-bold">+{amount.toFixed(6)} ECOIN</div>
+        <div className="text-lg font-bold">+{amount.toFixed(6)} EcoPoints</div>
         <div className="text-sm opacity-90">earned successfully!</div>
       </div>
     </div>
