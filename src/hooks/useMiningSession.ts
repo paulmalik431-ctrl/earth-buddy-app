@@ -318,7 +318,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         sendMiningEndedNotification('daily_complete').catch(() => {});
         
         toast({
-          title: "🎉 Daily Mining Complete!",
+          title: "🎉 Daily Earning Complete!",
           description: `Earned ${earnedAmount.toFixed(6)} ECOIN today. See you tomorrow!`,
         });
       }
@@ -414,7 +414,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       if (!session?.user) {
         toast({
           title: "Authentication required",
-          description: "Please sign in to start mining",
+          description: "Please sign in to start earning",
           variant: "destructive",
         });
         setIsLoading(false);
@@ -539,7 +539,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       const sessionLabel = newSessionNumber === 1 ? 'Session 1' : 'Session 2';
       toast({
         title: `⚡ ${sessionLabel} Started!`,
-        description: `Mining at ${data.effective_rate_per_hour.toFixed(6)} ECOIN/hour for 12 hours`,
+        description: `Earning at ${data.effective_rate_per_hour.toFixed(6)} ECOIN/hour for 12 hours`,
       });
     } catch (error: any) {
       console.error('Error starting mining:', error);
@@ -554,8 +554,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       }
 
       toast({
-        title: 'Failed to start mining',
-        description: message || 'Unable to start mining',
+        title: 'Failed to start earning',
+        description: message || 'Unable to start earning',
         variant: 'destructive',
       });
     } finally {

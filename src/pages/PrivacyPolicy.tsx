@@ -15,19 +15,19 @@ const PrivacyPolicy = () => {
       content: [
         "Account Information: Phone number, name, and optional email address when you create an account.",
         "Profile Data: Country, avatar, and preferences you choose to provide.",
-        "Usage Data: Mining sessions, transaction history, referral activity, and app interactions.",
+        "Usage Data: Earning sessions, transaction history, referral activity, and app interactions.",
         "Device Information: Device type, operating system, and unique device identifiers for security and fraud prevention.",
-        "Location Data: Country-level location for regional leaderboards and ECOIN mining rewards and redemption services."
+        "Location Data: Country-level location for regional leaderboards and ECOIN earning rewards and redemption services."
       ]
     },
     {
       icon: Eye,
       title: "How We Use Your Information",
       content: [
-        "To provide and maintain the Eco App services including mining, wallet, and rewards features.",
+        "To provide and maintain the Eco App services including earning, wallet, and rewards features.",
         "To process transactions and maintain your Ecoin balance.",
         "To display leaderboards and community features.",
-        "To send important updates about your account and mining sessions.",
+        "To send important updates about your account and earning sessions.",
         "To improve our services and develop new features.",
         "To prevent fraud and ensure platform security."
       ]
@@ -39,8 +39,8 @@ const PrivacyPolicy = () => {
         "We use Google AdMob to display advertisements within the app.",
         "AdMob may collect device identifiers and usage data to serve personalized ads.",
         "You can opt-out of personalized advertising in your device settings.",
-        "Watching rewarded ads is voluntary and provides Ecoin bonuses and mining boosts.",
-        "Ad revenue helps fund ECOIN mining rewards and redemption services and maintain free app access."
+        "Watching rewarded ads is voluntary and provides Ecoin bonuses and earning boosts.",
+        "Ad revenue helps fund ECOIN earning rewards and redemption services and maintain free app access."
       ]
     },
     {
@@ -59,7 +59,7 @@ const PrivacyPolicy = () => {
       title: "Data Sharing",
       content: [
         "We do not sell your personal information to third parties.",
-        "Public leaderboard data (username, country, mining stats) is visible to other users.",
+        "Public leaderboard data (username, country, earning stats) is visible to other users.",
         "We may share anonymized, aggregated data for research and product improvement reporting.",
         "Service providers (hosting, analytics) may process data on our behalf under strict agreements.",
         "We may disclose information if required by law or to protect our rights and safety."
@@ -72,7 +72,7 @@ const PrivacyPolicy = () => {
         "Access: Request a copy of your personal data at any time.",
         "Correction: Update or correct inaccurate information in your profile.",
         "Deletion: Request deletion of your account and associated data.",
-        "Portability: Export your transaction history and mining data.",
+        "Portability: Export your transaction history and earning data.",
         "Opt-out: Disable personalized ads and optional notifications.",
         "For GDPR users: You have additional rights under European data protection law."
       ]
@@ -111,7 +111,7 @@ const PrivacyPolicy = () => {
           </div>
           <p className="text-sm text-muted-foreground leading-relaxed">
             Eco App is committed to protecting your privacy. This policy explains how we collect, 
-            use, and safeguard your information when you use our ECOIN mining rewards and redemption services. 
+            use, and safeguard your information when you use our ECOIN earning rewards and redemption services. 
             By using Eco App, you agree to the practices described in this policy.
           </p>
         </div>
@@ -149,7 +149,7 @@ const PrivacyPolicy = () => {
             </li>
             <li className="flex gap-3 text-sm text-muted-foreground">
               <span className="text-primary mt-1">•</span>
-              <span>To ensure only one active mining session per device.</span>
+              <span>To ensure only one active earning session per device.</span>
             </li>
             <li className="flex gap-3 text-sm text-muted-foreground">
               <span className="text-primary mt-1">•</span>

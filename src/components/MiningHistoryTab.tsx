@@ -107,7 +107,7 @@ export const MiningHistoryTab = () => {
     return (
       <div className="py-12 text-center">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4 animate-spin" />
-        <p className="text-sm text-muted-foreground">Loading mining history...</p>
+        <p className="text-sm text-muted-foreground">Loading earning history...</p>
       </div>
     );
   }
@@ -117,9 +117,9 @@ export const MiningHistoryTab = () => {
       <div className="py-12 text-center space-y-4">
         <Calendar className="w-16 h-16 mx-auto text-muted-foreground opacity-50" />
         <div>
-          <p className="text-lg font-semibold text-foreground mb-2">No Mining History Yet</p>
+          <p className="text-lg font-semibold text-foreground mb-2">No Earning History Yet</p>
           <p className="text-sm text-muted-foreground">
-            Complete your first mining session to see your history here
+            Complete your first earning session to see your history here
           </p>
         </div>
       </div>
@@ -131,7 +131,7 @@ export const MiningHistoryTab = () => {
       {/* Header */}
       <div className="text-center">
         <h3 className="text-xl font-bold text-foreground mb-1">
-          Mining History (Last 7 Sessions)
+          Earning History (Last 7 Sessions)
         </h3>
         <p className="text-sm text-muted-foreground">
           Track your earnings and streak progress over time
@@ -144,7 +144,7 @@ export const MiningHistoryTab = () => {
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-2">
               <TrendingUp className="w-4 h-4 text-primary" />
-              <span className="text-xs text-muted-foreground">Total Mined</span>
+              <span className="text-xs text-muted-foreground">Total Earned</span>
             </div>
             <div className="text-lg font-bold text-primary">
               {totalEarned.toFixed(6)} E-coins
@@ -305,10 +305,10 @@ export const MiningHistoryTab = () => {
             <p className="text-sm font-semibold text-foreground mb-1">Performance Insight</p>
             <p className="text-xs text-muted-foreground">
               {sessions.length >= 7 
-                ? "You've maintained a 7-day streak! Keep it up to unlock bonus mining rates."
+                ? "You've maintained a 7-day streak! Keep it up to unlock bonus earning rates."
                 : sessions.length >= 3
-                ? `You're on a ${sessions.length}-day streak. Keep mining to reach 7 days and unlock rewards!`
-                : "Start mining daily to build your streak and unlock higher earnings."}
+                ? `You're on a ${sessions.length}-day streak. Keep earning to reach 7 days and unlock rewards!`
+                : "Start earning daily to build your streak and unlock higher earnings."}
             </p>
           </div>
         </div>

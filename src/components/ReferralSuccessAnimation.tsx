@@ -25,7 +25,7 @@ export const ReferralSuccessAnimation = ({ show, onComplete }: ReferralSuccessAn
         <div className="text-4xl mb-3">🎊</div>
         <div className="text-xl font-bold mb-2">+5% Referral Boost</div>
         <div className="text-sm opacity-90">New teammate joined!</div>
-        <div className="text-sm opacity-90 mt-1">Your mining rate increased</div>
+        <div className="text-sm opacity-90 mt-1">Your earning rate increased</div>
       </div>
     </div>
   );

@@ -50,7 +50,7 @@ const Team = () => {
 
   const referralLink = referralCode
     ? `${APP_DOMAIN}/?ref=${referralCode}` : "";
-  const shareMsg = `⛏️ I'm mining ECOIN on Eco App — totally free!\nJoin my team and we both earn more.\nMy code: ${referralCode}\n${referralLink}`;
+  const shareMsg = `⛏️ I'm earning ECOIN on Eco App — totally free!\nJoin my team and we both earn more.\nMy code: ${referralCode}\n${referralLink}`;
 
   const fetchTeamData = useCallback(async () => {
     if (!isAuthenticated || !userId) {
@@ -110,7 +110,7 @@ const Team = () => {
     navigator.clipboard.writeText(referralLink);
     toast({
       title: "Link copied!",
-      description: "Share it to earn ECOIN from their mining",
+      description: "Share it to earn ECOIN from their earning",
     });
   };
 
@@ -255,7 +255,7 @@ const Team = () => {
                   ))}
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed pt-1">
-                  Rewards are credited automatically as your friends mine.
+                  Rewards are credited automatically as your friends earn.
                   No limit on team size.
                 </p>
               </CardContent>

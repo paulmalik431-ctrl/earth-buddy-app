@@ -36,7 +36,7 @@ const COPY: Record<PermissionKind, SheetCopy> = {
     Icon: Bell,
     title: "Stay on your streak",
     body:
-      "Get reminded when your mining session is ready and when your trees are verified.",
+      "Get reminded when your earning session is ready and when your trees are verified.",
     primary: "Continue",
     secondary: "",
   },
@@ -48,7 +48,7 @@ const DENIED_COPY: Record<PermissionKind, string> = {
   camera:
     "Camera access is needed to verify your tree planting. You can enable it anytime in your phone settings.",
   notifications:
-    "Enable notifications in your phone settings so you don't miss your mining session.",
+    "Enable notifications in your phone settings so you don't miss your earning session.",
 };
 
 interface PermissionSheetProps {

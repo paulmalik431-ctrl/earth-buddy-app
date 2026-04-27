@@ -119,14 +119,14 @@ export const EarthMiningButton = memo(({
                     <div className="w-3 h-3 rounded-full bg-white relative" />
                   </div>
                   <span className="text-white/80 text-[10px] font-bold uppercase tracking-wider mt-1">
-                    Mining
+                    Earning
                   </span>
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-1">
                   <span className="text-3xl">🌍</span>
                   <span className="text-white/70 text-[10px] font-bold uppercase tracking-wider">
-                    Tap to Mine
+                    Tap to Earn
                   </span>
                 </div>
               )}

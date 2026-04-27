@@ -81,13 +81,13 @@ export const LeaderboardContinental = () => {
         <CardContent className="pt-6">
           <div className="text-center">
             <div className="text-sm text-muted-foreground mb-2">
-              🌎 Global Mining Activity
+              🌎 Global Earning Activity
             </div>
             <div className="text-3xl font-bold text-primary">
               {continentalStats.reduce((s, c) => s + Number(c.total_eco_mined), 0).toLocaleString()} ECOIN
             </div>
             <div className="text-xs text-muted-foreground mt-2">
-              mined this season across all continents
+              earned this season across all continents
             </div>
           </div>
         </CardContent>
@@ -136,7 +136,7 @@ export const LeaderboardContinental = () => {
 
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <div className="text-xs text-muted-foreground">ECOIN Mined</div>
+                      <div className="text-xs text-muted-foreground">ECOIN Earned</div>
                       <div className="text-lg font-bold text-primary">
                         {stat.total_eco_mined.toLocaleString()}
                       </div>
@@ -157,7 +157,7 @@ export const LeaderboardContinental = () => {
 
                   <div className="mt-3 pt-3 border-t border-border/50">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Avg Mining Speed</span>
+                      <span className="text-muted-foreground">Avg Earning Speed</span>
                       <span className="font-semibold text-primary flex items-center gap-1">
                         <TrendingUp className="w-3 h-3" />
                         {stat.avg_mining_speed.toFixed(3)}x
@@ -171,7 +171,7 @@ export const LeaderboardContinental = () => {
             <div className="text-center py-8">
               <Globe2 className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
               <p className="text-sm text-muted-foreground">
-                No continental data yet. Start mining to contribute!
+                No continental data yet. Start earning to contribute!
               </p>
             </div>
           )}

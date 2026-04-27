@@ -154,7 +154,7 @@ export const LeaderboardGlobal = () => {
               {new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              🎯 New Mining Season — Compete to rank higher this month!
+              🎯 New Earning Season — Compete to rank higher this month!
             </p>
           </div>
         </CardContent>
@@ -250,7 +250,7 @@ export const LeaderboardGlobal = () => {
             <div className="text-center py-8">
               <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
               <p className="text-sm text-muted-foreground">
-                No leaderboard data yet. Start mining to compete!
+                No leaderboard data yet. Start earning to compete!
               </p>
             </div>
           )}

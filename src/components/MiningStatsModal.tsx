@@ -28,14 +28,14 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
       <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto bg-card border-border rounded-2xl">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold text-center text-foreground">
-            Mining Dashboard
+            Earning Dashboard
           </DialogTitle>
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-4">
             <TabsTrigger value="current">Current Session</TabsTrigger>
-            <TabsTrigger value="history">Mining History</TabsTrigger>
+            <TabsTrigger value="history">Earning History</TabsTrigger>
           </TabsList>
 
           <TabsContent value="current" className="mt-0">
@@ -55,8 +55,8 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
       return (
         <div className="py-12 text-center space-y-4">
           <Clock className="w-16 h-16 mx-auto text-muted-foreground opacity-50" />
-          <p className="text-lg text-muted-foreground">No active mining session</p>
-          <p className="text-sm text-muted-foreground">Start mining to see your stats here</p>
+          <p className="text-lg text-muted-foreground">No active earning session</p>
+          <p className="text-sm text-muted-foreground">Start earning to see your stats here</p>
           <Button onClick={onClose} variant="outline" className="mt-4">
             Close
           </Button>
@@ -198,7 +198,7 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
         <div className="bg-primary/5 rounded-xl p-4 border border-primary/20">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-sm font-semibold mb-1">Upgrade Mining Speed</div>
+              <div className="text-sm font-semibold mb-1">Upgrade Earning Speed</div>
               <div className="text-xs text-muted-foreground">
                 Increase your earnings by up to 25%
               </div>

@@ -45,7 +45,7 @@ export const ReferralModal = ({ open, onOpenChange }: ReferralModalProps) => {
     fetch();
   }, [open]);
 
-  const shareMessage = `⛏️ I'm mining ECOIN on Eco App — totally free!\nJoin my team and we both earn more.\nMy code: ${referralCode}\n${referralLink}`;
+  const shareMessage = `⛏️ I'm earning ECOIN on Eco App — totally free!\nJoin my team and we both earn more.\nMy code: ${referralCode}\n${referralLink}`;
 
   const copyLink = () => {
     navigator.clipboard.writeText(referralLink);

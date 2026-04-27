@@ -94,7 +94,7 @@ export const SpeedTierModal = ({
       if (!session?.user) {
         toast({
           title: "Sign in required",
-          description: "Please sign in to boost your mining.",
+          description: "Please sign in to boost your earning.",
           variant: "destructive",
         });
         return;
@@ -209,7 +209,7 @@ export const SpeedTierModal = ({
                          active:scale-[0.98] transition-transform touch-manipulation
                          shadow-lg shadow-green-500/30"
             >
-              Start Mining
+              Start Earning
             </button>
             <p className="text-xs text-muted-foreground">Auto-closing in 3s…</p>
           </div>
@@ -218,7 +218,7 @@ export const SpeedTierModal = ({
           <div className="px-5 pb-6 pt-2 space-y-5">
             {/* Title */}
             <h2 className="text-2xl font-extrabold text-center text-foreground">
-              ⚡ Boost Your Mining
+              ⚡ Boost Your Earning
             </h2>
 
             {/* Current rate pill */}

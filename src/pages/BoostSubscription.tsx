@@ -72,10 +72,10 @@ const PLANS: PlanDef[] = [
     badgeIcon: Zap,
     multiplier: "2x",
     multiplierLabel: "2 ECOIN/day",
-    tagline: "For daily miners ready to go serious",
+    tagline: "For daily earners ready to go serious",
     perks: [
-      { icon: Zap, label: "2x mining speed" },
-      { icon: Shield, label: "No mining ads" },
+      { icon: Zap, label: "2x earning speed" },
+      { icon: Shield, label: "No earning ads" },
       { icon: CheckCircle, label: "1 streak shield/month" },
       { icon: Trophy, label: "Early redemption access" },
     ],
@@ -87,12 +87,12 @@ const PLANS: PlanDef[] = [
     badgeIcon: Gem,
     multiplier: "3x",
     multiplierLabel: "3 ECOIN/day",
-    tagline: "For miners building a team — earn while they earn",
+    tagline: "For earners building a team — earn while they earn",
     highlight: "popular",
     perks: [
-      { icon: Zap, label: "3x mining speed" },
+      { icon: Zap, label: "3x earning speed" },
       { icon: Shield, label: "No ads anywhere" },
-      { icon: Users, label: "+5% team mining bonus" },
+      { icon: Users, label: "+5% team earning bonus" },
       { icon: BarChart3, label: "2x referral earnings" },
     ],
   },
@@ -103,10 +103,10 @@ const PLANS: PlanDef[] = [
     badgeIcon: Crown,
     multiplier: "5x",
     multiplierLabel: "5 ECOIN/day",
-    tagline: "For miners who never want to lose a streak again",
+    tagline: "For earners who never want to lose a streak again",
     highlight: "best-value",
     perks: [
-      { icon: Zap, label: "5x mining speed" },
+      { icon: Zap, label: "5x earning speed" },
       { icon: Sparkles, label: "Auto streak recovery" },
       { icon: Users, label: "+10% team bonus · 3x referrals" },
       { icon: MessageCircle, label: "VIP WhatsApp support" },
@@ -115,9 +115,9 @@ const PLANS: PlanDef[] = [
 ];
 
 const COMPARISON: { label: string; values: Record<BoostTier, string> }[] = [
-  { label: "Mining speed",      values: { boost: "2x",     pro: "3x",     elite: "5x" } },
+  { label: "Earning speed",     values: { boost: "2x",     pro: "3x",     elite: "5x" } },
   { label: "Daily ECOIN",       values: { boost: "2",      pro: "3",      elite: "5" } },
-  { label: "Ads removed",       values: { boost: "Mining", pro: "All",    elite: "All" } },
+  { label: "Ads removed",       values: { boost: "Earning", pro: "All",   elite: "All" } },
   { label: "Streak shields",    values: { boost: "1/mo",   pro: "2/mo",   elite: "Auto" } },
   { label: "Referral earnings", values: { boost: "1x",     pro: "2x",     elite: "3x" } },
   { label: "Team bonus",        values: { boost: "—",      pro: "+5%",    elite: "+10%" } },
@@ -392,7 +392,7 @@ const BoostSubscription = () => {
           <>
             <div className="text-center pt-3 pb-1">
               <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold">Premium Plans</p>
-              <h2 className="text-xl font-bold text-foreground mt-1">Mine more. Earn more.</h2>
+              <h2 className="text-xl font-bold text-foreground mt-1">Earn faster. Earn more.</h2>
               <p className="text-xs text-muted-foreground mt-1">Cancel anytime. No hidden fees.</p>
             </div>
 
@@ -435,7 +435,7 @@ const BoostSubscription = () => {
                   <div>
                     <p className="text-xs font-bold text-foreground mb-0.5">Team Bonus</p>
                     <p className="text-[11px] text-muted-foreground leading-relaxed">
-                      You earn a % of what your referrals mine every day, automatically added to your balance. The more active your team, the more you earn doing nothing.
+                      You earn a % of what your referrals earn every day, automatically added to your balance. The more active your team, the more you earn doing nothing.
                     </p>
                   </div>
                 </div>
@@ -553,7 +553,7 @@ const BoostSubscription = () => {
             </div>
             <button onClick={() => navigate("/home")}
               className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-bold active:scale-[0.98] touch-manipulation">
-              Back to Mining
+              Back to Earning
             </button>
           </div>
         )}

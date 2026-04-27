@@ -20,7 +20,7 @@ interface Transaction {
 }
 
 const TX_CONFIG: Record<string, { icon: string; label: string; color: string }> = {
-  mining:   { icon: "⛏️", label: "Mining",    color: "text-primary" },
+  mining:   { icon: "⛏️", label: "Earning",   color: "text-primary" },
   referral: { icon: "👥", label: "Referral",  color: "text-blue-500" },
   bonus:    { icon: "🎁", label: "Bonus",     color: "text-amber-500" },
   boost:    { icon: "⚡", label: "Boost",     color: "text-amber-500" },
@@ -150,8 +150,8 @@ const Wallet = () => {
             ) : (
               <p className="text-xs text-muted-foreground leading-relaxed">
                 {daysLeft > 0
-                  ? `${daysLeft} more consecutive mining days to unlock redemption.`
-                  : "Mine today to continue your streak!"}
+                  ? `${daysLeft} more consecutive earning days to unlock redemption.`
+                  : "Earn today to continue your streak!"}
               </p>
             )}
           </CardContent>
@@ -167,7 +167,7 @@ const Wallet = () => {
             <div className="text-left">
               <div className="text-sm font-bold">Go Boost Premium</div>
               <div className="text-xs text-muted-foreground">
-                2x mining · No ads · $9.99/month
+                2x earning · No ads · $9.99/month
               </div>
             </div>
           </div>
@@ -196,7 +196,7 @@ const Wallet = () => {
                   No transactions yet
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  Start mining to see your earnings here
+                  Start earning to see your transactions here
                 </div>
               </div>
             ) : (

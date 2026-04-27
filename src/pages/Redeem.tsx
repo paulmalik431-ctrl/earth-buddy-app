@@ -82,7 +82,7 @@ const Redeem = () => {
               </div>
               <h2 className="text-xl font-bold mb-2">Locked</h2>
               <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
-                Mine every day for{" "}
+                Earn every day for{" "}
                 <span className="font-bold text-foreground">
                   365 consecutive days
                 </span>{" "}
@@ -114,7 +114,7 @@ const Redeem = () => {
             {[
               {
                 icon: "🏆",
-                text: "Only committed miners can redeem — this keeps ECOIN valuable for everyone.",
+                text: "Only committed earners can redeem — this keeps ECOIN valuable for everyone.",
               },
               {
                 icon: "🔥",
@@ -122,11 +122,11 @@ const Redeem = () => {
               },
               {
                 icon: "⚡",
-                text: "Boost Premium users mine 2x faster — reach 365 days with more ECOIN in wallet.",
+                text: "Boost Premium users earn 2x faster — reach 365 days with more ECOIN in wallet.",
               },
               {
                 icon: "👥",
-                text: "Earn ECOIN from your team's mining. Referrals grow your balance passively.",
+                text: "Earn ECOIN from your team's earning. Referrals grow your balance passively.",
               },
             ].map((item, i) => (
               <div key={i} className="flex gap-3">
@@ -147,7 +147,7 @@ const Redeem = () => {
             onClick={() => navigate("/home")}
             className="w-full py-4 rounded-2xl bg-primary text-primary-foreground font-bold text-base active:scale-[0.98] transition-transform touch-manipulation flex items-center justify-center gap-2"
           >
-            Keep Mining
+            Keep Earning
             <ChevronRight className="w-5 h-5" />
           </button>
         )}
