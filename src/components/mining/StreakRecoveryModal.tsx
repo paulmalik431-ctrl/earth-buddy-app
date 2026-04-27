@@ -165,7 +165,7 @@ export function StreakRecoveryModal({
             </div>
           </button>
 
-          {/* Spend ECOIN */}
+          {/* Spend EcoPoints */}
           <button
             onClick={() => recover('ecoin')}
             disabled={!!loading || !canAfford}
@@ -185,15 +185,15 @@ export function StreakRecoveryModal({
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-foreground">Spend ECOIN</span>
+                  <span className="text-sm font-bold text-foreground">Spend EcoPoints</span>
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">
-                    0.1 ECOIN
+                    0.1 EcoPoints
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {canAfford
-                    ? `Balance: ${ecoinBalance.toFixed(4)} ECOIN`
-                    : `Need 0.1 ECOIN (have ${ecoinBalance.toFixed(4)})`}
+                    ? `Balance: ${ecoinBalance.toFixed(4)} EcoPoints`
+                    : `Need 0.1 EcoPoints (have ${ecoinBalance.toFixed(4)})`}
                 </p>
               </div>
             </div>

@@ -229,7 +229,7 @@ export const LeaderboardReferral = () => {
                 No referrals yet
               </p>
               <p className="text-xs text-muted-foreground">
-                Be the first to invite friends and earn 0.05 ECOIN per referral!
+                Be the first to invite friends and earn 0.05 EcoPoints per referral!
               </p>
             </div>
             <Button
@@ -253,7 +253,7 @@ export const LeaderboardReferral = () => {
         {/* Incentive Card */}
         <div className="mt-4 bg-primary/5 rounded-lg p-3 border border-primary/20">
           <p className="text-xs text-muted-foreground">
-            <span className="font-semibold text-primary">🎯 Climb the ranks!</span> Each successful referral earns you 0.05 ECOIN.
+            <span className="font-semibold text-primary">🎯 Climb the ranks!</span> Each successful referral earns you 0.05 EcoPoints.
           </p>
         </div>
       </CardContent>

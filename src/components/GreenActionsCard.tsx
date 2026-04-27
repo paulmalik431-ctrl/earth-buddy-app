@@ -158,7 +158,7 @@ export const GreenActionsCard = memo(({ onAwarded }: GreenActionsCardProps) => {
             <Footprints className="w-16 h-16 mx-auto text-primary mb-3 animate-pulse" />
             <p className="text-2xl font-bold text-foreground mb-1">5,000 Steps! 🎉</p>
             <p className="text-sm text-muted-foreground mb-3">Daily green action complete</p>
-            <p className="text-3xl font-bold text-primary tabular-nums">+0.2 ECOIN</p>
+            <p className="text-3xl font-bold text-primary tabular-nums">+0.2 EcoPoints</p>
           </div>
         </div>
       )}

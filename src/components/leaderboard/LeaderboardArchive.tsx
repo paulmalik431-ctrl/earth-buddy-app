@@ -187,7 +187,7 @@ export const LeaderboardArchive = () => {
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-muted-foreground">ECOIN Earned</div>
+                    <div className="text-xs text-muted-foreground">EcoPoints Earned</div>
                     <div className="text-2xl font-bold text-primary">
                       {userArchive.total_mined.toFixed(2)}
                     </div>

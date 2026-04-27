@@ -180,7 +180,7 @@ const PiHeaderContent = memo(() => {
           <div className="p-4">
             <div className="flex items-start justify-between mb-2">
               <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-[0.2em]">
-                ECOIN Balance
+                EcoPoints Balance
               </p>
               <button
                 onClick={() => navigate('/wallet')}
@@ -201,7 +201,7 @@ const PiHeaderContent = memo(() => {
                 >
                   {displayBalance.toFixed(6)}
                 </span>
-                <span className="text-[11px] text-muted-foreground font-semibold">ECOIN</span>
+                <span className="text-[11px] text-muted-foreground font-semibold">EcoPoints</span>
               </div>
             )}
 

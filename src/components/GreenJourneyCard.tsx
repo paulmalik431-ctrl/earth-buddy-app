@@ -209,7 +209,7 @@ export const GreenJourneyCard = memo(({ onAwarded }: GreenJourneyCardProps) => {
                       <p className="text-[10px] uppercase tracking-wider text-primary font-bold">Verified Reward</p>
                     </div>
                     <p className="font-mono text-3xl font-bold text-primary tabular-nums">
-                      +{lastResult.ecoin_awarded.toFixed(2)} ECOIN
+                      +{lastResult.ecoin_awarded.toFixed(2)} EcoPoints
                     </p>
                     {lastResult.multiplier > 1 && (
                       <p className="text-[11px] text-primary font-semibold mt-1">

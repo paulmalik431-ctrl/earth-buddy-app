@@ -3,8 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, TrendingUp, Coins, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
-// Referral reward amount in ECOIN
-const REFERRAL_REWARD_ECOIN = 0.05;
+// Referral reward amount in EcoPoints
+const REFERRAL_REWARD_EcoPoints = 0.05;
 
 interface ReferralStatsData {
   totalReferrals: number;
@@ -51,8 +51,8 @@ export const ReferralStats = () => {
         (r) => r.status === "signed_up" || r.status === "clicked"
       ).length || 0;
 
-      // Each completed referral = 0.05 ECOIN
-      const totalEarned = completedReferrals * REFERRAL_REWARD_ECOIN;
+      // Each completed referral = 0.05 EcoPoints
+      const totalEarned = completedReferrals * REFERRAL_REWARD_EcoPoints;
 
       setStats({
         totalReferrals,
@@ -122,11 +122,11 @@ export const ReferralStats = () => {
               <span className="text-sm font-medium text-foreground">Total Earned</span>
             </div>
             <span className="text-xl font-bold text-primary">
-              {stats.totalEarned.toFixed(2)} ECOIN
+              {stats.totalEarned.toFixed(2)} EcoPoints
             </span>
           </div>
           <p className="text-xs text-muted-foreground mt-2">
-            Each successful referral earns you {REFERRAL_REWARD_ECOIN} ECOIN
+            Each successful referral earns you {REFERRAL_REWARD_EcoPoints} EcoPoints
           </p>
         </div>
       </CardContent>

@@ -88,7 +88,7 @@ export function DeleteAccountSection() {
                   Delete Account
                 </DialogTitle>
                 <DialogDescription className="text-left pt-2 text-foreground/90">
-                  Deleting your account is permanent. All your ECOIN balance, streak history,
+                  Deleting your account is permanent. All your EcoPoints balance, streak history,
                   and green actions will be lost and cannot be recovered.
                 </DialogDescription>
               </DialogHeader>

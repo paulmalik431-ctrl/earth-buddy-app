@@ -84,7 +84,7 @@ export const LeaderboardContinental = () => {
               🌎 Global Earning Activity
             </div>
             <div className="text-3xl font-bold text-primary">
-              {continentalStats.reduce((s, c) => s + Number(c.total_eco_mined), 0).toLocaleString()} ECOIN
+              {continentalStats.reduce((s, c) => s + Number(c.total_eco_mined), 0).toLocaleString()} EcoPoints
             </div>
             <div className="text-xs text-muted-foreground mt-2">
               earned this season across all continents
@@ -136,7 +136,7 @@ export const LeaderboardContinental = () => {
 
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <div className="text-xs text-muted-foreground">ECOIN Earned</div>
+                      <div className="text-xs text-muted-foreground">EcoPoints Earned</div>
                       <div className="text-lg font-bold text-primary">
                         {stat.total_eco_mined.toLocaleString()}
                       </div>
