@@ -76,7 +76,7 @@ export const StreakCelebration = ({
             <div className="text-3xl font-bold mb-1 tabular-nums">
               {streakDays} Day{streakDays !== 1 ? 's' : ''}!
             </div>
-            <div className="text-sm opacity-90">Keep mining daily!</div>
+            <div className="text-sm opacity-90">Keep earning daily!</div>
           </>
         )}
       </div>
