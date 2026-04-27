@@ -78,11 +78,12 @@ const AuthPage = () => {
         const { data: inviter } = await supabase
           .from("profiles").select("id").eq("referral_code", storedReferralCode).maybeSingle();
         if (inviter) {
-          const authToken = (await supabase.auth.getSession()).data.session?.access_token;
-          await fetch("https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/award-referral-boost", {
-            method: "POST",
-            headers: { Authorization: `Bearer ${authToken}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ inviter_id: inviter.id, invitee_id: signedInUser.id, action: "record_signup" }),
+          await supabase.functions.invoke('award-referral-boost', {
+            body: {
+              inviter_id: inviter.id,
+              invitee_id: signedInUser.id,
+              action: "record_signup",
+            },
           });
         }
         localStorage.removeItem("referral_code");
