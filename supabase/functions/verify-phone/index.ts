@@ -89,14 +89,16 @@ Deno.serve(async (req) => {
       const expiresAt = new Date();
       expiresAt.setMinutes(expiresAt.getMinutes() + 10); // 10 minute expiry
 
+      // Store OTP in server-only phone_verifications table (not user-readable)
       await supabase
-        .from('user_mining_status')
+        .from('phone_verifications')
         .upsert({
           user_id: userId,
           phone_e164: body.phone,
-          phone_verification_code: otp,
-          phone_verification_expires_at: expiresAt.toISOString(),
-          phone_verified: false,
+          verification_code: otp,
+          expires_at: expiresAt.toISOString(),
+          attempts: 0,
+          updated_at: new Date().toISOString(),
         }, { onConflict: 'user_id' });
 
       // Send SMS via Twilio
