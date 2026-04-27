@@ -38,11 +38,15 @@ This document explains all permissions requested by the Eco App and their justif
 
 ## iOS Permissions
 
+> **Note:** This project ships through Median.co, not Capacitor. The strings below
+> must be pasted into the **Median Dashboard → iOS → Info.plist Permissions**
+> (or set in `Info.plist` if you ever switch to a native build).
+
 ### NSCameraUsageDescription
-"Eco App needs camera access to verify your climate action gigs and earn rewards."
+"Eco App uses your camera to photograph trees you plant. Your photo and GPS location verify the planting and calculate your ECOIN reward."
 
 ### NSLocationWhenInUseUsageDescription
-"Eco App needs your location to verify location-based climate gigs and ensure accurate reward distribution."
+"Eco App uses your location to verify green actions such as walking and public transport journeys. For example, your GPS route confirms you walked or took a bus, which determines your ECOIN reward."
 
 ### NSPhotoLibraryUsageDescription
 "Eco App needs photo library access to let you select images for climate action verification."
