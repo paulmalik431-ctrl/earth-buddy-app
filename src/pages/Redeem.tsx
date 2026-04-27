@@ -114,7 +114,7 @@ const Redeem = () => {
             {[
               {
                 icon: "🏆",
-                text: "Only committed miners can redeem — this keeps ECOIN valuable for everyone.",
+                text: "Only committed earners can redeem — this keeps ECOIN valuable for everyone.",
               },
               {
                 icon: "🔥",
