@@ -11,7 +11,11 @@ const StartSessionSchema = z.object({
   device_key: z.string().min(1).max(255),
   fingerprint: z.string().max(1000).optional(),
   root_flag: z.boolean().optional(),
-  emulator_flag: z.boolean().optional()
+  emulator_flag: z.boolean().optional(),
+  session_number: z.union([
+    z.literal(1),
+    z.literal(2)
+  ]).optional().default(1),
 })
 
 async function sha256Hex(input: string) {
@@ -102,7 +106,7 @@ Deno.serve(async (req) => {
       });
     }
     
-    const { device_key, fingerprint, root_flag = false, emulator_flag = false } = validatedInput
+    const { device_key, fingerprint, root_flag = false, emulator_flag = false, session_number = 1 } = validatedInput
 
     console.log("Creating session for device:", device_key);
     
@@ -262,7 +266,8 @@ Deno.serve(async (req) => {
         ends_at: endsAt.toISOString(),
         streak_day: 1,
         boost_multiplier: 1,
-        status: 'active'
+        status: 'active',
+        mining_session_number: session_number,
       })
       .select("id, started_at, ends_at, streak_day, boost_multiplier")
       .single();
