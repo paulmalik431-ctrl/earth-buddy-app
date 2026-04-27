@@ -255,7 +255,7 @@ const Team = () => {
                   ))}
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed pt-1">
-                  Rewards are credited automatically as your friends mine.
+                  Rewards are credited automatically as your friends earn.
                   No limit on team size.
                 </p>
               </CardContent>
