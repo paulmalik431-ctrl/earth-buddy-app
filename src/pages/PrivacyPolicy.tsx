@@ -72,7 +72,7 @@ const PrivacyPolicy = () => {
         "Access: Request a copy of your personal data at any time.",
         "Correction: Update or correct inaccurate information in your profile.",
         "Deletion: Request deletion of your account and associated data.",
-        "Portability: Export your transaction history and mining data.",
+        "Portability: Export your transaction history and earning data.",
         "Opt-out: Disable personalized ads and optional notifications.",
         "For GDPR users: You have additional rights under European data protection law."
       ]
