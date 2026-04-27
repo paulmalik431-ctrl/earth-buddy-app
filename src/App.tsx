@@ -16,6 +16,7 @@ import { PageSkeleton } from "@/components/skeletons/PageSkeleton";
 import { BottomNav } from "@/components/BottomNav";
 import { useNotificationRegistration } from "@/hooks/useNotifications";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { RewardAnimation } from "@/components/RewardAnimation";
 import { NotificationPermissionGate } from "@/components/permissions/NotificationPermissionGate";
 
@@ -75,6 +76,20 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (user || isAuthenticated) return <>{children}</>;
   if (isLoading) return <Spinner />;
   return <Navigate to="/auth" replace />;
+}
+
+// Redirects non-admins to /home (and unauthenticated to /auth).
+// Uses useAdminCheck which calls the secure `admin-status` edge function
+// backed by the user_roles table + has_role() — NOT a profiles.is_admin column
+// (storing roles on profiles is a documented privilege-escalation anti-pattern).
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading, user } = useAuthSession();
+  const { isAdmin, isLoading: adminLoading } = useAdminCheck();
+
+  if (isLoading || adminLoading) return <Spinner />;
+  if (!user || !isAuthenticated) return <Navigate to="/auth" replace />;
+  if (!isAdmin) return <Navigate to="/home" replace />;
+  return <>{children}</>;
 }
 
 // Redirects authenticated users away from public-only pages
@@ -222,14 +237,14 @@ function AppContent() {
                 </ProtectedRoute>
               } />
               <Route path="/admin" element={
-                <ProtectedRoute>
+                <AdminRoute>
                   <Suspense fallback={<PageSkeleton />}><AdminDashboard /></Suspense>
-                </ProtectedRoute>
+                </AdminRoute>
               } />
               <Route path="/admin-controls" element={
-                <ProtectedRoute>
+                <AdminRoute>
                   <Suspense fallback={<PageSkeleton />}><AdminControls /></Suspense>
-                </ProtectedRoute>
+                </AdminRoute>
               } />
               <Route path="/wallet" element={
                 <ProtectedRoute>
