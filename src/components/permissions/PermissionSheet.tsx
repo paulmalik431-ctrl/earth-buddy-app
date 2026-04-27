@@ -21,24 +21,24 @@ const COPY: Record<PermissionKind, SheetCopy> = {
     title: "Allow Location Access",
     body:
       "Eco App uses your location to verify green actions like walking and public transport journeys. Your location is never shared publicly.",
-    primary: "Allow Location",
-    secondary: "Not now",
+    primary: "Continue",
+    secondary: "",
   },
   camera: {
     Icon: Camera,
     title: "Allow Camera & Photos",
     body:
       "We need camera access to verify your tree planting. Your photos are only used for verification and are stored securely.",
-    primary: "Allow Access",
-    secondary: "Not now",
+    primary: "Continue",
+    secondary: "",
   },
   notifications: {
     Icon: Bell,
     title: "Stay on your streak",
     body:
       "Get reminded when your mining session is ready and when your trees are verified.",
-    primary: "Turn on Notifications",
-    secondary: "Maybe later",
+    primary: "Continue",
+    secondary: "",
   },
 };
 
@@ -82,7 +82,7 @@ export const PermissionSheet = ({
   }, [open]);
 
   if (!open) return null;
-  const { Icon, title, body, primary, secondary } = COPY[kind];
+  const { Icon, title, body, primary } = COPY[kind];
   const showDenied = status === "denied";
 
   return (
@@ -92,14 +92,17 @@ export const PermissionSheet = ({
       aria-modal="true"
       aria-label={title}
     >
-      {/* Overlay */}
-      <button
-        type="button"
-        aria-label="Close"
-        onClick={onDismiss}
-        className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
-      />
-
+      {/* Overlay — only dismissible when showing the denied/recovery view */}
+      {showDenied ? (
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={onDismiss}
+          className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
+        />
+      ) : (
+        <div className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" />
+      )}
       {/* Sheet */}
       <div
         className={cn(
@@ -149,25 +152,15 @@ export const PermissionSheet = ({
                 </button>
               </>
             ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={onAllow}
-                  disabled={isAsking}
-                  className="w-full rounded-full h-14 text-[15px] font-bold touch-manipulation active:scale-[0.97] transition-transform inline-flex items-center justify-center gap-2 disabled:opacity-70"
-                  style={{ background: "#00cc44", color: "#000000" }}
-                >
-                  {isAsking ? <Loader2 className="w-5 h-5 animate-spin" /> : primary}
-                </button>
-                <button
-                  type="button"
-                  onClick={onSnooze}
-                  disabled={isAsking}
-                  className="w-full text-center text-[13px] text-white/50 hover:text-white py-2 transition-colors"
-                >
-                  {secondary}
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={onAllow}
+                disabled={isAsking}
+                className="w-full rounded-full h-14 text-[15px] font-bold touch-manipulation active:scale-[0.97] transition-transform inline-flex items-center justify-center gap-2 disabled:opacity-70"
+                style={{ background: "#00cc44", color: "#000000" }}
+              >
+                {isAsking ? <Loader2 className="w-5 h-5 animate-spin" /> : primary}
+              </button>
             )}
           </div>
         </div>
