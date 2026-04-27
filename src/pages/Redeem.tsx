@@ -82,7 +82,7 @@ const Redeem = () => {
               </div>
               <h2 className="text-xl font-bold mb-2">Locked</h2>
               <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
-                Mine every day for{" "}
+                Earn every day for{" "}
                 <span className="font-bold text-foreground">
                   365 consecutive days
                 </span>{" "}
