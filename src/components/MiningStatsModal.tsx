@@ -55,8 +55,8 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
       return (
         <div className="py-12 text-center space-y-4">
           <Clock className="w-16 h-16 mx-auto text-muted-foreground opacity-50" />
-          <p className="text-lg text-muted-foreground">No active mining session</p>
-          <p className="text-sm text-muted-foreground">Start mining to see your stats here</p>
+          <p className="text-lg text-muted-foreground">No active earning session</p>
+          <p className="text-sm text-muted-foreground">Start earning to see your stats here</p>
           <Button onClick={onClose} variant="outline" className="mt-4">
             Close
           </Button>
