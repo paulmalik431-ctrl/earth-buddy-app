@@ -131,7 +131,7 @@ export const MiningHistoryTab = () => {
       {/* Header */}
       <div className="text-center">
         <h3 className="text-xl font-bold text-foreground mb-1">
-          Mining History (Last 7 Sessions)
+          Earning History (Last 7 Sessions)
         </h3>
         <p className="text-sm text-muted-foreground">
           Track your earnings and streak progress over time
