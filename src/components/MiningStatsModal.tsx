@@ -28,7 +28,7 @@ export const MiningStatsModal = ({ open, onClose, onUpgrade }: MiningStatsModalP
       <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto bg-card border-border rounded-2xl">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold text-center text-foreground">
-            Mining Dashboard
+            Earning Dashboard
           </DialogTitle>
         </DialogHeader>
 
