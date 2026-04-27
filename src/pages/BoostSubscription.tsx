@@ -103,10 +103,10 @@ const PLANS: PlanDef[] = [
     badgeIcon: Crown,
     multiplier: "5x",
     multiplierLabel: "5 ECOIN/day",
-    tagline: "For miners who never want to lose a streak again",
+    tagline: "For earners who never want to lose a streak again",
     highlight: "best-value",
     perks: [
-      { icon: Zap, label: "5x mining speed" },
+      { icon: Zap, label: "5x earning speed" },
       { icon: Sparkles, label: "Auto streak recovery" },
       { icon: Users, label: "+10% team bonus · 3x referrals" },
       { icon: MessageCircle, label: "VIP WhatsApp support" },
