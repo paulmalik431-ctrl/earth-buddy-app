@@ -553,6 +553,15 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         return;
       }
 
+      if (message.includes('Failed to send') || message.includes('Edge Function') || message.includes('network')) {
+        toast({
+          title: "Connection issue",
+          description: "Check your internet connection and try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+
       toast({
         title: 'Failed to start earning',
         description: message || 'Unable to start earning',
