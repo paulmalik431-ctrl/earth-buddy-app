@@ -321,3 +321,13 @@ Apple requires ATT consent before AdMob can serve personalised ads on iOS. Witho
 - **iOSRequestATTConsentOnLoad**: `true`
 
 Rebuild iOS in Median and resubmit after changing.
+
+## Splash Screen Background (Median Dashboard → Splash Screen)
+
+App theme is pure black (#000000). Splash must match to avoid a jarring white flash on launch.
+
+Set on **both iOS and Android**:
+- `backgroundColor`: `#000000`
+- `backgroundColorDark`: `#000000`
+
+Rebuild after changing.
