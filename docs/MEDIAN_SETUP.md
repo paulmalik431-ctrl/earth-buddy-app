@@ -331,3 +331,23 @@ Set on **both iOS and Android**:
 - `backgroundColorDark`: `#000000`
 
 Rebuild after changing.
+
+## Android Appearance (Median Dashboard → Appearance)
+
+Native Android chrome must match the pure black web theme to avoid white flashes during transitions.
+
+| Setting | Value |
+|---|---|
+| `androidBackgroundColor` | `#000000` |
+| `androidBackgroundColorDark` | `#000000` |
+| `androidStatusBarBackgroundColor` | `#000000` |
+| `androidStatusBarBackgroundColorDark` | `#000000` |
+| `androidTabBarBackgroundColor` | `#000000` |
+| `androidTabBarBackgroundColorDark` | `#000000` |
+| `androidSystemNavBarColor` | `#000000` |
+| `androidSystemNavBarColorDark` | `#000000` |
+| `androidAccentColor` | `#00cc44` |
+| `androidAccentColorDark` | `#00cc44` |
+| `androidPullToRefreshColor` | `#00cc44` |
+
+Rebuild after changing.
