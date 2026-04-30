@@ -309,3 +309,15 @@ Apple **requires** specific, example-rich purpose strings. Empty values cause au
 > Eco App may access the microphone if you record a video of your tree planting to provide additional verification of your green action.
 
 After setting, rebuild the iOS app in Median and resubmit to App Store Connect.
+
+## iOS App Tracking Transparency (Median Dashboard → Permissions → iOS Tracking)
+
+Apple requires ATT consent before AdMob can serve personalised ads on iOS. Without this, iOS CPM drops 60–80% and AdMob may flag the app.
+
+- **iOSATTUserTrackingDescription**:
+
+  > Eco App uses your device identifier to show you relevant advertisements during your daily earning sessions. This helps fund the EcoPoints rewards you earn for green actions. You can change this preference at any time in Settings.
+
+- **iOSRequestATTConsentOnLoad**: `true`
+
+Rebuild iOS in Median and resubmit after changing.
