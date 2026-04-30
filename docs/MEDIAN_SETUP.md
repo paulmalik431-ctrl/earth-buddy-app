@@ -292,10 +292,20 @@ These require native changes in Median Dashboard:
 }
 ```
 
-## iOS Permission Strings
+## iOS Permission Strings (Median Dashboard → Permissions → iOS Descriptions)
 
-Set the following in your Median iOS app config / Info.plist:
+Apple **requires** specific, example-rich purpose strings. Empty values cause automatic rejection under Guideline 5.1.1(ii). Set ALL three exactly as below.
 
-**NSLocationWhenInUseUsageDescription:**
+**iosLocationUsageDescription** (NSLocationWhenInUseUsageDescription):
 
-> Eco App uses your location only while you are actively using the Green Journey feature. For example, when you tap Start Journey, the app tracks your GPS route to confirm whether you walked or took public transport, so it can award the correct EcoPoints bonus. Location tracking stops automatically when your journey ends. Your location data is never stored on our servers, shared with third parties, or used for advertising.
+> Eco App uses your location only while you actively use Green Journey or Green Actions. For example, when you tap Start Journey, GPS tracks your route to confirm whether you walked or took public transport, determining your EcoPoints reward. Location data is never stored on our servers or shared with third parties.
+
+**iosCameraUsageDescription** (NSCameraUsageDescription):
+
+> Eco App uses your camera to photograph trees you plant as part of the Tree Planting feature. Your photo and GPS coordinates verify the planting location and unlock your EcoPoints reward. Photos are used only for green action verification.
+
+**iosMicrophoneUsageDescription** (NSMicrophoneUsageDescription):
+
+> Eco App may access the microphone if you record a video of your tree planting to provide additional verification of your green action.
+
+After setting, rebuild the iOS app in Median and resubmit to App Store Connect.
