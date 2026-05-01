@@ -298,7 +298,7 @@ Apple **requires** specific, example-rich purpose strings. Empty values cause au
 
 **iosLocationUsageDescription** (NSLocationWhenInUseUsageDescription):
 
-> Eco App uses your location only while you actively use Green Journey or Green Actions. For example, when you tap Start Journey, GPS tracks your route to confirm whether you walked or took public transport, determining your EcoPoints reward. Location data is never stored on our servers or shared with third parties.
+> Eco App uses your location only while you are actively using the Green Journey or Green Actions features. For example, when you tap Start Journey, the app tracks your GPS route to confirm whether you walked or took public transport, which determines your EcoPoints reward. Location is never stored on our servers or shared with third parties.
 
 **iosCameraUsageDescription** (NSCameraUsageDescription):
 
