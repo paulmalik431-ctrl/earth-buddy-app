@@ -251,42 +251,17 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     loadSession();
   }, []);
 
-  const fetchWithRetry = async (url: string, options: RequestInit, retries = 3): Promise<Response> => {
-    for (let i = 0; i < retries; i++) {
-      try {
-        const res = await fetch(url, options);
-        if (res.ok || res.status === 404) return res; // 404 = already ended, that's OK
-        if (i < retries - 1) await new Promise(r => setTimeout(r, 1000 * (i + 1)));
-      } catch (e) {
-        if (i === retries - 1) throw e;
-        await new Promise(r => setTimeout(r, 1000 * (i + 1)));
-      }
-    }
-    throw new Error('All retries exhausted');
-  };
-
   const handleStopMining = useCallback(async () => {
     if (!sessionToken) return;
 
     try {
-      const authToken = (await supabase.auth.getSession()).data.session?.access_token;
-      
-      const response = await fetchWithRetry(
-        'https://wihlzxhvqjjacictzzjb.supabase.co/functions/v1/end_session',
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${authToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            session_token: sessionToken,
-          }),
-        }
-      );
+      const { data, error: endError } = await supabase.functions.invoke('end_session', {
+        body: { session_token: sessionToken },
+      });
 
-      const data = await response.json();
-      const earnedAmount = data.added_points || 0;
+      if (endError) throw endError;
+
+      const earnedAmount = data?.added_points || 0;
       
       // Log the mining earnings
       if (earnedAmount > 0) {
