@@ -10,7 +10,7 @@ const Onboarding = () => {
   const isRedirectingRef = useRef(false);
 
   useEffect(() => {
-    document.title = "Welcome to Eco App";
+    document.title = "Eco App – Green Rewards";
   }, []);
 
   // First-launch language picker gate
