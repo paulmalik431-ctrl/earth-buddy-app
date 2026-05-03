@@ -35,7 +35,7 @@ const getAdManager = async () => {
 };
 
 const PiHeaderContent = memo(() => {
-  const { toast } = useToast();
+  
   const navigate = useNavigate();
   const { isAdmin } = useAdminCheck();
   const { userId, isAuthenticated } = useAuthSession();
