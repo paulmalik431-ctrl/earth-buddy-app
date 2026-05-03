@@ -369,38 +369,45 @@ const PiHeaderContent = memo(() => {
 
       </div>
 
-      {/* Modals */}
-      <ReferralModal open={showInviteModal} onOpenChange={setShowInviteModal} />
-      <SpeedTierModal
-        open={showSpeedModal}
-        onOpenChange={setShowSpeedModal}
-        currentRate={miningRate}
-        onBoostActivated={() => {
-          refetchBoost();
-          fetchRealBalance();
-          setTimeout(refetchBoost, 2000);
-        }}
-      />
-      <MiningStatsModal
-        open={showMiningStats}
-        onClose={() => setShowMiningStats(false)}
-        onUpgrade={() => { setShowMiningStats(false); setShowSpeedModal(true); }}
-      />
-
-      {showRecovery && (
-        <StreakRecoveryModal
-          open={showRecovery}
-          onOpenChange={setShowRecovery}
-          streakDays={streak}
-          recoverySecondsLeft={recoverySecondsLeft}
-          freezesAvailable={freezesAvailable}
-          ecoinBalance={typeof realBalance === 'number' ? realBalance : 0}
-          onRecovered={() => {
-            fetchStreak();
-            fetchRealBalance();
-          }}
-        />
-      )}
+      {/* Modals — lazy-mounted only when first opened */}
+      <Suspense fallback={null}>
+        {showInviteModal && (
+          <ReferralModal open={showInviteModal} onOpenChange={setShowInviteModal} />
+        )}
+        {showSpeedModal && (
+          <SpeedTierModal
+            open={showSpeedModal}
+            onOpenChange={setShowSpeedModal}
+            currentRate={miningRate}
+            onBoostActivated={() => {
+              refetchBoost();
+              fetchRealBalance();
+              setTimeout(refetchBoost, 2000);
+            }}
+          />
+        )}
+        {showMiningStats && (
+          <MiningStatsModal
+            open={showMiningStats}
+            onClose={() => setShowMiningStats(false)}
+            onUpgrade={() => { setShowMiningStats(false); setShowSpeedModal(true); }}
+          />
+        )}
+        {showRecovery && (
+          <StreakRecoveryModal
+            open={showRecovery}
+            onOpenChange={setShowRecovery}
+            streakDays={streak}
+            recoverySecondsLeft={recoverySecondsLeft}
+            freezesAvailable={freezesAvailable}
+            ecoinBalance={typeof realBalance === 'number' ? realBalance : 0}
+            onRecovered={() => {
+              fetchStreak();
+              fetchRealBalance();
+            }}
+          />
+        )}
+      </Suspense>
     </div>
   );
 });
