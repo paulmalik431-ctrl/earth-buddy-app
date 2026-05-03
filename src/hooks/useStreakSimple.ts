@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { getCache, setCache } from '@/lib/cache';
+import { getUserCache, setUserCache } from '@/lib/cache';
+import { useAuthSession } from '@/hooks/useAuthSession';
 
 export interface StreakStatus {
   today_day_key: string;
@@ -34,35 +35,56 @@ export interface UseStreakReturn {
 }
 
 const TIMEZONE = 'Africa/Nairobi';
-const CACHE_KEY = 'streak_v2';
+const CACHE_KEY = 'streak';
+
+const EMPTY_STATUS: StreakStatus = {
+  today_day_key: '',
+  current_streak_days: 0,
+  best_streak: 0,
+  last_mined_day_key: null,
+  is_broken: false,
+  can_recover: false,
+  recovery_seconds_left: 0,
+  streak_freezes_available: 0,
+  at_risk: false,
+};
 
 export function useStreakSimple(): UseStreakReturn {
-  const cached = getCache<number>(CACHE_KEY);
+  const { userId } = useAuthSession();
+  const cached = getUserCache<number>(userId, CACHE_KEY);
   const [status, setStatus] = useState<StreakStatus>({
-    today_day_key: '',
+    ...EMPTY_STATUS,
     current_streak_days: cached || 0,
-    best_streak: 0,
-    last_mined_day_key: null,
-    is_broken: false,
-    can_recover: false,
-    recovery_seconds_left: 0,
-    streak_freezes_available: 0,
-    at_risk: false,
   });
   const [isLoading, setIsLoading] = useState(!cached);
   const fetchingRef = useRef(false);
   const mountedRef = useRef(true);
+  const userIdRef = useRef<string | null>(userId);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
   }, []);
 
+  // Reset displayed streak whenever the authenticated user changes —
+  // never show the previous user's streak even for one frame.
+  useEffect(() => {
+    userIdRef.current = userId;
+    if (!userId) {
+      setStatus(EMPTY_STATUS);
+      setIsLoading(false);
+      return;
+    }
+    const c = getUserCache<number>(userId, CACHE_KEY);
+    setStatus({ ...EMPTY_STATUS, current_streak_days: c || 0 });
+    setIsLoading(!c);
+  }, [userId]);
+
   const applyResult = useCallback((data: StreakStatus) => {
     if (!mountedRef.current) return;
     setStatus(data);
     setIsLoading(false);
-    setCache(CACHE_KEY, data.current_streak_days, { ttl: 300000 });
+    setUserCache(userIdRef.current, CACHE_KEY, data.current_streak_days, { ttl: 300000 });
   }, []);
 
   const callRpc = useCallback(async (
