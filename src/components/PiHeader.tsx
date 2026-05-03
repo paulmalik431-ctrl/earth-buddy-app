@@ -363,9 +363,10 @@ const PiHeaderContent = memo(() => {
             className="flex-1 flex items-center justify-center gap-1.5 h-11 rounded-2xl bg-muted/50 border border-border/50 text-foreground touch-manipulation active:scale-[0.97] transition-all text-xs font-semibold"
           >
             <BarChart3 className="w-4 h-4" /> Stats
-          </button>
         </div>
 
+        {/* Final spacer to guarantee scroll-to-bottom past nav + banner */}
+        <div aria-hidden="true" className="h-8 shrink-0" />
       </div>
 
       {/* Modals — lazy-mounted only when first opened */}
