@@ -115,12 +115,6 @@ function ensureAuthListener() {
     notifyListeners({ user: cachedUser, session: cachedSession, isLoading: false });
   });
 }
-    cachedSession = session;
-    cachedUser = session?.user ?? null;
-    updateCache(cachedUser);
-    notifyListeners({ user: cachedUser, session: cachedSession, isLoading: false });
-  });
-}
 
 // Initialize auth state (runs once across all instances)
 async function initializeAuth(): Promise<void> {
