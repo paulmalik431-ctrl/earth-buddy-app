@@ -13,6 +13,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { clearAllUserScopedCache } from '@/lib/cache';
 import type { User, Session } from '@supabase/supabase-js';
 
 interface AuthState {
@@ -92,18 +93,19 @@ function ensureAuthListener() {
   if (authListenerRegistered) return;
   authListenerRegistered = true;
 
+  let prevUserId: string | null = cachedUser?.id ?? null;
+
   supabase.auth.onAuthStateChange((_event, session) => {
-    if (!session) {
-      // Reset all cached user data immediately on logout / user switch
-      try {
-        const keys = Object.keys(localStorage).filter(k =>
-          k.startsWith('eco_cache_') ||
-          k.startsWith('mining_') ||
-          k.startsWith('onesignal_')
-        );
-        keys.forEach(k => localStorage.removeItem(k));
-      } catch {}
+    const nextUserId = session?.user?.id ?? null;
+    const userChanged = prevUserId !== nextUserId;
+
+    // On logout OR user switch, wipe all user-scoped caches.
+    // Lazy-imported to avoid a circular dep at module load time.
+    if (userChanged) {
+      try { clearAllUserScopedCache(); } catch {}
     }
+
+    prevUserId = nextUserId;
     cachedSession = session;
     cachedUser = session?.user ?? null;
     updateCache(cachedUser);

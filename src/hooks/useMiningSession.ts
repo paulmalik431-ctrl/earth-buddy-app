@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
-import { getCache, setCache, CACHE_KEYS } from '@/lib/cache';
+import { getCache, setCache, getUserCache, setUserCache, CACHE_KEYS } from '@/lib/cache';
+import { getCachedUser } from '@/hooks/useAuthSession';
 import { sendMiningEndedNotification } from '@/hooks/useNotifications';
 // showAdForContext removed - ads handled by PiHeader to avoid double-show
 
@@ -26,8 +27,8 @@ interface MiningStatus {
   is_mining: boolean;
 }
 
-// Cache key for boost multiplier
-const BOOST_CACHE_KEY = 'user_boost_multiplier';
+// Cache key for boost multiplier (user-scoped)
+const BOOST_CACHE_KEY = 'boost_multiplier';
 const SESSION_STATUS_CACHE_KEY = 'mining_session_status';
 
 export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: StreakCallback) => {
@@ -49,8 +50,9 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   
   const [baseMiningRate, setBaseMiningRate] = useState<number>(BASE_HOURLY_RATE);
   
-  // Initialize boost from cache for instant display
-  const cachedBoost = getCache<number>(BOOST_CACHE_KEY);
+  // Initialize boost from user-scoped cache for instant display
+  const initialUserId = getCachedUser()?.id ?? null;
+  const cachedBoost = getUserCache<number>(initialUserId, BOOST_CACHE_KEY);
   const [boostMultiplier, setBoostMultiplier] = useState<number>(cachedBoost || 1);
   
   const { toast } = useToast();
@@ -78,7 +80,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
 
       if (boosts && boosts.length > 0) {
         setBoostMultiplier(boosts[0].value);
-        setCache(BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 }); // 1 min cache
+        setUserCache(session.user.id, BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 });
       } else {
         setBoostMultiplier(1);
       }

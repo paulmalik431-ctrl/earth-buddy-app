@@ -13,7 +13,7 @@ import { Shield, Wallet, Bell, Users, BarChart3, Zap } from "lucide-react";
 import { Button } from "./ui/button";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
-import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
+import { getUserCache, setUserCache, CACHE_KEYS } from "@/lib/cache";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBoostSubscription } from "@/hooks/useBoostSubscription";
 import { cn } from "@/lib/utils";
@@ -37,9 +37,9 @@ const PiHeaderContent = memo(() => {
   const { isAdmin } = useAdminCheck();
   const { userId, isAuthenticated } = useAuthSession();
 
-  const cachedBalance = useMemo(() => getCache<number>(CACHE_KEYS.DASHBOARD_BALANCE), []);
+  const cachedBalance = useMemo(() => getUserCache<number>(userId, CACHE_KEYS.DASHBOARD_BALANCE), [userId]);
   const [realBalance, setRealBalance] = useState<number | null>(cachedBalance);
-  const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
+  const [isBalanceLoading, setIsBalanceLoading] = useState(cachedBalance === null);
   const [userName, setUserName] = useState('');
   const {
     streak, isBroken, canRecover, recoverySecondsLeft,
@@ -61,12 +61,15 @@ const PiHeaderContent = memo(() => {
 
   const fetchRealBalance = useCallback(async () => {
     if (!userId) { setIsBalanceLoading(false); return; }
+    const requestUserId = userId;
     try {
-      const { data, error } = await supabase.from('eco_balances').select('balance_points').eq('user_id', userId).maybeSingle();
+      const { data, error } = await supabase.from('eco_balances').select('balance_points').eq('user_id', requestUserId).maybeSingle();
       if (error) { setIsBalanceLoading(false); return; }
+      // Guard: ignore stale response if user switched mid-flight
+      if (requestUserId !== userId) return;
       const balance = Number(data?.balance_points) || 0;
       setRealBalance(balance);
-      setCache(CACHE_KEYS.DASHBOARD_BALANCE, balance);
+      setUserCache(requestUserId, CACHE_KEYS.DASHBOARD_BALANCE, balance);
     } catch {} finally { setIsBalanceLoading(false); }
   }, [userId]);
 
@@ -80,6 +83,15 @@ const PiHeaderContent = memo(() => {
 
   const isMountedRef = useRef(true);
   useEffect(() => { isMountedRef.current = true; return () => { isMountedRef.current = false; }; }, []);
+
+  // When the authenticated user changes, immediately reset balance to that
+  // user's cached value (or null) — never show the previous user's balance.
+  useEffect(() => {
+    const c = userId ? getUserCache<number>(userId, CACHE_KEYS.DASHBOARD_BALANCE) : null;
+    setRealBalance(c);
+    setIsBalanceLoading(c === null && !!userId);
+    setUserName('');
+  }, [userId]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
