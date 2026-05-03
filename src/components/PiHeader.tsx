@@ -141,10 +141,12 @@ const PiHeaderContent = memo(() => {
         const mgr = await getAdManager();
         await mgr.showAdForContext('mining_start');
       }
-      await startMining();
-      await checkin().catch(() => {});
-      const mgr = await getAdManager();
-      mgr.resetAdSession();
+      const started = await startMining();
+      if (started) {
+        await checkin().catch(() => {});
+        const mgr = await getAdManager();
+        mgr.resetAdSession();
+      }
     } finally { isActionInProgressRef.current = false; }
   };
 
@@ -152,11 +154,8 @@ const PiHeaderContent = memo(() => {
   const displayBalance = numericBalance;
 
   return (
-    <div
-      className="bg-background min-h-[100dvh] safe-top overflow-y-auto"
-      style={{ paddingBottom: 'calc(64px + env(safe-area-inset-bottom))' }}
-    >
-      <div className="flex flex-col px-5 pt-4 gap-3">
+    <div className="bg-background safe-top app-scroll-page">
+      <div className="app-scroll-content pt-4 flex flex-col gap-3">
 
         {/* Header — Eco brand + bell + theme */}
         <header className="flex items-center justify-between flex-shrink-0">
@@ -195,7 +194,7 @@ const PiHeaderContent = memo(() => {
           <div className="p-4">
             <div className="flex items-start justify-between mb-2">
               <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-[0.2em]">
-                EcoPoints Balance
+                ECOIN Balance
               </p>
               <button
                 onClick={() => navigate('/wallet')}
@@ -216,7 +215,7 @@ const PiHeaderContent = memo(() => {
                 >
                   {displayBalance.toFixed(6)}
                 </span>
-                <span className="text-[11px] text-muted-foreground font-semibold">EcoPoints</span>
+                <span className="text-[11px] text-muted-foreground font-semibold">ECOIN</span>
               </div>
             )}
 
