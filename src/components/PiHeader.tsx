@@ -13,7 +13,7 @@ import { Shield, Wallet, Bell, Users, BarChart3, Zap } from "lucide-react";
 import { Button } from "./ui/button";
 import { useNavigate } from "react-router-dom";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
-import { getCache, setCache, CACHE_KEYS } from "@/lib/cache";
+import { getUserCache, setUserCache, CACHE_KEYS } from "@/lib/cache";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBoostSubscription } from "@/hooks/useBoostSubscription";
 import { cn } from "@/lib/utils";
