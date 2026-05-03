@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, memo, useMemo, useRef, lazy, Suspense } from "react";
 import ecoLogo from "@/assets/eco-logo.png";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+
 import { useMiningState, useMiningTimer } from "@/contexts/MiningContext";
 import { ThemeToggle } from "./ThemeToggle";
 import { EarthMiningButton } from "./mining/EarthMiningButton";
