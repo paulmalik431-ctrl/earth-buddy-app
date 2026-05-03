@@ -92,18 +92,29 @@ function ensureAuthListener() {
   if (authListenerRegistered) return;
   authListenerRegistered = true;
 
+  let prevUserId: string | null = cachedUser?.id ?? null;
+
   supabase.auth.onAuthStateChange((_event, session) => {
-    if (!session) {
-      // Reset all cached user data immediately on logout / user switch
+    const nextUserId = session?.user?.id ?? null;
+    const userChanged = prevUserId !== nextUserId;
+
+    // On logout OR user switch, wipe all user-scoped caches.
+    // Lazy-imported to avoid a circular dep at module load time.
+    if (userChanged) {
       try {
-        const keys = Object.keys(localStorage).filter(k =>
-          k.startsWith('eco_cache_') ||
-          k.startsWith('mining_') ||
-          k.startsWith('onesignal_')
-        );
-        keys.forEach(k => localStorage.removeItem(k));
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const { clearAllUserScopedCache } = require('@/lib/cache');
+        clearAllUserScopedCache?.();
       } catch {}
     }
+
+    prevUserId = nextUserId;
+    cachedSession = session;
+    cachedUser = session?.user ?? null;
+    updateCache(cachedUser);
+    notifyListeners({ user: cachedUser, session: cachedSession, isLoading: false });
+  });
+}
     cachedSession = session;
     cachedUser = session?.user ?? null;
     updateCache(cachedUser);
