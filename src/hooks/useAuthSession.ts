@@ -20,6 +20,13 @@ interface AuthState {
   user: User | null;
   session: Session | null;
   isLoading: boolean;
+  /**
+   * True only after the server has confirmed the session at least once
+   * (via getSession or onAuthStateChange). The hydrated-from-localStorage
+   * state has confirmedSession=false so that UI can avoid rendering
+   * stale per-user content before the server responds.
+   */
+  confirmedSession: boolean;
 }
 
 // Module-level cache - shared across all hook instances
