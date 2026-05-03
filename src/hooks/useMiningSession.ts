@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useTransactionLogger } from '@/hooks/useTransactionLogger';
-import { getCache, setCache, CACHE_KEYS } from '@/lib/cache';
+import { getCache, setCache, getUserCache, setUserCache, CACHE_KEYS } from '@/lib/cache';
+import { getCachedUser } from '@/hooks/useAuthSession';
 import { sendMiningEndedNotification } from '@/hooks/useNotifications';
 // showAdForContext removed - ads handled by PiHeader to avoid double-show
 
