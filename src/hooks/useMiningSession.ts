@@ -80,7 +80,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
 
       if (boosts && boosts.length > 0) {
         setBoostMultiplier(boosts[0].value);
-        setCache(BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 }); // 1 min cache
+        setUserCache(session.user.id, BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 });
       } else {
         setBoostMultiplier(1);
       }
