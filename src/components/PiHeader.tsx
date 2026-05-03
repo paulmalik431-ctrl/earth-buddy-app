@@ -61,12 +61,15 @@ const PiHeaderContent = memo(() => {
 
   const fetchRealBalance = useCallback(async () => {
     if (!userId) { setIsBalanceLoading(false); return; }
+    const requestUserId = userId;
     try {
-      const { data, error } = await supabase.from('eco_balances').select('balance_points').eq('user_id', userId).maybeSingle();
+      const { data, error } = await supabase.from('eco_balances').select('balance_points').eq('user_id', requestUserId).maybeSingle();
       if (error) { setIsBalanceLoading(false); return; }
+      // Guard: ignore stale response if user switched mid-flight
+      if (requestUserId !== userId) return;
       const balance = Number(data?.balance_points) || 0;
       setRealBalance(balance);
-      setCache(CACHE_KEYS.DASHBOARD_BALANCE, balance);
+      setUserCache(requestUserId, CACHE_KEYS.DASHBOARD_BALANCE, balance);
     } catch {} finally { setIsBalanceLoading(false); }
   }, [userId]);
 
