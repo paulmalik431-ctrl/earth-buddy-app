@@ -37,7 +37,7 @@ const Redeem = () => {
   }, [userId]);
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="bg-background">
       <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-md border-b border-border/40">
         <div className="flex items-center gap-2 px-4 h-14">
           <button

@@ -36,7 +36,7 @@ export default function Dividend() {
   }, [pool, greenScore]);
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="bg-background">
       {/* Header */}
       <header className="px-5 pt-8 pb-6">
         <div className="flex items-center gap-2 mb-2">
