@@ -27,8 +27,8 @@ interface MiningStatus {
   is_mining: boolean;
 }
 
-// Cache key for boost multiplier
-const BOOST_CACHE_KEY = 'user_boost_multiplier';
+// Cache key for boost multiplier (user-scoped)
+const BOOST_CACHE_KEY = 'boost_multiplier';
 const SESSION_STATUS_CACHE_KEY = 'mining_session_status';
 
 export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: StreakCallback) => {
