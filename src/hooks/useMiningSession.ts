@@ -50,8 +50,9 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   
   const [baseMiningRate, setBaseMiningRate] = useState<number>(BASE_HOURLY_RATE);
   
-  // Initialize boost from cache for instant display
-  const cachedBoost = getCache<number>(BOOST_CACHE_KEY);
+  // Initialize boost from user-scoped cache for instant display
+  const initialUserId = getCachedUser()?.id ?? null;
+  const cachedBoost = getUserCache<number>(initialUserId, BOOST_CACHE_KEY);
   const [boostMultiplier, setBoostMultiplier] = useState<number>(cachedBoost || 1);
   
   const { toast } = useToast();
