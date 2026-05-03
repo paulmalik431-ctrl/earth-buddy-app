@@ -150,6 +150,97 @@ export async function fetchWithCache<T>(
   return { data, fromCache: false };
 }
 
+// ============================================================
+// USER-SCOPED CACHE
+// All user-specific reads/writes MUST go through these helpers.
+// Key shape: eco_cache:${userId}:${key}
+// Never read user cache unless the current authenticated userId
+// matches the userId argument — prevents cross-user leakage.
+// ============================================================
+
+const USER_CACHE_PREFIX = 'eco_cache:';
+
+function userKey(userId: string, key: string): string {
+  return `${USER_CACHE_PREFIX}${userId}:${key}`;
+}
+
+export function getUserCache<T>(userId: string | null | undefined, key: string): T | null {
+  if (!userId) return null;
+  try {
+    const raw = localStorage.getItem(userKey(userId, key));
+    if (!raw) return null;
+    const parsed: CachedData<T> = JSON.parse(raw);
+    if (Date.now() > parsed.expiry) {
+      localStorage.removeItem(userKey(userId, key));
+      return null;
+    }
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+export function setUserCache<T>(
+  userId: string | null | undefined,
+  key: string,
+  data: T,
+  options: CacheOptions = {}
+): void {
+  if (!userId) return;
+  const { ttl = 5 * 60 * 1000 } = options;
+  try {
+    const cached: CachedData<T> = {
+      data,
+      timestamp: Date.now(),
+      expiry: Date.now() + ttl,
+    };
+    localStorage.setItem(userKey(userId, key), JSON.stringify(cached));
+  } catch {
+    clearExpiredCache();
+  }
+}
+
+export function clearUserCache(userId: string | null | undefined, key?: string): void {
+  if (!userId) return;
+  if (key) {
+    localStorage.removeItem(userKey(userId, key));
+    return;
+  }
+  const prefix = `${USER_CACHE_PREFIX}${userId}:`;
+  const toRemove: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k?.startsWith(prefix)) toRemove.push(k);
+  }
+  toRemove.forEach(k => localStorage.removeItem(k));
+}
+
+/**
+ * Wipe ALL user-scoped cache entries (every user) plus legacy
+ * non-scoped user-specific keys. Safe to call on logout / user switch.
+ * Preserves global preferences: theme, language, country, language picker.
+ */
+export function clearAllUserScopedCache(): void {
+  const toRemove: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k) continue;
+    if (
+      k.startsWith(USER_CACHE_PREFIX) ||
+      k.startsWith('eco_cache_') ||           // legacy global cache prefix
+      k.startsWith('mining_') ||
+      k.startsWith('onesignal_') ||
+      k === 'streak_v2' ||
+      k === 'user_boost_multiplier' ||
+      k === 'user_is_admin' ||
+      k === 'auth_user_cache_v1'
+    ) {
+      toRemove.push(k);
+    }
+  }
+  toRemove.forEach(k => localStorage.removeItem(k));
+}
+
 // Cache keys for consistent usage
 export const CACHE_KEYS = {
   DASHBOARD_BALANCE: 'dashboard_balance',
