@@ -58,6 +58,38 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   const { toast } = useToast();
   const { logTransaction } = useTransactionLogger();
   const hasFetchedBoosts = useRef(false);
+  const isStartingRef = useRef(false);
+
+  // Stable per-install device key (per user). Replaces dangerous shared 'web_dashboard'.
+  const getOrCreateDeviceKey = (uid: string) => {
+    const key = `eco_device_key:${uid}`;
+    let existing = localStorage.getItem(key);
+    if (!existing) {
+      existing = (crypto.randomUUID?.() ||
+        `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+      localStorage.setItem(key, existing);
+    }
+    return existing;
+  };
+
+  // Parse the actual error body from a Supabase Edge Function error.
+  const getFunctionErrorMessage = async (error: any): Promise<string> => {
+    try {
+      const ctx = error?.context;
+      if (ctx && typeof ctx.clone === 'function') {
+        try {
+          const json = await ctx.clone().json();
+          if (json?.error) return typeof json.error === 'string' ? json.error : JSON.stringify(json.error);
+          if (json?.message) return json.message;
+        } catch {}
+        try {
+          const text = await ctx.clone().text();
+          if (text) return text;
+        } catch {}
+      }
+    } catch {}
+    return error?.message || 'Unable to start earning';
+  };
 
   // Calculate effective mining rate with boost
   const miningRate = baseMiningRate * boostMultiplier;
@@ -322,7 +354,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         
         toast({
           title: "⏸️ Session 1 Complete!",
-          description: `Earned ${earnedAmount.toFixed(6)} EcoPoints. Tap to start Session 2.`,
+          description: `Earned ${earnedAmount.toFixed(6)} ECOIN. Tap to start Session 2.`,
         });
       } else {
         // Session 2 complete - daily cycle done
@@ -334,7 +366,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         
         toast({
           title: "🎉 Daily Earning Complete!",
-          description: `Earned ${earnedAmount.toFixed(6)} EcoPoints today. See you tomorrow!`,
+          description: `Earned ${earnedAmount.toFixed(6)} ECOIN today. See you tomorrow!`,
         });
       }
 
@@ -421,19 +453,20 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     };
   }, [currentSession, isMining]);
 
-  const startMining = useCallback(async () => {
+  const startMining = useCallback(async (): Promise<boolean> => {
+    // Block double taps
+    if (isStartingRef.current) return false;
+    isStartingRef.current = true;
     setIsLoading(true);
     try {
-      // Use getSession (cached) instead of getUser (network call)
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) {
+      if (!session?.access_token || !session?.user) {
         toast({
-          title: "Authentication required",
-          description: "Please sign in to start earning",
+          title: "Sign in required",
+          description: "Please sign in again to start earning",
           variant: "destructive",
         });
-        setIsLoading(false);
-        return;
+        return false;
       }
       const user = session.user;
       const requestUserId = user.id;
@@ -445,80 +478,38 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       // No duplicate ad call here to avoid double-showing ads.
 
       // Check day anchor and determine which session to start
-      const { sessionNumber: targetSession, needsReset } = await checkAndResetDayAnchor(user.id);
-      if (currentUserIdRef.current !== requestUserId) { setIsLoading(false); return; }
+      const { sessionNumber: targetSession } = await checkAndResetDayAnchor(user.id);
+      if (currentUserIdRef.current !== requestUserId) return false;
 
-      // Check for existing active session first
-      const { data: existingSessions } = await supabase
-        .from('mining_sessions')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('status', 'active')
-        .order('started_at', { ascending: false })
-        .limit(1);
-
-      if (currentUserIdRef.current !== requestUserId) { setIsLoading(false); return; }
-
-      if (existingSessions && existingSessions.length > 0) {
-        const session = existingSessions[0];
-        const endsAt = new Date(session.ends_at).getTime();
-        const now = new Date().getTime();
-        
-        // Only resume if session hasn't expired
-        if (endsAt > now) {
-          setCurrentSession(session);
-          setIsMining(true);
-          setIsSessionPaused(false);
-          toast({
-            title: '⚡ Session Resumed',
-            description: `Session ${sessionNumber} continuing in the background`,
-          });
-          setIsLoading(false);
-          return;
-        }
-      }
-
-      // Start new session
+      // Start new session — server handles existing/resume logic too
       const newSessionNumber = isSessionPaused ? 2 : targetSession;
-      setSessionNumber(newSessionNumber as 1 | 2);
 
       const { data, error: startErr } = await supabase.functions.invoke('start_session', {
         body: {
-          device_key: 'web_dashboard',
+          device_key: getOrCreateDeviceKey(user.id),
           fingerprint: navigator.userAgent,
           session_number: newSessionNumber,
         },
       });
 
       if (startErr) {
-        throw new Error(startErr.message || 'Failed to start session');
+        // Re-throw with original error so we can read context body in catch
+        throw startErr;
       }
-      if (!data) {
-        throw new Error('Failed to start session');
+      if (!data || !data.session) {
+        throw new Error('Empty response from earning server');
       }
 
-      // If user switched while session was being started, abandon UI updates.
-      if (currentUserIdRef.current !== requestUserId) { setIsLoading(false); return; }
+      if (currentUserIdRef.current !== requestUserId) return false;
 
+      const serverSessionNumber = (data.session.mining_session_number || newSessionNumber) as 1 | 2;
+      setSessionNumber(serverSessionNumber);
       setSessionToken(data.session_token);
       setCurrentSession(data.session);
       setIsMining(true);
       setIsSessionPaused(false);
-
-      setBaseMiningRate(data.effective_rate_per_hour || BASE_HOURLY_RATE);
+      setBaseMiningRate(Number(data.effective_rate_per_hour) || BASE_HOURLY_RATE);
       fetchActiveBoosts();
-
-      // Update mining status in database
-      const today = new Date().toISOString().split('T')[0];
-      await supabase.from('user_mining_status').upsert({
-        user_id: user.id,
-        mining_session_number: newSessionNumber,
-        mining_session_started_at: data.session.started_at,
-        mining_session_ends_at: data.session.ends_at,
-        mining_day_anchor_date: today,
-        is_mining: true,
-        last_activity_at: new Date().toISOString(),
-      }, { onConflict: 'user_id' });
 
       // Mining end notifications handled by mining-cron-dispatcher edge function
       
@@ -559,41 +550,53 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         }
       }
       
-      const sessionLabel = newSessionNumber === 1 ? 'Session 1' : 'Session 2';
+      const sessionLabel = serverSessionNumber === 1 ? 'Session 1' : 'Session 2';
+      const rate = Number(data.effective_rate_per_hour) || BASE_HOURLY_RATE;
       toast({
-        title: `⚡ ${sessionLabel} Started!`,
-        description: `Earning at ${data.effective_rate_per_hour.toFixed(6)} EcoPoints/hour for 12 hours`,
+        title: data.resumed ? '⚡ Earning Resumed' : `⚡ ${sessionLabel} Started!`,
+        description: `Earning at ${rate.toFixed(6)} ECOIN/hour for 12 hours`,
       });
+      return true;
     } catch (error: any) {
-      console.error('Error starting mining:', error);
-      const message = error?.message || '';
+      if (import.meta.env.DEV) console.error('Error starting earning:', error);
+      const message = await getFunctionErrorMessage(error);
+      const lower = (message || '').toLowerCase();
 
-      if (message.includes('409') || message.toLowerCase().includes('already in progress')) {
+      if (lower.includes('already in progress') || message.includes('409')) {
         toast({
           title: 'Already starting...',
-          description: 'Your session is being started. Please wait a moment.',
+          description: 'Your earning session is being started. Please wait.',
         });
-        return;
+        return false;
       }
 
-      if (message.includes('Failed to send') || message.includes('Edge Function') || message.includes('network')) {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      const isNetwork = offline ||
+        lower.includes('failed to fetch') ||
+        lower.includes('networkerror') ||
+        lower.includes('network request failed') ||
+        lower === 'network';
+
+      if (isNetwork) {
         toast({
-          title: "Connection issue",
-          description: "Check your internet connection and try again.",
-          variant: "destructive",
+          title: 'Connection issue',
+          description: 'Check your internet connection and try again.',
+          variant: 'destructive',
         });
-        return;
+        return false;
       }
 
       toast({
-        title: 'Failed to start earning',
+        title: 'Earning could not start',
         description: message || 'Unable to start earning',
         variant: 'destructive',
       });
+      return false;
     } finally {
+      isStartingRef.current = false;
       setIsLoading(false);
     }
-  }, [toast, logTransaction, fetchActiveBoosts, checkAndResetDayAnchor, sessionNumber, isSessionPaused]);
+  }, [toast, fetchActiveBoosts, checkAndResetDayAnchor, isSessionPaused]);
 
   const formatTimeRemaining = useCallback(() => {
     if (!timeRemaining) return '00:00:00';
