@@ -5,7 +5,7 @@
  * Handles THREE automated notification scenarios:
  * 
  * 1. MINING ENDED — session ended, user hasn't restarted yet
- *    → "Mining Complete ⛏️" notification
+ *    → "Earning Complete ⛏️" notification
  * 
  * 2. SESSION 2 REMINDER — Session 1 ended 2+ hours ago, Session 2 not started
  *    → "Keep your streak alive" notification
@@ -180,7 +180,7 @@ Deno.serve(async (req) => {
         {
           userId: user.user_id,
           token,
-          title: 'Mining Complete ⛏️',
+          title: 'Earning Complete ⛏️',
           body: 'Your Ecoin mining session has ended. Tap to start mining again and keep earning.',
           eventType: 'mining_ended',
         },

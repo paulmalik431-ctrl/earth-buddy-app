@@ -101,8 +101,8 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
 }
 
 const TabShell = ({ children, skeleton }: { children: React.ReactNode; skeleton: React.ReactNode }) => (
-  <div className="min-h-screen bg-background">
-    <Suspense fallback={<div className="min-h-screen bg-background pb-20">{skeleton}</div>}>
+  <div className="bg-background app-scroll-page">
+    <Suspense fallback={<div className="bg-background app-scroll-page">{skeleton}</div>}>
       {children}
     </Suspense>
   </div>
@@ -140,7 +140,9 @@ function AppContent() {
   // AdMob native banners persist across navigation at the OS level.
   useEffect(() => {
     const ua = navigator.userAgent.toLowerCase();
-    const isMedian = ua.includes('median') || ua.includes('gonative');
+    const isMedian = ua.includes('median') || ua.includes('gonative') ||
+      Boolean((window as any).median || (window as any).gonative);
+    document.body.classList.toggle('median-app', isMedian);
     if (!isMedian) return;
     const t = setTimeout(async () => {
       try {

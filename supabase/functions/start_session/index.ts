@@ -6,16 +6,12 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Input validation schema
 const StartSessionSchema = z.object({
   device_key: z.string().min(1).max(255),
   fingerprint: z.string().max(1000).optional(),
   root_flag: z.boolean().optional(),
   emulator_flag: z.boolean().optional(),
-  session_number: z.union([
-    z.literal(1),
-    z.literal(2)
-  ]).optional().default(1),
+  session_number: z.union([z.literal(1), z.literal(2)]).optional().default(1),
 })
 
 async function sha256Hex(input: string) {
@@ -25,18 +21,13 @@ async function sha256Hex(input: string) {
 }
 
 Deno.serve(async (req) => {
-  console.log("Starting start_session function");
-  
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    console.log("Processing start_session request");
-    
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      console.log("Missing Authorization header");
       return new Response(JSON.stringify({ error: "Missing Authorization header" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -46,35 +37,26 @@ Deno.serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    console.log("Environment variables loaded");
 
-    // User client for auth
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    // Auth-only client to identify the caller
+    const supabaseAuth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
     });
-    
-    // Service role client for operations that need to bypass RLS
+    // Admin client for all server-authoritative operations (bypasses RLS)
     const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
+    const { data: { user }, error: userError } = await supabaseAuth.auth.getUser();
     if (userError || !user) {
-      console.log("Authentication failed:", userError);
       return new Response(JSON.stringify({ error: "Not authenticated" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
     const uid = user.id;
-    console.log("User authenticated:", uid);
 
-    // Acquire a per-user advisory lock to prevent double-start race condition.
-    // If another start_session for this user is already in flight, return 409.
+    // Per-user advisory lock
     const { data: lockAcquired, error: lockErr } = await supabaseAdmin
       .rpc('try_lock_user_session', { p_user_id: uid });
-
     if (lockErr || !lockAcquired) {
       return new Response(
         JSON.stringify({ error: 'Session start already in progress. Please wait.' }),
@@ -82,38 +64,26 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Validate input
-    let validatedInput
+    let validatedInput;
     try {
       const body = await req.json().catch(() => ({}));
-      console.log("Request body:", body);
-      validatedInput = StartSessionSchema.parse(body)
+      validatedInput = StartSessionSchema.parse(body);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        console.error('Validation error:', error.errors)
         return new Response(
-          JSON.stringify({ 
-            error: 'Invalid request parameters',
-            details: error.errors 
-          }),
+          JSON.stringify({ error: 'Invalid request parameters', details: error.errors }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        )
+        );
       }
-      console.error("Failed to parse request body:", error)
       return new Response(JSON.stringify({ error: "Invalid request body" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    
-    const { device_key, fingerprint, root_flag = false, emulator_flag = false, session_number = 1 } = validatedInput
 
-    console.log("Creating session for device:", device_key);
-    
-    // Create or get device record using upsert to handle unique constraint
-    console.log("Upserting device record for device_key:", device_key);
+    const { device_key, fingerprint, root_flag = false, emulator_flag = false, session_number = 1 } = validatedInput;
 
-    // Use service role client to bypass RLS for device operations
+    // Device upsert — scoped per user (device_key is unique per install on the client)
     const { data: upsertedDevice, error: deviceErr } = await supabaseAdmin
       .from("devices")
       .upsert(
@@ -125,80 +95,59 @@ Deno.serve(async (req) => {
           emulator_flag,
           updated_at: new Date().toISOString(),
         },
-        {
-          onConflict: "device_key",
-          ignoreDuplicates: false,
-        }
+        { onConflict: "device_key", ignoreDuplicates: false }
       )
       .select("id")
       .single();
 
     if (deviceErr || !upsertedDevice) {
-      console.log("Failed to upsert device:", deviceErr);
       return new Response(
-        JSON.stringify({
-          error:
-            "Failed to register device: " +
-            (deviceErr?.message || "Unknown error"),
-        }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        JSON.stringify({ error: "Failed to register device: " + (deviceErr?.message || "Unknown error") }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-
     const deviceId = upsertedDevice.id;
-    console.log("Device upserted successfully:", deviceId);
 
-    // Get config - base_rate_per_hour should be 0.004166666666666667 (0.1 ECO / 24 hours)
-    // This ensures 10 consecutive days = 1.0 ECO from base mining
-    console.log("Fetching mining config");
-    const { data: cfg, error: cfgErr } = await supabase
+    // FIX: use admin client for config — RLS policy on mining_configs calls
+    // has_role() which the authenticated role cannot EXECUTE, returning 42501.
+    const { data: cfg, error: cfgErr } = await supabaseAdmin
       .from("mining_configs")
       .select("base_rate_per_hour, session_length_hours, streak_step_pct, streak_cap_pct, seasonal_multiplier")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-      
-    console.log("Config result:", { cfg, cfgErr });
-    
+
     if (cfgErr || !cfg) {
-      console.log("No mining config found");
-      return new Response(JSON.stringify({ error: "Mining configuration not found. Please contact support." }), {
+      return new Response(JSON.stringify({
+        error: "Earning configuration is missing. Please create a mining_configs row in Supabase.",
+        details: cfgErr?.message,
+      }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Prepare session token and hash
     const token = crypto.randomUUID() + "_" + crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
     const tokenHash = await sha256Hex(token);
-    console.log("Generated token hash");
 
     const now = new Date();
     const endsAt = new Date(now.getTime() + cfg.session_length_hours * 60 * 60 * 1000);
-    
-    // Check for existing active session first
-    console.log("Checking for existing active session");
-    const { data: existingSession, error: existingErr } = await supabase
+    const today = now.toISOString().split('T')[0];
+
+    // Existing active session?
+    const { data: existingSession } = await supabaseAdmin
       .from("mining_sessions")
-      .select("id, started_at, ends_at, streak_day, boost_multiplier, status")
+      .select("id, started_at, ends_at, streak_day, boost_multiplier, status, mining_session_number, earned_points")
       .eq("user_id", uid)
       .eq("status", "active")
       .order("started_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    
+
     if (existingSession) {
       const sessionEndsAt = new Date(existingSession.ends_at).getTime();
-      const nowTime = now.getTime();
-      
-      // If session is still valid, return it with a new token
-      if (sessionEndsAt > nowTime) {
-        console.log("Active session found — issuing new token and updating hash");
-
-        // Generate a fresh token and update the stored hash so end_session can find it
+      if (sessionEndsAt > now.getTime()) {
+        // Resume — issue fresh token
         const freshToken = crypto.randomUUID() + "_" +
           crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
         const freshHash = await sha256Hex(freshToken);
@@ -209,12 +158,22 @@ Deno.serve(async (req) => {
           .eq("id", existingSession.id);
 
         if (updateHashErr) {
-          console.error("Failed to update token hash:", updateHashErr);
           return new Response(
-            JSON.stringify({ error: "Failed to resume session" }),
+            JSON.stringify({ error: "Failed to resume session: " + updateHashErr.message }),
             { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
           );
         }
+
+        // Keep user_mining_status fresh on resume
+        await supabaseAdmin.from('user_mining_status').upsert({
+          user_id: uid,
+          mining_session_number: existingSession.mining_session_number || 1,
+          mining_session_started_at: existingSession.started_at,
+          mining_session_ends_at: existingSession.ends_at,
+          mining_day_anchor_date: today,
+          is_mining: true,
+          last_activity_at: now.toISOString(),
+        }, { onConflict: 'user_id' });
 
         const streakMult = 1 + Math.min(
           existingSession.streak_day * Number(cfg.streak_step_pct),
@@ -236,27 +195,22 @@ Deno.serve(async (req) => {
           { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       } else {
-        // Session expired, update status
-        console.log("Expiring old session:", existingSession.id);
-        await supabase
+        await supabaseAdmin
           .from("mining_sessions")
           .update({ status: "expired", finished_at: now.toISOString() })
           .eq("id", existingSession.id);
       }
     }
-    
-    // Check if this is user's first session (for referral bonus)
-    const { count: sessionCount } = await supabase
+
+    // First session?
+    const { count: sessionCount } = await supabaseAdmin
       .from("mining_sessions")
       .select("id", { count: 'exact', head: true })
       .eq("user_id", uid);
-    
     const isFirstSession = (sessionCount || 0) === 0;
-    console.log("Is first session:", isFirstSession);
 
-    // Create new mining session
-    console.log("Creating new mining session");
-    const { data: session, error: sessErr } = await supabase
+    // Create new session
+    const { data: session, error: sessErr } = await supabaseAdmin
       .from("mining_sessions")
       .insert({
         user_id: uid,
@@ -269,25 +223,31 @@ Deno.serve(async (req) => {
         status: 'active',
         mining_session_number: session_number,
       })
-      .select("id, started_at, ends_at, streak_day, boost_multiplier")
+      .select("id, started_at, ends_at, streak_day, boost_multiplier, status, mining_session_number, earned_points")
       .single();
-      
-    console.log("Session creation result:", { session, sessErr });
-    
-    if (sessErr) {
-      console.log("Session creation failed:", sessErr);
-      return new Response(JSON.stringify({ error: sessErr.message }), {
+
+    if (sessErr || !session) {
+      return new Response(JSON.stringify({ error: sessErr?.message || 'Failed to create session' }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
+    // Server-authoritative user_mining_status update
+    await supabaseAdmin.from('user_mining_status').upsert({
+      user_id: uid,
+      mining_session_number: session_number,
+      mining_session_started_at: session.started_at,
+      mining_session_ends_at: session.ends_at,
+      mining_day_anchor_date: today,
+      is_mining: true,
+      last_activity_at: now.toISOString(),
+    }, { onConflict: 'user_id' });
+
     const streakMult = 1 + Math.min(1 * Number(cfg.streak_step_pct), Number(cfg.streak_cap_pct));
     const effectiveMultiplier = streakMult * Number(cfg.seasonal_multiplier);
     const effectiveRatePerHour = Number(cfg.base_rate_per_hour) * effectiveMultiplier;
 
-    console.log("Session created successfully:", session.id);
-    
     return new Response(
       JSON.stringify({
         session_token: token,
@@ -301,8 +261,8 @@ Deno.serve(async (req) => {
       { status: 201, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (e) {
-    console.log("Error in start_session:", e);
-    return new Response(JSON.stringify({ error: String(e) }), {
+    console.error("start_session error:", e);
+    return new Response(JSON.stringify({ error: String(e?.message || e) }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

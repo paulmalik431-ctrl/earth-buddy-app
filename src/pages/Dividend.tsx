@@ -36,7 +36,7 @@ export default function Dividend() {
   }, [pool, greenScore]);
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="bg-background">
       {/* Header */}
       <header className="px-5 pt-8 pb-6">
         <div className="flex items-center gap-2 mb-2">
@@ -54,7 +54,7 @@ export default function Dividend() {
               <span className="text-4xl font-bold text-primary">
                 {fmt(lifetimeReceived)}
               </span>
-              <span className="text-sm text-muted-foreground">EcoPoints received</span>
+              <span className="text-sm text-muted-foreground">ECOIN received</span>
             </>
           )}
         </div>
@@ -94,7 +94,7 @@ export default function Dividend() {
                     {fmt(Number(pool.total_amount_ecoin))}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    EcoPoints in the pool
+                    ECOIN in the pool
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -128,7 +128,7 @@ export default function Dividend() {
             <div className="text-3xl font-bold text-primary">
               {fmt(estimatedShare)}{" "}
               <span className="text-base text-muted-foreground font-normal">
-                EcoPoints
+                ECOIN
               </span>
             </div>
             <div className="mt-2 text-xs text-muted-foreground leading-relaxed">

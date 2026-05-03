@@ -19,10 +19,10 @@ import { cn } from "@/lib/utils";
 const APP_DOMAIN = 'https://app.ecoapp.co';
 
 const REWARDS = [
-  { trigger: "Friend signs up & earns day 1", ecoin: "+0.05 EcoPoints" },
-  { trigger: "Friend reaches 7-day streak", ecoin: "+0.10 EcoPoints" },
-  { trigger: "Friend reaches 30-day streak", ecoin: "+0.25 EcoPoints" },
-  { trigger: "Friend reaches 365-day streak", ecoin: "+1.00 EcoPoints" },
+  { trigger: "Friend signs up & earns day 1", ecoin: "+0.05 ECOIN" },
+  { trigger: "Friend reaches 7-day streak", ecoin: "+0.10 ECOIN" },
+  { trigger: "Friend reaches 30-day streak", ecoin: "+0.25 ECOIN" },
+  { trigger: "Friend reaches 365-day streak", ecoin: "+1.00 ECOIN" },
 ];
 
 interface TeamMember {
@@ -50,7 +50,7 @@ const Team = () => {
 
   const referralLink = referralCode
     ? `${APP_DOMAIN}/?ref=${referralCode}` : "";
-  const shareMsg = `⛏️ I'm earning EcoPoints on Eco App — totally free!\nJoin my team and we both earn more.\nMy code: ${referralCode}\n${referralLink}`;
+  const shareMsg = `⛏️ I'm earning ECOIN on Eco App — totally free!\nJoin my team and we both earn more.\nMy code: ${referralCode}\n${referralLink}`;
 
   const fetchTeamData = useCallback(async () => {
     if (!isAuthenticated || !userId) {
@@ -110,7 +110,7 @@ const Team = () => {
     navigator.clipboard.writeText(referralLink);
     toast({
       title: "Link copied!",
-      description: "Share it to earn EcoPoints from their earning",
+      description: "Share it to earn ECOIN from their earning",
     });
   };
 
@@ -134,7 +134,7 @@ const Team = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="bg-background">
       <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-md border-b border-border/40">
         <div className="flex items-center gap-2 px-4 h-14">
           <Users className="w-5 h-5 text-primary" />
@@ -170,7 +170,7 @@ const Team = () => {
                   {isLoading ? "—" : teamEarned.toFixed(2)}
                 </div>
                 <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-0.5">
-                  EcoPoints Earned
+                  ECOIN Earned
                 </div>
               </div>
             </div>

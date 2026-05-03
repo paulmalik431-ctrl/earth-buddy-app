@@ -133,6 +133,29 @@
     overflow-x: hidden;
   }
 
+  :root {
+    --bottom-nav-height: 74px;
+    --native-banner-height: 0px;
+    --page-bottom-space: calc(var(--bottom-nav-height) + var(--native-banner-height) + env(safe-area-inset-bottom, 0px) + 28px);
+  }
+  body.median-app {
+    --native-banner-height: 50px;
+  }
+  .app-scroll-page {
+    min-height: 100dvh;
+    width: 100%;
+    overflow-x: hidden;
+    padding-bottom: var(--page-bottom-space);
+  }
+  .app-scroll-content {
+    width: 100%;
+    max-width: 28rem;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
   html {
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
@@ -149,10 +172,8 @@
     min-height: 100dvh;
   }
 
-  /* Ensure pages with min-h-screen are scrollable on larger viewports (iPad, etc.) */
-  .min-h-screen {
-    overflow-y: auto;
-  }
+  /* Removed risky global .min-h-screen { overflow-y: auto } — caused
+     nested scroll containers and bottom clipping. Use .app-scroll-page instead. */
 
   h1 { @apply text-[28px] font-bold tracking-tight; }
   h2 { @apply text-xl font-bold tracking-tight; }

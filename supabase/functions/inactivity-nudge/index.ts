@@ -28,7 +28,7 @@ const WEB_FALLBACK = 'https://eco-app.lovable.app/home';
 // Push notification copy
 const PUSH_NOTIFICATION = {
   title: "We miss you! 🌍",
-  body: "You haven't mined in 3 days. Open the app and tap Start Mining to keep earning ECOIN.",
+  body: "You haven't mined in 3 days. Open the app and tap Start Earning to keep earning ECOIN.",
 };
 
 // Email templates - Option A
@@ -50,7 +50,7 @@ const EMAIL_HTML = `
           We noticed you haven't mined in a few days. Your next session is ready whenever you are.
         </p>
         <p style="color: #E0E0E0; font-size: 16px; line-height: 1.7; margin-bottom: 40px; text-align: left;">
-          Open Eco App and tap <strong style="color: #00E676;">Start Mining</strong> to keep earning ECOIN and protect your streak.
+          Open Eco App and tap <strong style="color: #00E676;">Start Earning</strong> to keep earning ECOIN and protect your streak.
         </p>
         <a href="${WEB_FALLBACK}" style="display: inline-block; background: linear-gradient(180deg, #00E676 0%, #00C853 100%); color: #000000; font-size: 16px; font-weight: 700; text-decoration: none; padding: 18px 56px; border-radius: 16px; box-shadow: 0 4px 16px rgba(0, 230, 118, 0.3);">
           Open Eco App
@@ -67,7 +67,7 @@ const EMAIL_HTML = `
 `;
 
 // SMS copy - Option A
-const SMS_MESSAGE = "Eco App reminder: You haven't mined in 3 days. Open the app and tap Start Mining to keep earning ECOIN.";
+const SMS_MESSAGE = "Eco App reminder: You haven't mined in 3 days. Open the app and tap Start Earning to keep earning ECOIN.";
 
 interface InactiveUser {
   user_id: string;

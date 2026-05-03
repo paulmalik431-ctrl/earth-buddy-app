@@ -8,7 +8,7 @@ interface MiningStateContextType {
   boostMultiplier: number;
   sessionNumber: 1 | 2;
   isSessionPaused: boolean;
-  startMining: () => Promise<void>;
+  startMining: () => Promise<boolean>;
   stopMining: () => Promise<void>;
   refetchBoost: () => void;
 }

@@ -1,5 +1,5 @@
 /**
- * Daily Mining Reminder Edge Function
+ * Daily Earning Reminder Edge Function
  *
  * Scheduled job that finds users who haven't mined today and sends a
  * reminder push using tag-based targeting (filter on `uid` tag).
@@ -16,7 +16,7 @@ const BATCH_SIZE = 100;
 
 const DAILY_REMINDER = {
   title: "Don't miss today",
-  body: 'Tap Start Mining to keep earning ECOIN today.',
+  body: 'Tap Start Earning to keep earning ECOIN today.',
 };
 
 Deno.serve(async (req) => {
