@@ -14,8 +14,8 @@ const corsHeaders = {
 
 const NOTIFICATIONS: Record<string, { title: string; body: string }> = {
   session_1_ended: {
-    title: 'Mining paused',
-    body: 'Session 1 is complete. Tap Continue Mining to start Session 2 and keep earning ECOIN.',
+    title: 'Earning paused',
+    body: 'Session 1 is complete. Tap Continue Earning to start Session 2 and keep earning ECOIN.',
   },
   daily_complete: {
     title: 'Daily mining complete',

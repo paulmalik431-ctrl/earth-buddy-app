@@ -105,7 +105,7 @@ const Wallet = () => {
               {isLoading ? "—" : balance.toFixed(6)}
             </div>
             <div className="text-sm text-muted-foreground mt-1 font-medium">
-              EcoPoints
+              ECOIN
             </div>
           </CardContent>
         </Card>
@@ -144,7 +144,7 @@ const Wallet = () => {
                 className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm active:scale-[0.98] transition-transform touch-manipulation flex items-center justify-center gap-2"
               >
                 <Zap className="w-4 h-4" />
-                Redeem Your EcoPoints
+                Redeem Your ECOIN
                 <ChevronRight className="w-4 h-4" />
               </button>
             ) : (

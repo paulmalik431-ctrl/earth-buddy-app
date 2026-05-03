@@ -46,7 +46,7 @@ const Redeem = () => {
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold">Redeem EcoPoints</h1>
+          <h1 className="text-lg font-bold">Redeem ECOIN</h1>
         </div>
       </header>
 
@@ -67,7 +67,7 @@ const Redeem = () => {
               <p className="text-sm text-muted-foreground mb-4">
                 365-day streak achieved. You can now redeem your{" "}
                 <span className="font-bold text-foreground">
-                  {balance.toFixed(4)} EcoPoints
+                  {balance.toFixed(4)} ECOIN
                 </span>
                 .
               </p>
@@ -86,7 +86,7 @@ const Redeem = () => {
                 <span className="font-bold text-foreground">
                   365 consecutive days
                 </span>{" "}
-                to unlock EcoPoints redemption.
+                to unlock ECOIN redemption.
               </p>
               <div className="text-5xl font-bold tracking-tight mb-1 tabular-nums">
                 {isLoading ? "—" : daysLeft}
@@ -114,19 +114,19 @@ const Redeem = () => {
             {[
               {
                 icon: "🏆",
-                text: "Only committed earners can redeem — this keeps EcoPoints valuable for everyone.",
+                text: "Only committed earners can redeem — this keeps ECOIN valuable for everyone.",
               },
               {
                 icon: "🔥",
-                text: "Miss a day? Recover your streak by watching an ad or spending 0.1 EcoPoints.",
+                text: "Miss a day? Recover your streak by watching an ad or spending 0.1 ECOIN.",
               },
               {
                 icon: "⚡",
-                text: "Boost Premium users earn 2x faster — reach 365 days with more EcoPoints in wallet.",
+                text: "Boost Premium users earn 2x faster — reach 365 days with more ECOIN in wallet.",
               },
               {
                 icon: "👥",
-                text: "Earn EcoPoints from your team's earning. Referrals grow your balance passively.",
+                text: "Earn ECOIN from your team's earning. Referrals grow your balance passively.",
               },
             ].map((item, i) => (
               <div key={i} className="flex gap-3">
@@ -141,7 +141,7 @@ const Redeem = () => {
           </div>
         </div>
 
-        {/* Keep mining CTA */}
+        {/* keep earning CTA */}
         {!isUnlocked && (
           <button
             onClick={() => navigate("/home")}

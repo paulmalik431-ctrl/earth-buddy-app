@@ -17,7 +17,7 @@ const PrivacyPolicy = () => {
         "Profile Data: Country, avatar, and preferences you choose to provide.",
         "Usage Data: Earning sessions, transaction history, referral activity, and app interactions.",
         "Device Information: Device type, operating system, and unique device identifiers for security and fraud prevention.",
-        "Location Data: Country-level location for regional leaderboards and EcoPoints earning rewards and redemption services."
+        "Location Data: Country-level location for regional leaderboards and ECOIN earning rewards and redemption services."
       ]
     },
     {
@@ -25,7 +25,7 @@ const PrivacyPolicy = () => {
       title: "How We Use Your Information",
       content: [
         "To provide and maintain the Eco App services including earning, wallet, and rewards features.",
-        "To process transactions and maintain your EcoPoints balance.",
+        "To process transactions and maintain your ECOIN balance.",
         "To display leaderboards and community features.",
         "To send important updates about your account and earning sessions.",
         "To improve our services and develop new features.",
@@ -39,8 +39,8 @@ const PrivacyPolicy = () => {
         "We use Google AdMob to display advertisements within the app.",
         "AdMob may collect device identifiers and usage data to serve personalized ads.",
         "You can opt-out of personalized advertising in your device settings.",
-        "Watching rewarded ads is voluntary and provides EcoPoints bonuses and earning boosts.",
-        "Ad revenue helps fund EcoPoints earning rewards and redemption services and maintain free app access."
+        "Watching rewarded ads is voluntary and provides ECOIN bonuses and earning boosts.",
+        "Ad revenue helps fund ECOIN earning rewards and redemption services and maintain free app access."
       ]
     },
     {
@@ -111,7 +111,7 @@ const PrivacyPolicy = () => {
           </div>
           <p className="text-sm text-muted-foreground leading-relaxed">
             Eco App is committed to protecting your privacy. This policy explains how we collect, 
-            use, and safeguard your information when you use our EcoPoints earning rewards and redemption services. 
+            use, and safeguard your information when you use our ECOIN earning rewards and redemption services. 
             By using Eco App, you agree to the practices described in this policy.
           </p>
         </div>

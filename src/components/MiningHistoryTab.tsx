@@ -287,7 +287,7 @@ export const MiningHistoryTab = () => {
                       : "text-[10px] text-muted-foreground"
                   }
                 >
-                  {g.verified ? `+${Number(g.ecoin_awarded).toFixed(2)} EcoPoints` : 'In progress'}
+                  {g.verified ? `+${Number(g.ecoin_awarded).toFixed(2)} ECOIN` : 'In progress'}
                 </span>
               </div>
             ))}
