@@ -65,22 +65,25 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   // Fetch active boosts - DEFERRED, runs only once after initial render
   const fetchActiveBoosts = useCallback(async () => {
     try {
-      // Use getSession (cached) instead of getUser (network call)
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) return;
+      const uid = session.user.id;
 
       const now = new Date().toISOString();
       const { data: boosts } = await supabase
         .from('boosts')
         .select('value, expires_at')
-        .eq('user_id', session.user.id)
+        .eq('user_id', uid)
         .gt('expires_at', now)
         .order('value', { ascending: false })
         .limit(1);
 
+      // Drop if user switched mid-flight
+      if (currentUserIdRef.current && currentUserIdRef.current !== uid) return;
+
       if (boosts && boosts.length > 0) {
         setBoostMultiplier(boosts[0].value);
-        setUserCache(session.user.id, BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 });
+        setUserCache(uid, BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 });
       } else {
         setBoostMultiplier(1);
       }
@@ -137,13 +140,39 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     }
   }, []);
 
+  // Track current user to drop stale async responses on user switch
+  const currentUserIdRef = useRef<string | null>(initialUserId);
+
+  // Reset state immediately when the auth user changes (logout / switch)
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextId = session?.user?.id ?? null;
+      if (currentUserIdRef.current !== nextId) {
+        currentUserIdRef.current = nextId;
+        // Wipe per-user mining state so we never display a previous user's session.
+        setIsMining(false);
+        setCurrentSession(null);
+        setSessionToken(null);
+        setTimeRemaining(0);
+        setLiveEarnings(0);
+        setBoostMultiplier(getUserCache<number>(nextId, BOOST_CACHE_KEY) || 1);
+        setIsSessionPaused(false);
+        setSessionNumber(1);
+        hasFetchedBoosts.current = false;
+      }
+    });
+    return () => { sub.subscription.unsubscribe(); };
+  }, []);
+
   // Load existing session on mount — server-only, never trust localStorage
   useEffect(() => {
+    let cancelled = false;
     const loadSession = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.user) return;
         const uid = session.user.id;
+        currentUserIdRef.current = uid;
 
         // Always query server — never trust localStorage for session state
         const { data: sessions } = await supabase
@@ -154,6 +183,9 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
           .order('started_at', { ascending: false })
           .limit(1);
 
+        // Drop response if user switched mid-flight
+        if (cancelled || currentUserIdRef.current !== uid) return;
+
         if (!sessions || sessions.length === 0) {
           // Check if paused between sessions
           const { data: status } = await supabase
@@ -161,6 +193,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
             .select('mining_session_number, is_mining, mining_session_ends_at, mining_day_anchor_date')
             .eq('user_id', uid)
             .maybeSingle();
+
+          if (cancelled || currentUserIdRef.current !== uid) return;
 
           if (status) {
             const today = new Date().toISOString().split('T')[0];
@@ -184,7 +218,6 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
 
         if (endsAt > Date.now()) {
           // Valid active session — resume state from DB directly
-          // Do NOT call start_session — that would create a new session
           setCurrentSession(activeSession);
           setIsMining(true);
           setIsSessionPaused(false);
@@ -200,6 +233,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
             .limit(1)
             .maybeSingle();
 
+          if (cancelled || currentUserIdRef.current !== uid) return;
+
           if (cfg) {
             const streakMult = 1 + Math.min(
               (activeSession.streak_day || 1) * Number(cfg.streak_step_pct),
@@ -211,15 +246,15 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
             setBaseMiningRate(rate);
           }
 
-          // Use session ID as resume key (no duplicate session creation)
           setSessionToken(activeSession.id);
 
-          // Restore session number
           const { data: status } = await supabase
             .from('user_mining_status')
             .select('mining_session_number, mining_day_anchor_date')
             .eq('user_id', uid)
             .maybeSingle();
+
+          if (cancelled || currentUserIdRef.current !== uid) return;
 
           if (status) {
             const today = new Date().toISOString().split('T')[0];
@@ -236,6 +271,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
             .eq('user_id', uid)
             .maybeSingle();
 
+          if (cancelled || currentUserIdRef.current !== uid) return;
+
           if (status) {
             const today = new Date().toISOString().split('T')[0];
             if (status.mining_day_anchor_date === today &&
@@ -251,6 +288,7 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     };
 
     loadSession();
+    return () => { cancelled = true; };
   }, []);
 
   const handleStopMining = useCallback(async () => {
@@ -398,6 +436,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         return;
       }
       const user = session.user;
+      const requestUserId = user.id;
+      currentUserIdRef.current = requestUserId;
 
       // Push notification init handled at app level; no per-tap gate needed
 
@@ -406,7 +446,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
 
       // Check day anchor and determine which session to start
       const { sessionNumber: targetSession, needsReset } = await checkAndResetDayAnchor(user.id);
-      
+      if (currentUserIdRef.current !== requestUserId) { setIsLoading(false); return; }
+
       // Check for existing active session first
       const { data: existingSessions } = await supabase
         .from('mining_sessions')
@@ -415,6 +456,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         .eq('status', 'active')
         .order('started_at', { ascending: false })
         .limit(1);
+
+      if (currentUserIdRef.current !== requestUserId) { setIsLoading(false); return; }
 
       if (existingSessions && existingSessions.length > 0) {
         const session = existingSessions[0];
@@ -453,6 +496,9 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       if (!data) {
         throw new Error('Failed to start session');
       }
+
+      // If user switched while session was being started, abandon UI updates.
+      if (currentUserIdRef.current !== requestUserId) { setIsLoading(false); return; }
 
       setSessionToken(data.session_token);
       setCurrentSession(data.session);
