@@ -84,6 +84,15 @@ const PiHeaderContent = memo(() => {
   const isMountedRef = useRef(true);
   useEffect(() => { isMountedRef.current = true; return () => { isMountedRef.current = false; }; }, []);
 
+  // When the authenticated user changes, immediately reset balance to that
+  // user's cached value (or null) — never show the previous user's balance.
+  useEffect(() => {
+    const c = userId ? getUserCache<number>(userId, CACHE_KEYS.DASHBOARD_BALANCE) : null;
+    setRealBalance(c);
+    setIsBalanceLoading(c === null && !!userId);
+    setUserName('');
+  }, [userId]);
+
   useEffect(() => {
     if (!isAuthenticated) return;
     // Defer data fetches so React finishes painting first
