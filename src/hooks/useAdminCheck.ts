@@ -82,7 +82,7 @@ export const useAdminCheck = () => {
       
       // Cache the result
       try {
-        localStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify({
+        localStorage.setItem(ADMIN_CACHE_PREFIX + userId, JSON.stringify({
           value: adminStatus,
           expiry: Date.now() + ADMIN_CACHE_TTL
         }));
