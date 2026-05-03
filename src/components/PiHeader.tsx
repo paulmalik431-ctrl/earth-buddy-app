@@ -37,9 +37,9 @@ const PiHeaderContent = memo(() => {
   const { isAdmin } = useAdminCheck();
   const { userId, isAuthenticated } = useAuthSession();
 
-  const cachedBalance = useMemo(() => getCache<number>(CACHE_KEYS.DASHBOARD_BALANCE), []);
+  const cachedBalance = useMemo(() => getUserCache<number>(userId, CACHE_KEYS.DASHBOARD_BALANCE), [userId]);
   const [realBalance, setRealBalance] = useState<number | null>(cachedBalance);
-  const [isBalanceLoading, setIsBalanceLoading] = useState(!cachedBalance);
+  const [isBalanceLoading, setIsBalanceLoading] = useState(cachedBalance === null);
   const [userName, setUserName] = useState('');
   const {
     streak, isBroken, canRecover, recoverySecondsLeft,
