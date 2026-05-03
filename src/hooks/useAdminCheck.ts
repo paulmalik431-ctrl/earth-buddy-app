@@ -37,27 +37,28 @@ import { useAuthSession } from '@/hooks/useAuthSession';
  * - Admin API calls through edge functions verify admin status server-side
  * - All admin database operations are protected by RLS policies
  */
-const ADMIN_CACHE_KEY = 'user_is_admin';
+const ADMIN_CACHE_PREFIX = 'user_is_admin:';
 const ADMIN_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 export const useAdminCheck = () => {
   // Use centralized auth session
   const { userId, isAuthenticated, isLoading: authLoading } = useAuthSession();
-  
-  // Check localStorage cache first for instant result
-  const getCachedAdmin = (): boolean | null => {
+
+  // Check localStorage cache first for instant result — SCOPED PER USER.
+  const getCachedAdmin = (uid: string | null): boolean | null => {
+    if (!uid) return null;
     try {
-      const cached = localStorage.getItem(ADMIN_CACHE_KEY);
+      const cached = localStorage.getItem(ADMIN_CACHE_PREFIX + uid);
       if (cached) {
         const { value, expiry } = JSON.parse(cached);
         if (Date.now() < expiry) return value;
-        localStorage.removeItem(ADMIN_CACHE_KEY);
+        localStorage.removeItem(ADMIN_CACHE_PREFIX + uid);
       }
     } catch { /* ignore */ }
     return null;
   };
 
-  const cachedValue = getCachedAdmin();
+  const cachedValue = getCachedAdmin(userId);
   const [isAdmin, setIsAdmin] = useState(cachedValue ?? false);
   const [isLoading, setIsLoading] = useState(cachedValue === null);
 
