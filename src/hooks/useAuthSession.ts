@@ -116,7 +116,7 @@ function ensureAuthListener() {
     cachedSession = session;
     cachedUser = session?.user ?? null;
     updateCache(cachedUser);
-    notifyListeners({ user: cachedUser, session: cachedSession, isLoading: false });
+    notifyListeners({ user: cachedUser, session: cachedSession, isLoading: false, confirmedSession: true });
   });
 }
 
@@ -133,10 +133,10 @@ async function initializeAuth(): Promise<void> {
       cachedSession = session;
       cachedUser = session?.user ?? null;
       updateCache(cachedUser);
-      notifyListeners({ user: cachedUser, session: cachedSession, isLoading: false });
+      notifyListeners({ user: cachedUser, session: cachedSession, isLoading: false, confirmedSession: true });
     } catch (error) {
       console.error('[AuthSession] Init error:', error);
-      notifyListeners({ user: null, session: null, isLoading: false });
+      notifyListeners({ user: null, session: null, isLoading: false, confirmedSession: true });
     } finally {
       isInitializing = false;
     }
@@ -153,6 +153,7 @@ export function useAuthSession() {
     user: cachedUser,
     session: cachedSession,
     isLoading: !cachedUser && !initPromise,
+    confirmedSession: false,
   });
   
   const mountedRef = useRef(true);
@@ -176,6 +177,8 @@ export function useAuthSession() {
       initializeAuth();
     } else if (cachedUser) {
       setState(prev => prev.isLoading ? { ...prev, isLoading: false } : prev);
+      // Still kick a server confirm in the background to flip confirmedSession.
+      if (!isInitializing) initializeAuth();
     }
     
     return () => {
@@ -188,7 +191,7 @@ export function useAuthSession() {
     const { data: { session } } = await supabase.auth.getSession();
     cachedSession = session;
     cachedUser = session?.user ?? null;
-    notifyListeners({ user: cachedUser, session: cachedSession, isLoading: false });
+    notifyListeners({ user: cachedUser, session: cachedSession, isLoading: false, confirmedSession: true });
   }, []);
 
   return {
@@ -197,6 +200,7 @@ export function useAuthSession() {
     isLoading: state.isLoading,
     isAuthenticated: !!state.user,
     userId: state.user?.id ?? null,
+    confirmedSession: state.confirmedSession,
     refreshSession,
   };
 }
