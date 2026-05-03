@@ -102,11 +102,7 @@ function ensureAuthListener() {
     // On logout OR user switch, wipe all user-scoped caches.
     // Lazy-imported to avoid a circular dep at module load time.
     if (userChanged) {
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const { clearAllUserScopedCache } = require('@/lib/cache');
-        clearAllUserScopedCache?.();
-      } catch {}
+      try { clearAllUserScopedCache(); } catch {}
     }
 
     prevUserId = nextUserId;
