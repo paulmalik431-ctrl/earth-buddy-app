@@ -1059,6 +1059,7 @@ export type Database = {
           finished_at: string | null
           id: string
           last_heartbeat: string
+          mining_session_number: number
           session_token_hash: string
           started_at: string
           status: Database["public"]["Enums"]["session_status"]
@@ -1075,6 +1076,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           last_heartbeat?: string
+          mining_session_number?: number
           session_token_hash: string
           started_at?: string
           status?: Database["public"]["Enums"]["session_status"]
@@ -1091,6 +1093,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           last_heartbeat?: string
+          mining_session_number?: number
           session_token_hash?: string
           started_at?: string
           status?: Database["public"]["Enums"]["session_status"]
