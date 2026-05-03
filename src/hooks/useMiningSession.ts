@@ -65,22 +65,25 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
   // Fetch active boosts - DEFERRED, runs only once after initial render
   const fetchActiveBoosts = useCallback(async () => {
     try {
-      // Use getSession (cached) instead of getUser (network call)
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) return;
+      const uid = session.user.id;
 
       const now = new Date().toISOString();
       const { data: boosts } = await supabase
         .from('boosts')
         .select('value, expires_at')
-        .eq('user_id', session.user.id)
+        .eq('user_id', uid)
         .gt('expires_at', now)
         .order('value', { ascending: false })
         .limit(1);
 
+      // Drop if user switched mid-flight
+      if (currentUserIdRef.current && currentUserIdRef.current !== uid) return;
+
       if (boosts && boosts.length > 0) {
         setBoostMultiplier(boosts[0].value);
-        setUserCache(session.user.id, BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 });
+        setUserCache(uid, BOOST_CACHE_KEY, boosts[0].value, { ttl: 60000 });
       } else {
         setBoostMultiplier(1);
       }
