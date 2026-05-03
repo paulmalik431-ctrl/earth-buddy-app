@@ -436,6 +436,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         return;
       }
       const user = session.user;
+      const requestUserId = user.id;
+      currentUserIdRef.current = requestUserId;
 
       // Push notification init handled at app level; no per-tap gate needed
 
@@ -444,7 +446,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
 
       // Check day anchor and determine which session to start
       const { sessionNumber: targetSession, needsReset } = await checkAndResetDayAnchor(user.id);
-      
+      if (currentUserIdRef.current !== requestUserId) { setIsLoading(false); return; }
+
       // Check for existing active session first
       const { data: existingSessions } = await supabase
         .from('mining_sessions')
@@ -453,6 +456,8 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         .eq('status', 'active')
         .order('started_at', { ascending: false })
         .limit(1);
+
+      if (currentUserIdRef.current !== requestUserId) { setIsLoading(false); return; }
 
       if (existingSessions && existingSessions.length > 0) {
         const session = existingSessions[0];
@@ -491,6 +496,9 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
       if (!data) {
         throw new Error('Failed to start session');
       }
+
+      // If user switched while session was being started, abandon UI updates.
+      if (currentUserIdRef.current !== requestUserId) { setIsLoading(false); return; }
 
       setSessionToken(data.session_token);
       setCurrentSession(data.session);
