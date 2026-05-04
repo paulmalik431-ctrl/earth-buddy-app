@@ -86,12 +86,12 @@ export function NotificationSettings() {
 
     setIsSaving(true);
     try {
-      const { error } = await supabase
-        .from('user_mining_status')
-        .upsert({
-          user_id: userId,
-          [key]: value,
-        }, { onConflict: 'user_id' });
+      const params: Record<string, boolean> = {};
+      if (key === 'push_enabled') params.p_push_enabled = value;
+      if (key === 'email_enabled') params.p_email_enabled = value;
+      if (key === 'sms_enabled') params.p_sms_enabled = value;
+
+      const { error } = await supabase.rpc('update_notification_preferences', params);
 
       if (error) throw error;
 

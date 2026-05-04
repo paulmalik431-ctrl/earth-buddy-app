@@ -1,4 +1,5 @@
 import { corsHeaders } from "../_shared/cors.ts";
+import { isCronAuthorized, unauthorizedResponse } from "../_shared/cronAuth.ts";
 
 // deno-lint-ignore-file no-explicit-any
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -45,6 +46,7 @@ function generateCertificateNumber(periodEnd: string, sequence: number): string 
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (!isCronAuthorized(req)) return unauthorizedResponse(corsHeaders);
 
   try {
     const periodEnd = new Date();
@@ -247,7 +249,8 @@ Deno.serve(async (req) => {
       });
     } catch (_) { /* ignore */ }
 
-    return new Response(JSON.stringify({ error: (e as Error).message }), {
+    console.error('[CarbonCredits] Fatal error:', e);
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

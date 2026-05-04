@@ -293,7 +293,8 @@ Deno.serve(async (req) => {
     );
   } catch (e) {
     console.error("Error in award-referral-boost:", e);
-    return new Response(JSON.stringify({ error: String(e) }), {
+    console.error('[award-referral-boost] Fatal:', e);
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
