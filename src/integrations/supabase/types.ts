@@ -2431,6 +2431,14 @@ export type Database = {
       }
       support_status: { Args: never; Returns: Json }
       try_lock_user_session: { Args: { p_user_id: string }; Returns: boolean }
+      update_notification_preferences: {
+        Args: {
+          p_email_enabled?: boolean
+          p_push_enabled?: boolean
+          p_sms_enabled?: boolean
+        }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user" | "partner"
