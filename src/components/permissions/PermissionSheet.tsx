@@ -44,7 +44,7 @@ const COPY: Record<PermissionKind, SheetCopy> = {
 
 const DENIED_COPY: Record<PermissionKind, string> = {
   location:
-    "Location access is needed to verify your green actions and earn EcoPoints. You can enable it anytime in your phone settings.",
+    "Location access lets Eco App verify your green actions and award EcoPoints. For example, walking 5,000 steps earns a daily bonus — but only with GPS confirmation. Enable location in Settings to unlock these features.",
   camera:
     "Camera access is needed to verify your tree planting. You can enable it anytime in your phone settings.",
   notifications:
