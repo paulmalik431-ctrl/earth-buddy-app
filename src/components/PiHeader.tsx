@@ -154,7 +154,7 @@ const PiHeaderContent = memo(() => {
   const displayBalance = numericBalance;
 
   return (
-    <div className="bg-background safe-top app-scroll-page">
+    <div className="flex-1 overflow-y-auto overflow-x-hidden bg-background safe-top pb-[var(--page-bottom-space)]">
       <div className="app-scroll-content pt-4 flex flex-col gap-3">
 
         {/* Header — Eco brand + bell + theme */}
