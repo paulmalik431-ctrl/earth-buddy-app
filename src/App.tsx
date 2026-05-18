@@ -101,11 +101,9 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
 }
 
 const TabShell = ({ children, skeleton }: { children: React.ReactNode; skeleton: React.ReactNode }) => (
-  <div className="bg-background app-scroll-page">
-    <Suspense fallback={<div className="bg-background app-scroll-page">{skeleton}</div>}>
-      {children}
-    </Suspense>
-  </div>
+  <Suspense fallback={<div className="flex-1 overflow-y-auto overflow-x-hidden bg-background">{skeleton}</div>}>
+    {children}
+  </Suspense>
 );
 
 function AppNav() {
