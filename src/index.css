@@ -169,7 +169,10 @@
   }
 
   #root {
-    min-height: 100dvh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
 
   /* Removed risky global .min-h-screen { overflow-y: auto } — caused
