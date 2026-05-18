@@ -183,7 +183,8 @@ function AppContent() {
           />
           <NotificationPermissionGate />
           <BrowserRouter>
-            <Routes>
+            <div className="h-[100dvh] bg-background overflow-hidden flex flex-col">
+              <Routes>
               {/* First-launch language picker */}
               <Route path="/language" element={
                 <Suspense fallback={<Spinner />}><LanguageSelect /></Suspense>
@@ -270,8 +271,9 @@ function AppContent() {
               <Route path="*" element={
                 <Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>
               } />
-            </Routes>
-            <AppNav />
+              </Routes>
+              <AppNav />
+            </div>
           </BrowserRouter>
         </TooltipProvider>
       </LanguageProvider>
