@@ -20,7 +20,7 @@ const COPY: Record<PermissionKind, SheetCopy> = {
     Icon: MapPin,
     title: "Allow Location Access",
     body:
-      "Eco App uses your location to verify green actions like walking and public transport journeys. Your location is never shared publicly.",
+      "Eco App uses your location only while you actively use Green Journey or Green Actions features. For example, when you tap Start Journey, GPS tracks your route to confirm whether you walked or took public transport — this determines your EcoPoints reward. Location data is never stored on our servers, shared with advertisers, or used outside these verified green action features.",
     primary: "Continue",
     secondary: "",
   },
@@ -44,7 +44,7 @@ const COPY: Record<PermissionKind, SheetCopy> = {
 
 const DENIED_COPY: Record<PermissionKind, string> = {
   location:
-    "Location access is needed to verify your green actions and earn EcoPoints. You can enable it anytime in your phone settings.",
+    "Location access lets Eco App verify your green actions and award EcoPoints. For example, walking 5,000 steps earns a daily bonus — but only with GPS confirmation. Enable location in Settings to unlock these features.",
   camera:
     "Camera access is needed to verify your tree planting. You can enable it anytime in your phone settings.",
   notifications:
