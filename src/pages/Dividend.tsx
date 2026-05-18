@@ -36,7 +36,7 @@ export default function Dividend() {
   }, [pool, greenScore]);
 
   return (
-    <div className="bg-background">
+    <div className="bg-background app-scroll-page">
       {/* Header */}
       <header className="px-5 pt-8 pb-6">
         <div className="flex items-center gap-2 mb-2">
