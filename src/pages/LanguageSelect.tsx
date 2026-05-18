@@ -73,7 +73,7 @@ const LanguageSelect = () => {
 
   return (
     <div
-      className="min-h-screen flex flex-col px-5 safe-top safe-bottom pt-8 pb-28 animate-fade-in"
+      className="min-h-screen flex flex-col px-5 safe-top pt-8 pb-40 animate-fade-in"
       style={{ background: "#000000" }}
     >
       {/* Header */}
