@@ -101,11 +101,9 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
 }
 
 const TabShell = ({ children, skeleton }: { children: React.ReactNode; skeleton: React.ReactNode }) => (
-  <div className="bg-background app-scroll-page">
-    <Suspense fallback={<div className="bg-background app-scroll-page">{skeleton}</div>}>
-      {children}
-    </Suspense>
-  </div>
+  <Suspense fallback={<div className="flex-1 overflow-y-auto overflow-x-hidden bg-background">{skeleton}</div>}>
+    {children}
+  </Suspense>
 );
 
 function AppNav() {
@@ -185,7 +183,8 @@ function AppContent() {
           />
           <NotificationPermissionGate />
           <BrowserRouter>
-            <Routes>
+            <div className="h-[100dvh] bg-background overflow-hidden flex flex-col">
+              <Routes>
               {/* First-launch language picker */}
               <Route path="/language" element={
                 <Suspense fallback={<Spinner />}><LanguageSelect /></Suspense>
@@ -272,8 +271,9 @@ function AppContent() {
               <Route path="*" element={
                 <Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>
               } />
-            </Routes>
-            <AppNav />
+              </Routes>
+              <AppNav />
+            </div>
           </BrowserRouter>
         </TooltipProvider>
       </LanguageProvider>

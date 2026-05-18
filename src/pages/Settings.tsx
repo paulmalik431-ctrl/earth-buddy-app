@@ -69,7 +69,7 @@ const Settings = () => {
   ];
 
   return (
-    <div className="bg-background app-scroll-page">
+    <div className="flex-1 overflow-y-auto overflow-x-hidden bg-background pb-[var(--page-bottom-space)]">
       <div className="sticky top-0 z-40 bg-card border-b border-border px-4 py-4">
         <div className="max-w-md mx-auto">
           <h1 className="text-2xl font-bold text-center text-foreground">Settings</h1>

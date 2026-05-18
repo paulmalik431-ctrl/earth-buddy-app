@@ -79,7 +79,7 @@ const Wallet = () => {
   const isRedeemable = streak >= REDEMPTION_DAYS;
 
   return (
-    <div className="bg-background app-scroll-page">
+    <div className="flex-1 overflow-y-auto overflow-x-hidden bg-background pb-[var(--page-bottom-space)]">
       <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-md border-b border-border/40">
         <div className="flex items-center gap-2 px-4 h-14">
           <button
