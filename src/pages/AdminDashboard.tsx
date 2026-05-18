@@ -219,7 +219,7 @@ const AdminDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#012E1A] to-[#001109] pb-24">
+    <div className="flex-1 overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#012E1A] to-[#001109] pb-[var(--page-bottom-space)]">
       {/* Header */}
       <div className="sticky top-0 z-40 bg-card border-b border-primary/20 px-4 py-4">
         <div className="max-w-7xl mx-auto">
