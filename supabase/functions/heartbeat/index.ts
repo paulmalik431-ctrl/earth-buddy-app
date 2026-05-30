@@ -150,7 +150,8 @@ Deno.serve(async (req) => {
       .update(updates)
       .eq("id", session.id);
     if (updErr) {
-      return new Response(JSON.stringify({ error: updErr.message }), {
+      console.error('[heartbeat] Update error:', updErr);
+      return new Response(JSON.stringify({ error: "Failed to update session" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

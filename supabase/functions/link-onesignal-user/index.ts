@@ -77,7 +77,8 @@ Deno.serve(async (req) => {
     );
 
   } catch (error) {
-    return new Response(JSON.stringify({ error: String(error) }), {
+    console.error('[link-onesignal-user] Error:', error);
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
