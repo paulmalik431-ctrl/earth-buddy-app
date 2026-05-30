@@ -19,9 +19,13 @@ interface PersistedState {
 }
 
 const todayKey = () => {
-  // Africa/Nairobi day boundary to match server RPC
-  const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Nairobi" }));
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Nairobi';
+  const d = new Date(new Date().toLocaleString('en-US', { timeZone: tz }));
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, '0'),
+    String(d.getDate()).padStart(2, '0')
+  ].join('-');
 };
 
 const loadPersisted = (): PersistedState => {
