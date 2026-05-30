@@ -34,7 +34,7 @@ export interface UseStreakReturn {
   useFreeze: () => Promise<StreakStatus | null>;
 }
 
-const TIMEZONE = 'Africa/Nairobi';
+const TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Nairobi';
 const CACHE_KEY = 'streak';
 
 const EMPTY_STATUS: StreakStatus = {
