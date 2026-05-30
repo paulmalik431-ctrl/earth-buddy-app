@@ -98,14 +98,11 @@ export const useTreePlanting = () => {
         const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
         const path = `${uid}/${Date.now()}_${hash.slice(0, 12)}.${ext}`;
 
-        const { error: upErr } = await supabase.storage
-          .from(BUCKET)
-          .upload(path, file, {
-            contentType: file.type || "image/jpeg",
-            upsert: false,
-            metadata: { lat: String(lat), lng: String(lng), hash },
-          } as any);
-        if (upErr) throw upErr;
+        const uploadPromise = uploadWithRetry(path, file);
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Upload timed out. Please try again.")), 30_000)
+        );
+        await Promise.race([uploadPromise, timeoutPromise]);
 
         const { data: signed } = await supabase.storage
           .from(BUCKET)
