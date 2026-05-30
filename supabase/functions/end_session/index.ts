@@ -164,8 +164,9 @@ Deno.serve(async (req) => {
         );
       }
       // Real error — do NOT return 200
+      console.error('[end_session] Atomic error:', atomicErr);
       return new Response(
-        JSON.stringify({ error: 'Failed to end session: ' + atomicErr.message }),
+        JSON.stringify({ error: 'Failed to end session' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

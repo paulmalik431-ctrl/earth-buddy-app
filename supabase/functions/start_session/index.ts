@@ -101,8 +101,9 @@ Deno.serve(async (req) => {
       .single();
 
     if (deviceErr || !upsertedDevice) {
+      console.error('[start_session] Device register error:', deviceErr);
       return new Response(
-        JSON.stringify({ error: "Failed to register device: " + (deviceErr?.message || "Unknown error") }),
+        JSON.stringify({ error: "Failed to register device" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -118,9 +119,9 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (cfgErr || !cfg) {
+      console.error('[start_session] Config error:', cfgErr);
       return new Response(JSON.stringify({
-        error: "Earning configuration is missing. Please create a mining_configs row in Supabase.",
-        details: cfgErr?.message,
+        error: "Earning configuration is unavailable",
       }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -158,8 +159,9 @@ Deno.serve(async (req) => {
           .eq("id", existingSession.id);
 
         if (updateHashErr) {
+          console.error('[start_session] Resume error:', updateHashErr);
           return new Response(
-            JSON.stringify({ error: "Failed to resume session: " + updateHashErr.message }),
+            JSON.stringify({ error: "Failed to resume session" }),
             { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
           );
         }
@@ -227,7 +229,8 @@ Deno.serve(async (req) => {
       .single();
 
     if (sessErr || !session) {
-      return new Response(JSON.stringify({ error: sessErr?.message || 'Failed to create session' }), {
+      console.error('[start_session] Create session error:', sessErr);
+      return new Response(JSON.stringify({ error: 'Failed to create session' }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

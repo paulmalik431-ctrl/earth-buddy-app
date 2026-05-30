@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
 
         if (updateError) {
           console.error("Error updating referral:", updateError);
-          return new Response(JSON.stringify({ error: updateError.message }), {
+          return new Response(JSON.stringify({ error: "Failed to update referral" }), {
             status: 400,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
 
         if (insertError) {
           console.error("Error inserting referral:", insertError);
-          return new Response(JSON.stringify({ error: insertError.message }), {
+          return new Response(JSON.stringify({ error: "Failed to create referral" }), {
             status: 400,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });

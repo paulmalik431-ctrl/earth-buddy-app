@@ -10,11 +10,24 @@ const supabase = createClient(
 )
 
 // Input validation schema
+const WithdrawalDetailsSchema = z.object({
+  account: z.string().max(64).optional(),
+  bank: z.string().max(100).optional(),
+  address: z.string().max(128).optional(),
+  network: z.string().max(32).optional(),
+  email: z.string().email().max(255).optional(),
+  phone: z.string().max(32).optional(),
+  name: z.string().max(100).optional(),
+}).strict().refine(
+  (v) => JSON.stringify(v).length < 2048,
+  { message: 'withdrawalDetails too large' }
+).optional()
+
 const AdRewardRequestSchema = z.object({
   action: z.enum(['watch_ad', 'get_balance', 'withdraw']),
   projectId: z.string().uuid().optional(),
-  withdrawalMethod: z.string().max(50).optional(),
-  withdrawalDetails: z.any().optional()
+  withdrawalMethod: z.enum(['bank', 'paypal', 'crypto', 'mpesa']).optional(),
+  withdrawalDetails: WithdrawalDetailsSchema
 })
 
 interface AdRewardRequest {
