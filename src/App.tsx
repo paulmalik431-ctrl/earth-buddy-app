@@ -257,9 +257,9 @@ function AppContent() {
                   <Suspense fallback={<PageSkeleton />}><Redeem /></Suspense>
                 </ProtectedRoute>
               } />
-              <Route path="/dividend" element={
+              <Route path="/impact" element={
                 <ProtectedRoute>
-                  <TabShell skeleton={<PageSkeleton />}><Dividend /></TabShell>
+                  <TabShell skeleton={<PageSkeleton />}><Impact /></TabShell>
                 </ProtectedRoute>
               } />
 
