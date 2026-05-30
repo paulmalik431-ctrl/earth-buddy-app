@@ -238,27 +238,35 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
                   </div>
 
                   <input
+                    id="tree-photo-input"
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
                     capture="environment"
-                    className="hidden"
+                    className="sr-only"
                     onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handlePhotoSelected(f);
+                      const file = e.target.files?.[0];
+                      if (file) void handlePhotoSelected(file);
+                      e.target.value = '';
                     }}
                   />
-                  <button
-                    onClick={handleOpenCamera}
-                    disabled={(step as Step) === "uploading" || submitting}
-                    className="w-full h-12 rounded-2xl bg-primary text-primary-foreground font-bold text-sm touch-manipulation active:scale-[0.98] inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                  <label
+                    htmlFor="tree-photo-input"
+                    aria-disabled={(step as Step) === "uploading" || submitting}
+                    className="w-full h-12 rounded-2xl bg-primary text-primary-foreground font-bold text-sm touch-manipulation active:scale-[0.98] inline-flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer aria-disabled:opacity-60 aria-disabled:pointer-events-none"
+                    onClick={(e) => {
+                      if (!wasGranted('camera')) {
+                        e.preventDefault();
+                        void cameraGate.request();
+                      }
+                    }}
                   >
                     {(step as Step) === "uploading" ? (
                       <><Loader2 className="w-4 h-4 animate-spin" /> Uploading…</>
                     ) : (
                       <><Upload className="w-4 h-4" /> Choose Tree Photo</>
                     )}
-                  </button>
+                  </label>
                   {stepError && <p className="text-xs text-destructive text-center">{stepError}</p>}
                 </div>
               )}
