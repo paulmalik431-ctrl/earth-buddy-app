@@ -24,6 +24,7 @@ const daysUntil = (iso: string) => {
 
 export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
   const { trees, loading, submitting, error, captureLocation, submitPlanting, submitFollowup } = useTreePlanting();
+  const { toast } = useToast();
 
   const [open, setOpen] = useState(false);
   const [showForest, setShowForest] = useState(false);
