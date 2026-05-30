@@ -587,6 +587,205 @@ export type Database = {
         }
         Relationships: []
       }
+      ecohub_comments: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          is_visible: boolean
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          is_visible?: boolean
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_visible?: boolean
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ecohub_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "ecohub_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ecohub_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "leaderboard_global_mv"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ecohub_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ecohub_follows: {
+        Row: {
+          created_at: string
+          follower_id: string
+          following_id: string
+        }
+        Insert: {
+          created_at?: string
+          follower_id: string
+          following_id: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          following_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ecohub_follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "leaderboard_global_mv"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ecohub_follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ecohub_follows_following_id_fkey"
+            columns: ["following_id"]
+            isOneToOne: false
+            referencedRelation: "leaderboard_global_mv"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ecohub_follows_following_id_fkey"
+            columns: ["following_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ecohub_likes: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ecohub_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "ecohub_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ecohub_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "leaderboard_global_mv"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ecohub_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ecohub_posts: {
+        Row: {
+          caption: string | null
+          challenge_id: string | null
+          comments_count: number
+          created_at: string
+          id: string
+          is_visible: boolean
+          likes_count: number
+          linked_action_id: string | null
+          media_thumbnail_url: string | null
+          media_type: string
+          media_url: string | null
+          post_type: string
+          user_id: string
+        }
+        Insert: {
+          caption?: string | null
+          challenge_id?: string | null
+          comments_count?: number
+          created_at?: string
+          id?: string
+          is_visible?: boolean
+          likes_count?: number
+          linked_action_id?: string | null
+          media_thumbnail_url?: string | null
+          media_type?: string
+          media_url?: string | null
+          post_type: string
+          user_id: string
+        }
+        Update: {
+          caption?: string | null
+          challenge_id?: string | null
+          comments_count?: number
+          created_at?: string
+          id?: string
+          is_visible?: boolean
+          likes_count?: number
+          linked_action_id?: string | null
+          media_thumbnail_url?: string | null
+          media_type?: string
+          media_url?: string | null
+          post_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ecohub_posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "leaderboard_global_mv"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ecohub_posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ecoin_purchases: {
         Row: {
           admin_notes: string | null

@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { Home, Users, Settings, Gift, Sparkles } from "lucide-react";
+import { Home, Users, Settings, Sparkles, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -17,7 +17,7 @@ export const BottomNav = () => {
 
   const navItems = [
     { href: "/home", labelKey: "nav.home", icon: Home },
-    { href: "/wallet", labelKey: "nav.wallet", icon: Gift, fallback: "Rewards" },
+    { href: "/ecohub", labelKey: "nav.ecohub", icon: Globe, fallback: "EcoHub" },
     { href: "/impact", labelKey: "nav.impact", icon: Sparkles, fallback: "Impact" },
     { href: "/team", labelKey: "nav.team", icon: Users },
     { href: "/settings", labelKey: "nav.settings", icon: Settings },
