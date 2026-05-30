@@ -38,7 +38,7 @@ const ResetPassword = lazyWithRetry(() => import("./pages/ResetPassword"), 'Rese
 
 const Wallet = lazyWithRetry(() => import("./pages/Wallet"), 'Wallet');
 const Redeem = lazyWithRetry(() => import("./pages/Redeem"), 'Redeem');
-const Dividend = lazyWithRetry(() => import("./pages/Dividend"), 'Dividend');
+const Impact = lazyWithRetry(() => import("./pages/Impact"), 'Impact');
 
 
 const queryClient = new QueryClient({
