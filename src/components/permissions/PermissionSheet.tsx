@@ -20,7 +20,7 @@ const COPY: Record<PermissionKind, SheetCopy> = {
     Icon: MapPin,
     title: "Allow Location Access",
     body:
-      "Eco App uses your location only while you actively use Green Journey or Green Actions features. For example, when you tap Start Journey, GPS tracks your route to confirm whether you walked or took public transport — this determines your EcoPoints reward. Location data is never stored on our servers, shared with advertisers, or used outside these verified green action features.",
+      "Eco App uses your location only while you use Green Journey or Green Actions. For example, when you tap Start Journey, GPS tracks your route to confirm whether you walked or took public transport — this determines your EcoPoints reward. Location is never stored on our servers or shared with third parties.",
     primary: "Continue",
     secondary: "",
   },
