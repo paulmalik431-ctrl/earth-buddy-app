@@ -378,16 +378,20 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
                       </p>
                     </div>
                     {!verified && (
-                      <button
-                        onClick={() => {
+                      <label
+                        htmlFor="tree-followup-input"
+                        aria-disabled={submitting}
+                        onClick={(e) => {
                           setFollowupTarget(t);
-                          setTimeout(() => followupInputRef.current?.click(), 50);
+                          if (!wasGranted('camera')) {
+                            e.preventDefault();
+                            void cameraGate.request();
+                          }
                         }}
-                        disabled={submitting}
-                        className="px-2.5 h-8 rounded-lg bg-primary text-primary-foreground text-[10px] font-bold touch-manipulation active:scale-[0.97] disabled:opacity-60"
+                        className="px-2.5 h-8 rounded-lg bg-primary text-primary-foreground text-[10px] font-bold touch-manipulation active:scale-[0.97] disabled:opacity-60 cursor-pointer inline-flex items-center aria-disabled:opacity-60 aria-disabled:pointer-events-none"
                       >
                         Follow-up
-                      </button>
+                      </label>
                     )}
                   </div>
                 );
