@@ -406,3 +406,22 @@
   .input-dark::placeholder { color: hsl(0 0% 42%); }
   .input-dark:focus { @apply border-primary ring-1 ring-primary; }
 }
+
+@keyframes feedIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.feed-enter {
+  animation: feedIn 0.2s ease-out both;
+}
+
+@keyframes likePopAnim {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.4); }
+  70%  { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+.like-pop {
+  animation: likePopAnim 0.3s ease;
+}
+

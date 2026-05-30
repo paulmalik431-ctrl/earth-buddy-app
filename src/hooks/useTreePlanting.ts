@@ -117,8 +117,24 @@ export const useTreePlanting = () => {
         });
         if (rpcErr) throw rpcErr;
 
+        // Viral loop: auto-post to EcoHub (non-critical)
+        try {
+          await supabase.from('ecohub_posts').insert({
+            user_id: uid,
+            post_type: 'tree_planting',
+            caption: 'Just planted a tree and earned EcoPoints for the planet!',
+            media_url: photoUrl,
+            media_type: 'image',
+            media_thumbnail_url: photoUrl,
+            linked_action_id: (data as any)?.planting_id,
+          } as any);
+        } catch {
+          /* auto-post is non-critical */
+        }
+
         await refresh();
         return data as { ecoin_awarded: number; planting_id: string };
+
       } catch (e: any) {
         const msg = e?.message ?? "Failed to submit planting";
         setError(msg);

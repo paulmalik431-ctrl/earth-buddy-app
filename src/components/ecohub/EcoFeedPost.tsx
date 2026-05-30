@@ -32,7 +32,7 @@ export const EcoFeedPost = memo(({ post, onLike }: EcoFeedPostProps) => {
   };
 
   return (
-    <article className="border-b border-border/50 px-4 py-3">
+    <article className="feed-enter border-b border-border/50 px-4 py-3">
       <header className="flex items-center gap-3 mb-2">
         <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-[11px] font-bold text-foreground overflow-hidden">
           {post.author_avatar_url ? (

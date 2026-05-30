@@ -239,9 +239,15 @@ const PiHeaderContent = memo(() => {
           )}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="text-2xl flex-shrink-0">
-              {isBroken ? "💔" : streak >= 365 ? "👑" : streak >= 100 ? "🏆" : streak >= 30 ? "🥇" : streak >= 7 ? "🔥" : streak > 0 ? "🔥" : "⛏️"}
+            <span
+              className={cn(
+                "text-2xl flex-shrink-0 transition-all",
+                streak >= 7 && !isBroken && "[filter:drop-shadow(0_0_8px_rgba(249,115,22,0.8))]"
+              )}
+            >
+              {isBroken ? "💔" : streak >= 365 ? "👑" : streak >= 100 ? "🏆" : streak >= 30 ? "🥇" : streak >= 7 ? "🔥" : streak > 0 ? "🔥" : "🌱"}
             </span>
+
             <div className="text-left min-w-0">
               <p className="text-sm font-bold text-foreground leading-tight truncate">
                 {isBroken
@@ -300,10 +306,14 @@ const PiHeaderContent = memo(() => {
               <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
                 Today
               </p>
-              <p className="font-mono text-[15px] font-bold text-foreground tabular-nums">
+              <p className={cn(
+                "font-mono text-[15px] font-bold tabular-nums text-primary",
+                isMining && "animate-pulse"
+              )}>
                 {miningRate.toFixed(4)}
               </p>
             </div>
+
             <StreakStatsCell
               isMining={isMining}
               streak={streak}
