@@ -16,11 +16,27 @@ export interface PlantedTree {
 const BUCKET = "tree-plantings";
 
 const sha256Hex = async (file: File | Blob): Promise<string> => {
+  await new Promise((r) => setTimeout(r, 0));
   const buf = await file.arrayBuffer();
   const hash = await crypto.subtle.digest("SHA-256", buf);
   return Array.from(new Uint8Array(hash))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+};
+
+
+const uploadWithRetry = async (path: string, file: File, maxRetries = 3) => {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    const { error } = await supabase.storage
+      .from(BUCKET)
+      .upload(path, file, {
+        contentType: file.type || "image/jpeg",
+        upsert: false,
+      });
+    if (!error) return;
+    if (attempt === maxRetries) throw error;
+    await new Promise((r) => setTimeout(r, 1000 * Math.pow(2, attempt - 1)));
+  }
 };
 
 const getCurrentPosition = (): Promise<GeolocationPosition> =>
@@ -82,14 +98,11 @@ export const useTreePlanting = () => {
         const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
         const path = `${uid}/${Date.now()}_${hash.slice(0, 12)}.${ext}`;
 
-        const { error: upErr } = await supabase.storage
-          .from(BUCKET)
-          .upload(path, file, {
-            contentType: file.type || "image/jpeg",
-            upsert: false,
-            metadata: { lat: String(lat), lng: String(lng), hash },
-          } as any);
-        if (upErr) throw upErr;
+        const uploadPromise = uploadWithRetry(path, file);
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Upload timed out. Please try again.")), 30_000)
+        );
+        await Promise.race([uploadPromise, timeoutPromise]);
 
         const { data: signed } = await supabase.storage
           .from(BUCKET)

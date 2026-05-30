@@ -38,7 +38,7 @@ const ResetPassword = lazyWithRetry(() => import("./pages/ResetPassword"), 'Rese
 
 const Wallet = lazyWithRetry(() => import("./pages/Wallet"), 'Wallet');
 const Redeem = lazyWithRetry(() => import("./pages/Redeem"), 'Redeem');
-const Dividend = lazyWithRetry(() => import("./pages/Dividend"), 'Dividend');
+const Impact = lazyWithRetry(() => import("./pages/Impact"), 'Impact');
 
 
 const queryClient = new QueryClient({
@@ -108,7 +108,7 @@ const TabShell = ({ children, skeleton }: { children: React.ReactNode; skeleton:
 
 function AppNav() {
   const location = useLocation();
-  const tabRoutes = ["/home", "/wallet", "/dividend", "/team", "/settings", "/profile"];
+  const tabRoutes = ["/home", "/wallet", "/impact", "/team", "/settings", "/profile"];
   const showNav = tabRoutes.some(r => location.pathname.startsWith(r));
   if (!showNav) return null;
   return <BottomNav />;
@@ -257,9 +257,9 @@ function AppContent() {
                   <Suspense fallback={<PageSkeleton />}><Redeem /></Suspense>
                 </ProtectedRoute>
               } />
-              <Route path="/dividend" element={
+              <Route path="/impact" element={
                 <ProtectedRoute>
-                  <TabShell skeleton={<PageSkeleton />}><Dividend /></TabShell>
+                  <TabShell skeleton={<PageSkeleton />}><Impact /></TabShell>
                 </ProtectedRoute>
               } />
 

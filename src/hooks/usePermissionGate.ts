@@ -110,11 +110,6 @@ export const usePermissionGate = (
   }, [kind]);
 
   const request = useCallback(async () => {
-    // 1) If already granted (cached OR native), skip the card and run callback
-    if (wasGranted(kind)) {
-      onGranted?.();
-      return;
-    }
     const native = await queryNative(kind);
     if (native === "granted") {
       markGranted(kind);
@@ -122,7 +117,10 @@ export const usePermissionGate = (
       onGranted?.();
       return;
     }
-    // 2) Honor 24h snooze
+    if (wasGranted(kind) && native === "denied") {
+      markDenied(kind);
+      setStatus("denied");
+    }
     if (isSnoozed(kind)) {
       setStatus("snoozed");
       return;
