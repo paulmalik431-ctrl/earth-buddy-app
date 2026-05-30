@@ -71,17 +71,12 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
   });
 
   const cameraGate = usePermissionGate("camera", () => {
-    fileInputRef.current?.click();
+    toast({ description: "Camera access granted — tap the button to take your photo." });
   });
 
   const handleCaptureLocation = () => {
     // Show explanation card before triggering native location prompt
     void locationGate.request();
-  };
-
-  const handleOpenCamera = () => {
-    // Show explanation card before triggering native camera prompt
-    void cameraGate.request();
   };
 
   const handlePhotoSelected = async (file: File) => {
