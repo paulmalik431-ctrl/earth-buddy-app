@@ -108,7 +108,7 @@ const TabShell = ({ children, skeleton }: { children: React.ReactNode; skeleton:
 
 function AppNav() {
   const location = useLocation();
-  const tabRoutes = ["/home", "/wallet", "/dividend", "/team", "/settings", "/profile"];
+  const tabRoutes = ["/home", "/wallet", "/impact", "/team", "/settings", "/profile"];
   const showNav = tabRoutes.some(r => location.pathname.startsWith(r));
   if (!showNav) return null;
   return <BottomNav />;
