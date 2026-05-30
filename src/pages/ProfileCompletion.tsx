@@ -11,6 +11,50 @@ import { z } from "zod";
 const nameSchema = z.string().trim().min(1, { message: "Name is required" }).max(100);
 const countrySchema = z.string().length(2, { message: "Please select a country" });
 
+// Best-effort mapping from common IANA timezones to ISO-2 country codes.
+const TZ_TO_COUNTRY: Record<string, string> = {
+  "Africa/Nairobi": "KE", "Africa/Lagos": "NG", "Africa/Johannesburg": "ZA",
+  "Africa/Cairo": "EG", "Africa/Accra": "GH", "Africa/Casablanca": "MA",
+  "Africa/Algiers": "DZ", "Africa/Addis_Ababa": "ET", "Africa/Dar_es_Salaam": "TZ",
+  "Africa/Kampala": "UG", "Africa/Kigali": "RW", "Africa/Tunis": "TN",
+  "America/New_York": "US", "America/Chicago": "US", "America/Denver": "US",
+  "America/Los_Angeles": "US", "America/Phoenix": "US", "America/Anchorage": "US",
+  "America/Toronto": "CA", "America/Vancouver": "CA", "America/Montreal": "CA",
+  "America/Mexico_City": "MX", "America/Sao_Paulo": "BR", "America/Buenos_Aires": "AR",
+  "America/Bogota": "CO", "America/Lima": "PE", "America/Santiago": "CL",
+  "Europe/London": "GB", "Europe/Dublin": "IE", "Europe/Paris": "FR",
+  "Europe/Berlin": "DE", "Europe/Madrid": "ES", "Europe/Rome": "IT",
+  "Europe/Amsterdam": "NL", "Europe/Brussels": "BE", "Europe/Lisbon": "PT",
+  "Europe/Stockholm": "SE", "Europe/Oslo": "NO", "Europe/Copenhagen": "DK",
+  "Europe/Helsinki": "FI", "Europe/Warsaw": "PL", "Europe/Athens": "GR",
+  "Europe/Vienna": "AT", "Europe/Zurich": "CH", "Europe/Moscow": "RU",
+  "Europe/Istanbul": "TR", "Europe/Kyiv": "UA", "Europe/Bucharest": "RO",
+  "Asia/Dubai": "AE", "Asia/Qatar": "QA", "Asia/Riyadh": "SA",
+  "Asia/Jerusalem": "IL", "Asia/Tehran": "IR", "Asia/Karachi": "PK",
+  "Asia/Kolkata": "IN", "Asia/Calcutta": "IN", "Asia/Dhaka": "BD",
+  "Asia/Bangkok": "TH", "Asia/Singapore": "SG", "Asia/Kuala_Lumpur": "MY",
+  "Asia/Jakarta": "ID", "Asia/Manila": "PH", "Asia/Ho_Chi_Minh": "VN",
+  "Asia/Hong_Kong": "HK", "Asia/Taipei": "TW", "Asia/Shanghai": "CN",
+  "Asia/Tokyo": "JP", "Asia/Seoul": "KR",
+  "Australia/Sydney": "AU", "Australia/Melbourne": "AU", "Australia/Perth": "AU",
+  "Pacific/Auckland": "NZ",
+};
+
+const detectCountryFromEnv = (): string => {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz && TZ_TO_COUNTRY[tz]) return TZ_TO_COUNTRY[tz];
+  } catch {}
+  try {
+    const lang = navigator.language || (navigator as any).userLanguage;
+    if (lang && lang.includes("-")) {
+      const cc = lang.split("-")[1]?.toUpperCase();
+      if (cc && cc.length === 2) return cc;
+    }
+  } catch {}
+  return "";
+};
+
 const ProfileCompletion = () => {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -21,8 +65,12 @@ const ProfileCompletion = () => {
 
   useEffect(() => {
     document.title = "Complete Your Profile – Eco App";
+    // Pre-fill country from device timezone / locale
+    const detected = detectCountryFromEnv();
+    if (detected) setCountry(detected);
     checkExistingProfile();
   }, []);
+
 
   const checkExistingProfile = async () => {
     try {
