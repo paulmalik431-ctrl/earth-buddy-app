@@ -400,15 +400,16 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
             </div>
 
             <input
+              id="tree-followup-input"
               ref={followupInputRef}
               type="file"
               accept="image/*"
               capture="environment"
-              className="hidden"
+              className="sr-only"
               onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) handleFollowupPhoto(f);
-                if (followupInputRef.current) followupInputRef.current.value = "";
+                const file = e.target.files?.[0];
+                if (file) void handleFollowupPhoto(file);
+                e.target.value = '';
               }}
             />
           </div>
