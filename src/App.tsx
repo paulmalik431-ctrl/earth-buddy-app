@@ -263,6 +263,11 @@ function AppContent() {
                   <TabShell skeleton={<PageSkeleton />}><Impact /></TabShell>
                 </ProtectedRoute>
               } />
+              <Route path="/ecohub" element={
+                <ProtectedRoute>
+                  <TabShell skeleton={<PageSkeleton />}><EcoHub /></TabShell>
+                </ProtectedRoute>
+              } />
 
               {/* Public info pages */}
               <Route path="/privacy-policy" element={
