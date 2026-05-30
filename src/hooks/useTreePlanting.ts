@@ -16,11 +16,27 @@ export interface PlantedTree {
 const BUCKET = "tree-plantings";
 
 const sha256Hex = async (file: File | Blob): Promise<string> => {
+  await new Promise((r) => setTimeout(r, 0));
   const buf = await file.arrayBuffer();
   const hash = await crypto.subtle.digest("SHA-256", buf);
   return Array.from(new Uint8Array(hash))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+};
+
+const BUCKET_NAME = "tree-plantings";
+const uploadWithRetry = async (path: string, file: File, maxRetries = 3) => {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    const { error } = await supabase.storage
+      .from(BUCKET_NAME)
+      .upload(path, file, {
+        contentType: file.type || "image/jpeg",
+        upsert: false,
+      });
+    if (!error) return;
+    if (attempt === maxRetries) throw error;
+    await new Promise((r) => setTimeout(r, 1000 * Math.pow(2, attempt - 1)));
+  }
 };
 
 const getCurrentPosition = (): Promise<GeolocationPosition> =>
