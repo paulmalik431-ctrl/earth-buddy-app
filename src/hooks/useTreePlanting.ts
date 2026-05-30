@@ -28,7 +28,7 @@ const sha256Hex = async (file: File | Blob): Promise<string> => {
 const uploadWithRetry = async (path: string, file: File, maxRetries = 3) => {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     const { error } = await supabase.storage
-      .from(BUCKET_NAME)
+      .from(BUCKET)
       .upload(path, file, {
         contentType: file.type || "image/jpeg",
         upsert: false,
