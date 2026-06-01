@@ -140,11 +140,10 @@ export async function logNotificationEvent(
     const uid = session?.user?.id;
     if (!uid) return;
 
-    await supabase.from('notification_events').insert({
-      user_id: uid,
-      event_type: eventType,
-      channel,
-      meta: meta || {},
+    await supabase.rpc('log_notification_event' as any, {
+      p_event_type: eventType,
+      p_channel: channel ?? null,
+      p_meta: (meta || {}) as any,
     });
   } catch (error) {
     console.error('[Push] Failed to log event:', error);

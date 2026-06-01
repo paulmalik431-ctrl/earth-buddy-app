@@ -2569,6 +2569,29 @@ export type Database = {
         Args: { p_amount: number; p_user_id: string }
         Returns: undefined
       }
+      log_notification_event: {
+        Args: { p_channel?: string; p_event_type: string; p_meta?: Json }
+        Returns: undefined
+      }
+      partner_list_redemptions: {
+        Args: { p_station_id: string }
+        Returns: {
+          country_code: string
+          created_at: string
+          ecoin_amount: number
+          expires_at: string
+          fuel_price_at_redemption: number
+          id: string
+          liters: number
+          status: string
+          verified_at: string
+          voucher_code: string
+        }[]
+      }
+      partner_verify_redemption: {
+        Args: { p_station_id: string; p_voucher_code: string }
+        Returns: Json
+      }
       record_green_journey: {
         Args: {
           p_avg_speed_kmh: number
