@@ -128,10 +128,14 @@
   * { @apply border-border; }
 
   html, body {
-    min-height: 100dvh;
-    height: 100%;
-    overflow-x: hidden;
+    height: 100dvh;
+    overflow: hidden;
   }
+
+  /* Safe area support for iPhone X+ and iPad */
+  .safe-area-pb { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .safe-area-pt { padding-top: env(safe-area-inset-top, 0px); }
+  .page-content { padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); }
 
   :root {
     --bottom-nav-height: 74px;
