@@ -93,7 +93,7 @@ export const useStepCounter = (): UseStepCounterResult => {
       const { data, error } = await supabase.rpc("record_step_progress" as any, {
         p_steps: Math.floor(steps),
         p_gps_displacement_meters: Math.floor(meters),
-        p_timezone: "Africa/Nairobi",
+        p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Nairobi",
       });
       if (error) return;
       const result = data as any;
