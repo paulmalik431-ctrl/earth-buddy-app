@@ -211,6 +211,19 @@ Deno.serve(async (req) => {
       .eq("user_id", uid);
     const isFirstSession = (sessionCount || 0) === 0;
 
+    // Look up current streak day so multiplier is correct from day 1 of session
+    let currentStreakDay = 1;
+    try {
+      const { data: streakData } = await supabaseAdmin.rpc(
+        'streak_status_simple' as any,
+        { p_timezone: 'UTC' }
+      );
+      const sd = (streakData as any)?.current_streak_days;
+      if (typeof sd === 'number' && sd > 0) currentStreakDay = sd;
+    } catch (e) {
+      console.warn('[start_session] streak lookup failed:', e);
+    }
+
     // Create new session
     const { data: session, error: sessErr } = await supabaseAdmin
       .from("mining_sessions")
@@ -220,7 +233,7 @@ Deno.serve(async (req) => {
         session_token_hash: tokenHash,
         started_at: now.toISOString(),
         ends_at: endsAt.toISOString(),
-        streak_day: 1,
+        streak_day: currentStreakDay,
         boost_multiplier: 1,
         status: 'active',
         mining_session_number: session_number,
