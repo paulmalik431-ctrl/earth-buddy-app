@@ -211,10 +211,11 @@ Deno.serve(async (req) => {
       .eq("user_id", uid);
     const isFirstSession = (sessionCount || 0) === 0;
 
-    // Look up current streak day so multiplier is correct from day 1 of session
+    // Look up current streak day so multiplier is correct from day 1 of session.
+    // Use the auth-scoped client so auth.uid() resolves to the caller.
     let currentStreakDay = 1;
     try {
-      const { data: streakData } = await supabaseAdmin.rpc(
+      const { data: streakData } = await supabaseAuth.rpc(
         'streak_status_simple' as any,
         { p_timezone: 'UTC' }
       );
