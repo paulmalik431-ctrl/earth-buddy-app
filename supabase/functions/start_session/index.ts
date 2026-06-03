@@ -260,7 +260,7 @@ Deno.serve(async (req) => {
       last_activity_at: now.toISOString(),
     }, { onConflict: 'user_id' });
 
-    const streakMult = 1 + Math.min(1 * Number(cfg.streak_step_pct), Number(cfg.streak_cap_pct));
+    const streakMult = 1 + Math.min(currentStreakDay * Number(cfg.streak_step_pct), Number(cfg.streak_cap_pct));
     const effectiveMultiplier = streakMult * Number(cfg.seasonal_multiplier);
     const effectiveRatePerHour = Number(cfg.base_rate_per_hour) * effectiveMultiplier;
 
