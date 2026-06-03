@@ -128,6 +128,28 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Dynamic emission schedule
+    const E1 = 200_600_000_000; // Year 1 annual pool
+    const HALVING = 0.70;
+    const emissionYear = (cfg as any).emission_year || 1;
+
+    // Annual pool for current year
+    const annualPool = E1 * Math.pow(HALVING, emissionYear - 1);
+
+    // Daily pool
+    const dailyPool = annualPool / 365;
+
+    // Get today's active user count
+    const { count: activeUsers } = await supabaseAdmin
+      .from('mining_sessions')
+      .select('user_id', { count: 'exact', head: true })
+      .eq('status', 'active');
+
+    // Per-user hourly rate
+    const effectiveUsers = Math.max(activeUsers || 1, 1000);
+    const dailyRatePerUser = dailyPool / effectiveUsers;
+    const base = dailyRatePerUser / 24; // per hour
+
     const token = crypto.randomUUID() + "_" + crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
     const tokenHash = await sha256Hex(token);
 
