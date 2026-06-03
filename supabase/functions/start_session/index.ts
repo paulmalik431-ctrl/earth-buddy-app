@@ -211,6 +211,20 @@ Deno.serve(async (req) => {
       .eq("user_id", uid);
     const isFirstSession = (sessionCount || 0) === 0;
 
+    // Look up current streak day so multiplier is correct from day 1 of session.
+    // Use the auth-scoped client so auth.uid() resolves to the caller.
+    let currentStreakDay = 1;
+    try {
+      const { data: streakData } = await supabaseAuth.rpc(
+        'streak_status_simple' as any,
+        { p_timezone: 'UTC' }
+      );
+      const sd = (streakData as any)?.current_streak_days;
+      if (typeof sd === 'number' && sd > 0) currentStreakDay = sd;
+    } catch (e) {
+      console.warn('[start_session] streak lookup failed:', e);
+    }
+
     // Create new session
     const { data: session, error: sessErr } = await supabaseAdmin
       .from("mining_sessions")
@@ -220,7 +234,7 @@ Deno.serve(async (req) => {
         session_token_hash: tokenHash,
         started_at: now.toISOString(),
         ends_at: endsAt.toISOString(),
-        streak_day: 1,
+        streak_day: currentStreakDay,
         boost_multiplier: 1,
         status: 'active',
         mining_session_number: session_number,
@@ -247,7 +261,7 @@ Deno.serve(async (req) => {
       last_activity_at: now.toISOString(),
     }, { onConflict: 'user_id' });
 
-    const streakMult = 1 + Math.min(1 * Number(cfg.streak_step_pct), Number(cfg.streak_cap_pct));
+    const streakMult = 1 + Math.min(currentStreakDay * Number(cfg.streak_step_pct), Number(cfg.streak_cap_pct));
     const effectiveMultiplier = streakMult * Number(cfg.seasonal_multiplier);
     const effectiveRatePerHour = Number(cfg.base_rate_per_hour) * effectiveMultiplier;
 

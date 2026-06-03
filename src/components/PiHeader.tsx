@@ -87,6 +87,17 @@ const PiHeaderContent = memo(() => {
   const isMountedRef = useRef(true);
   useEffect(() => { isMountedRef.current = true; return () => { isMountedRef.current = false; }; }, []);
 
+  // Fix 5: refresh streak ~1.5s after a mining session ends
+  const prevIsMiningRef = useRef(isMining);
+  useEffect(() => {
+    if (prevIsMiningRef.current === true && isMining === false) {
+      const t = setTimeout(() => { void fetchStreak(); }, 1500);
+      prevIsMiningRef.current = isMining;
+      return () => clearTimeout(t);
+    }
+    prevIsMiningRef.current = isMining;
+  }, [isMining, fetchStreak]);
+
   // When the authenticated user changes, immediately reset balance to that
   // user's cached value (or null) — never show the previous user's balance.
   useEffect(() => {
@@ -221,6 +232,14 @@ const PiHeaderContent = memo(() => {
 
           </div>
         </div>
+
+        {/* At-risk streak warning */}
+        {atRisk && !isBroken && (
+          <div className="flex items-center gap-2 px-4 py-2 bg-orange-500/10 border border-orange-500/30 rounded-xl text-sm text-orange-400">
+            <span>⚠</span>
+            <span>Complete a session today to keep your streak!</span>
+          </div>
+        )}
 
         {/* DEDICATED STREAK ROW */}
         <button

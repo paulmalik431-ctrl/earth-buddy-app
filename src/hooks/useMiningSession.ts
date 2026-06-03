@@ -375,6 +375,17 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
         onReward(earnedAmount);
       }
 
+      // Update streak after session completes — non-critical
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Nairobi';
+        await supabase.rpc('streak_checkin_simple' as any, { p_timezone: tz });
+        const { data: streakData } = await supabase.rpc('streak_status_simple' as any, { p_timezone: tz });
+        const newStreak = (streakData as any)?.current_streak_days;
+        if (onStreakUpdate && typeof newStreak === 'number') onStreakUpdate(newStreak);
+      } catch (e) {
+        console.warn('[Streak] Post-session checkin failed:', e);
+      }
+
     } catch (error) {
       console.error('Error stopping mining:', error);
       toast({
