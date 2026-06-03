@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
     // has_role() which the authenticated role cannot EXECUTE, returning 42501.
     const { data: cfg, error: cfgErr } = await supabaseAdmin
       .from("mining_configs")
-      .select("base_rate_per_hour, session_length_hours, streak_step_pct, streak_cap_pct, seasonal_multiplier")
+      .select("base_rate_per_hour, session_length_hours, streak_step_pct, streak_cap_pct, seasonal_multiplier, emission_year")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();

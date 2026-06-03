@@ -1,0 +1,1 @@
+ALTER TABLE public.mining_configs ADD COLUMN IF NOT EXISTS emission_year INT NOT NULL DEFAULT 1;
