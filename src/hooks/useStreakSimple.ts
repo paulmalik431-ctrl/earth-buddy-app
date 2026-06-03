@@ -84,7 +84,7 @@ export function useStreakSimple(): UseStreakReturn {
     if (!mountedRef.current) return;
     setStatus(data);
     setIsLoading(false);
-    setUserCache(userIdRef.current, CACHE_KEY, data.current_streak_days, { ttl: 300000 });
+    setUserCache(userIdRef.current, CACHE_KEY, data.current_streak_days, { ttl: 30000 });
   }, []);
 
   const callRpc = useCallback(async (
