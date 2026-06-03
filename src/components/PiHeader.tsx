@@ -87,6 +87,17 @@ const PiHeaderContent = memo(() => {
   const isMountedRef = useRef(true);
   useEffect(() => { isMountedRef.current = true; return () => { isMountedRef.current = false; }; }, []);
 
+  // Fix 5: refresh streak ~1.5s after a mining session ends
+  const prevIsMiningRef = useRef(isMining);
+  useEffect(() => {
+    if (prevIsMiningRef.current === true && isMining === false) {
+      const t = setTimeout(() => { void fetchStreak(); }, 1500);
+      prevIsMiningRef.current = isMining;
+      return () => clearTimeout(t);
+    }
+    prevIsMiningRef.current = isMining;
+  }, [isMining, fetchStreak]);
+
   // When the authenticated user changes, immediately reset balance to that
   // user's cached value (or null) — never show the previous user's balance.
   useEffect(() => {
