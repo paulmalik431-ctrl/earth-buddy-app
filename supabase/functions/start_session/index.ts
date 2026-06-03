@@ -204,13 +204,13 @@ Deno.serve(async (req) => {
           Number(cfg.streak_cap_pct)
         );
         const effectiveMultiplier = streakMult * Number(cfg.seasonal_multiplier);
-        const effectiveRatePerHour = Number(cfg.base_rate_per_hour) * effectiveMultiplier;
+        const effectiveRatePerHour = base * effectiveMultiplier;
 
         return new Response(
           JSON.stringify({
             session_token: freshToken,
             session: existingSession,
-            base_rate_per_hour: Number(cfg.base_rate_per_hour),
+            base_rate_per_hour: base,
             effective_multiplier: effectiveMultiplier,
             effective_rate_per_hour: effectiveRatePerHour,
             session_length_hours: Number(cfg.session_length_hours),
@@ -285,13 +285,13 @@ Deno.serve(async (req) => {
 
     const streakMult = 1 + Math.min(currentStreakDay * Number(cfg.streak_step_pct), Number(cfg.streak_cap_pct));
     const effectiveMultiplier = streakMult * Number(cfg.seasonal_multiplier);
-    const effectiveRatePerHour = Number(cfg.base_rate_per_hour) * effectiveMultiplier;
+    const effectiveRatePerHour = base * effectiveMultiplier;
 
     return new Response(
       JSON.stringify({
         session_token: token,
         session: session,
-        base_rate_per_hour: Number(cfg.base_rate_per_hour),
+        base_rate_per_hour: base,
         effective_multiplier: effectiveMultiplier,
         effective_rate_per_hour: effectiveRatePerHour,
         session_length_hours: Number(cfg.session_length_hours),
