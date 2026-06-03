@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
     // has_role() which the authenticated role cannot EXECUTE, returning 42501.
     const { data: cfg, error: cfgErr } = await supabaseAdmin
       .from("mining_configs")
-      .select("base_rate_per_hour, session_length_hours, streak_step_pct, streak_cap_pct, seasonal_multiplier")
+      .select("base_rate_per_hour, session_length_hours, streak_step_pct, streak_cap_pct, seasonal_multiplier, emission_year")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -127,6 +127,28 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Dynamic emission schedule
+    const E1 = 200_600_000_000; // Year 1 annual pool
+    const HALVING = 0.70;
+    const emissionYear = (cfg as any).emission_year || 1;
+
+    // Annual pool for current year
+    const annualPool = E1 * Math.pow(HALVING, emissionYear - 1);
+
+    // Daily pool
+    const dailyPool = annualPool / 365;
+
+    // Get today's active user count
+    const { count: activeUsers } = await supabaseAdmin
+      .from('mining_sessions')
+      .select('user_id', { count: 'exact', head: true })
+      .eq('status', 'active');
+
+    // Per-user hourly rate
+    const effectiveUsers = Math.max(activeUsers || 1, 1000);
+    const dailyRatePerUser = dailyPool / effectiveUsers;
+    const base = dailyRatePerUser / 24; // per hour
 
     const token = crypto.randomUUID() + "_" + crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
     const tokenHash = await sha256Hex(token);
@@ -182,13 +204,13 @@ Deno.serve(async (req) => {
           Number(cfg.streak_cap_pct)
         );
         const effectiveMultiplier = streakMult * Number(cfg.seasonal_multiplier);
-        const effectiveRatePerHour = Number(cfg.base_rate_per_hour) * effectiveMultiplier;
+        const effectiveRatePerHour = base * effectiveMultiplier;
 
         return new Response(
           JSON.stringify({
             session_token: freshToken,
             session: existingSession,
-            base_rate_per_hour: Number(cfg.base_rate_per_hour),
+            base_rate_per_hour: base,
             effective_multiplier: effectiveMultiplier,
             effective_rate_per_hour: effectiveRatePerHour,
             session_length_hours: Number(cfg.session_length_hours),
@@ -263,13 +285,13 @@ Deno.serve(async (req) => {
 
     const streakMult = 1 + Math.min(currentStreakDay * Number(cfg.streak_step_pct), Number(cfg.streak_cap_pct));
     const effectiveMultiplier = streakMult * Number(cfg.seasonal_multiplier);
-    const effectiveRatePerHour = Number(cfg.base_rate_per_hour) * effectiveMultiplier;
+    const effectiveRatePerHour = base * effectiveMultiplier;
 
     return new Response(
       JSON.stringify({
         session_token: token,
         session: session,
-        base_rate_per_hour: Number(cfg.base_rate_per_hour),
+        base_rate_per_hour: base,
         effective_multiplier: effectiveMultiplier,
         effective_rate_per_hour: effectiveRatePerHour,
         session_length_hours: Number(cfg.session_length_hours),

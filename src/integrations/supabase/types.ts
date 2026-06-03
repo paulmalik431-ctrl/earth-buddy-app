@@ -1195,6 +1195,7 @@ export type Database = {
           boost_multiplier: number
           created_at: string
           daily_cap_points: number
+          emission_year: number
           id: string
           interstitial_freq_end: number
           interstitial_freq_start: number
@@ -1214,6 +1215,7 @@ export type Database = {
           boost_multiplier?: number
           created_at?: string
           daily_cap_points?: number
+          emission_year?: number
           id?: string
           interstitial_freq_end?: number
           interstitial_freq_start?: number
@@ -1233,6 +1235,7 @@ export type Database = {
           boost_multiplier?: number
           created_at?: string
           daily_cap_points?: number
+          emission_year?: number
           id?: string
           interstitial_freq_end?: number
           interstitial_freq_start?: number
