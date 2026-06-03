@@ -88,17 +88,26 @@ export function useStreakSimple(): UseStreakReturn {
   }, []);
 
   const callRpc = useCallback(async (
-    fn: string
+    fn: string,
+    maxRetries = 3
   ): Promise<StreakStatus | null> => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return null;
-    const { data, error } = await supabase.rpc(
-      fn as any, { p_timezone: TIMEZONE }
-    );
-    if (error) { console.error(`[Streak] ${fn}:`, error); return null; }
-    const result = data as unknown as StreakStatus;
-    if (result?.error) { console.error(`[Streak] ${fn}:`, result.error); return null; }
-    return result;
+
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Nairobi';
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      const { data, error } = await supabase.rpc(fn as any, { p_timezone: tz });
+      if (!error) {
+        const result = data as unknown as StreakStatus;
+        if (!result?.error) return result;
+      }
+      console.warn(`[Streak] ${fn} attempt ${attempt} failed:`, error);
+      if (attempt < maxRetries) {
+        await new Promise(r => setTimeout(r, 500 * Math.pow(2, attempt - 1)));
+      }
+    }
+    return null;
   }, []);
 
   const fetchStreak = useCallback(async () => {
