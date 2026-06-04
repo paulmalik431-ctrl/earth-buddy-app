@@ -157,10 +157,10 @@ export function useEcoFeed() {
           });
         if (upErr) throw upErr;
 
-        const { data: signed } = await supabase.storage
+        const { data: pub } = supabase.storage
           .from('ecohub-media')
-          .createSignedUrl(path, 60 * 60 * 24 * 365);
-        mediaUrl = signed?.signedUrl ?? null;
+          .getPublicUrl(path);
+        mediaUrl = pub?.publicUrl ?? null;
         mediaThumbnailUrl = mediaType === 'image' ? mediaUrl : null;
       }
 
