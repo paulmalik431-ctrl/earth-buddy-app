@@ -2621,6 +2621,15 @@ export type Database = {
         Returns: Json
       }
       recover_mining_streak: { Args: { p_user_id: string }; Returns: Json }
+      set_phone_otp: {
+        Args: {
+          p_code: string
+          p_expires_at: string
+          p_phone: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       streak_checkin: { Args: { p_timezone?: string }; Returns: Json }
       streak_checkin_simple: { Args: { p_timezone?: string }; Returns: Json }
       streak_recover: { Args: { p_timezone?: string }; Returns: Json }
@@ -2662,6 +2671,10 @@ export type Database = {
           p_push_enabled?: boolean
           p_sms_enabled?: boolean
         }
+        Returns: Json
+      }
+      verify_phone_otp: {
+        Args: { p_code: string; p_phone: string; p_user_id: string }
         Returns: Json
       }
     }

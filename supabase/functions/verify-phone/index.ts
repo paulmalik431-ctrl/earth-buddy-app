@@ -89,17 +89,20 @@ Deno.serve(async (req) => {
       const expiresAt = new Date();
       expiresAt.setMinutes(expiresAt.getMinutes() + 10); // 10 minute expiry
 
-      // Store OTP in server-only phone_verifications table (not user-readable)
-      await supabase
-        .from('phone_verifications')
-        .upsert({
-          user_id: userId,
-          phone_e164: body.phone,
-          verification_code: otp,
-          expires_at: expiresAt.toISOString(),
-          attempts: 0,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: 'user_id' });
+      // Store hashed OTP via SECURITY DEFINER RPC (plaintext never persisted)
+      const { error: hashErr } = await supabase.rpc('set_phone_otp', {
+        p_user_id: userId,
+        p_phone: body.phone,
+        p_code: otp,
+        p_expires_at: expiresAt.toISOString(),
+      });
+      if (hashErr) {
+        console.error('[SMS] Failed to store OTP hash:', hashErr);
+        return new Response(
+          JSON.stringify({ error: 'Failed to prepare verification' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
 
       // Send SMS via Twilio
       const smsResponse = await fetch(
