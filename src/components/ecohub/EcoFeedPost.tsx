@@ -55,8 +55,23 @@ export const EcoFeedPost = memo(({ post, onLike }: EcoFeedPostProps) => {
       </header>
 
       {post.media_url && post.media_type === 'image' && (
-        <div className="rounded-2xl overflow-hidden mb-2 bg-muted">
-          <img src={post.media_url} alt="" className="w-full max-h-[420px] object-cover" loading="lazy" />
+        <div className="rounded-2xl overflow-hidden mb-2 bg-muted w-full aspect-[4/3]">
+          {imgError ? (
+            <div className="w-full h-full flex flex-col items-center justify-center bg-muted text-muted-foreground gap-2">
+              <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center">
+                <TreePine className="w-5 h-5 text-green-500" />
+              </div>
+              <p className="text-xs">Tree planting photo</p>
+            </div>
+          ) : (
+            <img
+              src={post.media_url}
+              alt="Climate action"
+              className="w-full h-full object-cover"
+              loading="lazy"
+              onError={() => setImgError(true)}
+            />
+          )}
         </div>
       )}
 
