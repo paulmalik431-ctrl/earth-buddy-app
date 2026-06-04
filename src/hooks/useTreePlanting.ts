@@ -106,7 +106,7 @@ export const useTreePlanting = () => {
 
         const { data: signed } = await supabase.storage
           .from(BUCKET)
-          .createSignedUrl(path, 60 * 60 * 24 * 365);
+          .createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
         const photoUrl = signed?.signedUrl ?? path;
 
         const { data, error: rpcErr } = await supabase.rpc("submit_planting" as any, {
@@ -166,7 +166,7 @@ export const useTreePlanting = () => {
 
         const { data: signed } = await supabase.storage
           .from(BUCKET)
-          .createSignedUrl(path, 60 * 60 * 24 * 365);
+          .createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
         const photoUrl = signed?.signedUrl ?? path;
 
         let curLat: number | null = null;
