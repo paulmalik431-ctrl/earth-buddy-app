@@ -89,17 +89,20 @@ Deno.serve(async (req) => {
       const expiresAt = new Date();
       expiresAt.setMinutes(expiresAt.getMinutes() + 10); // 10 minute expiry
 
-      // Store OTP in server-only phone_verifications table (not user-readable)
-      await supabase
-        .from('phone_verifications')
-        .upsert({
-          user_id: userId,
-          phone_e164: body.phone,
-          verification_code: otp,
-          expires_at: expiresAt.toISOString(),
-          attempts: 0,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: 'user_id' });
+      // Store hashed OTP via SECURITY DEFINER RPC (plaintext never persisted)
+      const { error: hashErr } = await supabase.rpc('set_phone_otp', {
+        p_user_id: userId,
+        p_phone: body.phone,
+        p_code: otp,
+        p_expires_at: expiresAt.toISOString(),
+      });
+      if (hashErr) {
+        console.error('[SMS] Failed to store OTP hash:', hashErr);
+        return new Response(
+          JSON.stringify({ error: 'Failed to prepare verification' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
 
       // Send SMS via Twilio
       const smsResponse = await fetch(
@@ -136,37 +139,32 @@ Deno.serve(async (req) => {
       );
 
     } else if (body.action === 'verify') {
-      // Get stored code from server-only table
-      const { data: pending } = await supabase
-        .from('phone_verifications')
-        .select('phone_e164, verification_code, expires_at')
-        .eq('user_id', userId)
-        .maybeSingle();
+      // Verify via SECURITY DEFINER RPC (constant-time crypt comparison, deletes on success)
+      const { data: result, error: verifyErr } = await supabase.rpc('verify_phone_otp', {
+        p_user_id: userId,
+        p_phone: body.phone,
+        p_code: body.code,
+      });
 
-      if (!pending) {
+      if (verifyErr) {
+        console.error('[SMS] verify_phone_otp error:', verifyErr);
         return new Response(
-          JSON.stringify({ error: 'No verification pending' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          JSON.stringify({ error: 'Verification failed' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      if (pending.phone_e164 !== body.phone) {
+      const ok = result && (result as any).ok === true;
+      if (!ok) {
+        const code = (result as any)?.error ?? 'invalid';
+        const messageMap: Record<string, string> = {
+          no_pending: 'No verification pending',
+          phone_mismatch: 'Phone number mismatch',
+          expired: 'Verification code expired',
+          invalid: 'Invalid verification code',
+        };
         return new Response(
-          JSON.stringify({ error: 'Phone number mismatch' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-
-      if (new Date() > new Date(pending.expires_at)) {
-        return new Response(
-          JSON.stringify({ error: 'Verification code expired' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-
-      if (pending.verification_code !== body.code) {
-        return new Response(
-          JSON.stringify({ error: 'Invalid verification code' }),
+          JSON.stringify({ error: messageMap[code] ?? 'Invalid verification code' }),
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
@@ -180,12 +178,6 @@ Deno.serve(async (req) => {
           phone_verified: true,
           sms_enabled: true,
         }, { onConflict: 'user_id' });
-
-      // Clear the OTP record
-      await supabase
-        .from('phone_verifications')
-        .delete()
-        .eq('user_id', userId);
 
       console.log('[SMS] Phone verified for user', userId);
 
