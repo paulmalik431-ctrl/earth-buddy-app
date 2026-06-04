@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Heart, MessageCircle, Share2, TreePine, Footprints, Bus, Leaf } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { EcoPost } from '@/hooks/useEcoFeed';
