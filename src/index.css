@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fill iOS safe-area with the app's dark background (no white bar) */
+html, body, #root {
+  background-color: #000000;
+}
+body {
+  background-color: #000000;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+
 
 /* ============================================
    ECO APP — Premium Climate Fintech Design System
