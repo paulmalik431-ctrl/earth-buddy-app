@@ -32,6 +32,7 @@ export const BottomNav = () => {
         bottom: isMedian ? '50px' : '0px',
         height: 'var(--bottom-nav-height)',
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        backgroundColor: 'hsl(var(--background))',
       }}
     >
       <div className="max-w-md mx-auto">
@@ -73,6 +74,15 @@ export const BottomNav = () => {
           })}
         </div>
       </div>
+      {/* Fills the iOS home-indicator safe area so no white bar shows */}
+      <div
+        className="absolute left-0 right-0 bg-background pointer-events-none"
+        style={{
+          top: '100%',
+          height: 'env(safe-area-inset-bottom, 0px)',
+          backgroundColor: 'hsl(var(--background))',
+        }}
+      />
     </nav>
   );
 };
