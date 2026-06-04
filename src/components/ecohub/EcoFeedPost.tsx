@@ -18,6 +18,7 @@ interface EcoFeedPostProps {
 export const EcoFeedPost = memo(({ post, onLike }: EcoFeedPostProps) => {
   const config = POST_TYPE_CONFIG[post.post_type];
   const Icon = config.icon;
+  const [imgError, setImgError] = useState(false);
 
   const handleShare = async () => {
     try {
