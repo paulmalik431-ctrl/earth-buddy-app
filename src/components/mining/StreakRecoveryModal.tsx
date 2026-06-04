@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Shield, Play, Coins, Flame, Clock } from 'lucide-react';
-import { admobService } from '@/services/admobService';
+import { Shield, Play, Coins, Flame, Clock, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -16,44 +15,104 @@ interface StreakRecoveryModalProps {
   onRecovered: () => void;
 }
 
+type AdStatus = 'idle' | 'loading' | 'unavailable' | 'dismissed' | 'error' | 'success';
+
 export function StreakRecoveryModal({
   open, onOpenChange, streakDays,
   recoverySecondsLeft, freezesAvailable,
   ecoinBalance, onRecovered,
 }: StreakRecoveryModalProps) {
   const [loading, setLoading] = useState<'ad' | 'ecoin' | 'freeze' | null>(null);
+  const [adStatus, setAdStatus] = useState<AdStatus>('idle');
   const [success, setSuccess] = useState(false);
   const { toast } = useToast();
 
   const hoursLeft = Math.floor(recoverySecondsLeft / 3600);
   const minsLeft = Math.floor((recoverySecondsLeft % 3600) / 60);
   const canAfford = ecoinBalance >= 0.1;
+  const windowExpired = recoverySecondsLeft <= 0;
 
-  const recover = async (type: 'ad' | 'ecoin' | 'freeze') => {
-    setLoading(type);
+  const callRecoverRpc = async (
+    fn: 'streak_recover_by_ad' | 'streak_recover_by_ecoin' | 'streak_use_freeze'
+  ) => {
+    const { data, error } = await supabase.rpc(
+      fn as any, { p_timezone: 'Africa/Nairobi' }
+    );
+    const result = data as any;
+    if (error || result?.error) {
+      throw new Error(result?.error || error?.message);
+    }
+  };
+
+  const finishSuccess = () => {
+    setSuccess(true);
+    onRecovered();
+    setTimeout(() => {
+      setSuccess(false);
+      setAdStatus('idle');
+      onOpenChange(false);
+    }, 1800);
+  };
+
+  const handleWatchAd = async () => {
+    setLoading('ad');
+    setAdStatus('loading');
+
     try {
-      if (type === 'ad') {
-        await admobService.showInterstitialAd();
+      const w: any = typeof window !== 'undefined' ? window : {};
+      const medianAvailable = !!w.median?.admob?.showRewarded;
+
+      if (!medianAvailable) {
+        setAdStatus('unavailable');
+        setLoading(null);
+        return;
       }
-      const fn = type === 'ad'    ? 'streak_recover_by_ad'
-               : type === 'ecoin' ? 'streak_recover_by_ecoin'
-               :                    'streak_use_freeze';
-      const { data, error } = await supabase.rpc(
-        fn as any, { p_timezone: 'Africa/Nairobi' }
-      );
-      const result = data as any;
-      if (error || result?.error) {
-        throw new Error(result?.error || error?.message);
+
+      const result = await new Promise<boolean>((resolve) => {
+        const timeout = setTimeout(() => resolve(false), 30000);
+        w.median.admob.showRewarded({
+          onReward: () => { clearTimeout(timeout); resolve(true); },
+          onDismiss: () => { clearTimeout(timeout); resolve(false); },
+          onError: () => { clearTimeout(timeout); resolve(false); },
+        });
+      });
+
+      if (result) {
+        await callRecoverRpc('streak_recover_by_ad');
+        setAdStatus('success');
+        finishSuccess();
+      } else {
+        setAdStatus('dismissed');
       }
-      setSuccess(true);
-      onRecovered();
-      setTimeout(() => {
-        setSuccess(false);
-        onOpenChange(false);
-      }, 1800);
+    } catch {
+      setAdStatus('error');
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const handleSpendEcoin = async () => {
+    setLoading('ecoin');
+    try {
+      await callRecoverRpc('streak_recover_by_ecoin');
+      finishSuccess();
     } catch (e: any) {
       toast({
-        title: 'Recovery failed',
+        title: 'Could not spend ECOIN',
+        description: e.message || 'Please try again',
+        variant: 'destructive',
+      });
+    } finally { setLoading(null); }
+  };
+
+  const handleUseFreeze = async () => {
+    setLoading('freeze');
+    try {
+      await callRecoverRpc('streak_use_freeze');
+      finishSuccess();
+    } catch (e: any) {
+      toast({
+        title: 'Could not use shield',
         description: e.message || 'Please try again',
         variant: 'destructive',
       });
@@ -85,25 +144,59 @@ export function StreakRecoveryModal({
         </SheetHeader>
 
         <div className="space-y-3 py-4">
-          {/* At-risk banner */}
-          <div className="flex items-start gap-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25">
-            <Clock className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="text-sm font-bold text-foreground">
-                {streakDays}-day streak at risk!
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {hoursLeft > 0
-                  ? `${hoursLeft}h ${minsLeft}m`
-                  : `${minsLeft}m`} left to recover
-              </p>
+          {/* At-risk / expired banner */}
+          {windowExpired ? (
+            <div className="flex items-start gap-3 p-3 rounded-xl bg-red-500/10 border border-red-500/25">
+              <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-sm font-bold text-foreground">Recovery window expired</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  You can no longer recover this streak. Start a new one today.
+                </p>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-start gap-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25">
+              <Clock className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-sm font-bold text-foreground">
+                  {streakDays}-day streak at risk!
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {hoursLeft > 0
+                    ? `${hoursLeft}h ${minsLeft}m`
+                    : `${minsLeft}m`} left to recover
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Ad status messages */}
+          {adStatus === 'unavailable' && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-600 dark:text-amber-400">
+              Ad not available right now. Try again in a few minutes or use a Shield.
+            </div>
+          )}
+          {adStatus === 'dismissed' && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-600 dark:text-amber-400">
+              Ad was closed early. Watch the full ad to recover your streak.
+            </div>
+          )}
+          {adStatus === 'error' && (
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 text-xs text-red-500">
+              Could not load ad. Please check your connection and try again.
+            </div>
+          )}
+          {adStatus === 'success' && (
+            <div className="p-3 rounded-xl bg-green-500/10 border border-green-500/25 text-xs text-green-500">
+              Streak saved! Keep it going tomorrow.
+            </div>
+          )}
 
           {/* Watch Ad */}
           <button
-            onClick={() => recover('ad')}
-            disabled={!!loading}
+            onClick={handleWatchAd}
+            disabled={!!loading || windowExpired}
             className="w-full p-4 rounded-2xl bg-primary/8 border border-primary/25 text-left active:scale-[0.98] touch-manipulation transition-all hover:bg-primary/15 disabled:opacity-60"
           >
             <div className="flex items-center gap-3">
@@ -128,12 +221,12 @@ export function StreakRecoveryModal({
 
           {/* Use Freeze Shield */}
           <button
-            onClick={() => recover('freeze')}
-            disabled={!!loading || freezesAvailable === 0}
+            onClick={handleUseFreeze}
+            disabled={!!loading || freezesAvailable === 0 || windowExpired}
             className={cn(
               "w-full p-4 rounded-2xl text-left",
               "active:scale-[0.98] touch-manipulation transition-all",
-              freezesAvailable > 0
+              freezesAvailable > 0 && !windowExpired
                 ? "bg-blue-500/8 border border-blue-500/25 hover:bg-blue-500/15"
                 : "bg-muted/30 border border-border/30 opacity-40 cursor-not-allowed"
             )}
@@ -167,12 +260,12 @@ export function StreakRecoveryModal({
 
           {/* Spend ECOIN */}
           <button
-            onClick={() => recover('ecoin')}
-            disabled={!!loading || !canAfford}
+            onClick={handleSpendEcoin}
+            disabled={!!loading || !canAfford || windowExpired}
             className={cn(
               "w-full p-4 rounded-2xl text-left",
               "active:scale-[0.98] touch-manipulation transition-all",
-              canAfford
+              canAfford && !windowExpired
                 ? "bg-amber-500/8 border border-amber-500/25 hover:bg-amber-500/15"
                 : "bg-muted/30 border border-border/30 opacity-40 cursor-not-allowed"
             )}
