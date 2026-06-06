@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Loader2, RefreshCw } from 'lucide-react';
+import { Plus, Loader2, RefreshCw, Camera, X } from 'lucide-react';
 import { useEcoFeed } from '@/hooks/useEcoFeed';
 import { EcoFeedPost } from '@/components/ecohub/EcoFeedPost';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,8 @@ export default function EcoHub() {
   const [composing, setComposing] = useState(false);
   const [caption, setCaption] = useState('');
   const [posting, setPosting] = useState(false);
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
 
@@ -31,12 +33,29 @@ export default function EcoHub() {
     return () => observerRef.current?.disconnect();
   }, [hasMore, loading, loadMore]);
 
+  const clearMedia = () => {
+    if (mediaPreview) URL.revokeObjectURL(mediaPreview);
+    setMediaFile(null);
+    setMediaPreview(null);
+  };
+
+  const handleMediaSelected = (file: File) => {
+    clearMedia();
+    setMediaFile(file);
+    setMediaPreview(URL.createObjectURL(file));
+  };
+
   const handlePost = async () => {
-    if (!caption.trim()) return;
+    if (!caption.trim() && !mediaFile) return;
     setPosting(true);
     try {
-      await createPost({ caption: caption.trim(), postType: 'climate' });
+      await createPost({
+        caption: caption.trim(),
+        postType: 'climate',
+        mediaFile: mediaFile ?? undefined,
+      });
       setCaption('');
+      clearMedia();
       setComposing(false);
       toast.success('Shared with the EcoHub community!');
       void refresh();
@@ -46,6 +65,7 @@ export default function EcoHub() {
       setPosting(false);
     }
   };
+
 
   return (
     <div className="flex flex-col h-full bg-background">
