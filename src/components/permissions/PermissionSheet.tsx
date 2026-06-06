@@ -28,7 +28,7 @@ const COPY: Record<PermissionKind, SheetCopy> = {
     Icon: Camera,
     title: "Allow Camera & Photos",
     body:
-      "We need camera access to verify your tree planting. Your photos are only used for verification and are stored securely.",
+      "Eco App uses your camera to photograph trees you plant and to attach photos or videos to your EcoHub climate action posts. Photos are stored securely and used only within Eco App.",
     primary: "Continue",
     secondary: "",
   },
