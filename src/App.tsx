@@ -278,7 +278,6 @@ function AppContent() {
               } />
 
               {/* Public info pages */}
-              {/* Public info pages */}
               <Route path="/privacy-policy" element={
                 <Suspense fallback={<PageSkeleton />}><PrivacyPolicy /></Suspense>
               } />
