@@ -1,0 +1,74 @@
+/**
+ * Public Support page — required by Apple App Store.
+ * Accessible at /support without login.
+ */
+export default function Support() {
+  return (
+    <div className="min-h-[100dvh] bg-background text-foreground overflow-y-auto">
+      <div className="max-w-2xl mx-auto px-5 py-10">
+        <header className="mb-8">
+          <h1 className="text-3xl font-bold tracking-tight">Eco App Support</h1>
+          <p className="mt-2 text-muted-foreground">
+            We're here to help. Reach out anytime.
+          </p>
+        </header>
+
+        <section className="mb-10">
+          <h2 className="text-xl font-bold mb-3">Contact</h2>
+          <p>
+            Email:{" "}
+            <a
+              href="mailto:info@e-coin.live"
+              className="text-primary underline underline-offset-4"
+            >
+              info@e-coin.live
+            </a>
+          </p>
+        </section>
+
+        <section className="space-y-6">
+          <h2 className="text-xl font-bold">Frequently Asked Questions</h2>
+
+          <div>
+            <h3 className="font-semibold mb-1">How do I earn EcoPoints?</h3>
+            <p className="text-muted-foreground">
+              Tap the globe on the Home screen to start an earning session.
+              Complete it to earn EcoPoints added to your balance.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-1">How does the 365-day streak work?</h3>
+            <p className="text-muted-foreground">
+              Completing at least one earning session per day maintains your
+              streak. Reach 365 consecutive days to unlock redemption.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-1">How do I plant a tree?</h3>
+            <p className="text-muted-foreground">
+              Tap the Plant button on the Home screen, take a photo of your
+              tree with GPS, and submit. Rewards are credited after 30-day
+              satellite verification.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-1">How do I contact support?</h3>
+            <p className="text-muted-foreground">
+              Email us at{" "}
+              <a
+                href="mailto:info@e-coin.live"
+                className="text-primary underline underline-offset-4"
+              >
+                info@e-coin.live
+              </a>
+              .
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

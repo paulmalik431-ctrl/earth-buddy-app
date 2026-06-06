@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Loader2, RefreshCw } from 'lucide-react';
+import { Plus, Loader2, RefreshCw, Camera, X } from 'lucide-react';
 import { useEcoFeed } from '@/hooks/useEcoFeed';
 import { EcoFeedPost } from '@/components/ecohub/EcoFeedPost';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,8 @@ export default function EcoHub() {
   const [composing, setComposing] = useState(false);
   const [caption, setCaption] = useState('');
   const [posting, setPosting] = useState(false);
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
 
@@ -31,12 +33,29 @@ export default function EcoHub() {
     return () => observerRef.current?.disconnect();
   }, [hasMore, loading, loadMore]);
 
+  const clearMedia = () => {
+    if (mediaPreview) URL.revokeObjectURL(mediaPreview);
+    setMediaFile(null);
+    setMediaPreview(null);
+  };
+
+  const handleMediaSelected = (file: File) => {
+    clearMedia();
+    setMediaFile(file);
+    setMediaPreview(URL.createObjectURL(file));
+  };
+
   const handlePost = async () => {
-    if (!caption.trim()) return;
+    if (!caption.trim() && !mediaFile) return;
     setPosting(true);
     try {
-      await createPost({ caption: caption.trim(), postType: 'climate' });
+      await createPost({
+        caption: caption.trim(),
+        postType: 'climate',
+        mediaFile: mediaFile ?? undefined,
+      });
       setCaption('');
+      clearMedia();
       setComposing(false);
       toast.success('Shared with the EcoHub community!');
       void refresh();
@@ -46,6 +65,7 @@ export default function EcoHub() {
       setPosting(false);
     }
   };
+
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -80,8 +100,83 @@ export default function EcoHub() {
             className="resize-none min-h-[80px] text-sm"
             autoFocus
           />
+
+          {/* Hidden file input — opened natively by the <label> below.
+              Keeping the click inside the user-gesture chain is required
+              for iPad/iOS camera access. */}
+          <input
+            id="ecohub-post-photo"
+            type="file"
+            accept="image/*,video/*"
+            capture="environment"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleMediaSelected(file);
+              e.target.value = '';
+            }}
+          />
+
+          {mediaPreview && (
+            <div className="relative mt-2 inline-block">
+              {mediaFile?.type.startsWith('video') ? (
+                <video
+                  src={mediaPreview}
+                  className="max-h-40 rounded-lg"
+                  muted
+                  playsInline
+                />
+              ) : (
+                <img
+                  src={mediaPreview}
+                  alt="Selected attachment preview"
+                  className="max-h-40 rounded-lg object-cover"
+                />
+              )}
+              <button
+                type="button"
+                onClick={clearMedia}
+                className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-background border border-border flex items-center justify-center touch-manipulation active:scale-[0.97]"
+                aria-label="Remove attachment"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           <div className="flex items-center justify-between mt-2">
-            <span className="text-xs text-muted-foreground">{caption.length}/280</span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">{caption.length}/280</span>
+              <label
+                htmlFor="ecohub-post-photo"
+                role="button"
+                tabIndex={0}
+                aria-label="Attach photo or video"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground px-2.5 py-1.5 rounded-lg border border-border bg-background cursor-pointer touch-manipulation active:scale-[0.97]"
+                onClick={(e) => {
+                  if (typeof navigator !== 'undefined' && (navigator as any).permissions?.query) {
+                    (navigator as any).permissions
+                      .query({ name: 'camera' as PermissionName })
+                      .then((result: PermissionStatus) => {
+                        if (result.state === 'denied') {
+                          e.preventDefault();
+                          toast.error('Enable camera access in Settings to attach photos.');
+                        }
+                      })
+                      .catch(() => {});
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    document.getElementById('ecohub-post-photo')?.click();
+                  }
+                }}
+              >
+                <Camera className="w-3.5 h-3.5" />
+                Photo
+              </label>
+            </div>
             <div className="flex gap-2">
               <Button
                 variant="ghost"
@@ -89,17 +184,23 @@ export default function EcoHub() {
                 onClick={() => {
                   setComposing(false);
                   setCaption('');
+                  clearMedia();
                 }}
               >
                 Cancel
               </Button>
-              <Button size="sm" onClick={handlePost} disabled={!caption.trim() || posting}>
+              <Button
+                size="sm"
+                onClick={handlePost}
+                disabled={(!caption.trim() && !mediaFile) || posting}
+              >
                 {posting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Share'}
               </Button>
             </div>
           </div>
         </div>
       )}
+
 
       <div className="flex-1 overflow-y-auto overflow-x-hidden pb-[var(--page-bottom-space)]">
         {posts.length === 0 && !loading && (

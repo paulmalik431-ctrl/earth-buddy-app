@@ -40,6 +40,7 @@ const Wallet = lazyWithRetry(() => import("./pages/Wallet"), 'Wallet');
 const Redeem = lazyWithRetry(() => import("./pages/Redeem"), 'Redeem');
 const Impact = lazyWithRetry(() => import("./pages/Impact"), 'Impact');
 const EcoHub = lazyWithRetry(() => import("./pages/EcoHub"), 'EcoHub');
+const Support = lazyWithRetry(() => import("./pages/Support"), 'Support');
 
 
 const queryClient = new QueryClient({
@@ -184,7 +185,14 @@ function AppContent() {
           />
           <NotificationPermissionGate />
           <BrowserRouter>
-            <div className="h-[100dvh] bg-background overflow-hidden flex flex-col">
+            <div
+              className="h-[100dvh] bg-background overflow-hidden flex flex-col"
+              style={{
+                paddingTop: 'env(safe-area-inset-top)',
+                paddingBottom: 'env(safe-area-inset-bottom)',
+              }}
+            >
+
               <Routes>
               {/* First-launch language picker */}
               <Route path="/language" element={
@@ -273,6 +281,10 @@ function AppContent() {
               <Route path="/privacy-policy" element={
                 <Suspense fallback={<PageSkeleton />}><PrivacyPolicy /></Suspense>
               } />
+              <Route path="/support" element={
+                <Suspense fallback={<PageSkeleton />}><Support /></Suspense>
+              } />
+
 
               <Route path="*" element={
                 <Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>
