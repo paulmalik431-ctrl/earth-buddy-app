@@ -136,7 +136,9 @@ html, body {
   html, body {
     height: 100dvh;
     overflow: hidden;
+    background-color: hsl(var(--background));
   }
+
 
   /* Safe area support for iPhone X+ and iPad */
   .safe-area-pb { padding-bottom: env(safe-area-inset-bottom, 0px); }
