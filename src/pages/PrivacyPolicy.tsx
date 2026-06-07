@@ -1,12 +1,12 @@
-import { ArrowLeft, Shield, Database, Eye, Bell, Cookie, Users, Mail } from "lucide-react";
+import { ArrowLeft, Shield, Database, Eye, Bell, Cookie, Users, Mail, MapPin, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const PrivacyPolicy = () => {
   const navigate = useNavigate();
-  const lastUpdated = "April 2026";
+  const lastUpdated = "June 2026";
   const appName = "Eco App";
-  const companyEmail = "support@ecoapp.co";
+  const companyEmail = "info@e-coin.live";
 
   const sections = [
     {
@@ -17,8 +17,8 @@ const PrivacyPolicy = () => {
         "Profile Data: Country, avatar, and preferences you choose to provide.",
         "Usage Data: Earning sessions, transaction history, referral activity, and app interactions.",
         "Device Information: Device type, operating system, and unique device identifiers for security and fraud prevention.",
-        "Location Data: Country-level location for regional leaderboards and ECOIN earning rewards and redemption services."
-      ]
+        "Location Data: Country-level location for regional leaderboards and ECOIN earning rewards and redemption services.",
+      ],
     },
     {
       icon: Eye,
@@ -29,19 +29,47 @@ const PrivacyPolicy = () => {
         "To display leaderboards and community features.",
         "To send important updates about your account and earning sessions.",
         "To improve our services and develop new features.",
-        "To prevent fraud and ensure platform security."
-      ]
+        "To prevent fraud and ensure platform security.",
+      ],
+    },
+    {
+      icon: MapPin,
+      title: "Location Data",
+      content: [
+        "We collect precise GPS location data ONLY while you actively use the Green Journey or Green Actions features. Location is used to verify that your walking route or transport journey is genuine — this determines your EcoPoints reward.",
+        "We do NOT track your location in the background at any time.",
+        "We do NOT sell or share your location with advertisers or third parties.",
+        "Location data is retained only for green action verification and is not linked to your identity in any external system.",
+      ],
+    },
+    {
+      icon: Camera,
+      title: "Camera and Photos",
+      content: [
+        "We access your camera when you use the Tree Planting feature to photograph and verify a tree you have planted.",
+        "We access your camera when you attach photos or videos to EcoHub climate action posts.",
+        "Photos are stored securely in our cloud storage. They are used only within Eco App for green action verification and social features.",
+        "We do not use your photos for any advertising or third-party purposes.",
+      ],
+    },
+    {
+      icon: Eye,
+      title: "Advertising — Google AdMob",
+      content: [
+        "We use Google AdMob to display advertisements during earning sessions. AdMob may collect your device advertising identifier (IDFA on iOS, GAID on Android) to show you relevant advertisements.",
+        "On iOS, we request your permission through Apple's App Tracking Transparency (ATT) framework before any advertising identifier is used. You can decline tracking and still use all app features.",
+        "You can opt out of personalised ads at any time in your device Settings → Privacy & Security → Tracking (iOS) or Settings → Google → Ads (Android).",
+        "We do not sell your personal data to advertisers.",
+      ],
     },
     {
       icon: Bell,
-      title: "Advertising",
+      title: "Notifications",
       content: [
-        "We use Google AdMob to display advertisements within the app.",
-        "AdMob may collect device identifiers and usage data to serve personalized ads.",
-        "You can opt-out of personalized advertising in your device settings.",
-        "Watching rewarded ads is voluntary and provides ECOIN bonuses and earning boosts.",
-        "Ad revenue helps fund ECOIN earning rewards and redemption services and maintain free app access."
-      ]
+        "We send push, email, and SMS notifications to remind you about earning sessions, streak progress, and important account updates.",
+        "You can disable any notification channel from Settings at any time.",
+        "We never share your phone number or email address with advertisers.",
+      ],
     },
     {
       icon: Cookie,
@@ -51,8 +79,8 @@ const PrivacyPolicy = () => {
         "Passwords are hashed and never stored in plain text.",
         "We implement Row Level Security (RLS) to ensure you can only access your own data.",
         "Regular security audits are conducted to protect your information.",
-        "Data is retained as long as your account is active or as required by law."
-      ]
+        "Data is retained as long as your account is active or as required by law.",
+      ],
     },
     {
       icon: Users,
@@ -62,8 +90,8 @@ const PrivacyPolicy = () => {
         "Public leaderboard data (username, country, earning stats) is visible to other users.",
         "We may share anonymized, aggregated data for research and product improvement reporting.",
         "Service providers (hosting, analytics) may process data on our behalf under strict agreements.",
-        "We may disclose information if required by law or to protect our rights and safety."
-      ]
+        "We may disclose information if required by law or to protect our rights and safety.",
+      ],
     },
     {
       icon: Shield,
@@ -74,19 +102,35 @@ const PrivacyPolicy = () => {
         "Deletion: Request deletion of your account and associated data.",
         "Portability: Export your transaction history and earning data.",
         "Opt-out: Disable personalized ads and optional notifications.",
-        "For GDPR users: You have additional rights under European data protection law."
-      ]
-    }
+        "For GDPR users: You have additional rights under European data protection law.",
+      ],
+    },
   ];
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
+    <div className="min-h-screen bg-background overflow-y-auto">
+      {/* Public top nav — works without login */}
+      <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
+        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold">
+              E
+            </div>
+            <span className="font-semibold">Eco App</span>
+          </Link>
+          <div className="flex items-center gap-4 text-sm">
+            <Link to="/privacy-policy" className="text-primary hover:underline">Privacy</Link>
+            <Link to="/support" className="text-muted-foreground hover:text-foreground">Support</Link>
+          </div>
+        </div>
+      </nav>
+
+      {/* Page header */}
+      <div className="border-b border-border">
         <div className="flex items-center gap-3 p-4 max-w-4xl mx-auto">
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => navigate(-1)}
             className="shrink-0"
           >
@@ -101,7 +145,6 @@ const PrivacyPolicy = () => {
 
       {/* Content */}
       <div className="max-w-4xl mx-auto p-4 pb-24 space-y-6">
-        {/* Introduction */}
         <div className="bg-card border border-border rounded-xl p-5">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -110,13 +153,12 @@ const PrivacyPolicy = () => {
             <h2 className="text-lg font-semibold">Your Privacy Matters</h2>
           </div>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Eco App is committed to protecting your privacy. This policy explains how we collect, 
-            use, and safeguard your information when you use our ECOIN earning rewards and redemption services. 
+            Eco App is committed to protecting your privacy. This policy explains how we collect,
+            use, and safeguard your information when you use our ECOIN earning rewards and redemption services.
             By using Eco App, you agree to the practices described in this policy.
           </p>
         </div>
 
-        {/* Sections */}
         {sections.map((section, index) => (
           <div key={index} className="bg-card border border-border rounded-xl p-5">
             <div className="flex items-center gap-3 mb-4">
@@ -136,71 +178,34 @@ const PrivacyPolicy = () => {
           </div>
         ))}
 
-        {/* Phone State Permission */}
-        <div className="bg-card border border-border rounded-xl p-5">
-          <h2 className="text-lg font-semibold mb-3">Phone State Access</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            {appName} may access your phone state information for the following purposes:
-          </p>
-          <ul className="mt-3 space-y-2">
-            <li className="flex gap-3 text-sm text-muted-foreground">
-              <span className="text-primary mt-1">•</span>
-              <span>To generate unique device identifiers for fraud prevention and account security.</span>
-            </li>
-            <li className="flex gap-3 text-sm text-muted-foreground">
-              <span className="text-primary mt-1">•</span>
-              <span>To ensure only one active earning session per device.</span>
-            </li>
-            <li className="flex gap-3 text-sm text-muted-foreground">
-              <span className="text-primary mt-1">•</span>
-              <span>To detect and prevent abuse of the rewards system.</span>
-            </li>
-          </ul>
-        </div>
-
-        {/* Children's Privacy */}
         <div className="bg-card border border-border rounded-xl p-5">
           <h2 className="text-lg font-semibold mb-3">Children's Privacy</h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            {appName} is not intended for children under 13 years of age (or 16 in the European Economic Area). 
-            We do not knowingly collect personal information from children. If you are a parent or guardian 
-            and believe your child has provided us with personal information, please contact us immediately 
+            {appName} is not intended for children under 13 years of age (or 16 in the European Economic Area).
+            We do not knowingly collect personal information from children. If you are a parent or guardian
+            and believe your child has provided us with personal information, please contact us immediately
             and we will delete such information.
           </p>
         </div>
 
-        {/* International Data Transfers */}
         <div className="bg-card border border-border rounded-xl p-5">
           <h2 className="text-lg font-semibold mb-3">International Data Transfers</h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Your information may be transferred to and processed in countries other than your own. 
-            We ensure appropriate safeguards are in place to protect your data in accordance with 
+            Your information may be transferred to and processed in countries other than your own.
+            We ensure appropriate safeguards are in place to protect your data in accordance with
             applicable data protection laws, including standard contractual clauses where required.
           </p>
         </div>
 
-        {/* Data Retention */}
-        <div className="bg-card border border-border rounded-xl p-5">
-          <h2 className="text-lg font-semibold mb-3">Data Retention</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            We retain your personal data for as long as your account is active or as needed to provide 
-            services. We may retain certain information for legitimate business purposes, legal compliance, 
-            dispute resolution, and enforcement of agreements. You can request deletion of your account 
-            and data at any time.
-          </p>
-        </div>
-
-        {/* Changes to Policy */}
         <div className="bg-card border border-border rounded-xl p-5">
           <h2 className="text-lg font-semibold mb-3">Changes to This Policy</h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            We may update this privacy policy from time to time. We will notify you of any material changes 
-            by posting the new policy on this page, updating the "Last updated" date, and where appropriate, 
-            sending you a notification. You are advised to review this policy periodically.
+            We may update this privacy policy from time to time. We will notify you of any material changes
+            by posting the new policy on this page, updating the "Last updated" date, and where appropriate,
+            sending you a notification.
           </p>
         </div>
 
-        {/* Contact */}
         <div className="bg-gradient-to-r from-primary/10 to-secondary/10 border border-primary/20 rounded-xl p-5">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
@@ -212,8 +217,12 @@ const PrivacyPolicy = () => {
             If you have any questions about this Privacy Policy or our data practices, please contact us:
           </p>
           <div className="space-y-1 text-sm">
-            <p><span className="text-muted-foreground">Email:</span> <a href={`mailto:${companyEmail}`} className="text-primary hover:underline">{companyEmail}</a></p>
-            <p><span className="text-muted-foreground">Website:</span> <a href="https://app.ecoapp.co" className="text-primary hover:underline">app.ecoapp.co</a></p>
+            <p>
+              <span className="text-muted-foreground">Email:</span>{" "}
+              <a href={`mailto:${companyEmail}`} className="text-primary hover:underline">
+                {companyEmail}
+              </a>
+            </p>
             <p className="text-muted-foreground mt-2">Response time: Within 30 days of receiving your request.</p>
           </div>
         </div>

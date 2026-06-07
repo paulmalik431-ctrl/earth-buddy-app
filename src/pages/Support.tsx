@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 /**
  * Public Support page — required by Apple App Store.
  * Accessible at /support without login.
@@ -5,6 +7,22 @@
 export default function Support() {
   return (
     <div className="min-h-[100dvh] bg-background text-foreground overflow-y-auto">
+      {/* Public top nav — works without login */}
+      <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
+        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold">
+              E
+            </div>
+            <span className="font-semibold">Eco App</span>
+          </Link>
+          <div className="flex items-center gap-4 text-sm">
+            <Link to="/privacy-policy" className="text-muted-foreground hover:text-foreground">Privacy</Link>
+            <Link to="/support" className="text-primary hover:underline">Support</Link>
+          </div>
+        </div>
+      </nav>
+
       <div className="max-w-2xl mx-auto px-5 py-10">
         <header className="mb-8">
           <h1 className="text-3xl font-bold tracking-tight">Eco App Support</h1>
