@@ -2,26 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Respect iOS / iPadOS safe areas so content never overlaps the status bar. */
-html {
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
-  background-color: hsl(var(--background));
+html, body {
+  background-color: #000000;
 }
 
-body {
-  background-color: hsl(var(--background));
-  min-height: 100dvh;
-  padding-top: env(safe-area-inset-top);
-}
-
-#root {
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding-top: env(safe-area-inset-top);
-}
 
 
 
