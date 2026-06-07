@@ -2,9 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body {
-  background-color: #000000;
+html {
+  background-color: hsl(var(--background));
+  overflow: hidden;
+  height: 100dvh;
 }
+
+body {
+  background-color: hsl(var(--background));
+  height: 100dvh;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}
+
+#root {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: hsl(var(--background));
+}
+
+/* Safe-area inset-top/bottom is applied ONCE by the App wrapper in App.tsx.
+   Do NOT add padding-top/padding-bottom from env(safe-area-inset-*) here. */
+
 
 
 
