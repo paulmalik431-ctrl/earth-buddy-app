@@ -15,6 +15,45 @@ export interface PlantedTree {
 
 const BUCKET = "tree-plantings";
 
+// Bug 7: pending-upload queue. If a network/storage upload fails after all
+// retries, we persist the planting locally so the app can complete it on the
+// next launch or reconnection event. Never silently discard a submission.
+const PENDING_QUEUE_KEY = "ecoapp.pending_plantings.v1";
+interface PendingPlanting {
+  id: string;
+  uid: string;
+  lat: number;
+  lng: number;
+  fileDataUrl: string; // base64 data URL
+  fileName: string;
+  fileType: string;
+  queuedAt: number;
+}
+
+const readPendingQueue = (): PendingPlanting[] => {
+  try {
+    const raw = localStorage.getItem(PENDING_QUEUE_KEY);
+    return raw ? (JSON.parse(raw) as PendingPlanting[]) : [];
+  } catch { return []; }
+};
+const writePendingQueue = (q: PendingPlanting[]) => {
+  try { localStorage.setItem(PENDING_QUEUE_KEY, JSON.stringify(q)); } catch {}
+};
+const fileToDataUrl = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error || new Error('read failed'));
+    reader.readAsDataURL(file);
+  });
+const dataUrlToFile = (dataUrl: string, name: string, type: string): File => {
+  const [, base64] = dataUrl.split(',');
+  const bin = atob(base64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new File([arr], name, { type });
+};
+
 const sha256Hex = async (file: File | Blob): Promise<string> => {
   await new Promise((r) => setTimeout(r, 0));
   const buf = await file.arrayBuffer();
@@ -25,6 +64,7 @@ const sha256Hex = async (file: File | Blob): Promise<string> => {
 };
 
 
+// Exponential backoff: 1s, 2s, 4s — up to 3 attempts.
 const uploadWithRetry = async (path: string, file: File, maxRetries = 3) => {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     const { error } = await supabase.storage
