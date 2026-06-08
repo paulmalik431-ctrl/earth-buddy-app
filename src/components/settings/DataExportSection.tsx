@@ -10,8 +10,11 @@ export function DataExportSection() {
   const [user, setUser] = useState<{ id: string; email: string | null } | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) setUser({ id: data.user.id, email: data.user.email ?? null });
+    // Bug 4 fix: use cached session instead of getUser() — avoids a network
+    // round-trip and prevents stale "null user" reads during app startup.
+    supabase.auth.getSession().then(({ data }) => {
+      const u = data?.session?.user;
+      if (u) setUser({ id: u.id, email: u.email ?? null });
     });
   }, []);
 

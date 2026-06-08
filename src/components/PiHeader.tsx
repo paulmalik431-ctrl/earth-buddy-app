@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { GreenActionsCard } from "./GreenActionsCard";
 import { GreenJourneyCard } from "./GreenJourneyCard";
 import { TreePlantingCard } from "./TreePlantingCard";
+import { useTodayEarnings } from "@/hooks/useTodayEarnings";
 
 // Lazy-load heavy modals — they only load when first opened, keeping
 // initial PiHeader bundle smaller and faster to paint.
@@ -54,6 +55,11 @@ const PiHeaderContent = memo(() => {
     isMining, isLoading, miningRate, boostMultiplier,
     sessionNumber, isSessionPaused, startMining, refetchBoost,
   } = useMiningState();
+
+  // Bug 1 fix: TODAY counter must reflect actual earnings filtered by Nairobi
+  // calendar day, not the per-hour mining rate (which previously rendered as a
+  // misleading 24,000+ when scaled across an unrelated lifetime aggregation).
+  const { todayEarnings, refetch: refetchTodayEarnings } = useTodayEarnings();
 
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSpeedModal, setShowSpeedModal] = useState(false);
@@ -91,12 +97,16 @@ const PiHeaderContent = memo(() => {
   const prevIsMiningRef = useRef(isMining);
   useEffect(() => {
     if (prevIsMiningRef.current === true && isMining === false) {
-      const t = setTimeout(() => { void fetchStreak(); }, 1500);
+      const t = setTimeout(() => {
+        void fetchStreak();
+        void refetchTodayEarnings();
+        void fetchRealBalance();
+      }, 1500);
       prevIsMiningRef.current = isMining;
       return () => clearTimeout(t);
     }
     prevIsMiningRef.current = isMining;
-  }, [isMining, fetchStreak]);
+  }, [isMining, fetchStreak, refetchTodayEarnings, fetchRealBalance]);
 
   // When the authenticated user changes, immediately reset balance to that
   // user's cached value (or null) — never show the previous user's balance.
@@ -329,7 +339,7 @@ const PiHeaderContent = memo(() => {
                 "font-mono text-[15px] font-bold tabular-nums text-primary",
                 isMining && "animate-pulse"
               )}>
-                {miningRate.toFixed(4)}
+                {todayEarnings.toFixed(4)}
               </p>
             </div>
 
@@ -395,8 +405,18 @@ const PiHeaderContent = memo(() => {
           </button>
         </div>
 
-        {/* Final spacer to guarantee scroll-to-bottom past nav + banner */}
-        <div aria-hidden="true" className="h-8 shrink-0" />
+        {/*
+          Bug 3 fix: floating cards (Green Journey, Plant a Tree, action bar)
+          must never sit behind the fixed BottomNav. The container already
+          reserves `--page-bottom-space` (nav + banner + safe-area + 28px);
+          this trailing spacer adds another safe-area-aware buffer so iOS
+          devices with a home-indicator can scroll past the nav cleanly.
+        */}
+        <div
+          aria-hidden="true"
+          className="shrink-0"
+          style={{ height: 'calc(2rem + env(safe-area-inset-bottom, 0px))' }}
+        />
       </div>
 
       {/* Modals — lazy-mounted only when first opened */}

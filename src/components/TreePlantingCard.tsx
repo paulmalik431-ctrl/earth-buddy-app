@@ -23,7 +23,7 @@ const daysUntil = (iso: string) => {
 };
 
 export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
-  const { trees, loading, submitting, error, captureLocation, submitPlanting, submitFollowup } = useTreePlanting();
+  const { trees, loading, submitting, error, captureLocation, submitPlanting, submitFollowup, pendingCount: queuedUploads } = useTreePlanting();
   const { toast } = useToast();
 
   const [open, setOpen] = useState(false);
@@ -119,9 +119,9 @@ export const TreePlantingCard = memo(({ onAwarded }: TreePlantingCardProps) => {
               <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">
                 Plant a Tree
               </p>
-              {pendingCount > 0 && (
+              {(pendingCount + queuedUploads) > 0 && (
                 <span className="text-[9px] font-bold text-amber-500 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded-full">
-                  {pendingCount} pending
+                  {pendingCount + queuedUploads} pending
                 </span>
               )}
             </div>
