@@ -101,12 +101,40 @@ export const usePermissionGate = (
   const [isAsking, setIsAsking] = useState(false);
   const [status, setStatus] = useState<UsePermissionGateResult["status"]>("idle");
 
-  // Hydrate cached state on mount
+  // Hydrate cached state on mount + re-check whenever the app returns to
+  // foreground (Bug 8 fix). If the user opened OS Settings and toggled the
+  // permission on after initially denying, the native state will now be
+  // "granted" — we promote that immediately so the UX is correct without
+  // requiring an app restart. We never permanently cache "denied".
   useEffect(() => {
-    const d = readDecision(kind);
-    if (d?.state === "granted") setStatus("granted");
-    else if (d?.state === "denied") setStatus("denied");
-    else if (d?.state === "snoozed" && Date.now() - d.at < SNOOZE_MS) setStatus("snoozed");
+    const hydrate = async () => {
+      const native = await queryNative(kind);
+      if (native === 'granted') {
+        markGranted(kind);
+        setStatus('granted');
+        return;
+      }
+      if (native === 'denied') {
+        // Don't persist denial permanently — keep status reactive.
+        setStatus((prev) => (prev === 'granted' ? 'granted' : 'denied'));
+        return;
+      }
+      const d = readDecision(kind);
+      if (d?.state === 'granted') setStatus('granted');
+      else if (d?.state === 'snoozed' && Date.now() - d.at < SNOOZE_MS) setStatus('snoozed');
+      else setStatus('idle');
+    };
+    hydrate();
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') hydrate();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onVisibility);
+    };
   }, [kind]);
 
   const request = useCallback(async () => {

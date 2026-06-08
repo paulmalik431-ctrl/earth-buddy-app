@@ -124,13 +124,16 @@ export const useMiningSession = (onReward?: RewardCallback, onStreakUpdate?: Str
     }
   }, []);
 
-  // Defer boost fetch - only runs once, 2s after mount for faster initial load
+  // Defer boost fetch - only runs once after mount. Bug 6 fix: add random
+  // jitter (0-10s on top of the 2s base delay) so that thousands of clients
+  // don't all hammer Supabase at the same second after a global event.
   useEffect(() => {
     if (hasFetchedBoosts.current) return;
+    const jitter = Math.random() * 10_000;
     const timer = setTimeout(() => {
       hasFetchedBoosts.current = true;
       fetchActiveBoosts();
-    }, 2000);
+    }, 2000 + jitter);
     return () => clearTimeout(timer);
   }, [fetchActiveBoosts]);
 
