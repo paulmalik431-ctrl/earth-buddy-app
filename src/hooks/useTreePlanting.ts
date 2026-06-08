@@ -318,9 +318,11 @@ export const useTreePlanting = () => {
     loading,
     submitting,
     error,
+    pendingCount,
     refresh,
     captureLocation,
     submitPlanting,
     submitFollowup,
+    retryPending: processPendingQueue,
   };
 };
