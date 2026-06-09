@@ -230,8 +230,14 @@ export const usePermissionGate = (
 
 /**
  * Open the device/app settings page. Best-effort across web + Median wrapper.
+ *
+ * NOTE: Previously this fell back to `window.open("app-settings:", "_self")`
+ * on web — Android Chrome interprets that unknown scheme as an intent and
+ * shows a system "App not installed" toast, which made users think the
+ * notification feature was broken. We now show clear in-app guidance
+ * instead and only call native settings when the Median bridge is present.
  */
-export const openDeviceSettings = () => {
+export const openDeviceSettings = async () => {
   try {
     const median = (window as any).median;
     if (median?.appsettings?.open) {
@@ -239,9 +245,16 @@ export const openDeviceSettings = () => {
       return;
     }
   } catch {}
-  // Web fallback — most browsers expose chrome://settings/content via address bar only.
-  // We can at least try to navigate; otherwise we just no-op gracefully.
+
+  // Web / browser preview fallback — give the user a helpful message
+  // instead of triggering Android's "App not installed" intent error.
   try {
-    window.open("app-settings:", "_self");
+    const { toast } = await import("sonner");
+    const ua = typeof navigator !== "undefined" ? navigator.userAgent.toLowerCase() : "";
+    const isIOS = /iphone|ipad|ipod/.test(ua);
+    const message = isIOS
+      ? "Open iOS Settings → Notifications → Eco App to enable notifications."
+      : "Open your browser site settings to allow notifications for Eco App.";
+    toast.message("Enable notifications", { description: message, duration: 6000 });
   } catch {}
 };
