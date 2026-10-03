@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Plus, Sparkles, Download, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
@@ -307,7 +307,7 @@ function RecordDetail({ id, canReview, userId, onClose, onChanged }: { id: strin
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap gap-2"><Badge>{label(r.status)}</Badge>{r.is_test && <Badge variant="outline">test</Badge>}{r.status_reason && <span className="text-xs text-muted-foreground">Reason: {r.status_reason}</span>}</div>
             <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-1">
-              {fields.filter(([, v]) => v != null && v !== "").map(([k, v]) => <><dt key={k} className="text-muted-foreground">{k}</dt><dd className="text-foreground whitespace-pre-wrap break-words">{String(v)}</dd></>)}
+              {fields.filter(([, v]) => v != null && v !== "").map(([k, v]) => <Fragment key={k}><dt className="text-muted-foreground">{k}</dt><dd className="text-foreground whitespace-pre-wrap break-words">{String(v)}</dd></Fragment>)}
             </dl>
 
             <section><h4 className="font-semibold mb-1">Evidence ({ev.length})</h4>
