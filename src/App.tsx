@@ -42,6 +42,8 @@ const Impact = lazyWithRetry(() => import("./pages/Impact"), 'Impact');
 const EcoHub = lazyWithRetry(() => import("./pages/EcoHub"), 'EcoHub');
 const Support = lazyWithRetry(() => import("./pages/Support"), 'Support');
 const Intelligence = lazyWithRetry(() => import("./pages/Intelligence"), 'Intelligence');
+const OpsAdmin = lazyWithRetry(() => import("./pages/OpsAdmin"), 'OpsAdmin');
+const SubmitRecord = lazyWithRetry(() => import("./pages/SubmitRecord"), 'SubmitRecord');
 
 
 const queryClient = new QueryClient({
@@ -287,6 +289,17 @@ function AppContent() {
               } />
               <Route path="/intelligence" element={
                 <Suspense fallback={<Spinner />}><Intelligence /></Suspense>
+              } />
+              {/* ECO Admin (ops) — access enforced by RLS + role functions; page also checks roles */}
+              <Route path="/admin/ops" element={
+                <ProtectedRoute>
+                  <Suspense fallback={<PageSkeleton />}><OpsAdmin /></Suspense>
+                </ProtectedRoute>
+              } />
+              <Route path="/submit" element={
+                <ProtectedRoute>
+                  <Suspense fallback={<PageSkeleton />}><SubmitRecord /></Suspense>
+                </ProtectedRoute>
               } />
 
 

@@ -1340,6 +1340,337 @@ export type Database = {
         }
         Relationships: []
       }
+      ops_events: {
+        Row: {
+          action: string
+          actor: string | null
+          after_summary: Json | null
+          before_summary: Json | null
+          created_at: string
+          entity: string
+          entity_id: string | null
+          id: number
+          reason: string | null
+          record_id: string | null
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          after_summary?: Json | null
+          before_summary?: Json | null
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          id?: never
+          reason?: string | null
+          record_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          after_summary?: Json | null
+          before_summary?: Json | null
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          id?: never
+          reason?: string | null
+          record_id?: string | null
+        }
+        Relationships: []
+      }
+      ops_evidence: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_path: string
+          id: string
+          mime: string | null
+          record_id: string
+          sha256: string | null
+          size_bytes: number | null
+          uploaded_by: string
+        }
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_path: string
+          id?: string
+          mime?: string | null
+          record_id: string
+          sha256?: string | null
+          size_bytes?: number | null
+          uploaded_by?: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          id?: string
+          mime?: string | null
+          record_id?: string
+          sha256?: string | null
+          size_bytes?: number | null
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ops_evidence_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "ops_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ops_flags: {
+        Row: {
+          confidence: number | null
+          created_at: string
+          created_by: string | null
+          explanation: string
+          id: string
+          kind: string
+          origin: string
+          record_id: string
+          resolution_reason: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          severity: string
+          source_record_ids: string[]
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          confidence?: number | null
+          created_at?: string
+          created_by?: string | null
+          explanation: string
+          id?: string
+          kind: string
+          origin: string
+          record_id: string
+          resolution_reason?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity: string
+          source_record_ids?: string[]
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          confidence?: number | null
+          created_at?: string
+          created_by?: string | null
+          explanation?: string
+          id?: string
+          kind?: string
+          origin?: string
+          record_id?: string
+          resolution_reason?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          source_record_ids?: string[]
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ops_flags_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "ops_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ops_opportunities: {
+        Row: {
+          confidence: number | null
+          created_at: string
+          created_by: string | null
+          demand_source_reference: string | null
+          description: string | null
+          estimate_currency: string | null
+          estimated_value: number | null
+          id: string
+          is_estimate: boolean
+          is_test: boolean
+          origin: string
+          record_ids: string[]
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          confidence?: number | null
+          created_at?: string
+          created_by?: string | null
+          demand_source_reference?: string | null
+          description?: string | null
+          estimate_currency?: string | null
+          estimated_value?: number | null
+          id?: string
+          is_estimate?: boolean
+          is_test?: boolean
+          origin?: string
+          record_ids?: string[]
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          confidence?: number | null
+          created_at?: string
+          created_by?: string | null
+          demand_source_reference?: string | null
+          description?: string | null
+          estimate_currency?: string | null
+          estimated_value?: number | null
+          id?: string
+          is_estimate?: boolean
+          is_test?: boolean
+          origin?: string
+          record_ids?: string[]
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ops_records: {
+        Row: {
+          assigned_officer: string | null
+          assigned_reviewer: string | null
+          assurance_level: string
+          contact: string | null
+          costs: number | null
+          county: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          event_date: string | null
+          follow_up_action: string | null
+          follow_up_due: string | null
+          id: string
+          is_test: boolean
+          lat: number | null
+          lng: number | null
+          location_text: string | null
+          next_action: string | null
+          organisation: string | null
+          original_submission: Json | null
+          process: string | null
+          purpose: string | null
+          quantity: number | null
+          quantity_unit: string | null
+          record_type: string
+          responsible_person: string | null
+          revenue: number | null
+          source: string
+          status: string
+          status_reason: string | null
+          submitter_user_id: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_officer?: string | null
+          assigned_reviewer?: string | null
+          assurance_level?: string
+          contact?: string | null
+          costs?: number | null
+          county?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          event_date?: string | null
+          follow_up_action?: string | null
+          follow_up_due?: string | null
+          id?: string
+          is_test?: boolean
+          lat?: number | null
+          lng?: number | null
+          location_text?: string | null
+          next_action?: string | null
+          organisation?: string | null
+          original_submission?: Json | null
+          process?: string | null
+          purpose?: string | null
+          quantity?: number | null
+          quantity_unit?: string | null
+          record_type: string
+          responsible_person?: string | null
+          revenue?: number | null
+          source: string
+          status?: string
+          status_reason?: string | null
+          submitter_user_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_officer?: string | null
+          assigned_reviewer?: string | null
+          assurance_level?: string
+          contact?: string | null
+          costs?: number | null
+          county?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          event_date?: string | null
+          follow_up_action?: string | null
+          follow_up_due?: string | null
+          id?: string
+          is_test?: boolean
+          lat?: number | null
+          lng?: number | null
+          location_text?: string | null
+          next_action?: string | null
+          organisation?: string | null
+          original_submission?: Json | null
+          process?: string | null
+          purpose?: string | null
+          quantity?: number | null
+          quantity_unit?: string | null
+          record_type?: string
+          responsible_person?: string | null
+          revenue?: number | null
+          source?: string
+          status?: string
+          status_reason?: string | null
+          submitter_user_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ops_staff_roles: {
+        Row: {
+          created_at: string
+          granted_by: string | null
+          id: string
+          role: Database["public"]["Enums"]["ops_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["ops_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["ops_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       partner_stations: {
         Row: {
           address: string | null
@@ -2576,6 +2907,74 @@ export type Database = {
         Args: { p_channel?: string; p_event_type: string; p_meta?: Json }
         Returns: undefined
       }
+      ops_admin_correct_event: {
+        Args: { p_correction: string; p_event_id: number }
+        Returns: undefined
+      }
+      ops_can_attach: { Args: { _rid: string }; Returns: boolean }
+      ops_can_read_all: { Args: { _uid: string }; Returns: boolean }
+      ops_can_read_record: { Args: { _rid: string }; Returns: boolean }
+      ops_can_review: { Args: { _uid: string }; Returns: boolean }
+      ops_grant_role_by_email: {
+        Args: {
+          p_email: string
+          p_role: Database["public"]["Enums"]["ops_role"]
+        }
+        Returns: string
+      }
+      ops_has_role: {
+        Args: { _role: Database["public"]["Enums"]["ops_role"]; _uid: string }
+        Returns: boolean
+      }
+      ops_is_staff_writer: { Args: { _uid: string }; Returns: boolean }
+      ops_list_staff: {
+        Args: never
+        Returns: {
+          display_name: string
+          email: string
+          roles: string[]
+          user_id: string
+        }[]
+      }
+      ops_list_tree_plantings: {
+        Args: { p_limit?: number }
+        Returns: {
+          display_name: string
+          ecoin_awarded: number
+          followup_due_at: string
+          followup_photo_url: string
+          followup_submitted_at: string
+          gps_lat: number
+          gps_lng: number
+          id: string
+          photo_url: string
+          planted_at: string
+          rejection_reason: string
+          status: string
+          user_id: string
+        }[]
+      }
+      ops_log: {
+        Args: {
+          _action: string
+          _after: Json
+          _before: Json
+          _entity: string
+          _entity_id: string
+          _reason: string
+          _record: string
+        }
+        Returns: undefined
+      }
+      ops_my_roles: { Args: never; Returns: string[] }
+      ops_people_names: {
+        Args: { p_ids: string[] }
+        Returns: {
+          display_name: string
+          user_id: string
+        }[]
+      }
+      ops_try_uuid: { Args: { _t: string }; Returns: string }
       partner_list_redemptions: {
         Args: { p_station_id: string }
         Returns: {
@@ -2681,6 +3080,7 @@ export type Database = {
     Enums: {
       app_role: "admin" | "moderator" | "user" | "partner"
       ledger_type: "earn" | "boost" | "adjust" | "convert" | "revoke"
+      ops_role: "administrator" | "reviewer" | "field_officer" | "analyst"
       session_status: "active" | "ended" | "expired"
     }
     CompositeTypes: {
@@ -2811,6 +3211,7 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "moderator", "user", "partner"],
       ledger_type: ["earn", "boost", "adjust", "convert", "revoke"],
+      ops_role: ["administrator", "reviewer", "field_officer", "analyst"],
       session_status: ["active", "ended", "expired"],
     },
   },
