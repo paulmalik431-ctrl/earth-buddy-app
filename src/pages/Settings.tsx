@@ -144,6 +144,11 @@ const Settings = () => {
         <Card>
           <CardHeader><CardTitle className="text-lg">Help & Legal</CardTitle></CardHeader>
           <CardContent className="space-y-2">
+            <Button variant="ghost" className="w-full justify-between h-auto py-3 px-3 touch-manipulation active:scale-[0.97]"
+              onClick={() => navigate('/submit')}>
+              <span className="flex items-center gap-3"><FileText className="w-5 h-5 text-primary" /><span>Submit a record</span></span>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            </Button>
             <Button variant="ghost" className="w-full justify-between h-auto py-3 px-3 touch-manipulation"
               onClick={() => navigate('/privacy-policy')}>
               <span className="flex items-center gap-3"><HelpCircle className="w-5 h-5 text-primary" /><span>Support & FAQ</span></span>
