@@ -6,7 +6,9 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { Lock, Eye, EyeOff, CheckCircle } from "lucide-react";
-import ecoLogo from "@/assets/eco-logo.png";
+import ecoLogoAsset from "@/assets/eco-logo.png.asset.json";
+
+const ecoLogo = ecoLogoAsset.url;
 
 const passwordSchema = z
   .string()

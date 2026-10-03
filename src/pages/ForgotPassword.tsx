@@ -6,7 +6,9 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { ArrowLeft, Mail, CheckCircle } from "lucide-react";
-import ecoLogo from "@/assets/eco-logo.png";
+import ecoLogoAsset from "@/assets/eco-logo.png.asset.json";
+
+const ecoLogo = ecoLogoAsset.url;
 
 const emailSchema = z.string().email({ message: "Invalid email address" }).max(255);
 
