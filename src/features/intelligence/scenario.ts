@@ -103,7 +103,7 @@ export const DEFAULT_SHARED: SharedAssumptions = {
 
 export const DEFAULT_OPTIONS: Record<OptionId, OptionAssumptions> = {
   briquettes: { feedstock: "both", conversionYield: 0.85, pricePerTonne: 14000, opexPerTonne: 6500, transportKm: 25, transportCostPerTonneKm: 30, capex: 9000000 },
-  biochar: { feedstock: "both", conversionYield: 0.3, pricePerTonne: 30000, opexPerTonne: 12000, transportKm: 15, transportCostPerTonneKm: 30, capex: 7000000 },
+  biochar: { feedstock: "both", conversionYield: 0.3, pricePerTonne: 22000, opexPerTonne: 12000, transportKm: 15, transportCostPerTonneKm: 30, capex: 7000000 },
   bedding: { feedstock: "husk", conversionYield: 1, pricePerTonne: 5000, opexPerTonne: 1800, transportKm: 40, transportCostPerTonneKm: 30, capex: 800000 },
 };
 
