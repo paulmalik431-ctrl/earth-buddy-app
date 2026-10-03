@@ -41,6 +41,7 @@ const Redeem = lazyWithRetry(() => import("./pages/Redeem"), 'Redeem');
 const Impact = lazyWithRetry(() => import("./pages/Impact"), 'Impact');
 const EcoHub = lazyWithRetry(() => import("./pages/EcoHub"), 'EcoHub');
 const Support = lazyWithRetry(() => import("./pages/Support"), 'Support');
+const Intelligence = lazyWithRetry(() => import("./pages/Intelligence"), 'Intelligence');
 
 
 const queryClient = new QueryClient({
@@ -283,6 +284,9 @@ function AppContent() {
               } />
               <Route path="/support" element={
                 <Suspense fallback={<PageSkeleton />}><Support /></Suspense>
+              } />
+              <Route path="/intelligence" element={
+                <Suspense fallback={<Spinner />}><Intelligence /></Suspense>
               } />
 
 

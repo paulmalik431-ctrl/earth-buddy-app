@@ -1,0 +1,41 @@
+/* Scoped palette for /intelligence only (ECO brand). */
+.ci-root {
+  --ci-navy: 1 10 28;
+  --ci-navy-2: 10 22 44;
+  --ci-line: 34 52 80;
+  --ci-green: 50 168 62;
+  --ci-teal: 6 115 94;
+  --ci-lime: 165 220 89;
+  --ci-white: 255 255 255;
+  --ci-muted: 160 174 196;
+  --ci-amber: 245 180 60;
+  --ci-red: 240 110 100;
+  background: rgb(var(--ci-navy));
+  color: rgb(var(--ci-white));
+  font-variant-numeric: tabular-nums;
+}
+.ci-root :focus-visible {
+  outline: 2px solid rgb(var(--ci-lime));
+  outline-offset: 2px;
+}
+.ci-card { background: rgb(var(--ci-navy-2)); border: 1px solid rgb(var(--ci-line)); border-radius: 12px; }
+.ci-muted { color: rgb(var(--ci-muted)); }
+.ci-input {
+  background: rgb(var(--ci-navy)); border: 1px solid rgb(var(--ci-line)); color: rgb(var(--ci-white));
+  border-radius: 8px; padding: 6px 8px; width: 100%; font-size: 14px;
+}
+.ci-btn { background: rgb(var(--ci-green)); color: rgb(var(--ci-navy)); font-weight: 600; border-radius: 8px; padding: 10px 14px; touch-action: manipulation; }
+.ci-btn:disabled { opacity: .55; }
+.ci-btn-ghost { border: 1px solid rgb(var(--ci-line)); color: rgb(var(--ci-white)); border-radius: 8px; padding: 8px 12px; touch-action: manipulation; }
+.ci-tag { font-size: 10px; font-weight: 700; letter-spacing: .06em; padding: 2px 6px; border-radius: 4px; border: 1px solid; white-space: nowrap; }
+.ci-tag-VERIFIED { color: rgb(var(--ci-green)); border-color: rgb(var(--ci-green)); }
+.ci-tag-REPORTED { color: rgb(var(--ci-white)); border-color: rgb(var(--ci-muted)); }
+.ci-tag-ESTIMATED { color: rgb(var(--ci-lime)); border-color: rgb(var(--ci-lime)); }
+.ci-tag-HYPOTHETICAL { color: rgb(var(--ci-amber)); border-color: rgb(var(--ci-amber)); }
+.ci-banner { background: rgb(var(--ci-amber) / .12); border-bottom: 1px solid rgb(var(--ci-amber) / .5); color: rgb(var(--ci-amber)); }
+.ci-accent { color: rgb(var(--ci-green)); }
+.ci-teal-bg { background: rgb(var(--ci-teal) / .25); border-color: rgb(var(--ci-teal)); }
+.ci-warn { color: rgb(var(--ci-amber)); }
+.ci-err { color: rgb(var(--ci-red)); }
+.ci-flash { animation: ci-flash 1.6s ease-out; }
+@keyframes ci-flash { 0% { box-shadow: 0 0 0 2px rgb(var(--ci-lime)); } 100% { box-shadow: 0 0 0 0 transparent; } }
