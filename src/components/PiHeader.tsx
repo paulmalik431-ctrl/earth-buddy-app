@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, memo, useMemo, useRef, lazy, Suspense } from "react";
-import ecoLogo from "@/assets/eco-logo.png";
+import ecoLogoAsset from "@/assets/eco-logo.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 
 import { useMiningState, useMiningTimer } from "@/contexts/MiningContext";
@@ -34,6 +34,8 @@ const getAdManager = async () => {
   if (!adManager) { const m = await import('@/services/adManager'); adManager = m.adManager; }
   return adManager;
 };
+
+const ecoLogo = ecoLogoAsset.url;
 
 const PiHeaderContent = memo(() => {
   
