@@ -2,13 +2,13 @@
 // Runs as the calling reviewer (their JWT, so RLS applies). AI output is stored only as
 // ops_flags / ops_opportunities rows. This function never changes a record's status.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { chatJSON, MetaError, MODELS } from "../_shared/meta.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-const MODEL = "openai/gpt-6-astra";
-const GATEWAY = "https://ai.gateway.lovable.dev/v1/responses";
+const MODEL = MODELS.spark; // Meta Muse Spark 1.3 (Standard mode)
 
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -70,8 +70,7 @@ Confidence is 0..1. Keep each string under 60 words; at most 6 flags.`;
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const apiKey = Deno.env.get("LOVABLE_API_KEY");
-  if (!apiKey) return json({ error: "AI is not configured (LOVABLE_API_KEY missing)." }, 500);
+  if (!Deno.env.get("MODEL_API_KEY")) return json({ error: "AI is not configured (MODEL_API_KEY missing)." }, 503);
 
   const auth = req.headers.get("Authorization") ?? "";
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
@@ -94,26 +93,15 @@ Deno.serve(async (req) => {
 
   const payload = scrub({ record: pick(rec), evidence_files: ev ?? [], other_records: (others ?? []).map((o: Record<string, unknown>) => pick(o)), today: new Date().toISOString().slice(0, 10) });
 
-  const up = await fetch(GATEWAY, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "fetch" },
-    body: JSON.stringify({
-      model: MODEL, stream: false, store: false, reasoning: { effort: "low" },
-      input: [{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify(payload) }],
-      text: { format: { type: "json_schema", name: "ops_ai_check", strict: true, schema } },
-    }),
-  }).catch(() => null);
-  if (!up) return json({ error: "Could not reach the AI service." }, 502);
-  if (!up.ok) {
-    const t = await up.text().catch(() => "");
-    console.error("gateway", up.status, t.slice(0, 400));
-    const msg = up.status === 402 ? "AI credits exhausted." : up.status === 429 ? "AI is rate limited, retry shortly." : "AI request failed.";
-    return json({ error: msg }, up.status);
-  }
-  const resp = await up.json();
-  const text: string = resp.output_text ?? (resp.output ?? []).flatMap((o: any) => o.content ?? []).filter((c: any) => c.type === "output_text").map((c: any) => c.text).join("");
   let out: any;
-  try { out = JSON.parse(text); } catch { return json({ error: "The AI returned an unreadable result." }, 502); }
+  try {
+    const r = await chatJSON<any>({ system: SYSTEM, user: JSON.stringify(payload), schemaName: "ops_ai_check", schema });
+    out = r.data;
+  } catch (e) {
+    const err = e as MetaError;
+    console.error("meta", err?.message);
+    return json({ error: err?.message ?? "AI request failed." }, err instanceof MetaError ? err.status : 502);
+  }
 
   const otherIds = new Set((others ?? []).map((o: any) => o.id));
   const clamp = (n: unknown) => Math.max(0, Math.min(1, Number(n) || 0));

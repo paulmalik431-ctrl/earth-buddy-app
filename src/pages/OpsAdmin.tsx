@@ -15,6 +15,7 @@ import {
   db, errText, label, downloadCsv, uploadEvidence, RECORD_TYPES, STATUSES, ASSURANCE, FLAG_KINDS, SEVERITIES,
   type OpsRecord, type OpsFlag,
 } from "@/features/ops/api";
+import { VerifyBadge, VerifyDialog, loadLatestVerify, type VerifyResult } from "@/features/ops/VerifyPanel";
 
 type Filter = { status?: string; assurance?: string; overdue?: boolean; ids?: string[]; label?: string };
 const sel = "h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground";
@@ -84,7 +85,7 @@ export default function OpsAdmin() {
           </TabsList>
           <TabsContent value="overview"><Overview refresh={refresh} onOpen={openRecords} onTab={setTab} /></TabsContent>
           <TabsContent value="people"><People isAdmin={isAdmin} refresh={refresh} onOpen={openRecords} /></TabsContent>
-          <TabsContent value="activities"><Activities filter={filter} setFilter={setFilter} refresh={refresh} onOpenRecord={setOpenId} /></TabsContent>
+          <TabsContent value="activities"><Activities filter={filter} setFilter={setFilter} refresh={refresh} onOpenRecord={setOpenId} canReview={canReview} /></TabsContent>
           <TabsContent value="opportunities"><Opportunities canReview={canReview} refresh={refresh} onOpenRecord={setOpenId} /></TabsContent>
           <TabsContent value="flags"><Flags refresh={refresh} onOpenRecord={setOpenId} /></TabsContent>
           <TabsContent value="reports"><Reports /></TabsContent>
@@ -146,7 +147,7 @@ function Overview({ refresh, onOpen, onTab }: { refresh: number; onOpen: (f: Fil
 }
 
 /* ───────── Activities ───────── */
-function Activities({ filter, setFilter, refresh, onOpenRecord }: { filter: Filter; setFilter: (f: Filter) => void; refresh: number; onOpenRecord: (id: string) => void }) {
+function Activities({ filter, setFilter, refresh, onOpenRecord, canReview }: { filter: Filter; setFilter: (f: Filter) => void; refresh: number; onOpenRecord: (id: string) => void; canReview: boolean }) {
   const [rows, setRows] = useState<OpsRecord[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -155,6 +156,8 @@ function Activities({ filter, setFilter, refresh, onOpenRecord }: { filter: Filt
   const [showTest, setShowTest] = useState(false);
   const [trees, setTrees] = useState<any[] | null>(null);
   const [treeErr, setTreeErr] = useState<string | null>(null);
+  const [verify, setVerify] = useState<Record<string, VerifyResult>>({});
+  const [verifyOpen, setVerifyOpen] = useState<any | null>(null);
 
   useEffect(() => {
     let query = db.from("ops_records").select("*").order("created_at", { ascending: false }).limit(500);
@@ -169,7 +172,11 @@ function Activities({ filter, setFilter, refresh, onOpenRecord }: { filter: Filt
   }, [filter, type, source, showTest, refresh]);
 
   useEffect(() => {
-    db.rpc("ops_list_tree_plantings", { p_limit: 200 }).then(({ data, error }: any) => error ? setTreeErr(errText(error)) : setTrees(data));
+    db.rpc("ops_list_tree_plantings", { p_limit: 200 }).then(({ data, error }: any) => {
+      if (error) { setTreeErr(errText(error)); return; }
+      setTrees(data);
+      loadLatestVerify((data ?? []).map((t: any) => t.id)).then(setVerify);
+    });
   }, [refresh]);
 
   const shown = useMemo(() => {
@@ -218,11 +225,11 @@ function Activities({ filter, setFilter, refresh, onOpenRecord }: { filter: Filt
       </div>
 
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-foreground">Tree plantings <span className="font-normal text-muted-foreground">— read-only, from the existing app tree-planting flow</span></h3>
+        <h3 className="text-sm font-semibold text-foreground">Tree plantings <span className="font-normal text-muted-foreground">— read-only, from the existing app tree-planting flow. "Meta check" runs ECO Verify (SAM 3.1 + Muse Spark) as advice for reviewers.</span></h3>
         {treeErr ? <p className="text-sm text-destructive">{treeErr}</p> : trees === null ? <p className="text-sm text-muted-foreground">Loading…</p> : trees.length === 0 ? <p className="text-sm text-muted-foreground">0 tree plantings submitted in the app yet.</p> : (
           <div className="rounded-xl border border-border overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-muted text-muted-foreground text-xs"><tr><th className="text-left p-2">Planted</th><th className="text-left p-2">By</th><th className="text-left p-2 hidden sm:table-cell">GPS</th><th className="text-left p-2">Status</th><th className="text-left p-2">Photos</th></tr></thead>
+              <thead className="bg-muted text-muted-foreground text-xs"><tr><th className="text-left p-2">Planted</th><th className="text-left p-2">By</th><th className="text-left p-2 hidden sm:table-cell">GPS</th><th className="text-left p-2">Status</th><th className="text-left p-2">Photos</th><th className="text-left p-2">Meta check</th></tr></thead>
               <tbody>{trees.map((t) => (
                 <tr key={t.id} className="border-t border-border">
                   <td className="p-2 text-xs">{new Date(t.planted_at).toLocaleDateString()}</td>
@@ -233,9 +240,23 @@ function Activities({ filter, setFilter, refresh, onOpenRecord }: { filter: Filt
                     <button className="text-primary underline" onClick={() => openPhoto(t.photo_url)}>Photo</button>
                     {t.followup_photo_url && <button className="text-primary underline" onClick={() => openPhoto(t.followup_photo_url)}>Follow-up</button>}
                   </td>
+                  <td className="p-2 text-xs">
+                    <button className="inline-flex items-center gap-1" onClick={() => setVerifyOpen(t)}>
+                      {verify[t.id] ? <VerifyBadge rec={verify[t.id].recommendation} /> : <span className="text-primary underline">{canReview ? "Run" : "None"}</span>}
+                    </button>
+                  </td>
                 </tr>))}</tbody>
             </table>
           </div>
+        )}
+        {verifyOpen && (
+          <VerifyDialog
+            planting={verifyOpen}
+            result={verify[verifyOpen.id] ?? null}
+            canReview={canReview}
+            onClose={() => setVerifyOpen(null)}
+            onResult={(r) => setVerify((v) => ({ ...v, [r.planting_id]: r }))}
+          />
         )}
       </section>
     </div>
