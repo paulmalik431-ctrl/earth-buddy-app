@@ -1,7 +1,8 @@
-import { Tabs, useRouter } from 'expo-router';
+import { Redirect, Tabs, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
+import { isProfileComplete, useProfile } from '@/hooks/useProfile';
 import { colors, fonts } from '@/lib/theme';
 
 const TABS = [
@@ -14,6 +15,10 @@ const TABS = [
 export default function TabsLayout() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { profile, loaded } = useProfile();
+
+  // New accounts add their name and country before using the app.
+  if (loaded && !isProfileComplete(profile)) return <Redirect href="/setup" />;
 
   return (
     <Tabs

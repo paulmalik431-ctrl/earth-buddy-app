@@ -11,8 +11,8 @@ Community. Proposed backend additions are in `supabase-proposed/` (not applied).
 
 ## Screens
 
-Sign in (phone, email or Google) · Home · Daily earn · Prove (camera + GPS) ·
-Action status · Wallet · Market (coming next) · Community.
+Sign in (phone, email or Google) · Profile setup with invite code · Home · Daily earn · Prove (camera + GPS) ·
+Action status · Wallet · Market (coming next) · Community · Settings (support, privacy, sign out, delete account).
 
 ## Ads, policy-safe
 
@@ -35,7 +35,9 @@ npx eas-cli@latest build --profile development --platform android
 2. Set the AdMob IDs and Supabase anon key as EAS environment variables.
 3. Upload the existing Play upload key to EAS (`eas credentials`) so the build is
    signed like the current app. Without it Play rejects the update.
-4. `npx eas-cli@latest build --profile production --platform android`
-5. `npx eas-cli@latest submit --profile production --platform android`
+4. Set the Android version code above the live build's (Play Console → App bundle explorer):
+   `npx eas-cli@latest build:version:set --platform android`. EAS starts at 1 otherwise and Play rejects it.
+5. `npx eas-cli@latest build --profile production --platform android`
+6. `npx eas-cli@latest submit --profile production --platform android`
    (goes to the internal track as a draft).
-6. Update the Play "Financial features" declaration and Data safety form.
+7. Update the Play "Financial features" declaration and Data safety form.

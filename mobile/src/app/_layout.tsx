@@ -7,17 +7,33 @@ import {
 } from '@expo-google-fonts/nunito-sans';
 import Constants from 'expo-constants';
 import { useFonts } from 'expo-font';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { ErrorBoundaryProps, Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import mobileAds from 'react-native-google-mobile-ads';
 import { OneSignal } from 'react-native-onesignal';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { colors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+// Shown instead of a blank screen if any screen crashes.
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.navy, justifyContent: 'center', padding: 24, gap: 16 }}>
+      <Text style={{ color: colors.ink, fontSize: 22, fontWeight: '800' }}>Something went wrong</Text>
+      <Text style={{ color: colors.muted, fontSize: 15 }}>
+        Your balance is safe; it is stored on ECO’s servers. Try again, or contact info@e-coin.live if this keeps happening.
+      </Text>
+      <Pressable accessibilityRole="button" onPress={retry} style={{ height: 52, borderRadius: 999, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: colors.navy, fontWeight: '700', fontSize: 16 }}>Try again</Text>
+      </Pressable>
+      {__DEV__ ? <Text style={{ color: colors.danger, fontSize: 12 }}>{error.message}</Text> : null}
+    </View>
+  );
+}
 
 function Gate() {
   const { session, loading } = useAuth();
@@ -51,6 +67,8 @@ function Gate() {
       <Stack.Screen name="earn" />
       <Stack.Screen name="prove" options={{ presentation: 'fullScreenModal' }} />
       <Stack.Screen name="action/[id]" />
+      <Stack.Screen name="setup" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="settings" />
     </Stack>
   );
 }

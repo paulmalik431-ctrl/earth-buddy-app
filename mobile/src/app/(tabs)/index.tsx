@@ -24,9 +24,9 @@ export default function Home() {
   return (
     <Screen>
       <View style={styles.header}>
-        <View style={styles.avatar}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={styles.avatar}>
           <T v="label">{name.slice(0, 1).toUpperCase()}</T>
-        </View>
+        </Pressable>
         <T v="label" style={{ fontSize: 16, flex: 1 }}>{name}</T>
         <View style={styles.chip} accessibilityLabel={`${earn.streak}-day streak`}>
           <Icon.Flame />
