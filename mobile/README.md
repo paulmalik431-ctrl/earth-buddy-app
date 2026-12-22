@@ -50,6 +50,15 @@ npx expo start            # needs a development build: AdMob and OneSignal are n
 npx eas-cli@latest build --profile development --platform android
 ```
 
+## Access needed (no passwords are ever shared)
+
+| Account | How to give access |
+| --- | --- |
+| Expo | Create an account at expo.dev, then run `eas login` yourself, or create an access token (Account settings > Access tokens) for builds |
+| Google Play Console | Create a Google Cloud service account, give it access in Play Console (Users and permissions), and upload its JSON key to EAS for `eas submit` |
+| App Store Connect | Create an App Store Connect API key (Users and Access > Integrations), and add the .p8 key, key ID and issuer ID to EAS |
+| AdMob | Share the app IDs and ad unit IDs (not secret) |
+
 ## Release (needs the account owner)
 
 1. `npx eas-cli@latest login` then `npx eas-cli@latest init` (creates EAS_PROJECT_ID).
