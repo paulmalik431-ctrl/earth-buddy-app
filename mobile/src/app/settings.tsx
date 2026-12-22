@@ -7,6 +7,7 @@ import { Icon } from '@/components/icons';
 import { Button, Card, Row, Screen, SectionHeader, T } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
+import { LANGUAGES, useI18n } from '@/lib/i18n';
 import { functionErrorMessage, supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
@@ -17,11 +18,13 @@ export default function Settings() {
   const router = useRouter();
   const { session } = useAuth();
   const { profile } = useProfile();
+  const { t, lang, setLang } = useI18n();
+  const [rtlNote, setRtlNote] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || 'ECO member';
+  const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || t('community.member');
   const contact = session?.user.phone ? `+${session.user.phone}` : session?.user.email ?? '';
 
   const signOut = async () => {
@@ -47,10 +50,10 @@ export default function Settings() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} hitSlop={12}>
           <Icon.Back color={colors.ink} />
         </Pressable>
-        <T v="title" style={{ flex: 1 }}>Settings</T>
+        <T v="title" style={{ flex: 1 }}>{t('settings.title')}</T>
       </View>
 
       <Card style={{ padding: 16, gap: 4 }}>
@@ -60,33 +63,63 @@ export default function Settings() {
       </Card>
 
       <View>
-        <SectionHeader title="Help" />
+        <SectionHeader title={t('settings.language')} />
+        <Card style={{ padding: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {LANGUAGES.map((l) => {
+            const on = l.code === lang;
+            return (
+              <Pressable
+                key={l.code}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                onPress={async () => {
+                  const { needsRestart } = await setLang(l.code);
+                  setRtlNote(needsRestart);
+                }}
+                style={{
+                  paddingHorizontal: 14,
+                  minHeight: 40,
+                  justifyContent: 'center',
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: on ? colors.lime : colors.line,
+                  backgroundColor: on ? colors.raisedDeep : 'transparent',
+                }}
+              >
+                <T v="label" style={{ fontSize: 14, color: on ? colors.lime : colors.ink }}>{l.name}</T>
+              </Pressable>
+            );
+          })}
+        </Card>
+        {rtlNote ? <T v="caption" style={{ marginTop: 8, color: colors.warning }}>{t('settings.rtlRestart')}</T> : null}
+      </View>
+
+      <View>
+        <SectionHeader title={t('settings.help')} />
         <Card>
-          <Row title="Contact support" subtitle={SUPPORT_EMAIL} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
-          <Row title="Privacy policy" onPress={() => Linking.openURL(PRIVACY_URL)} />
-          <Row title="Notifications" subtitle="Manage in your phone’s settings" onPress={() => Linking.openSettings()} last />
+          <Row title={t('settings.support')} subtitle={SUPPORT_EMAIL} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+          <Row title={t('settings.privacy')} onPress={() => Linking.openURL(PRIVACY_URL)} />
+          <Row title={t('settings.notifications')} subtitle={t('settings.notificationsSub')} onPress={() => Linking.openSettings()} last />
         </Card>
       </View>
 
-      <Button kind="outline" label="Sign out" onPress={signOut} disabled={busy} />
+      <Button kind="outline" label={t('settings.signOut')} onPress={signOut} disabled={busy} />
 
       <Card style={{ padding: 16, gap: 10 }}>
-        <T v="label" style={{ color: colors.danger }}>Delete account</T>
-        <T v="caption" style={{ fontSize: 13 }}>
-          This permanently deletes your account, your ECOIN balance and your history. It cannot be undone.
-        </T>
+        <T v="label" style={{ color: colors.danger }}>{t('settings.deleteTitle')}</T>
+        <T v="caption" style={{ fontSize: 13 }}>{t('settings.deleteBody')}</T>
         {error ? <T v="caption" style={{ color: colors.danger }}>{error}</T> : null}
         {confirming ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
-              <Button kind="outline" label="Keep account" onPress={() => setConfirming(false)} disabled={busy} />
+              <Button kind="outline" label={t('settings.keep')} onPress={() => setConfirming(false)} disabled={busy} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button label="Delete forever" onPress={deleteAccount} loading={busy} accessibilityLabel="Delete my account forever" />
+              <Button label={t('settings.deleteForever')} onPress={deleteAccount} loading={busy} accessibilityLabel={t('settings.deleteForever')} />
             </View>
           </View>
         ) : (
-          <Button kind="text" label="Delete my account" onPress={() => setConfirming(true)} />
+          <Button kind="text" label={t('settings.deleteMine')} onPress={() => setConfirming(true)} />
         )}
       </Card>
 

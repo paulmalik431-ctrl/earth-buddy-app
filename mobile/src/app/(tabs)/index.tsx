@@ -3,63 +3,62 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { QuickAction } from '@/components/QuickAction';
 import { Card, Row, Screen, SectionHeader, StatusPill, T } from '@/components/ui';
-import { useAuth } from '@/hooks/useAuth';
 import { useEarnSession } from '@/hooks/useEarnSession';
-import { ledgerLabel, useWallet } from '@/hooks/useWallet';
+import { useProfile } from '@/hooks/useProfile';
+import { ledgerKey, useWallet } from '@/hooks/useWallet';
 import { Banner } from '@/lib/ads';
 import { ecoin, hms, shortDate } from '@/lib/format';
+import { useI18n } from '@/lib/i18n';
 import { colors, fonts } from '@/lib/theme';
 
 export default function Home() {
   const router = useRouter();
-  const { session } = useAuth();
+  const { t, cur } = useI18n();
+  const { profile } = useProfile();
   const wallet = useWallet(3);
   const earn = useEarnSession();
-  const name =
-    (session?.user.user_metadata?.first_name as string | undefined) ??
-    (session?.user.user_metadata?.full_name as string | undefined)?.split(' ')[0] ??
-    'Welcome';
+  const name = profile?.first_name || t('home.welcome');
   const pendingTotal = wallet.pending.reduce((s, p) => s + (Number(p.ecoin_awarded) || 0), 0);
 
   return (
     <Screen>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={styles.avatar}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('home.settings')} onPress={() => router.push('/settings')} style={styles.avatar}>
           <T v="label">{name.slice(0, 1).toUpperCase()}</T>
         </Pressable>
         <T v="label" style={{ fontSize: 16, flex: 1 }}>{name}</T>
-        <View style={styles.chip} accessibilityLabel={`${earn.streak}-day streak`}>
+        <View style={styles.chip} accessibilityLabel={t('home.streak', { n: earn.streak })}>
           <Icon.Flame />
           <T v="mono">{earn.streak}</T>
         </View>
       </View>
 
       <View style={{ gap: 4 }}>
-        <T v="caption" style={{ fontSize: 13 }}>Total balance</T>
+        <T v="caption" style={{ fontSize: 13 }}>{t('home.totalBalance')}</T>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <T v="monoLarge">{ecoin(wallet.balance)}</T>
-          <T v="mono" style={{ color: colors.muted, fontSize: 15 }}>ECOIN</T>
+          <T v="mono" style={{ color: colors.muted, fontSize: 15 }}>{cur}</T>
         </View>
         {wallet.pending.length > 0 && (
-          <T v="caption" style={{ fontSize: 13 }}>
-            <T v="mono" style={{ color: colors.warning, fontSize: 13 }}>{ecoin(pendingTotal)}</T> of this is still in review
+          <T v="caption" style={{ fontSize: 13, color: colors.warning }}>
+            {t('home.inReview', { amount: ecoin(pendingTotal) })}
           </T>
         )}
       </View>
 
       <View style={{ flexDirection: 'row' }}>
-        <QuickAction primary label="Prove" icon={<Icon.Camera />} onPress={() => router.push('/prove')} />
-        <QuickAction label="Earn" icon={<Icon.Clock />} onPress={() => router.push('/earn')} />
-        <QuickAction label="Wallet" icon={<Icon.Send />} onPress={() => router.push('/wallet')} />
-        <QuickAction label="Pay" icon={<Icon.Face />} onPress={() => router.push('/market')} />
+        <QuickAction primary label={t('qa.prove')} icon={<Icon.Camera />} onPress={() => router.push('/prove')} />
+        <QuickAction label={t('qa.earn')} icon={<Icon.Clock />} onPress={() => router.push('/earn')} />
+        <QuickAction label={t('qa.wallet')} icon={<Icon.Send />} onPress={() => router.push('/wallet')} />
+        <QuickAction label={t('qa.pay')} icon={<Icon.Face />} onPress={() => router.push('/market')} />
       </View>
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/earn')}>
         <Card style={{ padding: 16, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <T v="label" style={{ flex: 1 }}>Daily earn</T>
+            <T v="label" style={{ flex: 1 }}>{t('earn.title')}</T>
             <T v="mono" style={{ color: colors.muted, fontSize: 12 }}>
-              {earn.running ? `${hms(earn.leftSec)} left` : earn.finished ? 'Ready to collect' : 'Not started'}
+              {earn.running ? t('earn.left', { time: hms(earn.leftSec) }) : earn.finished ? t('earn.ready') : t('earn.notStarted')}
             </T>
           </View>
           <View style={styles.track}>
@@ -67,11 +66,11 @@ export default function Home() {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <T v="mono" style={{ color: colors.lime, fontSize: 15, flex: 1 }}>
-              {earn.session ? `+${earn.earnedSoFar.toFixed(6)} ECOIN` : 'Tap to start today’s session'}
+              {earn.session ? `+${earn.earnedSoFar.toFixed(6)} ${cur}` : t('earn.tapToStart')}
             </T>
             <View style={styles.cta}>
               <T style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.navy }}>
-                {earn.running ? 'Open' : earn.finished ? 'Collect' : 'Start'}
+                {earn.running ? t('earn.open') : earn.finished ? t('earn.collect') : t('earn.start')}
               </T>
             </View>
           </View>
@@ -80,13 +79,13 @@ export default function Home() {
 
       {(wallet.followupsDue.length > 0 || wallet.pending.length > 0) && (
         <View>
-          <SectionHeader title="To do" />
+          <SectionHeader title={t('todo.title')} />
           <Card>
             {wallet.followupsDue.slice(0, 2).map((p, i, arr) => (
               <Row
                 key={p.id}
-                title="Follow-up photo"
-                subtitle={`Tree planted ${shortDate(p.planted_at ?? p.created_at)} · due ${shortDate(p.followup_due_at!)}`}
+                title={t('todo.followup')}
+                subtitle={t('todo.followupSub', { planted: shortDate(p.planted_at ?? p.created_at), due: shortDate(p.followup_due_at!) })}
                 right={<Icon.Sprout />}
                 onPress={() => router.push({ pathname: '/prove', params: { followup: p.id } })}
                 last={i === arr.length - 1 && wallet.pending.length === 0}
@@ -95,7 +94,7 @@ export default function Home() {
             {wallet.pending.slice(0, 2).map((p, i, arr) => (
               <Row
                 key={p.id}
-                title="Tree in review"
+                title={t('todo.inReview')}
                 subtitle={shortDate(p.created_at)}
                 right={<StatusPill status="Pending" />}
                 onPress={() => router.push({ pathname: '/action/[id]', params: { id: p.id } })}
@@ -107,15 +106,15 @@ export default function Home() {
       )}
 
       <View>
-        <SectionHeader title="Recent" action="See all" onAction={() => router.push('/wallet')} />
+        <SectionHeader title={t('recent.title')} action={t('common.seeAll')} onAction={() => router.push('/wallet')} />
         <Card>
           {wallet.ledger.length === 0 ? (
-            <Row title="No activity yet" subtitle="Start Daily earn or prove your first action" last />
+            <Row title={t('recent.none')} subtitle={t('recent.noneSub')} last />
           ) : (
             wallet.ledger.map((e, i) => (
               <Row
                 key={e.id}
-                title={ledgerLabel(e)}
+                title={t(ledgerKey(e))}
                 subtitle={shortDate(e.created_at)}
                 right={
                   <T v="mono" style={{ color: e.amount >= 0 ? colors.lime : colors.ink }}>

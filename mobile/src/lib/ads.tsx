@@ -85,7 +85,7 @@ export function useRewardedCosmetic() {
       setAd(null);
     });
     const offErr = ad.addAdEventListener(AdEventType.ERROR, () => {
-      setError('No ad available right now. Try again later.');
+      setError('earn.noAd');
       setState('idle');
       setAd(null);
     });

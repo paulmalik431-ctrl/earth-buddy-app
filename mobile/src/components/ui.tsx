@@ -11,6 +11,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useI18n } from '@/lib/i18n';
 import { colors, fonts, radius } from '@/lib/theme';
 
 export function Screen({
@@ -104,12 +105,22 @@ export function Button({
   );
 }
 
-export function StatusPill({ status }: { status: 'Pending' | 'Verified' | 'Paid' | 'Rejected' | 'Running' | 'Done' }) {
+const STATUS_KEYS = {
+  Pending: 'status.pending',
+  Verified: 'status.verified',
+  Paid: 'status.paid',
+  Rejected: 'status.rejected',
+  Running: 'status.running',
+  Done: 'status.done',
+} as const;
+
+export function StatusPill({ status }: { status: keyof typeof STATUS_KEYS }) {
+  const { t } = useI18n();
   const c =
     status === 'Pending' ? colors.warning : status === 'Rejected' ? colors.danger : colors.success;
   return (
     <View style={[styles.pill, { borderColor: c }]}>
-      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: c }}>{status}</Text>
+      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: c }}>{t(STATUS_KEYS[status])}</Text>
     </View>
   );
 }

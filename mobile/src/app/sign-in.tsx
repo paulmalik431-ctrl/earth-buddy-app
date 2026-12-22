@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, T } from '@/components/ui';
+import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, radius } from '@/lib/theme';
 
@@ -23,6 +24,7 @@ const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://e-coin.live';
 type Mode = 'signIn' | 'signUp' | 'phone' | 'phoneCode' | 'checkEmail';
 
 export default function SignIn() {
+  const { t } = useI18n();
   const [mode, setMode] = useState<Mode>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -44,8 +46,8 @@ export default function SignIn() {
     try {
       await fn();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Something went wrong. Try again.';
-      setError(/invalid login/i.test(msg) ? 'Email or password is wrong.' : msg);
+      const msg = e instanceof Error ? e.message : t('auth.genericError');
+      setError(/invalid login/i.test(msg) ? t('auth.wrongPassword') : msg);
     } finally {
       setBusy(false);
     }
@@ -130,12 +132,12 @@ export default function SignIn() {
   const emailOk = /.+@.+\..+/.test(email.trim());
   const subtitle =
     mode === 'signUp'
-      ? 'Create your account'
+      ? t('auth.subSignUp')
       : mode === 'phoneCode'
-        ? 'Enter the 6-digit code we sent you'
+        ? t('auth.subCode')
         : mode === 'checkEmail'
-          ? 'Check your email'
-          : 'Sign in to continue';
+          ? t('auth.subCheck')
+          : t('auth.subSignIn');
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -151,10 +153,10 @@ export default function SignIn() {
             {(mode === 'signIn' || mode === 'signUp') && (
               <>
                 <TextInput
-                  accessibilityLabel="Email"
+                  accessibilityLabel={t('auth.email')}
                   value={email}
                   onChangeText={setEmail}
-                  placeholder="Email"
+                  placeholder={t('auth.email')}
                   placeholderTextColor={colors.lineStrong}
                   keyboardType="email-address"
                   autoCapitalize="none"
@@ -163,10 +165,10 @@ export default function SignIn() {
                   style={styles.input}
                 />
                 <TextInput
-                  accessibilityLabel="Password"
+                  accessibilityLabel={t('auth.password')}
                   value={password}
                   onChangeText={setPassword}
-                  placeholder={mode === 'signUp' ? 'Password (at least 8 characters)' : 'Password'}
+                  placeholder={mode === 'signUp' ? t('auth.passwordNew') : t('auth.password')}
                   placeholderTextColor={colors.lineStrong}
                   secureTextEntry
                   autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
@@ -175,16 +177,16 @@ export default function SignIn() {
                 />
                 {mode === 'signIn' ? (
                   <>
-                    <Button label="Sign in" onPress={signIn} loading={busy} disabled={!emailOk || password.length < 6} />
+                    <Button label={t('auth.signIn')} onPress={signIn} loading={busy} disabled={!emailOk || password.length < 6} />
                     <Pressable accessibilityRole="link" onPress={forgot} hitSlop={8}>
-                      <T v="caption" style={{ textAlign: 'center', color: colors.lime }}>Forgot password?</T>
+                      <T v="caption" style={{ textAlign: 'center', color: colors.lime }}>{t('auth.forgot')}</T>
                     </Pressable>
-                    <Button kind="outline" label="Create an account" onPress={() => setMode('signUp')} disabled={busy} />
+                    <Button kind="outline" label={t('auth.createAccount')} onPress={() => setMode('signUp')} disabled={busy} />
                   </>
                 ) : (
                   <>
-                    <Button label="Create account" onPress={signUp} loading={busy} disabled={!emailOk || password.length < 8} />
-                    <Button kind="text" label="I already have an account" onPress={() => setMode('signIn')} disabled={busy} />
+                    <Button label={t('auth.createAccountBtn')} onPress={signUp} loading={busy} disabled={!emailOk || password.length < 8} />
+                    <Button kind="text" label={t('auth.haveAccount')} onPress={() => setMode('signIn')} disabled={busy} />
                   </>
                 )}
               </>
@@ -193,9 +195,9 @@ export default function SignIn() {
             {mode === 'checkEmail' && (
               <>
                 <T v="body" style={{ color: colors.muted, textAlign: 'center' }}>
-                  We sent a confirmation link to {email.trim()}. Open it, then come back and sign in.
+                  {t('auth.checkBody', { email: email.trim() })}
                 </T>
-                <Button label="Back to sign in" onPress={() => setMode('signIn')} />
+                <Button label={t('auth.backToSignIn')} onPress={() => setMode('signIn')} />
               </>
             )}
 
@@ -206,7 +208,7 @@ export default function SignIn() {
                     <T v="mono" style={{ fontSize: 15 }}>+254</T>
                   </View>
                   <TextInput
-                    accessibilityLabel="Phone number"
+                    accessibilityLabel={t('auth.phone')}
                     value={phone}
                     onChangeText={setPhone}
                     placeholder="7XX XXX XXX"
@@ -216,15 +218,15 @@ export default function SignIn() {
                     style={[styles.input, { flex: 1 }]}
                   />
                 </View>
-                <Button label="Send code" onPress={sendPhoneCode} loading={busy} disabled={phone.replace(/\D/g, '').length < 9} />
-                <Button kind="text" label="Use email instead" onPress={() => setMode('signIn')} />
+                <Button label={t('auth.sendCode')} onPress={sendPhoneCode} loading={busy} disabled={phone.replace(/\D/g, '').length < 9} />
+                <Button kind="text" label={t('auth.useEmail')} onPress={() => setMode('signIn')} />
               </>
             )}
 
             {mode === 'phoneCode' && (
               <>
                 <TextInput
-                  accessibilityLabel="Verification code"
+                  accessibilityLabel={t('auth.code')}
                   value={code}
                   onChangeText={setCode}
                   placeholder="123456"
@@ -234,8 +236,8 @@ export default function SignIn() {
                   maxLength={6}
                   style={[styles.input, { textAlign: 'center', letterSpacing: 8, fontSize: 20 }]}
                 />
-                <Button label="Verify" onPress={verifyPhone} loading={busy} disabled={code.trim().length < 6} />
-                <Button kind="text" label="Use a different number" onPress={() => setMode('phone')} />
+                <Button label={t('auth.verify')} onPress={verifyPhone} loading={busy} disabled={code.trim().length < 6} />
+                <Button kind="text" label={t('auth.differentNumber')} onPress={() => setMode('phone')} />
               </>
             )}
 
@@ -245,7 +247,7 @@ export default function SignIn() {
               <>
                 <View style={styles.divider}>
                   <View style={styles.rule} />
-                  <T v="caption">or</T>
+                  <T v="caption">{t('common.or')}</T>
                   <View style={styles.rule} />
                 </View>
                 {appleReady && (
@@ -257,15 +259,15 @@ export default function SignIn() {
                     onPress={apple}
                   />
                 )}
-                {AUTH_GOOGLE && <Button kind="outline" label="Continue with Google" onPress={google} disabled={busy} />}
-                {AUTH_PHONE && <Button kind="outline" label="Continue with phone number" onPress={() => setMode('phone')} disabled={busy} />}
+                {AUTH_GOOGLE && <Button kind="outline" label={t('auth.google')} onPress={google} disabled={busy} />}
+                {AUTH_PHONE && <Button kind="outline" label={t('auth.phoneBtn')} onPress={() => setMode('phone')} disabled={busy} />}
               </>
             )}
           </View>
 
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${WEB_URL}/privacy-policy`)}>
             <T v="caption" style={{ textAlign: 'center', marginTop: 24 }}>
-              By continuing you agree to ECO’s Terms and Privacy Policy.
+              {t('auth.terms')}
             </T>
           </Pressable>
         </ScrollView>

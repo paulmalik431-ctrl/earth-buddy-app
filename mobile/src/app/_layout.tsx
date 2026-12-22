@@ -16,20 +16,20 @@ import mobileAds from 'react-native-google-mobile-ads';
 import { OneSignal } from 'react-native-onesignal';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
+import { I18nProvider, useI18n } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Shown instead of a blank screen if any screen crashes.
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const { t } = useI18n();
   return (
     <View style={{ flex: 1, backgroundColor: colors.navy, justifyContent: 'center', padding: 24, gap: 16 }}>
-      <Text style={{ color: colors.ink, fontSize: 22, fontWeight: '800' }}>Something went wrong</Text>
-      <Text style={{ color: colors.muted, fontSize: 15 }}>
-        Your balance is safe; it is stored on ECO’s servers. Try again, or contact info@e-coin.live if this keeps happening.
-      </Text>
+      <Text style={{ color: colors.ink, fontSize: 22, fontWeight: '800' }}>{t('error.title')}</Text>
+      <Text style={{ color: colors.muted, fontSize: 15 }}>{t('error.body')}</Text>
       <Pressable accessibilityRole="button" onPress={retry} style={{ height: 52, borderRadius: 999, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: colors.navy, fontWeight: '700', fontSize: 16 }}>Try again</Text>
+        <Text style={{ color: colors.navy, fontWeight: '700', fontSize: 16 }}>{t('common.tryAgain')}</Text>
       </Pressable>
       {__DEV__ ? <Text style={{ color: colors.danger, fontSize: 12 }}>{error.message}</Text> : null}
     </View>
@@ -101,9 +101,11 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
 
   return (
-    <AuthProvider>
-      <StatusBar style="light" />
-      <Gate />
-    </AuthProvider>
+    <I18nProvider>
+      <AuthProvider>
+        <StatusBar style="light" />
+        <Gate />
+      </AuthProvider>
+    </I18nProvider>
   );
 }

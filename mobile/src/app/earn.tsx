@@ -6,6 +6,7 @@ import { Button, Card, Screen, T } from '@/components/ui';
 import { useEarnSession } from '@/hooks/useEarnSession';
 import { Banner, useRewardedCosmetic } from '@/lib/ads';
 import { hms } from '@/lib/format';
+import { useI18n } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
 
 const SIZE = 240;
@@ -15,19 +16,20 @@ const C = 2 * Math.PI * R;
 
 export default function Earn() {
   const router = useRouter();
+  const { t } = useI18n();
   const earn = useEarnSession();
   const reward = useRewardedCosmetic();
 
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} hitSlop={12}>
           <Icon.Back color={colors.ink} />
         </Pressable>
-        <T v="title" style={{ flex: 1 }}>Daily earn</T>
-        <View style={styles.chip} accessibilityLabel={`${earn.streak}-day streak`}>
+        <T v="title" style={{ flex: 1 }}>{t('earn.title')}</T>
+        <View style={styles.chip} accessibilityLabel={t('home.streak', { n: earn.streak })}>
           <Icon.Flame />
-          <T v="mono">{earn.streak} days</T>
+          <T v="mono">{t('earn.days', { n: earn.streak })}</T>
         </View>
       </View>
 
@@ -52,9 +54,9 @@ export default function Earn() {
             <T v="mono" style={{ fontSize: 26, color: colors.lime }}>
               +{earn.earnedSoFar.toFixed(6)}
             </T>
-            <T v="caption">ECOIN this session</T>
+            <T v="caption">{t('earn.thisSession')}</T>
             <T v="mono" style={{ marginTop: 8, color: colors.muted }}>
-              {earn.running ? `${hms(earn.leftSec)} left` : earn.finished ? 'Session complete' : 'Not started'}
+              {earn.running ? t('earn.left', { time: hms(earn.leftSec) }) : earn.finished ? t('earn.complete') : t('earn.notStarted')}
             </T>
           </View>
         </View>
@@ -63,38 +65,31 @@ export default function Earn() {
       {earn.error ? <T v="caption" style={{ color: colors.danger, textAlign: 'center' }}>{earn.error}</T> : null}
 
       {earn.finished ? (
-        <Button label="Collect earnings" onPress={earn.claim} loading={earn.busy} />
+        <Button label={t('earn.collectEarnings')} onPress={earn.claim} loading={earn.busy} />
       ) : earn.running ? (
-        <Button kind="outline" label="Session running" onPress={() => undefined} disabled />
+        <Button kind="outline" label={t('earn.running')} onPress={() => undefined} disabled />
       ) : (
-        <Button label={`Start session ${earn.sessionNumber}`} onPress={earn.start} loading={earn.busy} />
+        <Button label={t('earn.startSession', { n: earn.sessionNumber ?? 1 })} onPress={earn.start} loading={earn.busy} />
       )}
 
       <Card style={{ padding: 16, gap: 6 }}>
-        <T v="label">How Daily earn works</T>
-        <T v="caption" style={{ fontSize: 13 }}>
-          Open the app and start a session to keep your streak. Each session runs for 12 hours, two a day. Earnings come from
-          ECO’s ad-revenue pool and can change.
-        </T>
-        <T v="mono" style={{ color: colors.muted, fontSize: 12 }}>
-          Current rate: {earn.ratePerHour.toFixed(4)} ECOIN / hour
-        </T>
+        <T v="label">{t('earn.howTitle')}</T>
+        <T v="caption" style={{ fontSize: 13 }}>{t('earn.howBody')}</T>
+        <T v="mono" style={{ color: colors.muted, fontSize: 12 }}>{t('earn.rate', { rate: earn.ratePerHour.toFixed(4) })}</T>
       </Card>
 
       <Card style={{ padding: 16, gap: 8 }}>
-        <T v="label">Collect a badge</T>
-        <T v="caption" style={{ fontSize: 13 }}>
-          Watch a short ad to unlock a profile badge. Badges are for show only and don’t change your earnings.
-        </T>
+        <T v="label">{t('earn.badgeTitle')}</T>
+        <T v="caption" style={{ fontSize: 13 }}>{t('earn.badgeBody')}</T>
         {reward.result ? (
           <T v="caption" style={{ color: colors.success }}>
-            Badge unlocked: {reward.result.badge}. {reward.result.remaining_today} left today.
+            {t('earn.badgeUnlocked', { badge: reward.result.badge, n: reward.result.remaining_today })}
           </T>
         ) : null}
-        {reward.error ? <T v="caption" style={{ color: colors.danger }}>{reward.error}</T> : null}
+        {reward.error ? <T v="caption" style={{ color: colors.danger }}>{reward.error === 'earn.noAd' ? t('earn.noAd') : reward.error}</T> : null}
         <Button
           kind="outline"
-          label={reward.state === 'idle' ? 'Watch an ad' : 'Loading ad…'}
+          label={reward.state === 'idle' ? t('earn.watchAd') : t('earn.loadingAd')}
           onPress={reward.watch}
           disabled={reward.state !== 'idle'}
         />

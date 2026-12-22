@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Field } from '@/components/Field';
 import { Button, T } from '@/components/ui';
 import { useUserId } from '@/hooks/useAuth';
+import { useI18n } from '@/lib/i18n';
 import { REFERRAL_REWARDS } from '@/lib/platformRules';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -13,6 +14,7 @@ import { colors } from '@/lib/theme';
 // invite code. Same fields the old app's profile-completion step required.
 export default function Setup() {
   const router = useRouter();
+  const { t } = useI18n();
   const userId = useUserId();
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
@@ -47,7 +49,7 @@ export default function Setup() {
       }
       router.replace('/');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save. Try again.');
+      setError(e instanceof Error ? e.message : t('setup.saveFail'));
     } finally {
       setBusy(false);
     }
@@ -57,16 +59,16 @@ export default function Setup() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.navy }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }} keyboardShouldPersistTaps="handled">
-          <T v="title">About you</T>
-          <T v="body" style={{ color: colors.muted }}>Your name and country show on the leaderboard.</T>
-          <Field label="First name" value={first} onChangeText={setFirst} autoComplete="given-name" textContentType="givenName" />
-          <Field label="Last name" value={last} onChangeText={setLast} autoComplete="family-name" textContentType="familyName" />
-          <Field label="Country" value={country} onChangeText={setCountry} autoComplete="country" textContentType="countryName" />
+          <T v="title">{t('setup.title')}</T>
+          <T v="body" style={{ color: colors.muted }}>{t('setup.body')}</T>
+          <Field label={t('setup.first')} value={first} onChangeText={setFirst} autoComplete="given-name" textContentType="givenName" />
+          <Field label={t('setup.last')} value={last} onChangeText={setLast} autoComplete="family-name" textContentType="familyName" />
+          <Field label={t('setup.country')} value={country} onChangeText={setCountry} autoComplete="country" textContentType="countryName" />
           {REFERRAL_REWARDS ? (
-            <Field label="Invite code (optional)" value={invite} onChangeText={setInvite} autoCapitalize="characters" autoCorrect={false} />
+            <Field label={t('setup.invite')} value={invite} onChangeText={setInvite} autoCapitalize="characters" autoCorrect={false} />
           ) : null}
           {error ? <T v="caption" style={{ color: colors.danger }}>{error}</T> : null}
-          <Button label="Continue" onPress={save} loading={busy} disabled={!valid} />
+          <Button label={t('common.continue')} onPress={save} loading={busy} disabled={!valid} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

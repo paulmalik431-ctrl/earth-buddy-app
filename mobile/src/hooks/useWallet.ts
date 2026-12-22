@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
+import type { Key } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { useUserId } from './useAuth';
 
@@ -21,23 +22,18 @@ export type Planting = {
   rejection_reason: string | null;
 };
 
-const LEDGER_LABELS: Record<string, string> = {
-  session: 'Daily earn',
-  mining: 'Daily earn',
-  tree_planting_deposit: 'Tree submitted',
-  tree_planting_followup: 'Tree follow-up',
-  referral: 'Referral bonus',
-  withdrawal: 'Withdrawal',
+const LEDGER_KEYS: Record<string, Key> = {
+  session: 'ledger.daily',
+  mining: 'ledger.daily',
+  tree_planting_deposit: 'ledger.treeSubmitted',
+  tree_planting_followup: 'ledger.treeFollowup',
+  referral: 'ledger.referral',
+  withdrawal: 'ledger.withdrawal',
 };
 
-const tidy = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
-
-/** A readable label for a ledger entry, from its recorded reason or type. */
-export const ledgerLabel = (e: Pick<LedgerEntry, 'type' | 'meta'>) => {
-  const reason = e.meta?.reason;
-  if (reason) return LEDGER_LABELS[reason] ?? tidy(reason);
-  return LEDGER_LABELS[e.type] ?? tidy(e.type);
-};
+/** Translation key for a ledger row, from its meta.reason or type. */
+export const ledgerKey = (e: Pick<LedgerEntry, 'type' | 'meta'>): Key =>
+  LEDGER_KEYS[e.meta?.reason ?? ''] ?? LEDGER_KEYS[e.type] ?? 'ledger.other';
 
 /** Balance, recent ledger entries and plantings for the signed-in user only. */
 export function useWallet(ledgerLimit = 20) {

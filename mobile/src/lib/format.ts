@@ -11,7 +11,8 @@ export const shortDate = (iso: string) => {
   const d = new Date(iso);
   const today = new Date();
   const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  if (d.toDateString() === today.toDateString()) return `Today ${time}`;
+  // Today shows the time only; earlier days show the date, in the phone's own format.
+  if (d.toDateString() === today.toDateString()) return time;
   return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
 };
 

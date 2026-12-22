@@ -11,6 +11,7 @@ import { Icon } from '@/components/icons';
 import { Button, Card, T } from '@/components/ui';
 import { useUserId } from '@/hooks/useAuth';
 import { showInterstitialAtBreak } from '@/lib/ads';
+import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
@@ -23,6 +24,7 @@ const toHex = (buf: ArrayBuffer) =>
 
 export default function Prove() {
   const router = useRouter();
+  const { t } = useI18n();
   const userId = useUserId();
   const { followup } = useLocalSearchParams<{ followup?: string }>();
   const [camPerm, requestCam] = useCameraPermissions();
@@ -44,7 +46,7 @@ export default function Prove() {
       if (!photo) return;
       setShot({ uri: photo.uri, lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy });
     } catch {
-      setError('Could not take the photo. Try again.');
+      setError(t('prove.captureFail'));
     }
   };
 
@@ -82,7 +84,7 @@ export default function Prove() {
       else router.back();
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setError(/duplicate|already/i.test(msg) ? 'This photo was already submitted. Take a new one.' : msg);
+      setError(/duplicate|already/i.test(msg) ? t('prove.duplicate') : msg);
     } finally {
       setBusy(false);
     }
@@ -91,19 +93,16 @@ export default function Prove() {
   if (!ready) {
     return (
       <SafeAreaView style={[styles.screen, { padding: 24, justifyContent: 'center', gap: 16 }]}>
-        <T v="title">Camera and location</T>
-        <T v="body" style={{ color: colors.muted }}>
-          ECO needs your camera to photograph the tree and your location to confirm where it was planted. Photos are only
-          taken when you tap the shutter.
-        </T>
+        <T v="title">{t('prove.permTitle')}</T>
+        <T v="body" style={{ color: colors.muted }}>{t('prove.permBody')}</T>
         <Button
-          label="Allow access"
+          label={t('prove.allow')}
           onPress={async () => {
             if (!camPerm?.granted) await requestCam();
             if (!locPerm?.granted) await requestLoc();
           }}
         />
-        <Button kind="text" label="Not now" onPress={() => router.back()} />
+        <Button kind="text" label={t('prove.notNow')} onPress={() => router.back()} />
       </SafeAreaView>
     );
   }
@@ -111,16 +110,16 @@ export default function Prove() {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => router.back()} hitSlop={12}>
           <Icon.Back color={colors.ink} />
         </Pressable>
-        <T v="label" style={{ flex: 1, textAlign: 'center' }}>{followup ? 'Follow-up photo' : 'Prove a tree'}</T>
+        <T v="label" style={{ flex: 1, textAlign: 'center' }}>{followup ? t('prove.followupTitle') : t('prove.title')}</T>
         <View style={{ width: 22 }} />
       </View>
 
       <View style={styles.viewfinder}>
         {shot ? (
-          <Image source={{ uri: shot.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="Your photo" />
+          <Image source={{ uri: shot.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={t('prove.yourPhoto')} />
         ) : (
           <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="back" />
         )}
@@ -130,25 +129,25 @@ export default function Prove() {
         <Card style={{ padding: 12, gap: 4 }}>
           <T v="caption">
             {shot
-              ? `Location ${shot.lat.toFixed(5)}, ${shot.lng.toFixed(5)}${shot.accuracy ? ` (±${Math.round(shot.accuracy)} m)` : ''}`
+              ? `${t('prove.location', { lat: shot.lat.toFixed(5), lng: shot.lng.toFixed(5) })}${shot.accuracy ? ` ${t('prove.accuracy', { m: Math.round(shot.accuracy) })}` : ''}`
               : followup
-                ? 'Stand where you planted the tree and photograph it again.'
-                : 'Photograph the planted seedling in daylight, with the soil visible.'}
+                ? t('prove.followupHint')
+                : t('prove.hint')}
           </T>
-          <T v="caption" style={{ color: colors.warning }}>A person reviews every submission before it is approved.</T>
+          <T v="caption" style={{ color: colors.warning }}>{t('prove.review')}</T>
         </Card>
         {error ? <T v="caption" style={{ color: colors.danger }}>{error}</T> : null}
         {shot ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
-              <Button kind="outline" label="Retake" onPress={() => setShot(null)} disabled={busy} />
+              <Button kind="outline" label={t('prove.retake')} onPress={() => setShot(null)} disabled={busy} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button label="Submit" onPress={submit} loading={busy} />
+              <Button label={t('prove.submit')} onPress={submit} loading={busy} />
             </View>
           </View>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel="Take photo" onPress={capture} style={styles.shutter}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('prove.take')} onPress={capture} style={styles.shutter}>
             <View style={styles.shutterInner} />
           </Pressable>
         )}

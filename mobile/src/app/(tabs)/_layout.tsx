@@ -3,18 +3,20 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
 import { isProfileComplete, useProfile } from '@/hooks/useProfile';
+import { useI18n } from '@/lib/i18n';
 import { colors, fonts } from '@/lib/theme';
 
 const TABS = [
-  { name: 'index', label: 'Home', icon: Icon.Home },
-  { name: 'market', label: 'Market', icon: Icon.Market },
-  { name: 'wallet', label: 'Wallet', icon: Icon.Wallet },
-  { name: 'community', label: 'Community', icon: Icon.Community },
+  { name: 'index', label: 'tabs.home', icon: Icon.Home },
+  { name: 'market', label: 'tabs.market', icon: Icon.Market },
+  { name: 'wallet', label: 'tabs.wallet', icon: Icon.Wallet },
+  { name: 'community', label: 'tabs.community', icon: Icon.Community },
 ] as const;
 
 export default function TabsLayout() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { t: tr } = useI18n();
   const { profile, loaded } = useProfile();
 
   // New accounts add their name and country before using the app.
@@ -34,7 +36,7 @@ export default function TabsLayout() {
               key={t.name}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
-              accessibilityLabel={t.label}
+              accessibilityLabel={tr(t.label)}
               onPress={() => {
                 const route = state.routes.find((r) => r.name === t.name);
                 if (route) navigateToTab(route.key);
@@ -42,7 +44,7 @@ export default function TabsLayout() {
               style={styles.tab}
             >
               <I color={color} />
-              <Text style={[styles.label, { color, fontFamily: active ? fonts.bodyBold : fonts.bodySemi }]}>{t.label}</Text>
+              <Text style={[styles.label, { color, fontFamily: active ? fonts.bodyBold : fonts.bodySemi }]}>{tr(t.label)}</Text>
             </Pressable>
           );
         };
@@ -52,7 +54,7 @@ export default function TabsLayout() {
             {tab(TABS[1])}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Prove an action"
+              accessibilityLabel={tr('tabs.prove')}
               onPress={() => router.push('/prove')}
               style={styles.prove}
             >
