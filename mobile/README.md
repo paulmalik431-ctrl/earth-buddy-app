@@ -1,0 +1,41 @@
+# ECO App (native rebuild)
+
+Expo SDK 58 / React Native app that replaces the Lovable web app wrapped by
+Median. It ships under the same package name (`co.median.android.dyykxlr`) so
+it updates the existing Google Play listing instead of creating a new one.
+
+It uses the existing Supabase project unchanged: `start_session` /
+`end_session` for Daily earn, `submit_planting` for tree proof, `eco_balances`
+and `eco_ledger` for the wallet, `get_leaderboard_top` and `referrals` for
+Community. Proposed backend additions are in `supabase-proposed/` (not applied).
+
+## Screens
+
+Sign in (phone, email or Google) · Home · Daily earn · Prove (camera + GPS) ·
+Action status · Wallet · Market (coming next) · Community.
+
+## Ads, policy-safe
+
+- Starting a Daily earn session needs no ad.
+- Rewarded ads unlock cosmetic badges only, never ECOIN.
+- Interstitials show at natural breaks (after a submission), at most every 3 min.
+- Banners on Home and Daily earn.
+
+## Run it
+
+```bash
+npm install
+npx expo start            # needs a development build: AdMob and OneSignal are native
+npx eas-cli@latest build --profile development --platform android
+```
+
+## Release (needs the account owner)
+
+1. `npx eas-cli@latest login` then `npx eas-cli@latest init` (creates EAS_PROJECT_ID).
+2. Set the AdMob IDs and Supabase anon key as EAS environment variables.
+3. Upload the existing Play upload key to EAS (`eas credentials`) so the build is
+   signed like the current app. Without it Play rejects the update.
+4. `npx eas-cli@latest build --profile production --platform android`
+5. `npx eas-cli@latest submit --profile production --platform android`
+   (goes to the internal track as a draft).
+6. Update the Play "Financial features" declaration and Data safety form.
