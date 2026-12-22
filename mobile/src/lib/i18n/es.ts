@@ -24,7 +24,7 @@ export const es: Dict = {
   'home.settings': 'Ajustes',
   'home.streak': 'Racha de {n} días',
   'home.totalBalance': 'Saldo total',
-  'home.inReview': '{amount} de esto aún está en revisión',
+  'home.inReview': '{amount} de esto es de árboles pendientes de foto de seguimiento',
 
   'qa.prove': 'Demostrar',
   'qa.earn': 'Ganar',
@@ -59,7 +59,7 @@ export const es: Dict = {
   'todo.title': 'Pendientes',
   'todo.followup': 'Foto de seguimiento',
   'todo.followupSub': 'Árbol plantado el {planted} · vence el {due}',
-  'todo.inReview': 'Árbol en revisión',
+  'todo.inReview': 'Árbol pendiente de seguimiento',
 
   'recent.title': 'Reciente',
   'recent.none': 'Aún no hay actividad',
@@ -67,7 +67,7 @@ export const es: Dict = {
 
   'wallet.title': 'Billetera',
   'wallet.available': 'DISPONIBLE',
-  'wallet.inReview': 'En revisión: {amount}',
+  'wallet.inReview': 'Pendiente de seguimiento: {amount}',
   'wallet.activity': 'Actividad',
   'wallet.trees': 'Tus árboles',
   'wallet.noTrees': 'Aún no hay árboles',
@@ -124,7 +124,7 @@ export const es: Dict = {
   'prove.accuracy': '(±{m} m)',
   'prove.hint': 'Fotografía el plantón de día, con la tierra visible.',
   'prove.followupHint': 'Ponte donde plantaste el árbol y fotografíalo de nuevo.',
-  'prove.review': 'Una persona revisa cada envío antes de aprobarlo.',
+  'prove.review': 'Las fotos duplicadas se rechazan, y la foto de seguimiento debe tomarse donde plantaste.',
   'prove.retake': 'Repetir',
   'prove.submit': 'Enviar',
   'prove.take': 'Tomar foto',
@@ -133,7 +133,7 @@ export const es: Dict = {
 
   'action.tree': 'Árbol',
   'action.stepReceived': 'Foto y ubicación recibidas',
-  'action.stepReviewed': 'Revisado por una persona',
+  'action.stepReviewed': 'Confirmado en el mismo lugar',
   'action.stepFollowup': 'Foto de seguimiento a los 30 días',
   'action.done': 'Hecho',
   'action.forTree': '{cur} por este árbol',

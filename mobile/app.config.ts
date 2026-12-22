@@ -63,7 +63,7 @@ const config: ExpoConfig = {
       'expo-camera',
       {
         cameraPermission:
-          'ECO uses the camera to photograph the trees you plant, so a reviewer can verify them.',
+          'ECO uses the camera to photograph the trees you plant, as proof that they were planted.',
         microphonePermission: false,
         recordAudioAndroid: false,
       },
@@ -72,7 +72,7 @@ const config: ExpoConfig = {
       'expo-location',
       {
         locationWhenInUsePermission:
-          'ECO records where each tree is planted so a reviewer can verify it and you can be paid.',
+          'ECO records where each tree is planted, so your follow-up photo can be matched to the same spot.',
       },
     ],
     [

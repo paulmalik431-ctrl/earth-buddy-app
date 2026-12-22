@@ -24,7 +24,7 @@ export const en = {
   'home.settings': 'Settings',
   'home.streak': '{n}-day streak',
   'home.totalBalance': 'Total balance',
-  'home.inReview': '{amount} of this is still in review',
+  'home.inReview': '{amount} of this is from trees awaiting a follow-up photo',
 
   'qa.prove': 'Prove',
   'qa.earn': 'Earn',
@@ -59,7 +59,7 @@ export const en = {
   'todo.title': 'To do',
   'todo.followup': 'Follow-up photo',
   'todo.followupSub': 'Tree planted {planted} · due {due}',
-  'todo.inReview': 'Tree in review',
+  'todo.inReview': 'Tree awaiting follow-up',
 
   'recent.title': 'Recent',
   'recent.none': 'No activity yet',
@@ -67,7 +67,7 @@ export const en = {
 
   'wallet.title': 'Wallet',
   'wallet.available': 'AVAILABLE',
-  'wallet.inReview': 'In review: {amount}',
+  'wallet.inReview': 'Awaiting follow-up: {amount}',
   'wallet.activity': 'Activity',
   'wallet.trees': 'Your trees',
   'wallet.noTrees': 'No trees yet',
@@ -124,7 +124,7 @@ export const en = {
   'prove.accuracy': '(±{m} m)',
   'prove.hint': 'Photograph the planted seedling in daylight, with the soil visible.',
   'prove.followupHint': 'Stand where you planted the tree and photograph it again.',
-  'prove.review': 'A person reviews every submission before it is approved.',
+  'prove.review': 'Duplicate photos are refused, and your follow-up photo must be taken where you planted.',
   'prove.retake': 'Retake',
   'prove.submit': 'Submit',
   'prove.take': 'Take photo',
@@ -133,7 +133,7 @@ export const en = {
 
   'action.tree': 'Tree',
   'action.stepReceived': 'Photo and location received',
-  'action.stepReviewed': 'Reviewed by a person',
+  'action.stepReviewed': 'Confirmed at the same spot',
   'action.stepFollowup': 'Follow-up photo after 30 days',
   'action.done': 'Done',
   'action.forTree': '{cur} for this tree',

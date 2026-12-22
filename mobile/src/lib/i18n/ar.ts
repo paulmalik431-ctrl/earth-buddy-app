@@ -24,7 +24,7 @@ export const ar: Dict = {
   'home.settings': 'الإعدادات',
   'home.streak': 'سلسلة {n} أيام',
   'home.totalBalance': 'الرصيد الإجمالي',
-  'home.inReview': 'منها {amount} قيد المراجعة',
+  'home.inReview': 'منها {amount} من أشجار بانتظار صورة المتابعة',
 
   'qa.prove': 'إثبات',
   'qa.earn': 'اكسب',
@@ -59,7 +59,7 @@ export const ar: Dict = {
   'todo.title': 'مهام',
   'todo.followup': 'صورة متابعة',
   'todo.followupSub': 'زُرعت الشجرة في {planted} · الموعد {due}',
-  'todo.inReview': 'الشجرة قيد المراجعة',
+  'todo.inReview': 'شجرة بانتظار المتابعة',
 
   'recent.title': 'الأحدث',
   'recent.none': 'لا يوجد نشاط بعد',
@@ -67,7 +67,7 @@ export const ar: Dict = {
 
   'wallet.title': 'المحفظة',
   'wallet.available': 'المتاح',
-  'wallet.inReview': 'قيد المراجعة: {amount}',
+  'wallet.inReview': 'بانتظار المتابعة: {amount}',
   'wallet.activity': 'النشاط',
   'wallet.trees': 'أشجارك',
   'wallet.noTrees': 'لا توجد أشجار بعد',
@@ -124,7 +124,7 @@ export const ar: Dict = {
   'prove.accuracy': '(±{m} م)',
   'prove.hint': 'صوّر الشتلة المزروعة في ضوء النهار مع ظهور التربة.',
   'prove.followupHint': 'قف حيث زرعت الشجرة وصوّرها مرة أخرى.',
-  'prove.review': 'يراجع شخص كل إرسال قبل اعتماده.',
+  'prove.review': 'تُرفض الصور المكررة، ويجب التقاط صورة المتابعة في المكان الذي زرعت فيه.',
   'prove.retake': 'إعادة التصوير',
   'prove.submit': 'إرسال',
   'prove.take': 'التقاط صورة',
@@ -133,7 +133,7 @@ export const ar: Dict = {
 
   'action.tree': 'شجرة',
   'action.stepReceived': 'تم استلام الصورة والموقع',
-  'action.stepReviewed': 'راجعها شخص',
+  'action.stepReviewed': 'تم التأكيد في المكان نفسه',
   'action.stepFollowup': 'صورة متابعة بعد 30 يومًا',
   'action.done': 'تم',
   'action.forTree': '{cur} لهذه الشجرة',

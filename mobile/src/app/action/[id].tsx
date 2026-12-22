@@ -52,8 +52,8 @@ export default function ActionDetail() {
   const rejected = p.status === 'rejected';
   const steps: Step[] = [
     { label: t('action.stepReceived'), when: p.created_at, done: true },
-    { label: t('action.stepReviewed'), when: verified || rejected ? 'Done' : null, done: verified || rejected },
     { label: t('action.stepFollowup'), when: p.followup_submitted_at ?? p.followup_due_at, done: !!p.followup_submitted_at },
+    { label: t('action.stepReviewed'), when: verified ? 'Done' : null, done: verified },
   ];
 
   return (

@@ -9,7 +9,7 @@ Plant trees, prove them with your phone, and grow a greener Kenya.
 ECO helps you take climate action you can see.
 
 - Plant a tree and photograph it: ECO records where it grows.
-- A real person reviews every tree before it is approved.
+- Duplicate photos are refused, and the follow-up must be taken at the same spot.
 - Come back after 30 days with a follow-up photo to show it is growing.
 - Keep a daily streak and see how your community ranks each month.
 - Invite friends who want to plant too.

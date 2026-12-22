@@ -24,7 +24,7 @@ export const de: Dict = {
   'home.settings': 'Einstellungen',
   'home.streak': '{n}-Tage-Serie',
   'home.totalBalance': 'Gesamtguthaben',
-  'home.inReview': 'davon {amount} noch in Prüfung',
+  'home.inReview': 'davon {amount} aus Bäumen, die auf ein Folgefoto warten',
 
   'qa.prove': 'Nachweisen',
   'qa.earn': 'Verdienen',
@@ -59,7 +59,7 @@ export const de: Dict = {
   'todo.title': 'Zu erledigen',
   'todo.followup': 'Folgefoto',
   'todo.followupSub': 'Baum gepflanzt am {planted} · fällig am {due}',
-  'todo.inReview': 'Baum in Prüfung',
+  'todo.inReview': 'Baum wartet auf Folgefoto',
 
   'recent.title': 'Neueste',
   'recent.none': 'Noch keine Aktivität',
@@ -67,7 +67,7 @@ export const de: Dict = {
 
   'wallet.title': 'Wallet',
   'wallet.available': 'VERFÜGBAR',
-  'wallet.inReview': 'In Prüfung: {amount}',
+  'wallet.inReview': 'Wartet auf Folgefoto: {amount}',
   'wallet.activity': 'Aktivität',
   'wallet.trees': 'Deine Bäume',
   'wallet.noTrees': 'Noch keine Bäume',
@@ -124,7 +124,7 @@ export const de: Dict = {
   'prove.accuracy': '(±{m} m)',
   'prove.hint': 'Fotografiere den gepflanzten Setzling bei Tageslicht, mit sichtbarer Erde.',
   'prove.followupHint': 'Stell dich dorthin, wo du den Baum gepflanzt hast, und fotografiere ihn erneut.',
-  'prove.review': 'Eine Person prüft jede Einsendung, bevor sie bestätigt wird.',
+  'prove.review': 'Doppelte Fotos werden abgelehnt, und das Folgefoto muss dort aufgenommen werden, wo du gepflanzt hast.',
   'prove.retake': 'Neu aufnehmen',
   'prove.submit': 'Senden',
   'prove.take': 'Foto aufnehmen',
@@ -133,7 +133,7 @@ export const de: Dict = {
 
   'action.tree': 'Baum',
   'action.stepReceived': 'Foto und Standort erhalten',
-  'action.stepReviewed': 'Von einer Person geprüft',
+  'action.stepReviewed': 'Am selben Ort bestätigt',
   'action.stepFollowup': 'Folgefoto nach 30 Tagen',
   'action.done': 'Erledigt',
   'action.forTree': '{cur} für diesen Baum',

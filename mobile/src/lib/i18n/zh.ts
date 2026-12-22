@@ -24,7 +24,7 @@ export const zh: Dict = {
   'home.settings': '设置',
   'home.streak': '连续 {n} 天',
   'home.totalBalance': '总余额',
-  'home.inReview': '其中 {amount} 仍在审核中',
+  'home.inReview': '其中 {amount} 来自等待跟进照片的树',
 
   'qa.prove': '证明',
   'qa.earn': '赚取',
@@ -59,7 +59,7 @@ export const zh: Dict = {
   'todo.title': '待办',
   'todo.followup': '跟进照片',
   'todo.followupSub': '种植于 {planted} · 截止 {due}',
-  'todo.inReview': '树木审核中',
+  'todo.inReview': '树木等待跟进',
 
   'recent.title': '最近',
   'recent.none': '暂无活动',
@@ -67,7 +67,7 @@ export const zh: Dict = {
 
   'wallet.title': '钱包',
   'wallet.available': '可用',
-  'wallet.inReview': '审核中：{amount}',
+  'wallet.inReview': '等待跟进：{amount}',
   'wallet.activity': '活动',
   'wallet.trees': '你的树',
   'wallet.noTrees': '还没有树',
@@ -124,7 +124,7 @@ export const zh: Dict = {
   'prove.accuracy': '（±{m} 米）',
   'prove.hint': '请在白天拍摄种下的树苗，并让土壤清晰可见。',
   'prove.followupHint': '站在你种树的地方，再拍一次。',
-  'prove.review': '每份提交都会由人工审核后才会通过。',
+  'prove.review': '重复的照片会被拒绝，跟进照片必须在你种树的地方拍摄。',
   'prove.retake': '重拍',
   'prove.submit': '提交',
   'prove.take': '拍照',
@@ -133,7 +133,7 @@ export const zh: Dict = {
 
   'action.tree': '树',
   'action.stepReceived': '已收到照片和位置',
-  'action.stepReviewed': '已由人工审核',
+  'action.stepReviewed': '已在同一地点确认',
   'action.stepFollowup': '30 天后拍摄跟进照片',
   'action.done': '已完成',
   'action.forTree': '这棵树的 {cur}',

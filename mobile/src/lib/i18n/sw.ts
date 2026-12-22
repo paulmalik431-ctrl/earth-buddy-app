@@ -24,7 +24,7 @@ export const sw: Dict = {
   'home.settings': 'Mipangilio',
   'home.streak': 'Mfululizo wa siku {n}',
   'home.totalBalance': 'Salio lote',
-  'home.inReview': '{amount} kati ya hizi bado zinakaguliwa',
+  'home.inReview': '{amount} kati ya hizi ni za miti inayosubiri picha ya ufuatiliaji',
 
   'qa.prove': 'Thibitisha',
   'qa.earn': 'Pata',
@@ -59,7 +59,7 @@ export const sw: Dict = {
   'todo.title': 'Ya kufanya',
   'todo.followup': 'Picha ya ufuatiliaji',
   'todo.followupSub': 'Mti ulipandwa {planted} · inatakiwa {due}',
-  'todo.inReview': 'Mti unakaguliwa',
+  'todo.inReview': 'Mti unasubiri ufuatiliaji',
 
   'recent.title': 'Hivi karibuni',
   'recent.none': 'Bado hakuna shughuli',
@@ -67,7 +67,7 @@ export const sw: Dict = {
 
   'wallet.title': 'Pochi',
   'wallet.available': 'INAPATIKANA',
-  'wallet.inReview': 'Inakaguliwa: {amount}',
+  'wallet.inReview': 'Inasubiri ufuatiliaji: {amount}',
   'wallet.activity': 'Shughuli',
   'wallet.trees': 'Miti yako',
   'wallet.noTrees': 'Bado hakuna miti',
@@ -124,7 +124,7 @@ export const sw: Dict = {
   'prove.accuracy': '(±mita {m})',
   'prove.hint': 'Piga picha ya mche uliopandwa mchana, udongo ukionekana.',
   'prove.followupHint': 'Simama ulipopanda mti na uupige picha tena.',
-  'prove.review': 'Mtu hukagua kila picha kabla haijaidhinishwa.',
+  'prove.review': 'Picha zilizorudiwa hukataliwa, na picha ya ufuatiliaji lazima ipigwe ulipopanda.',
   'prove.retake': 'Piga tena',
   'prove.submit': 'Tuma',
   'prove.take': 'Piga picha',
@@ -133,7 +133,7 @@ export const sw: Dict = {
 
   'action.tree': 'Mti',
   'action.stepReceived': 'Picha na mahali vimepokelewa',
-  'action.stepReviewed': 'Imekaguliwa na mtu',
+  'action.stepReviewed': 'Imethibitishwa mahali pale pale',
   'action.stepFollowup': 'Picha ya ufuatiliaji baada ya siku 30',
   'action.done': 'Imekamilika',
   'action.forTree': '{cur} kwa mti huu',

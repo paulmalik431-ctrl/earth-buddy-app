@@ -24,7 +24,7 @@ export const nl: Dict = {
   'home.settings': 'Instellingen',
   'home.streak': 'Reeks van {n} dagen',
   'home.totalBalance': 'Totaal saldo',
-  'home.inReview': 'waarvan {amount} nog in controle',
+  'home.inReview': 'waarvan {amount} van bomen die op een vervolgfoto wachten',
 
   'qa.prove': 'Bewijzen',
   'qa.earn': 'Verdienen',
@@ -59,7 +59,7 @@ export const nl: Dict = {
   'todo.title': 'Te doen',
   'todo.followup': 'Vervolgfoto',
   'todo.followupSub': 'Boom geplant op {planted} · uiterlijk {due}',
-  'todo.inReview': 'Boom in controle',
+  'todo.inReview': 'Boom wacht op vervolgfoto',
 
   'recent.title': 'Recent',
   'recent.none': 'Nog geen activiteit',
@@ -67,7 +67,7 @@ export const nl: Dict = {
 
   'wallet.title': 'Wallet',
   'wallet.available': 'BESCHIKBAAR',
-  'wallet.inReview': 'In controle: {amount}',
+  'wallet.inReview': 'Wacht op vervolgfoto: {amount}',
   'wallet.activity': 'Activiteit',
   'wallet.trees': 'Jouw bomen',
   'wallet.noTrees': 'Nog geen bomen',
@@ -124,7 +124,7 @@ export const nl: Dict = {
   'prove.accuracy': '(±{m} m)',
   'prove.hint': 'Fotografeer het geplante boompje bij daglicht, met de grond zichtbaar.',
   'prove.followupHint': 'Ga staan waar je de boom hebt geplant en fotografeer hem opnieuw.',
-  'prove.review': 'Een persoon controleert elke inzending voordat die wordt goedgekeurd.',
+  'prove.review': 'Dubbele foto’s worden geweigerd, en de vervolgfoto moet worden gemaakt waar je hebt geplant.',
   'prove.retake': 'Opnieuw',
   'prove.submit': 'Verzenden',
   'prove.take': 'Foto maken',
@@ -133,7 +133,7 @@ export const nl: Dict = {
 
   'action.tree': 'Boom',
   'action.stepReceived': 'Foto en locatie ontvangen',
-  'action.stepReviewed': 'Gecontroleerd door een persoon',
+  'action.stepReviewed': 'Bevestigd op dezelfde plek',
   'action.stepFollowup': 'Vervolgfoto na 30 dagen',
   'action.done': 'Klaar',
   'action.forTree': '{cur} voor deze boom',
