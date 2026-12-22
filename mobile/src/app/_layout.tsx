@@ -12,7 +12,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
-import mobileAds from 'react-native-google-mobile-ads';
+import mobileAds, { AdsConsent } from 'react-native-google-mobile-ads';
 import { OneSignal } from 'react-native-onesignal';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
@@ -89,7 +89,13 @@ export default function RootLayout() {
     const appId = Constants.expoConfig?.extra?.oneSignalAppId as string | undefined;
     if (appId) OneSignal.initialize(appId);
     // iOS asks for tracking permission before ads load; either answer works.
-    const startAds = () => mobileAds().initialize().catch(() => undefined);
+    // Google's consent form (shown only where the law requires it, such as the
+    // EEA and UK) runs before any ad request; ads start only if allowed.
+    const startAds = () =>
+      AdsConsent.gatherConsent()
+        .catch(() => null)
+        .then((info) => (info === null || info.canRequestAds ? mobileAds().initialize() : undefined))
+        .catch(() => undefined);
     if (Platform.OS === 'ios') requestTrackingPermissionsAsync().finally(startAds);
     else startAds();
   }, []);
