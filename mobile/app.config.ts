@@ -8,6 +8,13 @@ const ADMOB_ANDROID_APP_ID =
 const ADMOB_IOS_APP_ID =
   process.env.ADMOB_IOS_APP_ID ?? 'ca-app-pub-3940256099942544~1458002511';
 
+// Optional sign-in methods. Turn each on only after it is enabled in the
+// Supabase dashboard (Authentication > Providers); see README.
+const APPLE_SIGN_IN = process.env.EXPO_PUBLIC_AUTH_APPLE === '1';
+
+const TRACKING_TEXT =
+  'ECO shows ads to keep the app free. Allowing tracking lets ads be more relevant to you; ECO works the same either way.';
+
 const config: ExpoConfig = {
   name: 'ECO App',
   slug: 'eco-app',
@@ -22,6 +29,11 @@ const config: ExpoConfig = {
     // rebuild ships as an update, not a new app.
     bundleIdentifier: 'co.median.ios.dyykxlr',
     supportsTablet: false,
+    usesAppleSignIn: APPLE_SIGN_IN,
+    infoPlist: {
+      // ECO uses only standard HTTPS encryption.
+      ITSAppUsesNonExemptEncryption: false,
+    },
   },
   android: {
     // Must stay identical to the package name of the live Google Play app
@@ -51,7 +63,7 @@ const config: ExpoConfig = {
       'expo-camera',
       {
         cameraPermission:
-          'ECO uses the camera to photograph the trees you plant and the waste you collect, as proof for your payout.',
+          'ECO uses the camera to photograph the trees you plant, so a reviewer can verify them.',
         microphonePermission: false,
         recordAudioAndroid: false,
       },
@@ -68,8 +80,14 @@ const config: ExpoConfig = {
       {
         androidAppId: ADMOB_ANDROID_APP_ID,
         iosAppId: ADMOB_IOS_APP_ID,
+        delayAppMeasurementInit: true,
+        userTrackingUsageDescription: TRACKING_TEXT,
+        // Google's own SKAdNetwork ID; add the IDs of any mediation partners.
+        skAdNetworkItems: ['cstr6suwn9.skadnetwork'],
       },
     ],
+    ['expo-tracking-transparency', { userTrackingPermission: TRACKING_TEXT }],
+    ...(APPLE_SIGN_IN ? ['expo-apple-authentication'] : []),
     ['onesignal-expo-plugin', { mode: process.env.ONESIGNAL_MODE ?? 'development' }],
   ],
   experiments: {

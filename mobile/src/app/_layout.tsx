@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import mobileAds from 'react-native-google-mobile-ads';
 import { OneSignal } from 'react-native-onesignal';
+import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { colors } from '@/lib/theme';
 
@@ -87,7 +88,10 @@ export default function RootLayout() {
     if (Platform.OS === 'web') return;
     const appId = Constants.expoConfig?.extra?.oneSignalAppId as string | undefined;
     if (appId) OneSignal.initialize(appId);
-    mobileAds().initialize().catch(() => undefined);
+    // iOS asks for tracking permission before ads load; either answer works.
+    const startAds = () => mobileAds().initialize().catch(() => undefined);
+    if (Platform.OS === 'ios') requestTrackingPermissionsAsync().finally(startAds);
+    else startAds();
   }, []);
 
   useEffect(() => {

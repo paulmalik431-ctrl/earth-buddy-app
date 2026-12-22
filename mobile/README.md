@@ -21,6 +21,27 @@ Action status · Wallet · Market (coming next) · Community · Settings (suppor
 - Interstitials show at natural breaks (after a submission), at most every 3 min.
 - Banners on Home and Daily earn.
 
+## Sign-in methods
+
+Email and password is always on: it is how every existing ECO account signs in.
+These turn on per build with EAS environment variables, once enabled in
+Supabase (Authentication > Providers) with `ecoapp://auth-callback` in the
+redirect allow list:
+
+| Variable | Needs in Supabase | Note |
+| --- | --- | --- |
+| `EXPO_PUBLIC_AUTH_APPLE=1` | Apple provider, bundle ID `co.median.ios.dyykxlr` as client ID | Required on iOS if Google is on (App Review 4.8) |
+| `EXPO_PUBLIC_AUTH_GOOGLE=1` | Google provider | |
+| `EXPO_PUBLIC_AUTH_PHONE=1` | SMS provider (Twilio) | |
+
+Forgot password opens the web app's reset page (`EXPO_PUBLIC_WEB_URL`, default https://e-coin.live).
+
+## iOS notes
+
+- Tracking prompt (ATT) shows before ads start; ads work either way.
+- Referral bonuses are hidden on iOS: App Review 3.1.5(v) bars crypto rewards for getting others to download.
+- Sending to App Store Connect needs an App Store Connect API key in EAS, and `ascAppId` in eas.json.
+
 ## Run it
 
 ```bash

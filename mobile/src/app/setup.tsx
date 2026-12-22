@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Field } from '@/components/Field';
 import { Button, T } from '@/components/ui';
 import { useUserId } from '@/hooks/useAuth';
+import { REFERRAL_REWARDS } from '@/lib/platformRules';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
@@ -36,7 +37,7 @@ export default function Setup() {
       if (err) throw err;
 
       const code = invite.trim();
-      if (code) {
+      if (code && REFERRAL_REWARDS) {
         const { data: inviter } = await supabase.from('profiles').select('id').eq('referral_code', code).maybeSingle();
         if (inviter && inviter.id !== userId) {
           await supabase.functions
@@ -61,7 +62,9 @@ export default function Setup() {
           <Field label="First name" value={first} onChangeText={setFirst} autoComplete="given-name" textContentType="givenName" />
           <Field label="Last name" value={last} onChangeText={setLast} autoComplete="family-name" textContentType="familyName" />
           <Field label="Country" value={country} onChangeText={setCountry} autoComplete="country" textContentType="countryName" />
-          <Field label="Invite code (optional)" value={invite} onChangeText={setInvite} autoCapitalize="characters" autoCorrect={false} />
+          {REFERRAL_REWARDS ? (
+            <Field label="Invite code (optional)" value={invite} onChangeText={setInvite} autoCapitalize="characters" autoCorrect={false} />
+          ) : null}
           {error ? <T v="caption" style={{ color: colors.danger }}>{error}</T> : null}
           <Button label="Continue" onPress={save} loading={busy} disabled={!valid} />
         </ScrollView>

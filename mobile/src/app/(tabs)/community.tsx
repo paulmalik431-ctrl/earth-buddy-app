@@ -5,6 +5,7 @@ import { Card, Row, Screen, SectionHeader, T } from '@/components/ui';
 import { useUserId } from '@/hooks/useAuth';
 import { useWallet } from '@/hooks/useWallet';
 import { seasonMonth } from '@/lib/format';
+import { REFERRAL_REWARDS } from '@/lib/platformRules';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts } from '@/lib/theme';
 
@@ -49,7 +50,9 @@ export default function Community() {
   const share = () =>
     code &&
     Share.share({
-      message: `Join me on ECO: plant trees, prove it with your phone and get paid in ECOIN. Use my code ${code} when you sign up. https://www.ecotechnologiesgroup.com`,
+      message: REFERRAL_REWARDS
+        ? `Join me on ECO: plant trees and prove it with your phone. Use my code ${code} when you sign up. https://www.ecotechnologiesgroup.com`
+        : 'Join me on ECO: plant trees and prove it with your phone. https://www.ecotechnologiesgroup.com',
     });
 
   return (
@@ -91,7 +94,9 @@ export default function Community() {
       <Card style={{ backgroundColor: colors.lime, padding: 18, gap: 10, borderRadius: 24 }}>
         <T style={{ fontFamily: fonts.display, fontSize: 18, color: colors.navy }}>Invite a friend</T>
         <T style={{ fontFamily: fonts.body, fontSize: 13, color: colors.navy }}>
-          You both get a bonus when they complete their first verified action.
+          {REFERRAL_REWARDS
+            ? 'You both get a bonus when they complete their first verified action.'
+            : 'Share ECO with friends who want to plant trees.'}
         </T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1, height: 44, borderRadius: 999, backgroundColor: colors.navy, justifyContent: 'center', paddingHorizontal: 16 }}>

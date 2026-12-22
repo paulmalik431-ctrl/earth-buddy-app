@@ -1,8 +1,10 @@
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, T } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
@@ -10,20 +12,31 @@ import { colors, fonts, radius } from '@/lib/theme';
 
 WebBrowser.maybeCompleteAuthSession();
 
-type Step = 'phone' | 'phoneCode' | 'email' | 'emailCode';
+// Email and password is how every existing ECO account signs in, and it works
+// with the backend as configured today. Other methods are switched on per
+// build once enabled in Supabase (see README).
+const AUTH_GOOGLE = process.env.EXPO_PUBLIC_AUTH_GOOGLE === '1';
+const AUTH_APPLE = process.env.EXPO_PUBLIC_AUTH_APPLE === '1';
+const AUTH_PHONE = process.env.EXPO_PUBLIC_AUTH_PHONE === '1';
+const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://e-coin.live';
+
+type Mode = 'signIn' | 'signUp' | 'phone' | 'phoneCode' | 'checkEmail';
 
 export default function SignIn() {
-  const [step, setStep] = useState<Step>('phone');
-  const [phone, setPhone] = useState('');
+  const [mode, setMode] = useState<Mode>('signIn');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [appleReady, setAppleReady] = useState(false);
 
-  const e164 = () => {
-    const digits = phone.replace(/\D/g, '').replace(/^0/, '');
-    return digits.startsWith('254') ? `+${digits}` : `+254${digits}`;
-  };
+  useEffect(() => {
+    if (AUTH_APPLE && Platform.OS === 'ios') {
+      AppleAuthentication.isAvailableAsync().then(setAppleReady).catch(() => setAppleReady(false));
+    }
+  }, []);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -31,10 +44,30 @@ export default function SignIn() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
+      const msg = e instanceof Error ? e.message : 'Something went wrong. Try again.';
+      setError(/invalid login/i.test(msg) ? 'Email or password is wrong.' : msg);
     } finally {
       setBusy(false);
     }
+  };
+
+  const signIn = () =>
+    run(async () => {
+      const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (err) throw err;
+    });
+
+  const signUp = () =>
+    run(async () => {
+      const { data, error: err } = await supabase.auth.signUp({ email: email.trim(), password });
+      if (err) throw err;
+      // With email confirmation on, there is no session until the link is opened.
+      if (!data.session) setMode('checkEmail');
+    });
+
+  const e164 = () => {
+    const digits = phone.replace(/\D/g, '').replace(/^0/, '');
+    return digits.startsWith('254') ? `+${digits}` : `+254${digits}`;
   };
 
   const sendPhoneCode = () =>
@@ -42,25 +75,13 @@ export default function SignIn() {
       const { error: err } = await supabase.auth.signInWithOtp({ phone: e164() });
       if (err) throw err;
       setCode('');
-      setStep('phoneCode');
+      setMode('phoneCode');
     });
 
-  const sendEmailCode = () =>
+  const verifyPhone = () =>
     run(async () => {
-      const { error: err } = await supabase.auth.signInWithOtp({ email: email.trim() });
+      const { error: err } = await supabase.auth.verifyOtp({ phone: e164(), token: code.trim(), type: 'sms' });
       if (err) throw err;
-      setCode('');
-      setStep('emailCode');
-    });
-
-  const verify = () =>
-    run(async () => {
-      const { error: err } =
-        step === 'phoneCode'
-          ? await supabase.auth.verifyOtp({ phone: e164(), token: code.trim(), type: 'sms' })
-          : await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
-      if (err) throw err;
-      // The root layout sends signed-in users to Home.
     });
 
   const google = () =>
@@ -79,108 +100,183 @@ export default function SignIn() {
       if (exErr) throw exErr;
     });
 
-  const codeStep = step === 'phoneCode' || step === 'emailCode';
+  const apple = () =>
+    run(async () => {
+      const rawNonce = Crypto.randomUUID();
+      const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
+      try {
+        const cred = await AppleAuthentication.signInAsync({
+          requestedScopes: [
+            AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+            AppleAuthentication.AppleAuthenticationScope.EMAIL,
+          ],
+          nonce: hashedNonce,
+        });
+        if (!cred.identityToken) throw new Error('Apple did not return a sign-in token');
+        const { error: err } = await supabase.auth.signInWithIdToken({
+          provider: 'apple',
+          token: cred.identityToken,
+          nonce: rawNonce,
+        });
+        if (err) throw err;
+      } catch (e) {
+        if ((e as { code?: string })?.code === 'ERR_REQUEST_CANCELED') return;
+        throw e;
+      }
+    });
+
+  const forgot = () => Linking.openURL(`${WEB_URL}/forgot-password`);
+
+  const emailOk = /.+@.+\..+/.test(email.trim());
+  const subtitle =
+    mode === 'signUp'
+      ? 'Create your account'
+      : mode === 'phoneCode'
+        ? 'Enter the 6-digit code we sent you'
+        : mode === 'checkEmail'
+          ? 'Check your email'
+          : 'Sign in to continue';
 
   return (
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View style={styles.top}>
-          <Image source={require('@/assets/images/eco-mark.png')} style={{ width: 72, height: 72 }} accessibilityLabel="ECO" />
-          <T v="title" style={{ fontSize: 28 }}>ECO App</T>
-          <T v="caption" style={{ fontSize: 15 }}>{codeStep ? 'Enter the 6-digit code we sent you' : 'Sign in to continue'}</T>
-        </View>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+          <View style={styles.top}>
+            <Image source={require('@/assets/images/eco-mark.png')} style={{ width: 72, height: 72 }} accessibilityLabel="ECO" />
+            <T v="title" style={{ fontSize: 28 }}>ECO App</T>
+            <T v="caption" style={{ fontSize: 15 }}>{subtitle}</T>
+          </View>
 
-        <View style={{ gap: 12 }}>
-          {step === 'phone' && (
-            <>
-              <T v="label" style={{ color: colors.muted, fontSize: 13 }} nativeID="phoneLabel">Phone number</T>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={[styles.input, { justifyContent: 'center', paddingHorizontal: 12 }]}>
-                  <T v="mono" style={{ fontSize: 15 }}>+254</T>
-                </View>
+          <View style={{ gap: 12 }}>
+            {(mode === 'signIn' || mode === 'signUp') && (
+              <>
                 <TextInput
-                  accessibilityLabelledBy="phoneLabel"
-                  value={phone}
-                  onChangeText={setPhone}
-                  placeholder="7XX XXX XXX"
+                  accessibilityLabel="Email"
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="Email"
                   placeholderTextColor={colors.lineStrong}
-                  keyboardType="phone-pad"
-                  autoComplete="tel"
-                  style={[styles.input, { flex: 1 }]}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  style={styles.input}
                 />
-              </View>
-              <Button label="Send code" onPress={sendPhoneCode} loading={busy} disabled={phone.replace(/\D/g, '').length < 9} />
-            </>
-          )}
+                <TextInput
+                  accessibilityLabel="Password"
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder={mode === 'signUp' ? 'Password (at least 8 characters)' : 'Password'}
+                  placeholderTextColor={colors.lineStrong}
+                  secureTextEntry
+                  autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
+                  textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
+                  style={styles.input}
+                />
+                {mode === 'signIn' ? (
+                  <>
+                    <Button label="Sign in" onPress={signIn} loading={busy} disabled={!emailOk || password.length < 6} />
+                    <Pressable accessibilityRole="link" onPress={forgot} hitSlop={8}>
+                      <T v="caption" style={{ textAlign: 'center', color: colors.lime }}>Forgot password?</T>
+                    </Pressable>
+                    <Button kind="outline" label="Create an account" onPress={() => setMode('signUp')} disabled={busy} />
+                  </>
+                ) : (
+                  <>
+                    <Button label="Create account" onPress={signUp} loading={busy} disabled={!emailOk || password.length < 8} />
+                    <Button kind="text" label="I already have an account" onPress={() => setMode('signIn')} disabled={busy} />
+                  </>
+                )}
+              </>
+            )}
 
-          {step === 'email' && (
-            <>
-              <T v="label" style={{ color: colors.muted, fontSize: 13 }} nativeID="emailLabel">Email</T>
-              <TextInput
-                accessibilityLabelledBy="emailLabel"
-                value={email}
-                onChangeText={setEmail}
-                placeholder="you@example.com"
-                placeholderTextColor={colors.lineStrong}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                style={styles.input}
-              />
-              <Button label="Send code" onPress={sendEmailCode} loading={busy} disabled={!email.includes('@')} />
-            </>
-          )}
+            {mode === 'checkEmail' && (
+              <>
+                <T v="body" style={{ color: colors.muted, textAlign: 'center' }}>
+                  We sent a confirmation link to {email.trim()}. Open it, then come back and sign in.
+                </T>
+                <Button label="Back to sign in" onPress={() => setMode('signIn')} />
+              </>
+            )}
 
-          {codeStep && (
-            <>
-              <TextInput
-                accessibilityLabel="Verification code"
-                value={code}
-                onChangeText={setCode}
-                placeholder="123456"
-                placeholderTextColor={colors.lineStrong}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                maxLength={6}
-                style={[styles.input, { textAlign: 'center', letterSpacing: 8, fontSize: 20 }]}
-              />
-              <Button label="Verify" onPress={verify} loading={busy} disabled={code.trim().length < 6} />
-              <Button kind="text" label="Use a different number or email" onPress={() => setStep('phone')} />
-            </>
-          )}
+            {mode === 'phone' && (
+              <>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <View style={[styles.input, { justifyContent: 'center', paddingHorizontal: 12 }]}>
+                    <T v="mono" style={{ fontSize: 15 }}>+254</T>
+                  </View>
+                  <TextInput
+                    accessibilityLabel="Phone number"
+                    value={phone}
+                    onChangeText={setPhone}
+                    placeholder="7XX XXX XXX"
+                    placeholderTextColor={colors.lineStrong}
+                    keyboardType="phone-pad"
+                    autoComplete="tel"
+                    style={[styles.input, { flex: 1 }]}
+                  />
+                </View>
+                <Button label="Send code" onPress={sendPhoneCode} loading={busy} disabled={phone.replace(/\D/g, '').length < 9} />
+                <Button kind="text" label="Use email instead" onPress={() => setMode('signIn')} />
+              </>
+            )}
 
-          {error ? <T v="caption" style={{ color: colors.danger, textAlign: 'center' }}>{error}</T> : null}
+            {mode === 'phoneCode' && (
+              <>
+                <TextInput
+                  accessibilityLabel="Verification code"
+                  value={code}
+                  onChangeText={setCode}
+                  placeholder="123456"
+                  placeholderTextColor={colors.lineStrong}
+                  keyboardType="number-pad"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  style={[styles.input, { textAlign: 'center', letterSpacing: 8, fontSize: 20 }]}
+                />
+                <Button label="Verify" onPress={verifyPhone} loading={busy} disabled={code.trim().length < 6} />
+                <Button kind="text" label="Use a different number" onPress={() => setMode('phone')} />
+              </>
+            )}
 
-          {!codeStep && (
-            <>
-              <View style={styles.divider}>
-                <View style={styles.rule} />
-                <T v="caption">or</T>
-                <View style={styles.rule} />
-              </View>
-              <Button kind="outline" label="Continue with Google" onPress={google} disabled={busy} />
-              {step === 'phone' ? (
-                <Button kind="outline" label="Continue with email" onPress={() => setStep('email')} disabled={busy} />
-              ) : (
-                <Button kind="outline" label="Continue with phone number" onPress={() => setStep('phone')} disabled={busy} />
-              )}
-            </>
-          )}
-        </View>
+            {error ? <T v="caption" style={{ color: colors.danger, textAlign: 'center' }}>{error}</T> : null}
 
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://www.ecotechnologiesgroup.com')}>
-          <T v="caption" style={{ textAlign: 'center', marginTop: 24 }}>
-            By continuing you agree to ECO’s Terms and Privacy Policy.
-          </T>
-        </Pressable>
+            {(mode === 'signIn' || mode === 'signUp') && (AUTH_GOOGLE || appleReady || AUTH_PHONE) && (
+              <>
+                <View style={styles.divider}>
+                  <View style={styles.rule} />
+                  <T v="caption">or</T>
+                  <View style={styles.rule} />
+                </View>
+                {appleReady && (
+                  <AppleAuthentication.AppleAuthenticationButton
+                    buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                    buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+                    cornerRadius={999}
+                    style={{ height: 52 }}
+                    onPress={apple}
+                  />
+                )}
+                {AUTH_GOOGLE && <Button kind="outline" label="Continue with Google" onPress={google} disabled={busy} />}
+                {AUTH_PHONE && <Button kind="outline" label="Continue with phone number" onPress={() => setMode('phone')} disabled={busy} />}
+              </>
+            )}
+          </View>
+
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${WEB_URL}/privacy-policy`)}>
+            <T v="caption" style={{ textAlign: 'center', marginTop: 24 }}>
+              By continuing you agree to ECO’s Terms and Privacy Policy.
+            </T>
+          </Pressable>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.navy, paddingHorizontal: 24, paddingBottom: 24 },
-  top: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  screen: { flex: 1, backgroundColor: colors.navy },
+  top: { flex: 1, minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 10 },
   input: {
     height: 52,
     borderRadius: radius.md,
@@ -189,8 +285,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.raised,
     color: colors.ink,
     paddingHorizontal: 14,
-    fontFamily: fonts.mono,
-    fontSize: 15,
+    fontFamily: fonts.body,
+    fontSize: 16,
   },
   divider: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 8 },
   rule: { flex: 1, height: 1, backgroundColor: colors.line },

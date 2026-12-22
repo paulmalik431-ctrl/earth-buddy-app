@@ -7,17 +7,27 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "env": { "ONESIGNAL_MODE": "development" }
+      "env": {
+        "ONESIGNAL_MODE": "development"
+      }
     },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "env": { "ONESIGNAL_MODE": "development" }
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "ONESIGNAL_MODE": "development"
+      }
     },
     "production": {
       "autoIncrement": true,
-      "android": { "buildType": "app-bundle" },
-      "env": { "ONESIGNAL_MODE": "production" }
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "ONESIGNAL_MODE": "production"
+      }
     }
   },
   "submit": {
@@ -25,6 +35,9 @@
       "android": {
         "track": "internal",
         "releaseStatus": "draft"
+      },
+      "ios": {
+        "ascAppId": "SET_AFTER_APP_STORE_CONNECT_ACCESS"
       }
     }
   }
