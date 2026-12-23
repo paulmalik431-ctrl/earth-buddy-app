@@ -19,13 +19,15 @@ export default function Wallet() {
     <Screen>
       <T v="title">{t('wallet.title')}</T>
 
-      <Card style={{ padding: 20, gap: 10, borderRadius: 24 }}>
+      <Card style={{ padding: 20, gap: 10, borderRadius: 12 }}>
         <T v="eyebrow">{t('wallet.available')}</T>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <T v="monoLarge">{ecoin(wallet.balance)}</T>
           <T v="mono" style={{ color: colors.muted, fontSize: 15 }}>{cur}</T>
         </View>
-        <T v="caption" style={{ fontSize: 13, color: colors.warning }}>{t('wallet.inReview', { amount: ecoin(inReview) })}</T>
+        {inReview > 0 ? (
+          <T v="caption" style={{ color: colors.warning }}>{t('wallet.inReview', { amount: ecoin(inReview) })}</T>
+        ) : null}
       </Card>
 
       <View style={{ flexDirection: 'row' }}>

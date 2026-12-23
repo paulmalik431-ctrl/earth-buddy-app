@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.raised,
     color: colors.ink,
     paddingHorizontal: 14,
-    fontFamily: fonts.body,
+    ...fonts.body,
     fontSize: 16,
   },
   divider: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 8 },

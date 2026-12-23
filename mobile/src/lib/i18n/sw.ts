@@ -66,7 +66,7 @@ export const sw: Dict = {
   'recent.noneSub': 'Anza Mapato ya kila siku au thibitisha kitendo chako cha kwanza',
 
   'wallet.title': 'Pochi',
-  'wallet.available': 'INAPATIKANA',
+  'wallet.available': 'Inapatikana',
   'wallet.inReview': 'Inasubiri ufuatiliaji: {amount}',
   'wallet.activity': 'Shughuli',
   'wallet.trees': 'Miti yako',

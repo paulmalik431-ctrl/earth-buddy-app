@@ -1,12 +1,4 @@
-import { IBMPlexMono_500Medium } from '@expo-google-fonts/ibm-plex-mono';
-import { Montserrat_700Bold, Montserrat_800ExtraBold } from '@expo-google-fonts/montserrat';
-import {
-  NunitoSans_400Regular,
-  NunitoSans_600SemiBold,
-  NunitoSans_700Bold,
-} from '@expo-google-fonts/nunito-sans';
 import Constants from 'expo-constants';
-import { useFonts } from 'expo-font';
 import { ErrorBoundaryProps, Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -76,14 +68,6 @@ function Gate() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
-    Montserrat_700Bold,
-    Montserrat_800ExtraBold,
-    NunitoSans_400Regular,
-    NunitoSans_600SemiBold,
-    NunitoSans_700Bold,
-    IBMPlexMono_500Medium,
-  });
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -102,10 +86,8 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (fontsLoaded) SplashScreen.hideAsync().catch(() => undefined);
-  }, [fontsLoaded]);
-
-  if (!fontsLoaded) return null;
+    SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
 
   return (
     <I18nProvider>

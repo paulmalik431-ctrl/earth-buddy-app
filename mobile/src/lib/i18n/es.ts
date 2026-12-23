@@ -66,7 +66,7 @@ export const es: Dict = {
   'recent.noneSub': 'Empieza la Ganancia diaria o demuestra tu primera acción',
 
   'wallet.title': 'Billetera',
-  'wallet.available': 'DISPONIBLE',
+  'wallet.available': 'Disponible',
   'wallet.inReview': 'Pendiente de seguimiento: {amount}',
   'wallet.activity': 'Actividad',
   'wallet.trees': 'Tus árboles',
