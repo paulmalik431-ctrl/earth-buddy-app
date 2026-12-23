@@ -39,6 +39,8 @@ const config: ExpoConfig = {
     // Must stay identical to the package name of the live Google Play app
     // so the rebuild ships as an update and keeps its listing.
     package: 'co.median.android.dyykxlr',
+    // Live Play app is at version code 91 (Median build, 4 Jun 2026); local/CI builds start above it.
+    versionCode: Number(process.env.ANDROID_VERSION_CODE ?? 100),
     adaptiveIcon: {
       foregroundImage: './assets/images/eco-mark.png',
       backgroundColor: '#010a1c',

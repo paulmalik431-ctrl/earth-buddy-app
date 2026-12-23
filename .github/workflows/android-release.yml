@@ -1,0 +1,83 @@
+name: Android release (Play upload)
+
+# Builds the signed app bundle (.aab) for Google Play with live AdMob IDs.
+# Needs repository secrets: ANDROID_UPLOAD_KEYSTORE_B64, ANDROID_UPLOAD_STORE_PASSWORD,
+# ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD (the upload key registered in Play Console).
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: Android version code (must be above the last one in Play Console)
+        required: true
+        default: '100'
+
+permissions:
+  contents: write
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      ANDROID_VERSION_CODE: ${{ inputs.version_code }}
+      ONESIGNAL_MODE: production
+      ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
+      ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
+      EXPO_PUBLIC_ADMOB_BANNER_ANDROID: ca-app-pub-8107506714333680/3736155247
+      EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID: ca-app-pub-8107506714333680/4402192041
+      EXPO_PUBLIC_ADMOB_APP_OPEN_ANDROID: ca-app-pub-8107506714333680/5368776391
+      EXPO_PUBLIC_ADMOB_REWARDED_ANDROID: ca-app-pub-8107506714333680/7603736698
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npx tsc --noEmit && npx eslint src
+      - run: npx expo prebuild --platform android --clean --no-install
+      - name: Sign with the upload key
+        run: |
+          echo "${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}" | base64 -d > android/app/upload.jks
+          cat >> android/gradle.properties <<PROPS
+          ECO_UPLOAD_STORE_FILE=upload.jks
+          ECO_UPLOAD_STORE_PASSWORD=${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          ECO_UPLOAD_KEY_ALIAS=${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ECO_UPLOAD_KEY_PASSWORD=${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          PROPS
+          python3 - <<'PY'
+          p='android/app/build.gradle'; s=open(p).read()
+          s=s.replace("signingConfigs {", """signingConfigs {
+                  upload {
+                      storeFile file(ECO_UPLOAD_STORE_FILE)
+                      storePassword ECO_UPLOAD_STORE_PASSWORD
+                      keyAlias ECO_UPLOAD_KEY_ALIAS
+                      keyPassword ECO_UPLOAD_KEY_PASSWORD
+                  }""",1)
+          import re
+          i=s.index("buildTypes"); j=s.index("release {", i)
+          k=s.index("signingConfig signingConfigs.debug", j)
+          s=s[:k]+"signingConfig signingConfigs.upload"+s[k+len("signingConfig signingConfigs.debug"):]
+          open(p,'w').write(s)
+          PY
+      - name: Build app bundle
+        working-directory: mobile/android
+        run: ./gradlew bundleRelease --no-daemon
+      - run: |
+          mkdir -p ../dist
+          cp android/app/build/outputs/bundle/release/app-release.aab "../dist/ECO-App-${ANDROID_VERSION_CODE}.aab"
+          rm -f android/app/upload.jks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECO-App-release-${{ inputs.version_code }}
+          path: dist/*.aab
+          retention-days: 30
