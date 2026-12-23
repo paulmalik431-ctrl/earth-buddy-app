@@ -70,6 +70,7 @@ function Gate() {
       <Stack.Screen name="action/[id]" />
       <Stack.Screen name="setup" options={{ gestureEnabled: false }} />
       <Stack.Screen name="settings" />
+      <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
     </Stack>
   );
 }

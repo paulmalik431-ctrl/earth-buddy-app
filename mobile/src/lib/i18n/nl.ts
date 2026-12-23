@@ -189,4 +189,16 @@ export const nl: Dict = {
   'auth.terms': 'Door verder te gaan ga je akkoord met de Voorwaarden en het Privacybeleid van ECO.',
   'auth.wrongPassword': 'E-mail of wachtwoord is onjuist.',
   'auth.genericError': 'Er ging iets mis. Probeer het opnieuw.',
+
+  'welcome.t1': 'Start Dagelijks verdienen twee keer per dag',
+  'welcome.b1': 'Elke sessie duurt 12 uur. Open ECO om de volgende te starten en je reeks te behouden.',
+  'welcome.t2': 'Plant een boom en bewijs het',
+  'welcome.b2': 'Fotografeer elke boom die je plant en kom na 30 dagen terug om te laten zien dat hij groeit.',
+  'welcome.t3': 'Mis geen enkele sessie',
+  'welcome.b3': 'Sta meldingen toe en ECO laat je weten wanneer je sessie afloopt.',
+  'welcome.next': 'Volgende',
+  'welcome.allow': 'Meldingen toestaan',
+  'welcome.skip': 'Niet nu',
+  'streak.milestone': 'Reeks van {n} dagen!',
+  'streak.milestoneBody': 'Je was {n} dagen op rij actief. Ga zo door.',
 };

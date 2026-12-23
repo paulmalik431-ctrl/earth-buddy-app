@@ -189,4 +189,16 @@ export const sw: Dict = {
   'auth.terms': 'Kwa kuendelea unakubali Masharti na Sera ya Faragha ya ECO.',
   'auth.wrongPassword': 'Barua pepe au nenosiri si sahihi.',
   'auth.genericError': 'Hitilafu imetokea. Jaribu tena.',
+
+  'welcome.t1': 'Anza Mapato ya kila siku mara mbili kwa siku',
+  'welcome.b1': 'Kila kipindi huchukua saa 12. Fungua ECO kuanza kinachofuata na kudumisha mfululizo wako.',
+  'welcome.t2': 'Panda mti, uthibitishe',
+  'welcome.b2': 'Piga picha ya kila mti unaopanda, kisha urudi baada ya siku 30 kuonyesha unakua.',
+  'welcome.t3': 'Usikose kipindi',
+  'welcome.b3': 'Ruhusu arifa na ECO itakujulisha kipindi chako kinapoisha.',
+  'welcome.next': 'Endelea',
+  'welcome.allow': 'Ruhusu arifa',
+  'welcome.skip': 'Si sasa',
+  'streak.milestone': 'Mfululizo wa siku {n}!',
+  'streak.milestoneBody': 'Umeingia siku {n} mfululizo. Endelea hivyo.',
 };

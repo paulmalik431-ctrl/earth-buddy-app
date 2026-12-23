@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Platform, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Platform, View } from 'react-native';
 import {
   AdEventType,
+  AppOpenAd,
   BannerAd,
   BannerAdSize,
   InterstitialAd,
@@ -18,8 +20,10 @@ import { supabase } from './supabase';
  * - Rewarded ads give in-app cosmetic items only (badges), recorded by the
  *   grant_ad_cosmetic database function, at most 5 a day.
  * - Rewarded ads play only after the user taps "Watch an ad".
- * - Interstitials run at natural breaks (after submitting proof), never as
- *   the price of starting a Daily earn session.
+ * - Interstitials run at natural breaks (after submitting proof, after
+ *   collecting earnings), never as the price of starting a Daily earn session.
+ * - An app-open ad may show when the user returns to the app, never on the
+ *   very first open, at most once every APP_OPEN_GAP_MS.
  * Unit IDs come from EAS environment variables; development builds use
  * Google's test units.
  */
@@ -33,6 +37,9 @@ export const AD_UNITS = {
   interstitial: __DEV__
     ? TestIds.INTERSTITIAL
     : pick(process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID, process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS, TestIds.INTERSTITIAL),
+  appOpen: __DEV__
+    ? TestIds.APP_OPEN
+    : pick(process.env.EXPO_PUBLIC_ADMOB_APP_OPEN_ANDROID, process.env.EXPO_PUBLIC_ADMOB_APP_OPEN_IOS, TestIds.APP_OPEN),
   rewarded: __DEV__
     ? TestIds.REWARDED
     : pick(process.env.EXPO_PUBLIC_ADMOB_REWARDED_ANDROID, process.env.EXPO_PUBLIC_ADMOB_REWARDED_IOS, TestIds.REWARDED),
@@ -108,4 +115,57 @@ export function useRewardedCosmetic() {
   };
 
   return { watch, state, result, error };
+}
+
+const APP_OPEN_GAP_MS = 4 * 60 * 60 * 1000; // at most one app-open ad every 4 hours
+const BACKGROUND_MIN_MS = 60 * 1000; // only after a real return, not a quick switch
+const OPENS_KEY = 'eco.ads.opens';
+
+/**
+ * Shows an app-open ad when a signed-in user comes back to ECO. Skips the
+ * first ever open (Google's guidance) and respects the gap above.
+ */
+export function useAppOpenAds(enabled: boolean) {
+  const lastShown = useRef(0);
+  const wentBackground = useRef(0);
+
+  useEffect(() => {
+    if (!enabled || Platform.OS === 'web') return;
+    let ad: AppOpenAd | null = null;
+    let loaded = false;
+
+    const load = () => {
+      ad = AppOpenAd.createForAdRequest(AD_UNITS.appOpen);
+      loaded = false;
+      ad.addAdEventListener(AdEventType.LOADED, () => {
+        loaded = true;
+      });
+      ad.addAdEventListener(AdEventType.CLOSED, load);
+      ad.addAdEventListener(AdEventType.ERROR, () => {
+        loaded = false;
+      });
+      ad.load();
+    };
+
+    AsyncStorage.getItem(OPENS_KEY)
+      .then((v) => AsyncStorage.setItem(OPENS_KEY, String((Number(v) || 0) + 1)))
+      .catch(() => undefined);
+    load();
+
+    const sub = AppState.addEventListener('change', async (state) => {
+      if (state === 'background') {
+        wentBackground.current = Date.now();
+        return;
+      }
+      if (state !== 'active' || !wentBackground.current) return;
+      const away = Date.now() - wentBackground.current;
+      wentBackground.current = 0;
+      if (away < BACKGROUND_MIN_MS || Date.now() - lastShown.current < APP_OPEN_GAP_MS) return;
+      const opens = Number(await AsyncStorage.getItem(OPENS_KEY).catch(() => '0')) || 0;
+      if (opens < 2 || !loaded || !ad) return;
+      lastShown.current = Date.now();
+      ad.show().catch(() => undefined);
+    });
+    return () => sub.remove();
+  }, [enabled]);
 }

@@ -189,4 +189,16 @@ export const de: Dict = {
   'auth.terms': 'Wenn du fortfährst, akzeptierst du die Bedingungen und die Datenschutzerklärung von ECO.',
   'auth.wrongPassword': 'E-Mail oder Passwort ist falsch.',
   'auth.genericError': 'Etwas ist schiefgelaufen. Versuche es erneut.',
+
+  'welcome.t1': 'Starte den täglichen Verdienst zweimal am Tag',
+  'welcome.b1': 'Jede Sitzung dauert 12 Stunden. Öffne ECO, um die nächste zu starten und deine Serie zu halten.',
+  'welcome.t2': 'Pflanze einen Baum und weise es nach',
+  'welcome.b2': 'Fotografiere jeden Baum, den du pflanzt, und komm nach 30 Tagen wieder, um zu zeigen, dass er wächst.',
+  'welcome.t3': 'Verpasse keine Sitzung',
+  'welcome.b3': 'Erlaube Mitteilungen, dann sagt dir ECO, wann deine Sitzung endet.',
+  'welcome.next': 'Weiter',
+  'welcome.allow': 'Mitteilungen erlauben',
+  'welcome.skip': 'Nicht jetzt',
+  'streak.milestone': '{n}-Tage-Serie!',
+  'streak.milestoneBody': 'Du warst {n} Tage in Folge dabei. Weiter so.',
 };

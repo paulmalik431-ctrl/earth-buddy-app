@@ -189,4 +189,16 @@ export const zh: Dict = {
   'auth.terms': '继续即表示你同意 ECO 的条款和隐私政策。',
   'auth.wrongPassword': '邮箱或密码错误。',
   'auth.genericError': '出了点问题，请重试。',
+
+  'welcome.t1': '每天开始两次每日收益',
+  'welcome.b1': '每个时段持续 12 小时。打开 ECO 开始下一个时段，保持连续记录。',
+  'welcome.t2': '种一棵树，并证明它',
+  'welcome.b2': '为种下的每棵树拍照，30 天后再回来证明它在生长。',
+  'welcome.t3': '不错过任何时段',
+  'welcome.b3': '允许通知后，ECO 会在你的时段结束时提醒你。',
+  'welcome.next': '下一步',
+  'welcome.allow': '允许通知',
+  'welcome.skip': '以后再说',
+  'streak.milestone': '连续 {n} 天！',
+  'streak.milestoneBody': '你已连续签到 {n} 天，继续保持。',
 };

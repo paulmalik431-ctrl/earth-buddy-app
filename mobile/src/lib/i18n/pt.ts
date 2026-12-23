@@ -189,4 +189,16 @@ export const pt: Dict = {
   'auth.terms': 'Ao continuar, você aceita os Termos e a Política de Privacidade da ECO.',
   'auth.wrongPassword': 'E-mail ou senha incorretos.',
   'auth.genericError': 'Algo deu errado. Tente de novo.',
+
+  'welcome.t1': 'Inicie o Ganho diário duas vezes por dia',
+  'welcome.b1': 'Cada sessão dura 12 horas. Abra a ECO para iniciar a próxima e manter sua sequência.',
+  'welcome.t2': 'Plante uma árvore e comprove',
+  'welcome.b2': 'Fotografe cada árvore que plantar e volte após 30 dias para mostrar que ela está crescendo.',
+  'welcome.t3': 'Não perca nenhuma sessão',
+  'welcome.b3': 'Permita notificações e a ECO avisará quando sua sessão terminar.',
+  'welcome.next': 'Próximo',
+  'welcome.allow': 'Permitir notificações',
+  'welcome.skip': 'Agora não',
+  'streak.milestone': 'Sequência de {n} dias!',
+  'streak.milestoneBody': 'Você entrou {n} dias seguidos. Continue assim.',
 };

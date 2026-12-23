@@ -78,22 +78,22 @@ Deno.serve(async (req) => {
 
     switch (reminder_type) {
       case 'mining_end':
-        title = "⛏️ Ready to mine again!";
-        message = "Your mining session has ended. Start a new session to keep earning ECOIN!";
+        title = "Your Daily earn session has ended";
+        message = "Open ECO and start your next session to keep your streak.";
         break;
       case 'streak_risk':
-        title = "🔥 Don't lose your streak!";
+        title = "🔥 Keep your streak";
         message = streak_days > 0
-          ? `Your ${streak_days}-day streak is at risk! Start mining now to keep it going.`
-          : "Start mining to build your streak!";
+          ? `Your ${streak_days}-day streak ends today. Open ECO and start a session to keep it.`
+          : "Start a Daily earn session to begin your streak.";
         break;
       case 'daily_reminder':
-        title = "🌍 Time to mine ECOIN";
-        message = "Open the app and start your daily mining session.";
+        title = "🌍 Time for Daily earn";
+        message = "Open ECO and start today's session.";
         break;
       default:
         title = "ECOIN";
-        message = "Check your mining status";
+        message = "Check your Daily earn session";
     }
 
     let send_after: string | undefined;

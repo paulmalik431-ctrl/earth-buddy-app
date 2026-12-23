@@ -8,6 +8,7 @@ import { seasonMonth } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { REFERRAL_REWARDS } from '@/lib/platformRules';
 import { supabase } from '@/lib/supabase';
+import { Banner } from '@/lib/ads';
 import { colors, fonts } from '@/lib/theme';
 
 type Leader = { user_id: string; global_rank: number; country: string | null; total_mined: number };
@@ -110,6 +111,7 @@ export default function Community() {
           </Pressable>
         </View>
       </Card>
+      <Banner />
     </Screen>
   );
 }

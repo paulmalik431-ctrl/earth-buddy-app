@@ -189,6 +189,18 @@ export const en = {
   'auth.terms': 'By continuing you agree to ECO’s Terms and Privacy Policy.',
   'auth.wrongPassword': 'Email or password is wrong.',
   'auth.genericError': 'Something went wrong. Try again.',
+
+  'welcome.t1': 'Start Daily earn twice a day',
+  'welcome.b1': 'Each session runs for 12 hours. Open ECO to start the next one and keep your streak going.',
+  'welcome.t2': 'Plant a tree, prove it',
+  'welcome.b2': 'Photograph each tree you plant, then come back after 30 days to show it is growing.',
+  'welcome.t3': 'Never miss a session',
+  'welcome.b3': 'Allow notifications and ECO will tell you when your session ends.',
+  'welcome.next': 'Next',
+  'welcome.allow': 'Allow notifications',
+  'welcome.skip': 'Not now',
+  'streak.milestone': '{n}-day streak!',
+  'streak.milestoneBody': 'You have checked in {n} days in a row. Keep it going.',
 } as const;
 
 export type Key = keyof typeof en;

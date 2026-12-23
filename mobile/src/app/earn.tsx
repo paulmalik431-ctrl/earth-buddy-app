@@ -4,7 +4,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { Icon } from '@/components/icons';
 import { Button, Card, Screen, T } from '@/components/ui';
 import { useEarnSession } from '@/hooks/useEarnSession';
-import { Banner, useRewardedCosmetic } from '@/lib/ads';
+import { Banner, showInterstitialAtBreak, useRewardedCosmetic } from '@/lib/ads';
 import { hms } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
@@ -64,8 +64,25 @@ export default function Earn() {
 
       {earn.error ? <T v="caption" style={{ color: colors.danger, textAlign: 'center' }}>{earn.error}</T> : null}
 
+      {[3, 7, 14, 30, 60, 100].includes(earn.streak) && earn.running ? (
+        <Card style={{ padding: 16, gap: 4, borderColor: colors.lime, borderWidth: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon.Flame />
+            <T v="label" style={{ color: colors.lime }}>{t('streak.milestone', { n: earn.streak })}</T>
+          </View>
+          <T v="caption" style={{ fontSize: 13 }}>{t('streak.milestoneBody', { n: earn.streak })}</T>
+        </Card>
+      ) : null}
+
       {earn.finished ? (
-        <Button label={t('earn.collectEarnings')} onPress={earn.claim} loading={earn.busy} />
+        <Button
+          label={t('earn.collectEarnings')}
+          onPress={async () => {
+            await earn.claim();
+            showInterstitialAtBreak(); // natural break after collecting; never before
+          }}
+          loading={earn.busy}
+        />
       ) : earn.running ? (
         <Button kind="outline" label={t('earn.running')} onPress={() => undefined} disabled />
       ) : (

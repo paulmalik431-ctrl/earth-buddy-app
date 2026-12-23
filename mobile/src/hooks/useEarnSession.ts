@@ -3,6 +3,7 @@ import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
+import { scheduleSessionEndReminder, scheduleStreakReminder } from '@/lib/reminders';
 import { functionErrorMessage, supabase } from '@/lib/supabase';
 import { timezone } from '@/lib/format';
 import { useUserId } from './useAuth';
@@ -72,6 +73,7 @@ export function useEarnSession() {
       setToken(data.session_token);
       setRatePerHour(rate);
       await persist(uid, data.session_token, rate);
+      return data.session as EarnSession;
     },
     [persist],
   );
@@ -145,9 +147,13 @@ export function useEarnSession() {
       const today = new Date().toISOString().slice(0, 10);
       const next: 1 | 2 =
         status?.mining_day_anchor_date === today && status?.mining_session_number === 1 ? 2 : 1;
-      await callStart(userId, next);
-      await supabase.rpc('streak_checkin_simple', { p_timezone: timezone() });
+      const started = await callStart(userId, next);
+      const { data: streakData } = await supabase.rpc('streak_checkin_simple', { p_timezone: timezone() });
       await load();
+      // Retention: a push when this session ends, and a streak nudge for tomorrow.
+      if (started?.ends_at) await scheduleSessionEndReminder(userId, started.ends_at);
+      const s = streakData as { current_streak_days?: number; current_streak?: number } | null;
+      await scheduleStreakReminder(userId, Number(s?.current_streak_days ?? s?.current_streak ?? 0));
     } catch (e) {
       setError(await functionErrorMessage(e));
     } finally {

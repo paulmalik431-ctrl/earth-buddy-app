@@ -6,6 +6,7 @@ import { Card, Row, Screen, SectionHeader, T } from '@/components/ui';
 import { ledgerKey, useWallet } from '@/hooks/useWallet';
 import { ecoin, shortDate } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
+import { Banner } from '@/lib/ads';
 import { colors } from '@/lib/theme';
 
 export default function Wallet() {
@@ -77,6 +78,7 @@ export default function Wallet() {
           )}
         </Card>
       </View>
+      <Banner />
     </Screen>
   );
 }

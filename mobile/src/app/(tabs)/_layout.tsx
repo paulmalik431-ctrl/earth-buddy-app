@@ -1,10 +1,15 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, Tabs, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
+import { useUserId } from '@/hooks/useAuth';
 import { isProfileComplete, useProfile } from '@/hooks/useProfile';
+import { useAppOpenAds } from '@/lib/ads';
 import { useI18n } from '@/lib/i18n';
 import { colors, fonts } from '@/lib/theme';
+import { welcomeKey } from '@/lib/onboarding';
 
 const TABS = [
   { name: 'index', label: 'tabs.home', icon: Icon.Home },
@@ -18,9 +23,23 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { t: tr } = useI18n();
   const { profile, loaded } = useProfile();
+  const userId = useUserId();
+  const [welcome, setWelcome] = useState<{ uid: string | null; seen: boolean | null }>({ uid: null, seen: null });
+  const seen = welcome.uid === userId ? welcome.seen : null;
 
-  // New accounts add their name and country before using the app.
+  useEffect(() => {
+    if (!userId) return;
+    AsyncStorage.getItem(welcomeKey(userId))
+      .then((v) => setWelcome({ uid: userId, seen: v === '1' }))
+      .catch(() => setWelcome({ uid: userId, seen: true }));
+  }, [userId]);
+
+  const ready = loaded && isProfileComplete(profile);
+  useAppOpenAds(ready && seen === true);
+
+  // New accounts add their name and country, then see the three welcome cards.
   if (loaded && !isProfileComplete(profile)) return <Redirect href="/setup" />;
+  if (ready && seen === false) return <Redirect href="/welcome" />;
 
   return (
     <Tabs
