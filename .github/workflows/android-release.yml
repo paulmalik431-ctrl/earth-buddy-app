@@ -62,3 +62,12 @@ jobs:
           name: ECO-App-release-${{ github.run_number }}
           path: dist/*.aab
           retention-days: 30
+      - name: Publish the bundle as a private release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-bundle-${{ env.ANDROID_VERSION_CODE }}-r${{ github.run_number }}
+          name: ECO App Play bundle ${{ env.ANDROID_VERSION_CODE }} (run ${{ github.run_number }})
+          prerelease: true
+          target_commitish: ${{ github.sha }}
+          body: Play bundle, version code ${{ env.ANDROID_VERSION_CODE }}. Signed with the debug key; re-sign with the upload key before uploading.
+          files: dist/*.aab
