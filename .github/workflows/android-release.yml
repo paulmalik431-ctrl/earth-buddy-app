@@ -1,8 +1,7 @@
 name: Android release (Play upload)
 
-# Builds the signed app bundle (.aab) for Google Play with live AdMob IDs.
-# Needs repository secrets: ANDROID_UPLOAD_KEYSTORE_B64, ANDROID_UPLOAD_STORE_PASSWORD,
-# ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD (the upload key registered in Play Console).
+# Builds the Play app bundle (.aab) with live AdMob IDs. The bundle comes out signed with the
+# debug key; it is re-signed with the Play upload key (held outside GitHub) before upload.
 on:
   workflow_dispatch:
     inputs:
@@ -45,37 +44,12 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit && npx eslint src
       - run: npx expo prebuild --platform android --clean --no-install
-      - name: Sign with the upload key
-        run: |
-          echo "${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}" | base64 -d > android/app/upload.jks
-          cat >> android/gradle.properties <<PROPS
-          ECO_UPLOAD_STORE_FILE=upload.jks
-          ECO_UPLOAD_STORE_PASSWORD=${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
-          ECO_UPLOAD_KEY_ALIAS=${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-          ECO_UPLOAD_KEY_PASSWORD=${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-          PROPS
-          python3 - <<'PY'
-          p='android/app/build.gradle'; s=open(p).read()
-          s=s.replace("signingConfigs {", """signingConfigs {
-                  upload {
-                      storeFile file(ECO_UPLOAD_STORE_FILE)
-                      storePassword ECO_UPLOAD_STORE_PASSWORD
-                      keyAlias ECO_UPLOAD_KEY_ALIAS
-                      keyPassword ECO_UPLOAD_KEY_PASSWORD
-                  }""",1)
-          import re
-          i=s.index("buildTypes"); j=s.index("release {", i)
-          k=s.index("signingConfig signingConfigs.debug", j)
-          s=s[:k]+"signingConfig signingConfigs.upload"+s[k+len("signingConfig signingConfigs.debug"):]
-          open(p,'w').write(s)
-          PY
       - name: Build app bundle
         working-directory: mobile/android
         run: ./gradlew bundleRelease --no-daemon
       - run: |
           mkdir -p ../dist
           cp android/app/build/outputs/bundle/release/app-release.aab "../dist/ECO-App-${ANDROID_VERSION_CODE}.aab"
-          rm -f android/app/upload.jks
       - uses: actions/upload-artifact@v4
         with:
           name: ECO-App-release-${{ inputs.version_code }}
