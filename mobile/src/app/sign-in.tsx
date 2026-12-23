@@ -19,7 +19,7 @@ WebBrowser.maybeCompleteAuthSession();
 const AUTH_GOOGLE = process.env.EXPO_PUBLIC_AUTH_GOOGLE === '1';
 const AUTH_APPLE = process.env.EXPO_PUBLIC_AUTH_APPLE === '1';
 const AUTH_PHONE = process.env.EXPO_PUBLIC_AUTH_PHONE === '1';
-const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://e-coin.live';
+const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://earth-buddy-app.lovable.app';
 
 type Mode = 'signIn' | 'signUp' | 'phone' | 'phoneCode' | 'checkEmail';
 

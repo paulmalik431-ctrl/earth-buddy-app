@@ -16,4 +16,5 @@ ECO helps you take climate action you can see.
 
 ECO is free and supported by ads. Available in English, Kiswahili, Français, Português, Español, Deutsch, العربية, 中文, Italiano and Nederlands.
 
-Support: info@e-coin.live
+Support: info@ecotechnologiesgroup.com
+Privacy policy: https://earth-buddy-app.lovable.app/privacy-policy

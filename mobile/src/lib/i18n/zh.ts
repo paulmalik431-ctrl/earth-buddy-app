@@ -18,7 +18,7 @@ export const zh: Dict = {
   'tabs.prove': '证明一项行动',
 
   'error.title': '出了点问题',
-  'error.body': '你的余额很安全，保存在 ECO 的服务器上。请重试；如果问题持续，请联系 info@e-coin.live。',
+  'error.body': '你的余额很安全，保存在 ECO 的服务器上。请重试；如果问题持续，请联系 info@ecotechnologiesgroup.com。',
 
   'home.welcome': '欢迎',
   'home.settings': '设置',
@@ -145,6 +145,7 @@ export const zh: Dict = {
   'settings.help': '帮助',
   'settings.support': '联系客服',
   'settings.privacy': '隐私政策',
+  'settings.adChoices': '广告隐私选项',
   'settings.notifications': '通知',
   'settings.notificationsSub': '在手机设置中管理',
   'settings.language': '语言',

@@ -18,7 +18,7 @@ export const en = {
   'tabs.prove': 'Prove an action',
 
   'error.title': 'Something went wrong',
-  'error.body': 'Your balance is safe; it is stored on ECO’s servers. Try again, or contact info@e-coin.live if this keeps happening.',
+  'error.body': 'Your balance is safe; it is stored on ECO’s servers. Try again, or contact info@ecotechnologiesgroup.com if this keeps happening.',
 
   'home.welcome': 'Welcome',
   'home.settings': 'Settings',
@@ -145,6 +145,7 @@ export const en = {
   'settings.help': 'Help',
   'settings.support': 'Contact support',
   'settings.privacy': 'Privacy policy',
+  'settings.adChoices': 'Privacy choices for ads',
   'settings.notifications': 'Notifications',
   'settings.notificationsSub': 'Manage in your phone’s settings',
   'settings.language': 'Language',

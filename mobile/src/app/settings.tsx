@@ -1,8 +1,9 @@
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { AdsConsent, AdsConsentPrivacyOptionsRequirementStatus } from 'react-native-google-mobile-ads';
 import { Icon } from '@/components/icons';
 import { Button, Card, Row, Screen, SectionHeader, T } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
@@ -11,8 +12,8 @@ import { LANGUAGES, useI18n } from '@/lib/i18n';
 import { functionErrorMessage, supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
-const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://e-coin.live/privacy-policy';
-const SUPPORT_EMAIL = 'info@e-coin.live';
+const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://earth-buddy-app.lovable.app/privacy-policy';
+const SUPPORT_EMAIL = 'info@ecotechnologiesgroup.com';
 
 export default function Settings() {
   const router = useRouter();
@@ -23,6 +24,20 @@ export default function Settings() {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Users in regions with a consent message (EEA, UK, Switzerland) must be able to change their ad choices.
+  const [privacyChoices, setPrivacyChoices] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    AdsConsent.getConsentInfo()
+      .then((info) => {
+        if (alive) setPrivacyChoices(info.privacyOptionsRequirementStatus === AdsConsentPrivacyOptionsRequirementStatus.REQUIRED);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || t('community.member');
   const contact = session?.user.phone ? `+${session.user.phone}` : session?.user.email ?? '';
@@ -99,6 +114,9 @@ export default function Settings() {
         <Card>
           <Row title={t('settings.support')} subtitle={SUPPORT_EMAIL} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
           <Row title={t('settings.privacy')} onPress={() => Linking.openURL(PRIVACY_URL)} />
+          {privacyChoices ? (
+            <Row title={t('settings.adChoices')} onPress={() => AdsConsent.showPrivacyOptionsForm().catch(() => {})} />
+          ) : null}
           <Row title={t('settings.notifications')} subtitle={t('settings.notificationsSub')} onPress={() => Linking.openSettings()} last />
         </Card>
       </View>

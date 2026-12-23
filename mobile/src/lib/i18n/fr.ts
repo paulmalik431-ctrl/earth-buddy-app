@@ -18,7 +18,7 @@ export const fr: Dict = {
   'tabs.prove': 'Prouver une action',
 
   'error.title': 'Une erreur est survenue',
-  'error.body': 'Votre solde est en sécurité sur les serveurs d’ECO. Réessayez, ou écrivez à info@e-coin.live si le problème persiste.',
+  'error.body': 'Votre solde est en sécurité sur les serveurs d’ECO. Réessayez, ou écrivez à info@ecotechnologiesgroup.com si le problème persiste.',
 
   'home.welcome': 'Bienvenue',
   'home.settings': 'Paramètres',
@@ -145,6 +145,7 @@ export const fr: Dict = {
   'settings.help': 'Aide',
   'settings.support': 'Contacter l’assistance',
   'settings.privacy': 'Politique de confidentialité',
+  'settings.adChoices': 'Choix de confidentialité pour les publicités',
   'settings.notifications': 'Notifications',
   'settings.notificationsSub': 'À gérer dans les réglages du téléphone',
   'settings.language': 'Langue',

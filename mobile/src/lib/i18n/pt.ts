@@ -18,7 +18,7 @@ export const pt: Dict = {
   'tabs.prove': 'Comprovar uma ação',
 
   'error.title': 'Algo deu errado',
-  'error.body': 'Seu saldo está seguro nos servidores da ECO. Tente de novo ou escreva para info@e-coin.live se o problema continuar.',
+  'error.body': 'Seu saldo está seguro nos servidores da ECO. Tente de novo ou escreva para info@ecotechnologiesgroup.com se o problema continuar.',
 
   'home.welcome': 'Bem-vindo',
   'home.settings': 'Configurações',
@@ -145,6 +145,7 @@ export const pt: Dict = {
   'settings.help': 'Ajuda',
   'settings.support': 'Falar com o suporte',
   'settings.privacy': 'Política de privacidade',
+  'settings.adChoices': 'Escolhas de privacidade para anúncios',
   'settings.notifications': 'Notificações',
   'settings.notificationsSub': 'Gerencie nas configurações do celular',
   'settings.language': 'Idioma',

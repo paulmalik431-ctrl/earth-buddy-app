@@ -18,7 +18,7 @@ export const sw: Dict = {
   'tabs.prove': 'Thibitisha kitendo',
 
   'error.title': 'Hitilafu imetokea',
-  'error.body': 'Salio lako liko salama; limehifadhiwa kwenye seva za ECO. Jaribu tena, au wasiliana na info@e-coin.live tatizo likiendelea.',
+  'error.body': 'Salio lako liko salama; limehifadhiwa kwenye seva za ECO. Jaribu tena, au wasiliana na info@ecotechnologiesgroup.com tatizo likiendelea.',
 
   'home.welcome': 'Karibu',
   'home.settings': 'Mipangilio',
@@ -145,6 +145,7 @@ export const sw: Dict = {
   'settings.help': 'Msaada',
   'settings.support': 'Wasiliana na msaada',
   'settings.privacy': 'Sera ya faragha',
+  'settings.adChoices': 'Chaguo za faragha za matangazo',
   'settings.notifications': 'Arifa',
   'settings.notificationsSub': 'Dhibiti kwenye mipangilio ya simu yako',
   'settings.language': 'Lugha',

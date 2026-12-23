@@ -34,7 +34,7 @@ redirect allow list:
 | `EXPO_PUBLIC_AUTH_GOOGLE=1` | Google provider | |
 | `EXPO_PUBLIC_AUTH_PHONE=1` | SMS provider (Twilio) | |
 
-Forgot password opens the web app's reset page (`EXPO_PUBLIC_WEB_URL`, default https://e-coin.live).
+Forgot password opens the web app's reset page (`EXPO_PUBLIC_WEB_URL`, default https://earth-buddy-app.lovable.app).
 
 ## iOS notes
 

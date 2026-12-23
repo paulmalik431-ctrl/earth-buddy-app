@@ -18,7 +18,7 @@ export const nl: Dict = {
   'tabs.prove': 'Actie bewijzen',
 
   'error.title': 'Er ging iets mis',
-  'error.body': 'Je saldo is veilig opgeslagen op de servers van ECO. Probeer het opnieuw, of mail info@e-coin.live als het probleem blijft.',
+  'error.body': 'Je saldo is veilig opgeslagen op de servers van ECO. Probeer het opnieuw, of mail info@ecotechnologiesgroup.com als het probleem blijft.',
 
   'home.welcome': 'Welkom',
   'home.settings': 'Instellingen',
@@ -145,6 +145,7 @@ export const nl: Dict = {
   'settings.help': 'Hulp',
   'settings.support': 'Contact met support',
   'settings.privacy': 'Privacybeleid',
+  'settings.adChoices': 'Privacykeuzes voor advertenties',
   'settings.notifications': 'Meldingen',
   'settings.notificationsSub': 'Beheer in de instellingen van je telefoon',
   'settings.language': 'Taal',

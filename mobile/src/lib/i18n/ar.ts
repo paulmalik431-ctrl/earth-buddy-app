@@ -18,7 +18,7 @@ export const ar: Dict = {
   'tabs.prove': 'إثبات إجراء',
 
   'error.title': 'حدث خطأ ما',
-  'error.body': 'رصيدك آمن ومحفوظ على خوادم ECO. حاول مرة أخرى، أو راسل info@e-coin.live إذا استمرت المشكلة.',
+  'error.body': 'رصيدك آمن ومحفوظ على خوادم ECO. حاول مرة أخرى، أو راسل info@ecotechnologiesgroup.com إذا استمرت المشكلة.',
 
   'home.welcome': 'مرحبًا',
   'home.settings': 'الإعدادات',
@@ -145,6 +145,7 @@ export const ar: Dict = {
   'settings.help': 'المساعدة',
   'settings.support': 'تواصل مع الدعم',
   'settings.privacy': 'سياسة الخصوصية',
+  'settings.adChoices': 'خيارات الخصوصية للإعلانات',
   'settings.notifications': 'الإشعارات',
   'settings.notificationsSub': 'تحكّم بها من إعدادات هاتفك',
   'settings.language': 'اللغة',

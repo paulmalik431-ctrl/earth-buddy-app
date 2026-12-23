@@ -18,7 +18,7 @@ export const de: Dict = {
   'tabs.prove': 'Aktion nachweisen',
 
   'error.title': 'Etwas ist schiefgelaufen',
-  'error.body': 'Dein Guthaben ist sicher auf den Servern von ECO gespeichert. Versuche es erneut oder schreibe an info@e-coin.live, wenn das Problem bleibt.',
+  'error.body': 'Dein Guthaben ist sicher auf den Servern von ECO gespeichert. Versuche es erneut oder schreibe an info@ecotechnologiesgroup.com, wenn das Problem bleibt.',
 
   'home.welcome': 'Willkommen',
   'home.settings': 'Einstellungen',
@@ -145,6 +145,7 @@ export const de: Dict = {
   'settings.help': 'Hilfe',
   'settings.support': 'Support kontaktieren',
   'settings.privacy': 'Datenschutzerklärung',
+  'settings.adChoices': 'Datenschutzoptionen für Werbung',
   'settings.notifications': 'Mitteilungen',
   'settings.notificationsSub': 'In den Einstellungen deines Handys verwalten',
   'settings.language': 'Sprache',
