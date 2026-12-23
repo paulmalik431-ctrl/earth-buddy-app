@@ -4,7 +4,9 @@ name: Android release (Play upload)
 # debug key; it is re-signed with the Play upload key (held outside GitHub) before upload.
 on:
   push:
-    tags: ['android-v*']   # e.g. android-v100 builds version code 100
+    # Bump mobile/release/android-version-code on expo-rebuild to build a new Play bundle.
+    branches: [expo-rebuild]
+    paths: ['mobile/release/android-version-code']
   workflow_dispatch:
     inputs:
       version_code:
@@ -23,7 +25,7 @@ jobs:
       run:
         working-directory: mobile
     env:
-      ANDROID_VERSION_CODE: ${{ inputs.version_code || '100' }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code }}
       ONESIGNAL_MODE: production
       ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
       ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
@@ -33,6 +35,9 @@ jobs:
       EXPO_PUBLIC_ADMOB_REWARDED_ANDROID: ca-app-pub-8107506714333680/7603736698
     steps:
       - uses: actions/checkout@v4
+      - name: Read version code
+        run: |
+          if [ -z "$ANDROID_VERSION_CODE" ]; then echo "ANDROID_VERSION_CODE=$(tr -d '[:space:]' < release/android-version-code)" >> "$GITHUB_ENV"; fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -54,6 +59,6 @@ jobs:
           cp android/app/build/outputs/bundle/release/app-release.aab "../dist/ECO-App-${ANDROID_VERSION_CODE}.aab"
       - uses: actions/upload-artifact@v4
         with:
-          name: ECO-App-release-${{ inputs.version_code || '100' }}
+          name: ECO-App-release-${{ github.run_number }}
           path: dist/*.aab
           retention-days: 30
