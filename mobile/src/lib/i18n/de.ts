@@ -66,7 +66,7 @@ export const de: Dict = {
   'recent.noneSub': 'Starte den täglichen Verdienst oder weise deine erste Aktion nach',
 
   'wallet.title': 'Wallet',
-  'wallet.available': 'Verfügbar',
+  'wallet.available': 'VERFÜGBAR',
   'wallet.inReview': 'Wartet auf Folgefoto: {amount}',
   'wallet.activity': 'Aktivität',
   'wallet.trees': 'Deine Bäume',

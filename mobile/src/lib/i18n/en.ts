@@ -66,7 +66,7 @@ export const en = {
   'recent.noneSub': 'Start Daily earn or prove your first action',
 
   'wallet.title': 'Wallet',
-  'wallet.available': 'Available',
+  'wallet.available': 'AVAILABLE',
   'wallet.inReview': 'Awaiting follow-up: {amount}',
   'wallet.activity': 'Activity',
   'wallet.trees': 'Your trees',

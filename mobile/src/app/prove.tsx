@@ -159,7 +159,7 @@ export default function Prove() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12 },
-  viewfinder: { flex: 1, marginHorizontal: 20, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.raised },
+  viewfinder: { flex: 1, marginHorizontal: 20, borderRadius: 24, overflow: 'hidden', backgroundColor: colors.raised },
   shutter: {
     alignSelf: 'center',
     width: 76,

@@ -66,7 +66,7 @@ export const it: Dict = {
   'recent.noneSub': 'Avvia il Guadagno giornaliero o dimostra la tua prima azione',
 
   'wallet.title': 'Portafoglio',
-  'wallet.available': 'Disponibile',
+  'wallet.available': 'DISPONIBILE',
   'wallet.inReview': 'In attesa di controllo: {amount}',
   'wallet.activity': 'Attività',
   'wallet.trees': 'I tuoi alberi',

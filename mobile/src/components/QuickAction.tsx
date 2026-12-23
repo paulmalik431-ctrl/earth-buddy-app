@@ -24,12 +24,12 @@ export function QuickAction({
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', gap: 6 },
   tile: {
-    width: 52,
-    height: 52,
-    borderRadius: 999,
+    width: 56,
+    height: 56,
+    borderRadius: 16,
     backgroundColor: colors.raised,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { ...fonts.body, fontSize: 13, color: colors.ink },
+  label: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.ink },
 });

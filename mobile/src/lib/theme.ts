@@ -18,17 +18,14 @@ export const colors = {
   danger: '#c2410c',
 } as const;
 
-// System font only (San Francisco on iPhone, Roboto on Android), like Meta's apps.
-// Spread these into a style: `{ ...fonts.bodyBold, fontSize: 15 }`.
 export const fonts = {
-  display: { fontWeight: '700' as const, letterSpacing: -0.3 },
-  displayBold: { fontWeight: '700' as const },
-  body: { fontWeight: '400' as const },
-  bodySemi: { fontWeight: '600' as const },
-  bodyBold: { fontWeight: '600' as const },
-  // Figures line up in columns; same family as the rest of the text.
-  mono: { fontWeight: '600' as const, fontVariant: ['tabular-nums' as const] },
-};
+  display: 'Montserrat_800ExtraBold',
+  displayBold: 'Montserrat_700Bold',
+  body: 'NunitoSans_400Regular',
+  bodySemi: 'NunitoSans_600SemiBold',
+  bodyBold: 'NunitoSans_700Bold',
+  mono: 'IBMPlexMono_500Medium',
+} as const;
 
-export const radius = { sm: 6, md: 8, lg: 10, xl: 12, pill: 999 } as const;
+export const radius = { sm: 6, md: 12, lg: 16, xl: 24, pill: 999 } as const;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;

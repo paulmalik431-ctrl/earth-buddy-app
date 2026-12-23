@@ -92,9 +92,9 @@ export default function Community() {
         </Card>
       </View>
 
-      <Card style={{ backgroundColor: colors.lime, padding: 18, gap: 10, borderRadius: 12 }}>
-        <T style={{ ...fonts.display, fontSize: 18, color: colors.navy }}>{t('community.inviteTitle')}</T>
-        <T style={{ ...fonts.body, fontSize: 13, color: colors.navy }}>
+      <Card style={{ backgroundColor: colors.lime, padding: 18, gap: 10, borderRadius: 24 }}>
+        <T style={{ fontFamily: fonts.display, fontSize: 18, color: colors.navy }}>{t('community.inviteTitle')}</T>
+        <T style={{ fontFamily: fonts.body, fontSize: 13, color: colors.navy }}>
           {REFERRAL_REWARDS ? t('community.inviteBonus') : t('community.inviteShare')}
         </T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -107,7 +107,7 @@ export default function Community() {
             onPress={share}
             style={{ height: 44, paddingHorizontal: 18, borderRadius: 999, borderWidth: 2, borderColor: colors.navy, justifyContent: 'center' }}
           >
-            <T style={{ ...fonts.displayBold, fontSize: 14, color: colors.navy }}>{t('community.share')}</T>
+            <T style={{ fontFamily: fonts.displayBold, fontSize: 14, color: colors.navy }}>{t('community.share')}</T>
           </Pressable>
         </View>
       </Card>

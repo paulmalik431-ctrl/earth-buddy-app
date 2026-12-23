@@ -23,18 +23,18 @@ export default function Home() {
   return (
     <Screen>
       <View style={styles.header}>
-        <T style={styles.wordmark} accessibilityRole="header">ECO</T>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('home.settings')} onPress={() => router.push('/settings')} style={styles.avatar}>
+          <T v="label">{name.slice(0, 1).toUpperCase()}</T>
+        </Pressable>
+        <T v="label" style={{ fontSize: 16, flex: 1 }}>{name}</T>
         <View style={styles.chip} accessibilityLabel={t('home.streak', { n: earn.streak })}>
           <Icon.Flame />
           <T v="mono">{earn.streak}</T>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('home.settings')} onPress={() => router.push('/settings')} style={styles.avatar}>
-          <T v="label">{name.slice(0, 1).toUpperCase()}</T>
-        </Pressable>
       </View>
 
       <View style={{ gap: 4 }}>
-        <T v="caption">{t('home.totalBalance')}</T>
+        <T v="caption" style={{ fontSize: 13 }}>{t('home.totalBalance')}</T>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <T v="monoLarge">{ecoin(wallet.balance)}</T>
           <T v="mono" style={{ color: colors.muted, fontSize: 15 }}>{cur}</T>
@@ -57,7 +57,7 @@ export default function Home() {
         <Card style={{ padding: 16, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <T v="label" style={{ flex: 1 }}>{t('earn.title')}</T>
-            <T v="caption">
+            <T v="mono" style={{ color: colors.muted, fontSize: 12 }}>
               {earn.running ? t('earn.left', { time: hms(earn.leftSec) }) : earn.finished ? t('earn.ready') : t('earn.notStarted')}
             </T>
           </View>
@@ -65,11 +65,11 @@ export default function Home() {
             <View style={[styles.fill, { width: `${Math.round(earn.progress * 100)}%` }]} />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <T v={earn.session ? 'mono' : 'body'} style={{ color: earn.session ? colors.lime : colors.muted, flex: 1 }}>
+            <T v="mono" style={{ color: colors.lime, fontSize: 15, flex: 1 }}>
               {earn.session ? `+${earn.earnedSoFar.toFixed(6)} ${cur}` : t('earn.tapToStart')}
             </T>
             <View style={styles.cta}>
-              <T style={{ ...fonts.bodyBold, fontSize: 13, color: colors.navy }}>
+              <T style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.navy }}>
                 {earn.running ? t('earn.open') : earn.finished ? t('earn.collect') : t('earn.start')}
               </T>
             </View>
@@ -135,8 +135,7 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  wordmark: { ...fonts.display, fontSize: 28, letterSpacing: -0.8, color: colors.lime, flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatar: {
     width: 36,
     height: 36,
@@ -156,5 +155,5 @@ const styles = StyleSheet.create({
   },
   track: { height: 6, borderRadius: 999, backgroundColor: colors.line },
   fill: { height: 6, borderRadius: 999, backgroundColor: colors.lime },
-  cta: { backgroundColor: colors.lime, borderRadius: 6, paddingHorizontal: 14, paddingVertical: 7 },
+  cta: { backgroundColor: colors.lime, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
 });

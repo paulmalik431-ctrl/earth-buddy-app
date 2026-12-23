@@ -40,14 +40,14 @@ export function Screen({
 type Variant = 'title' | 'heading' | 'body' | 'caption' | 'label' | 'mono' | 'monoLarge' | 'eyebrow';
 
 const variantStyle: Record<Variant, object> = {
-  title: { ...fonts.display, fontSize: 24, color: colors.ink },
-  heading: { ...fonts.bodyBold, fontSize: 17, color: colors.ink },
-  body: { ...fonts.body, fontSize: 15, color: colors.ink, lineHeight: 20 },
-  caption: { ...fonts.body, fontSize: 13, color: colors.muted, lineHeight: 18 },
-  label: { ...fonts.bodyBold, fontSize: 15, color: colors.ink },
-  mono: { ...fonts.mono, fontSize: 15, color: colors.ink },
-  monoLarge: { ...fonts.display, fontVariant: ['tabular-nums'], fontSize: 34, color: colors.ink, lineHeight: 40 },
-  eyebrow: { ...fonts.body, fontSize: 13, color: colors.muted },
+  title: { fontFamily: fonts.display, fontSize: 26, color: colors.ink },
+  heading: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
+  body: { fontFamily: fonts.body, fontSize: 15, color: colors.ink, lineHeight: 22 },
+  caption: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, lineHeight: 17 },
+  label: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
+  mono: { fontFamily: fonts.mono, fontSize: 13, color: colors.ink },
+  monoLarge: { fontFamily: fonts.mono, fontSize: 40, color: colors.ink, lineHeight: 46 },
+  eyebrow: { fontFamily: fonts.displayBold, fontSize: 11, letterSpacing: 1.8, color: colors.lime },
 };
 
 export function T({ v = 'body', style, ...rest }: TextProps & { v?: Variant }) {
@@ -93,8 +93,8 @@ export function Button({
       ) : (
         <Text
           style={{
-            ...fonts.bodyBold,
-            fontSize: 15,
+            fontFamily: kind === 'text' ? fonts.bodyBold : fonts.displayBold,
+            fontSize: kind === 'text' ? 14 : 16,
             color: primary ? colors.navy : kind === 'text' ? colors.lime : colors.ink,
           }}
         >
@@ -120,7 +120,7 @@ export function StatusPill({ status }: { status: keyof typeof STATUS_KEYS }) {
     status === 'Pending' ? colors.warning : status === 'Rejected' ? colors.danger : colors.success;
   return (
     <View style={[styles.pill, { borderColor: c }]}>
-      <Text style={{ ...fonts.bodyBold, fontSize: 11, color: c }}>{t(STATUS_KEYS[status])}</Text>
+      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: c }}>{t(STATUS_KEYS[status])}</Text>
     </View>
   );
 }
@@ -178,8 +178,8 @@ const styles = StyleSheet.create({
   padded: { paddingHorizontal: 16, paddingTop: 12 },
   card: { backgroundColor: colors.raised, borderRadius: radius.lg, overflow: 'hidden' },
   button: {
-    height: 44,
-    borderRadius: radius.md,
+    height: 52,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,

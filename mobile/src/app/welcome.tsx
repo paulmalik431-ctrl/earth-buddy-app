@@ -40,7 +40,7 @@ export default function Welcome() {
           style={{
             width: 80,
             height: 80,
-            borderRadius: 12,
+            borderRadius: 24,
             backgroundColor: colors.raised,
             alignItems: 'center',
             justifyContent: 'center',

@@ -63,7 +63,7 @@ export default function TabsLayout() {
               style={styles.tab}
             >
               <I color={color} />
-              <Text style={[styles.label, { color, ...(active ? fonts.bodyBold : fonts.body) }]}>{tr(t.label)}</Text>
+              <Text style={[styles.label, { color, fontFamily: active ? fonts.bodyBold : fonts.bodySemi }]}>{tr(t.label)}</Text>
             </Pressable>
           );
         };

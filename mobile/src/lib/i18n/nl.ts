@@ -66,7 +66,7 @@ export const nl: Dict = {
   'recent.noneSub': 'Start Dagelijks verdienen of bewijs je eerste actie',
 
   'wallet.title': 'Wallet',
-  'wallet.available': 'Beschikbaar',
+  'wallet.available': 'BESCHIKBAAR',
   'wallet.inReview': 'Wacht op vervolgfoto: {amount}',
   'wallet.activity': 'Activiteit',
   'wallet.trees': 'Jouw bomen',
