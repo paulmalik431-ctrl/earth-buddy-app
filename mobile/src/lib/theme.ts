@@ -1,21 +1,18 @@
-// ECO design system tokens: clean light theme (white surfaces, one accent), brand colours from the
-// confirmed ECO logo (navy 010A1C, green 32A83E, lime A5DC59, teal 06735E).
-// Token names are roles kept from the first theme: `navy` = page background and text on the accent,
-// `ink` = main text, `lime` = the accent (buttons, links, highlights).
+// ECO design system tokens (dark theme), from the ECO brand system.
 export const colors = {
-  navy: '#ffffff', // page background; text/icons on accent fills
-  raised: '#f0f2f5', // cards, inputs
-  raisedDeep: '#e6f2ee', // tinted card (teal 06735E at low opacity on white)
-  ink: '#010a1c', // brand navy: main text
-  muted: '#65676b', // secondary text
-  line: '#e4e6eb', // hairlines, inactive dots
-  lineStrong: '#ced0d4', // input borders
-  lime: '#06735e', // accent: brand teal, 5.8:1 on white
-  green: '#32a83e', // brand green: decorative only (too light for text on white)
+  navy: '#010a1c',
+  raised: '#0b1a2b',
+  raisedDeep: '#12261f',
+  ink: '#f2f7ee',
+  muted: '#a7b5ae',
+  line: '#1f3040',
+  lineStrong: '#6b8796',
+  lime: '#a5dc59',
+  green: '#32a83e',
   teal: '#06735e',
-  success: '#1e7f34',
-  warning: '#b45309',
-  danger: '#c2410c',
+  success: '#46c255',
+  warning: '#fbbf24',
+  danger: '#fb923c',
 } as const;
 
 export const fonts = {

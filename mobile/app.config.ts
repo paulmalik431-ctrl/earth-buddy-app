@@ -22,8 +22,8 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/images/eco-mark.png',
   scheme: 'ecoapp',
-  userInterfaceStyle: 'light',
-  backgroundColor: '#ffffff',
+  userInterfaceStyle: 'dark',
+  backgroundColor: '#010a1c',
   ios: {
     // Must stay identical to the bundle ID of the existing app so the
     // rebuild ships as an update, not a new app.
@@ -56,7 +56,7 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#ffffff',
+        backgroundColor: '#010a1c',
         image: './assets/images/eco-mark.png',
         imageWidth: 120,
       },
