@@ -18,12 +18,12 @@ const NOTIFICATIONS: Record<string, { title: string; body: string }> = {
     body: 'Session 1 is complete. Tap Continue Earning to start Session 2 and keep earning ECOIN.',
   },
   daily_complete: {
-    title: 'Daily mining complete',
-    body: "You finished today's mining. Come back tomorrow to start Session 1 again.",
+    title: 'Daily earn complete',
+    body: "You finished today's sessions. Come back tomorrow to start Session 1 again.",
   },
   session_2_reminder: {
     title: 'Keep your streak alive',
-    body: 'You still have Session 2 waiting. Tap to continue mining and earn more ECOIN.',
+    body: 'Session 2 is waiting. Tap to start it.',
   },
 };
 
