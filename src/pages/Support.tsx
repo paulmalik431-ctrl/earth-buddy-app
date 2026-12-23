@@ -36,10 +36,10 @@ export default function Support() {
           <p>
             Email:{" "}
             <a
-              href="mailto:info@e-coin.live"
+              href="mailto:info@ecotechnologiesgroup.com"
               className="text-primary underline underline-offset-4"
             >
-              info@e-coin.live
+              info@ecotechnologiesgroup.com
             </a>
           </p>
         </section>
@@ -77,10 +77,10 @@ export default function Support() {
             <p className="text-muted-foreground">
               Email us at{" "}
               <a
-                href="mailto:info@e-coin.live"
+                href="mailto:info@ecotechnologiesgroup.com"
                 className="text-primary underline underline-offset-4"
               >
-                info@e-coin.live
+                info@ecotechnologiesgroup.com
               </a>
               .
             </p>

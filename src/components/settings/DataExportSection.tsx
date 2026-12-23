@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 
-const SUPPORT_EMAIL = "info@e-coin.live";
+const SUPPORT_EMAIL = "info@ecotechnologiesgroup.com";
 
 export function DataExportSection() {
   const [user, setUser] = useState<{ id: string; email: string | null } | null>(null);

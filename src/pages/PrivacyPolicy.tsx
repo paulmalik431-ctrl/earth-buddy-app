@@ -4,20 +4,20 @@ import { Link, useNavigate } from "react-router-dom";
 
 const PrivacyPolicy = () => {
   const navigate = useNavigate();
-  const lastUpdated = "June 2026";
+  const lastUpdated = "23 December 2026";
   const appName = "Eco App";
-  const companyEmail = "info@e-coin.live";
+  const companyEmail = "info@ecotechnologiesgroup.com";
 
   const sections = [
     {
       icon: Database,
       title: "Information We Collect",
       content: [
-        "Account Information: Phone number, name, and optional email address when you create an account.",
+        "Account Information: Your email address and password (stored only as a secure hash), or your phone number if you sign in by phone, and your name.",
         "Profile Data: Country, avatar, and preferences you choose to provide.",
         "Usage Data: Earning sessions, transaction history, referral activity, and app interactions.",
         "Device Information: Device type, operating system, and unique device identifiers for security and fraud prevention.",
-        "Location Data: Country-level location for regional leaderboards and ECOIN earning rewards and redemption services.",
+        "Location Data: Your country, for regional leaderboards, and precise location only in the moments described under Location Data below.",
       ],
     },
     {
@@ -37,9 +37,10 @@ const PrivacyPolicy = () => {
       title: "Location Data",
       content: [
         "We collect precise GPS location data ONLY while you actively use the Green Journey or Green Actions features. Location is used to verify that your walking route or transport journey is genuine — this determines your EcoPoints reward.",
+        "When you photograph a tree you planted, we record the location at that moment, so the follow-up photo can be checked at the same spot.",
         "We do NOT track your location in the background at any time.",
-        "We do NOT sell or share your location with advertisers or third parties.",
-        "Location data is retained only for green action verification and is not linked to your identity in any external system.",
+        "We do NOT sell or share your location with advertisers.",
+        "Location data is used only to verify green actions and trees.",
       ],
     },
     {
@@ -56,7 +57,9 @@ const PrivacyPolicy = () => {
       icon: Eye,
       title: "Advertising — Google AdMob",
       content: [
-        "We use Google AdMob to display advertisements during earning sessions. AdMob may collect your device advertising identifier (IDFA on iOS, GAID on Android) to show you relevant advertisements.",
+        "We use Google AdMob to show ads in the app. AdMob may collect your device advertising identifier (IDFA on iOS, GAID on Android) to show and measure ads.",
+        "In the EEA, the UK and Switzerland we ask for your consent first. You can change your choice any time in the app, in Settings under \"Privacy choices for ads\".",
+        "Watching an optional ad can unlock a profile badge. Ads never pay out ECOIN or ECO points.",
         "On iOS, we request your permission through Apple's App Tracking Transparency (ATT) framework before any advertising identifier is used. You can decline tracking and still use all app features.",
         "You can opt out of personalised ads at any time in your device Settings → Privacy & Security → Tracking (iOS) or Settings → Google → Ads (Android).",
         "We do not sell your personal data to advertisers.",
@@ -75,11 +78,10 @@ const PrivacyPolicy = () => {
       icon: Cookie,
       title: "Data Storage & Security",
       content: [
-        "Your data is stored securely using Supabase with bank-level encryption.",
+        "Your data is stored with Supabase and sent over encrypted connections.",
         "Passwords are hashed and never stored in plain text.",
         "We implement Row Level Security (RLS) to ensure you can only access your own data.",
-        "Regular security audits are conducted to protect your information.",
-        "Data is retained as long as your account is active or as required by law.",
+                "Data is retained as long as your account is active or as required by law.",
       ],
     },
     {
@@ -89,7 +91,7 @@ const PrivacyPolicy = () => {
         "We do not sell your personal information to third parties.",
         "Public leaderboard data (username, country, earning stats) is visible to other users.",
         "We may share anonymized, aggregated data for research and product improvement reporting.",
-        "Service providers (hosting, analytics) may process data on our behalf under strict agreements.",
+        "Service providers process data on our behalf: Supabase (accounts, activity and photos), OneSignal (push notifications) and Google AdMob (ads).",
         "We may disclose information if required by law or to protect our rights and safety.",
       ],
     },
@@ -99,7 +101,7 @@ const PrivacyPolicy = () => {
       content: [
         "Access: Request a copy of your personal data at any time.",
         "Correction: Update or correct inaccurate information in your profile.",
-        "Deletion: Request deletion of your account and associated data.",
+        "Deletion: Delete your account in the app under Settings, or email us. To have your tree photos removed as well, email us.",
         "Portability: Export your transaction history and earning data.",
         "Opt-out: Disable personalized ads and optional notifications.",
         "For GDPR users: You have additional rights under European data protection law.",
