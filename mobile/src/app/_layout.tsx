@@ -110,7 +110,7 @@ export default function RootLayout() {
   return (
     <I18nProvider>
       <AuthProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <Gate />
       </AuthProvider>
     </I18nProvider>
