@@ -8,6 +8,7 @@
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { oneSignalAuth } from "../_shared/onesignal.ts";
 
 interface ReminderRequest {
   user_id: string;
@@ -135,7 +136,7 @@ Deno.serve(async (req) => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Basic ${ONESIGNAL_REST_API_KEY}`,
+        "Authorization": oneSignalAuth(ONESIGNAL_REST_API_KEY),
       },
       body: JSON.stringify(notification),
     });

@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
+import { oneSignalAuth } from "../_shared/onesignal.ts";
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -47,7 +48,7 @@ Deno.serve(async (req) => {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Basic ${ONESIGNAL_REST_API_KEY}`,
+          'Authorization': oneSignalAuth(ONESIGNAL_REST_API_KEY),
         },
         body: JSON.stringify({
           aliases: { external_id: user.id }

@@ -35,7 +35,7 @@ REF=$(python3 -c "import sys,base64,json
 t=sys.argv[1].split('.')
 p=t[1]+'='*(-len(t[1])%4) if len(t)>1 else ''
 print(json.loads(base64.urlsafe_b64decode(p)).get('referrer','?') if p else 'no state')" "$STATE" 2>/dev/null)
-say "INFO  Google sign-in will return to: $REF"
+say "INFO  Google sign-in will return to: $REF (authorize redirect: ${LOC:0:120})"
 [ "$REF" = "ecoapp://auth-callback" ] && check ok "Google sign-in returns to the app" || check no "Google sign-in returns to the app (Supabase sends it to $REF; add ecoapp://auth-callback to Auth > URL Configuration > Redirect URLs)"
 
 cd "$OUT/shots"
@@ -57,11 +57,11 @@ else
   maestro test -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$ROOT/mobile/e2e/flow.yaml" 2>&1 \
     | perl -pe 'BEGIN{$p=$ENV{E2E_PASSWORD}} s/\Q$p\E/[hidden]/g' > "$OUT/maestro-flow.txt"
   [ "${PIPESTATUS[0]}" -eq 0 ] && check ok "Sign in, first-run screens, tabs" || check no "Sign in, first-run screens, tabs (see maestro-flow.txt)"
-  sleep 5
+  adb shell cmd statusbar collapse; sleep 5
   maestro test "$ROOT/mobile/e2e/earn.yaml" > "$OUT/maestro-earn.txt" 2>&1
   EARN_RC=$?
 
-  sleep 3
+  adb shell cmd statusbar collapse; sleep 3
   maestro test -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$ROOT/mobile/e2e/extra.yaml" 2>&1 \
     | perl -pe 'BEGIN{$p=$ENV{E2E_PASSWORD}} s/\Q$p\E/[hidden]/g' > "$OUT/maestro-extra.txt"
   [ "${PIPESTATUS[0]}" -eq 0 ] && check ok "Earn counter, tree-proof screen, settings, sign out and back in" || check no "Earn counter, tree-proof screen, settings, sign out and back in (see maestro-extra.txt)"
@@ -111,6 +111,21 @@ else
     adb exec-out screencap -p > "$OUT/shots/20-notification-shade.png"
     adb shell cmd statusbar collapse
     check $GOT "Session-end push notification arrives on the device"
+
+    # Collect earnings: the same end_session call as the Collect button, using
+    # the session id (the path for a phone without a saved token). Ends the
+    # test session early and pays the time earned so far.
+    SID=$(curl -s "${H[@]}" "$SUPABASE_URL/rest/v1/mining_sessions?select=id&user_id=eq.$UID_&status=eq.active&order=started_at.desc&limit=1" | jq -r '.[0].id // empty')
+    B0=$(curl -s "${H[@]}" "$SUPABASE_URL/rest/v1/eco_balances?select=balance_points&user_id=eq.$UID_" | jq -r '.[0].balance_points // 0')
+    if [ -n "$SID" ]; then
+      END=$(curl -s "${H[@]}" -H 'Content-Type: application/json' "$SUPABASE_URL/functions/v1/end_session" --data "{\"session_token\":\"$SID\"}")
+      B1=$(curl -s "${H[@]}" "$SUPABASE_URL/rest/v1/eco_balances?select=balance_points&user_id=eq.$UID_" | jq -r '.[0].balance_points // 0')
+      say "INFO  Collect: $END | balance $B0 -> $B1"
+      echo "$END" | jq -e '.status=="ended" and .added_points>0' >/dev/null 2>&1 && python3 -c "import sys;sys.exit(0 if float(sys.argv[2])>float(sys.argv[1]) else 1)" "$B0" "$B1" \
+        && check ok "Collect earnings pays into the balance" || check no "Collect earnings pays into the balance"
+    else
+      check no "Collect earnings pays into the balance (no active session to collect)"
+    fi
   fi
 fi
 cd "$ROOT"

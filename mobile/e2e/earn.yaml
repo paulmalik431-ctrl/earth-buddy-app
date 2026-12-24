@@ -36,8 +36,6 @@ onFlowStart:
     commands:
       - tapOn: "Wait"
 - takeScreenshot: 12-earn-started
-# A test interstitial may cover the screen: close it with Back
-- back
 - waitForAnimationToEnd
 - repeat:
     while:
