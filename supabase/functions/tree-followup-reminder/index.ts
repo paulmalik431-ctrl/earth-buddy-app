@@ -1,5 +1,6 @@
 import { corsHeaders } from "../_shared/cors.ts";
 import { isCronAuthorized, unauthorizedResponse } from "../_shared/cronAuth.ts";
+import { oneSignalAuth } from "../_shared/onesignal.ts";
 
 // deno-lint-ignore-file no-explicit-any
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -19,7 +20,7 @@ const sendOneSignalPush = async (userIds: string[], title: string, message: stri
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Basic ${ONESIGNAL_REST_API_KEY}`,
+      Authorization: oneSignalAuth(ONESIGNAL_REST_API_KEY),
     },
     body: JSON.stringify({
       app_id: ONESIGNAL_APP_ID,

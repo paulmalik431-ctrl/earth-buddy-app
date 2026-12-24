@@ -11,6 +11,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { Resend } from 'npm:resend@4.0.0';
 import { isCronAuthorized, unauthorizedResponse } from '../_shared/cronAuth.ts';
+import { oneSignalAuth } from "../_shared/onesignal.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -99,7 +100,7 @@ async function sendPushNotification(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Basic ${ONESIGNAL_REST_API_KEY}`,
+        'Authorization': oneSignalAuth(ONESIGNAL_REST_API_KEY),
       },
       body: JSON.stringify({
         app_id: ONESIGNAL_APP_ID,

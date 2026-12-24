@@ -19,6 +19,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { isCronAuthorized, unauthorizedResponse } from '../_shared/cronAuth.ts';
+import { oneSignalAuth } from "../_shared/onesignal.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -60,7 +61,7 @@ async function sendOneSignalNotification(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Basic ${restApiKey}`,
+        Authorization: oneSignalAuth(restApiKey),
       },
       body: JSON.stringify(onesignalPayload),
     });
@@ -80,7 +81,7 @@ async function sendOneSignalNotification(
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Basic ${restApiKey}`,
+          Authorization: oneSignalAuth(restApiKey),
         },
         body: JSON.stringify(fallback),
       });

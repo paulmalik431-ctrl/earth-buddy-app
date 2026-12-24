@@ -108,7 +108,11 @@ Deno.serve(async (req) => {
 
     // Load config for rate calculation - base_rate_per_hour should be 0.004166666666666667 (0.1 ECO / 24 hours)
     // This ensures 10 consecutive days = 1.0 ECO from base mining
-    const { data: cfg } = await supabase
+    // Read the config as admin: the RLS policy on mining_configs calls
+    // has_role(), which the signed-in role cannot execute, so the user-scoped
+    // read returned nothing and every Collect failed (same fix as start_session).
+    const supabaseAdmin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: cfg } = await supabaseAdmin
       .from("mining_configs")
       .select("base_rate_per_hour, streak_step_pct, streak_cap_pct, seasonal_multiplier")
       .order("created_at", { ascending: false })
