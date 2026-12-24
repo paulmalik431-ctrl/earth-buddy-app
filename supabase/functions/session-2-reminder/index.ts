@@ -22,7 +22,7 @@ const BATCH_SIZE = 50;
 // Exact notification copy
 const REMINDER_NOTIFICATION = {
   title: 'Keep your streak alive',
-  body: 'You still have Session 2 waiting. Tap to continue mining and earn more ECOIN.',
+  body: 'Session 2 is waiting. Open ECO and start it to earn more ECOIN today.',
 };
 
 Deno.serve(async (req) => {
