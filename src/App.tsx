@@ -41,6 +41,7 @@ const Redeem = lazyWithRetry(() => import("./pages/Redeem"), 'Redeem');
 const Impact = lazyWithRetry(() => import("./pages/Impact"), 'Impact');
 const EcoHub = lazyWithRetry(() => import("./pages/EcoHub"), 'EcoHub');
 const Support = lazyWithRetry(() => import("./pages/Support"), 'Support');
+const DeleteAccount = lazyWithRetry(() => import("./pages/DeleteAccount"), 'DeleteAccount');
 const Intelligence = lazyWithRetry(() => import("./pages/Intelligence"), 'Intelligence');
 const OpsAdmin = lazyWithRetry(() => import("./pages/OpsAdmin"), 'OpsAdmin');
 const SubmitRecord = lazyWithRetry(() => import("./pages/SubmitRecord"), 'SubmitRecord');
@@ -283,6 +284,9 @@ function AppContent() {
               {/* Public info pages */}
               <Route path="/privacy-policy" element={
                 <Suspense fallback={<PageSkeleton />}><PrivacyPolicy /></Suspense>
+              } />
+              <Route path="/delete-account" element={
+                <Suspense fallback={<PageSkeleton />}><DeleteAccount /></Suspense>
               } />
               <Route path="/support" element={
                 <Suspense fallback={<PageSkeleton />}><Support /></Suspense>
