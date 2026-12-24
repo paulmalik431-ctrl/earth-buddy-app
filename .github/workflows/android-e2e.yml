@@ -28,9 +28,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Free disk space for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules /usr/share/swift /usr/local/.ghcup "$AGENT_TOOLSDIRECTORY/CodeQL"
+          df -h / | tail -1
+
       - name: Reuse the APK when app code is unchanged
         id: apk
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: dist/app.apk
           key: e2e-apk-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/package-lock.json', 'mobile/app.config.ts', 'mobile/eas.json') }}
@@ -56,6 +61,15 @@ jobs:
           npx expo prebuild --platform android --clean --no-install
           (cd android && ./gradlew assembleRelease --no-daemon)
           mkdir -p ../dist && cp android/app/build/outputs/apk/release/app-release.apk ../dist/app.apk
+          rm -rf android node_modules ~/.gradle/caches
+          df -h / | tail -1
+
+      - name: Save the APK for the next run
+        if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: dist/app.apk
+          key: ${{ steps.apk.outputs.cache-primary-key }}
 
       - name: Install Maestro
         run: |
@@ -81,7 +95,7 @@ jobs:
       - name: Package results
         if: always()
         run: |
-          mkdir -p out
+          mkdir -p out && touch out/.keep
           cd out && zip -qr ../e2e-results.zip . && cd ..
           ls -l e2e-results.zip
 
