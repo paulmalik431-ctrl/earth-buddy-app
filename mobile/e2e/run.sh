@@ -42,12 +42,12 @@ EOF
   maestro test /tmp/launch.yaml > "$OUT/maestro-launch.txt" 2>&1
   [ $? -eq 0 ] && check ok "App launches to the sign-in screen" || check no "App launches to the sign-in screen"
 else
-  maestro test -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$ROOT/mobile/e2e/flow.yaml" 2>&1 \
+  maestro test -e SHOTS="$OUT/shots" -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$ROOT/mobile/e2e/flow.yaml" 2>&1 \
     | perl -pe 'BEGIN{$p=$ENV{E2E_PASSWORD}} s/\Q$p\E/[hidden]/g' > "$OUT/maestro-flow.txt"
   [ "${PIPESTATUS[0]}" -eq 0 ] && check ok "Sign in, first-run screens, tabs" || check no "Sign in, first-run screens, tabs (see maestro-flow.txt)"
   sleep 5
-  maestro test "$ROOT/mobile/e2e/earn.yaml" > "$OUT/maestro-earn.txt" 2>&1
-  [ $? -eq 0 ] && check ok "Daily earn screen and start" || check no "Daily earn screen and start (see maestro-earn.txt)"
+  maestro test -e SHOTS="$OUT/shots" "$ROOT/mobile/e2e/earn.yaml" > "$OUT/maestro-earn.txt" 2>&1
+  EARN_RC=$?
 
   # --- Backend checks as the same test user -------------------------------
   TOKJSON=$(curl -s "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $ANON" \
@@ -64,7 +64,8 @@ else
     HOURS=$(echo "$SESS" | jq -r '.[0] | if . then (((.ends_at|sub("\\..*";"")|sub("\\+.*";"")+"Z"|fromdateiso8601) - (.started_at|sub("\\..*";"")|sub("\\+.*";"")+"Z"|fromdateiso8601))/3600) else "none" end' 2>/dev/null)
     say "INFO  Session length: $HOURS hours"
     STARTED=$(echo "$SESS" | jq -r '.[0].started_at // empty')
-    [ -n "$STARTED" ] && check ok "A Daily earn session exists for the test user" || check no "A Daily earn session exists for the test user"
+    AGE=$(( $(date +%s) - $(date -d "$STARTED" +%s 2>/dev/null || echo 0) ))
+    [ "$EARN_RC" -eq 0 ] && [ -n "$STARTED" ] && [ "$AGE" -lt 1800 ] && check ok "Daily earn session started from the app (started $STARTED)" || check no "Daily earn session started from the app (latest: ${STARTED:-none})"
 
     TOK=$(curl -s "${H[@]}" "$SUPABASE_URL/rest/v1/user_push_tokens?select=token,platform,last_seen_at&user_id=eq.$UID_")
     say "INFO  Saved push tokens: $(echo "$TOK" | jq -c '[.[]? | {platform,last_seen_at}]' 2>/dev/null || echo "$TOK")"
