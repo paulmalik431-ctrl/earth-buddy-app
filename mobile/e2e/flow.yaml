@@ -1,6 +1,12 @@
 # ECO App end-to-end check on an Android emulator, against the live backend.
 # EMAIL and PASSWORD come from the E2E_EMAIL / E2E_PASSWORD repository secrets.
 appId: co.median.android.dyykxlr
+onFlowStart:
+  - runFlow:
+      when:
+        visible: ".*isn't responding"
+      commands:
+        - tapOn: "Wait"
 ---
 - launchApp:
     clearState: true

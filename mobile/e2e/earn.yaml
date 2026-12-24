@@ -1,5 +1,11 @@
 # Starts Daily earn (if no session is running) and checks the balance moves.
 appId: co.median.android.dyykxlr
+onFlowStart:
+  - runFlow:
+      when:
+        visible: ".*isn't responding"
+      commands:
+        - tapOn: "Wait"
 ---
 - launchApp
 - waitForAnimationToEnd:

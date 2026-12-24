@@ -16,6 +16,10 @@ say "Device: $(adb shell getprop ro.product.model) / Android $(adb shell getprop
 adb install -r "$ROOT/dist/app.apk" > "$OUT/install.txt" 2>&1
 grep -q Success "$OUT/install.txt" && check ok "APK installs" || check no "APK installs ($(tail -1 "$OUT/install.txt"))"
 
+# Emulator system "isn't responding" boxes are not the app's: hide them, let boot settle
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put global anr_show_background 0
+sleep 30
 adb logcat -c
 adb logcat -v time > "$OUT/logcat-full.txt" 2>&1 &
 LOGCAT=$!
