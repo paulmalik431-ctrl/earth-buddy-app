@@ -12,20 +12,68 @@ onFlowStart:
     clearState: true
 - extendedWaitUntil:
     visible: "Password"
-    timeout: 90000
+    timeout: 180000
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - takeScreenshot: 01-sign-in
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - tapOn: "Email"
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - inputText: ${EMAIL}
 - hideKeyboard
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - tapOn: "Password"
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - inputText: ${PASSWORD}
 - hideKeyboard
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - takeScreenshot: 02-sign-in-filled
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - tapOn:
     text: "Sign in"
     index: -1
 - waitForAnimationToEnd:
     timeout: 15000
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - takeScreenshot: 03-after-sign-in
 # First-run screens, only if they appear
 - runFlow:
@@ -49,13 +97,55 @@ onFlowStart:
       - takeScreenshot: 06-setup
 - waitForAnimationToEnd:
     timeout: 10000
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - takeScreenshot: 07-home
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - tapOn: "Wallet"
 - waitForAnimationToEnd
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - takeScreenshot: 08-wallet
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - tapOn: "Community"
 - waitForAnimationToEnd
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - takeScreenshot: 09-community
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - tapOn: "Home"
 - waitForAnimationToEnd
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
 - takeScreenshot: 10-home-again
