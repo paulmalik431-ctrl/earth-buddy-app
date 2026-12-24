@@ -12,7 +12,7 @@ on:
 
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     defaults:
       run:
@@ -28,6 +28,9 @@ jobs:
       HAS_ASC: ${{ secrets.ASC_KEY_P8 != '' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Use the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); echo "Using $x"; sudo xcode-select -s "$x"; xcodebuild -version
       - name: Read build number
         run: echo "IOS_BUILD_NUMBER=$(tr -d '[:space:]' < release/ios-build-number)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
@@ -48,8 +51,11 @@ jobs:
         working-directory: mobile/ios
         run: |
           ws=$(ls -d *.xcworkspace | head -1); scheme=$(basename "$ws" .xcworkspace)
+          set -o pipefail
           xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphoneos \
-            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build | tail -40
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -nE "error:|failed|Error" "$RUNNER_TEMP/build.log" | head -60; tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
+          tail -5 "$RUNNER_TEMP/build.log"
       - name: Archive, sign and upload to App Store Connect
         if: env.HAS_ASC == 'true'
         working-directory: mobile/ios
@@ -59,6 +65,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          set -o pipefail
           key="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"; printf '%s' "$ASC_KEY_P8" > "$key"
           ws=$(ls -d *.xcworkspace | head -1); scheme=$(basename "$ws" .xcworkspace)
           auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
