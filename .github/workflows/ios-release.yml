@@ -1,0 +1,81 @@
+name: iOS release (App Store upload)
+
+# Builds the iPhone app on a GitHub Mac with live AdMob IDs.
+# With the App Store Connect secrets set it signs automatically and uploads to App Store Connect (TestFlight);
+# without them it only checks that the app compiles.
+# Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contents of the .p8 file), APPLE_TEAM_ID.
+on:
+  push:
+    branches: [expo-rebuild]
+    paths: ['mobile/release/ios-build-number']
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
+      ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
+      EXPO_PUBLIC_ADMOB_BANNER_IOS: ca-app-pub-8107506714333680/8575896848
+      EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ca-app-pub-8107506714333680/3211889527
+      EXPO_PUBLIC_ADMOB_APP_OPEN_IOS: ca-app-pub-8107506714333680/4977573359
+      EXPO_PUBLIC_ADMOB_REWARDED_IOS: ca-app-pub-8107506714333680/3308755119
+      ONESIGNAL_MODE: production
+      HAS_ASC: ${{ secrets.ASC_KEY_P8 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read build number
+        run: echo "IOS_BUILD_NUMBER=$(tr -d '[:space:]' < release/ios-build-number)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit && npx eslint src
+      - name: Generate native iOS project
+        run: npx expo prebuild --platform ios --clean
+      - name: Set build number
+        run: |
+          plist=$(ls ios/*/Info.plist | head -1)
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $IOS_BUILD_NUMBER" "$plist"
+      - name: Compile check (no signing)
+        if: env.HAS_ASC != 'true'
+        working-directory: mobile/ios
+        run: |
+          ws=$(ls -d *.xcworkspace | head -1); scheme=$(basename "$ws" .xcworkspace)
+          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Archive, sign and upload to App Store Connect
+        if: env.HAS_ASC == 'true'
+        working-directory: mobile/ios
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"; printf '%s' "$ASC_KEY_P8" > "$key"
+          ws=$(ls -d *.xcworkspace | head -1); scheme=$(basename "$ws" .xcworkspace)
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/ECO.xcarchive" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            "${auth[@]}" archive | tail -40
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/ECO.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/out" "${auth[@]}" | tail -30
+          rm -f "$key"
