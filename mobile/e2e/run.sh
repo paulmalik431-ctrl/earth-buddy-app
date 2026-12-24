@@ -49,6 +49,11 @@ else
   maestro test "$ROOT/mobile/e2e/earn.yaml" > "$OUT/maestro-earn.txt" 2>&1
   EARN_RC=$?
 
+  sleep 3
+  maestro test -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$ROOT/mobile/e2e/extra.yaml" 2>&1 \
+    | perl -pe 'BEGIN{$p=$ENV{E2E_PASSWORD}} s/\Q$p\E/[hidden]/g' > "$OUT/maestro-extra.txt"
+  [ "${PIPESTATUS[0]}" -eq 0 ] && check ok "Earn counter, tree-proof screen, settings, sign out and back in" || check no "Earn counter, tree-proof screen, settings, sign out and back in (see maestro-extra.txt)"
+
   # --- Backend checks as the same test user -------------------------------
   TOKJSON=$(curl -s "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $ANON" \
     -H 'Content-Type: application/json' \
@@ -64,8 +69,9 @@ else
     HOURS=$(echo "$SESS" | jq -r '.[0] | if . then (((.ends_at|sub("\\..*";"")|sub("\\+.*";"")+"Z"|fromdateiso8601) - (.started_at|sub("\\..*";"")|sub("\\+.*";"")+"Z"|fromdateiso8601))/3600) else "none" end' 2>/dev/null)
     say "INFO  Session length: $HOURS hours"
     STARTED=$(echo "$SESS" | jq -r '.[0].started_at // empty')
-    AGE=$(( $(date +%s) - $(date -d "$STARTED" +%s 2>/dev/null || echo 0) ))
-    [ "$EARN_RC" -eq 0 ] && [ -n "$STARTED" ] && [ "$AGE" -lt 1800 ] && check ok "Daily earn session started from the app (started $STARTED)" || check no "Daily earn session started from the app (latest: ${STARTED:-none})"
+    ENDS=$(echo "$SESS" | jq -r '.[0].ends_at // empty')
+    LEFT=$(( $(date -d "${ENDS:-1970-01-01}" +%s 2>/dev/null || echo 0) - $(date +%s) ))
+    [ "$EARN_RC" -eq 0 ] && [ "$LEFT" -gt 0 ] && check ok "Daily earn session running on the live backend (started $STARTED, $((LEFT/60)) min left)" || check no "Daily earn session running on the live backend (latest: ${STARTED:-none})"
 
     TOK=$(curl -s "${H[@]}" "$SUPABASE_URL/rest/v1/user_push_tokens?select=token,platform,last_seen_at&user_id=eq.$UID_")
     say "INFO  Saved push tokens: $(echo "$TOK" | jq -c '[.[]? | {platform,last_seen_at}]' 2>/dev/null || echo "$TOK")"

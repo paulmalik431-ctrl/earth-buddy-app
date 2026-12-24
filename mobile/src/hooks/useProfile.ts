@@ -30,6 +30,8 @@ export function useProfile() {
       .select('first_name, last_name, country, referral_code')
       .eq('id', userId)
       .maybeSingle();
+    // Drop a late reply if another user signed in meanwhile.
+    if ((await supabase.auth.getSession()).data.session?.user.id !== userId) return;
     setProfile((data as Profile | null) ?? null);
     setLoaded(true);
   }, [userId]);

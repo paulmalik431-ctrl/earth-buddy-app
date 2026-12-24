@@ -17,7 +17,7 @@ const BATCH_SIZE = 100;
 
 const DAILY_REMINDER = {
   title: "Don't miss today",
-  body: 'Tap Start Earning to keep earning ECOIN today.',
+  body: 'Open ECO and start a Daily earn session to keep earning ECOIN today.',
 };
 
 Deno.serve(async (req) => {

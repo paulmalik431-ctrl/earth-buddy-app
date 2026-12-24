@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import {
   AdEventType,
@@ -45,8 +45,33 @@ export const AD_UNITS = {
     : pick(process.env.EXPO_PUBLIC_ADMOB_REWARDED_ANDROID, process.env.EXPO_PUBLIC_ADMOB_REWARDED_IOS, TestIds.REWARDED),
 };
 
+// Ads may request only after the consent step has finished (see _layout).
+let adsReady = false;
+const readyListeners = new Set<() => void>();
+export function markAdsReady() {
+  adsReady = true;
+  readyListeners.forEach((l) => l());
+}
+const subscribeReady = (l: () => void) => {
+  readyListeners.add(l);
+  return () => {
+    readyListeners.delete(l);
+  };
+};
+function useAdsReady() {
+  return useSyncExternalStore(subscribeReady, () => adsReady, () => adsReady);
+}
+
+// Set while an interstitial or rewarded ad is on screen, and for a minute
+// after it closes, so an app-open ad never follows another full-screen ad.
+let fullScreenAdUntil = 0;
+const holdFullScreen = (ms: number) => {
+  fullScreenAdUntil = Math.max(fullScreenAdUntil, Date.now() + ms);
+};
+
 export function Banner() {
-  if (Platform.OS === 'web') return null;
+  const ready = useAdsReady();
+  if (Platform.OS === 'web' || !ready) return null;
   return (
     <View style={{ alignItems: 'center', minHeight: 50 }}>
       <BannerAd unitId={AD_UNITS.banner} size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} />
@@ -57,12 +82,17 @@ export function Banner() {
 let lastInterstitial = 0;
 /** Shows an interstitial at a natural break, at most once every 3 minutes. */
 export function showInterstitialAtBreak() {
-  if (Platform.OS === 'web' || Date.now() - lastInterstitial < 180_000) return;
+  if (Platform.OS === 'web' || !adsReady || Date.now() - lastInterstitial < 180_000) return;
   const ad = InterstitialAd.createForAdRequest(AD_UNITS.interstitial);
   const off = ad.addAdEventListener(AdEventType.LOADED, () => {
     lastInterstitial = Date.now();
+    holdFullScreen(10 * 60_000);
     ad.show().catch(() => undefined);
     off();
+  });
+  const offClose = ad.addAdEventListener(AdEventType.CLOSED, () => {
+    fullScreenAdUntil = Date.now() + 60_000;
+    offClose();
   });
   ad.load();
 }
@@ -80,6 +110,7 @@ export function useRewardedCosmetic() {
     if (!ad) return;
     const offLoad = ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
       setState('showing');
+      holdFullScreen(10 * 60_000);
       ad.show().catch(() => setState('idle'));
     });
     const offEarn = ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, async () => {
@@ -88,6 +119,7 @@ export function useRewardedCosmetic() {
       else setResult(data as CosmeticResult);
     });
     const offClose = ad.addAdEventListener(AdEventType.CLOSED, () => {
+      fullScreenAdUntil = Date.now() + 60_000;
       setState('idle');
       setAd(null);
     });
@@ -106,6 +138,7 @@ export function useRewardedCosmetic() {
 
   const watch = () => {
     if (Platform.OS === 'web') return;
+    if (!adsReady) return setError('earn.noAd');
     setError(null);
     setResult(null);
     const next = RewardedAd.createForAdRequest(AD_UNITS.rewarded);
@@ -150,7 +183,9 @@ export function useAppOpenAds(enabled: boolean) {
     AsyncStorage.getItem(OPENS_KEY)
       .then((v) => AsyncStorage.setItem(OPENS_KEY, String((Number(v) || 0) + 1)))
       .catch(() => undefined);
-    load();
+    // First request only once the consent step has finished.
+    if (adsReady) load();
+    else readyListeners.add(load);
 
     const sub = AppState.addEventListener('change', async (state) => {
       if (state === 'background') {
@@ -161,11 +196,15 @@ export function useAppOpenAds(enabled: boolean) {
       const away = Date.now() - wentBackground.current;
       wentBackground.current = 0;
       if (away < BACKGROUND_MIN_MS || Date.now() - lastShown.current < APP_OPEN_GAP_MS) return;
+      if (!adsReady || Date.now() < fullScreenAdUntil) return;
       const opens = Number(await AsyncStorage.getItem(OPENS_KEY).catch(() => '0')) || 0;
       if (opens < 2 || !loaded || !ad) return;
       lastShown.current = Date.now();
       ad.show().catch(() => undefined);
     });
-    return () => sub.remove();
+    return () => {
+      readyListeners.delete(load);
+      sub.remove();
+    };
   }, [enabled]);
 }

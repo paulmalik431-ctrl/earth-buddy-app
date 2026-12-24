@@ -70,6 +70,8 @@ export function useWallet(ledgerLimit = 20) {
         .order('created_at', { ascending: false })
         .limit(50),
     ]);
+    // Drop a late reply if another user signed in meanwhile.
+    if ((await supabase.auth.getSession()).data.session?.user.id !== userId) return;
     setBalance(Number(bal.data?.balance_points) || 0);
     setLedger((led.data as LedgerEntry[]) ?? []);
     setPlantings((pl.data as Planting[]) ?? []);

@@ -29,7 +29,7 @@ const WEB_FALLBACK = 'https://eco-app.lovable.app/home';
 // Push notification copy
 const PUSH_NOTIFICATION = {
   title: "We miss you! 🌍",
-  body: "You haven't mined in 3 days. Open the app and tap Start Earning to keep earning ECOIN.",
+  body: "You haven't used Daily earn in 3 days. Open ECO and start a session to keep earning ECOIN.",
 };
 
 // Email templates - Option A
@@ -68,7 +68,7 @@ const EMAIL_HTML = `
 `;
 
 // SMS copy - Option A
-const SMS_MESSAGE = "Eco App reminder: You haven't mined in 3 days. Open the app and tap Start Earning to keep earning ECOIN.";
+const SMS_MESSAGE = "ECO App reminder: you haven't used Daily earn in 3 days. Open ECO and start a session to keep earning ECOIN.";
 
 interface InactiveUser {
   user_id: string;

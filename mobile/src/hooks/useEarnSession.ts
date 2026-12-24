@@ -18,7 +18,8 @@ export type EarnSession = {
   boost_multiplier: number | null;
 };
 
-const tokenKey = (uid: string) => `eco.earn.${uid}`;
+// v2: rates saved before the 24 Dec backend fix were wrong, so they are ignored.
+const tokenKey = (uid: string) => `eco.earn.v2.${uid}`;
 const deviceKeyFor = (uid: string) => `eco.device.${uid}`;
 
 async function deviceKey(uid: string) {
@@ -103,9 +104,17 @@ export function useEarnSession() {
         setSession(active);
         setToken(t);
         setRatePerHour(Number(rate) || 0);
-      } else {
-        // Session started on another device or the old app: resume it to get a token.
+      } else if (new Date(active.ends_at).getTime() > Date.now()) {
+        // Still running, started on another device or the old app: resume it
+        // (start_session resumes an active session and issues a fresh token).
         await callStart(uid, active.mining_session_number);
+      } else {
+        // Finished but this phone has no token (reinstall, old app): never
+        // start a new session here, which would close this one unpaid.
+        // end_session accepts the session id from its owner, so Collect works.
+        setSession(active);
+        setToken(active.id);
+        setRatePerHour(0);
       }
     }
     const { data: s } = await supabase.rpc('streak_status_simple', { p_timezone: timezone() });

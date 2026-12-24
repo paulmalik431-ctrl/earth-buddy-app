@@ -1,0 +1,75 @@
+# Daily earn counter, tree-proof screen, settings, sign out and back in.
+appId: co.median.android.dyykxlr
+onFlowStart:
+  - runFlow:
+      when:
+        visible: ".*isn't responding"
+      commands:
+        - tapOn: "Wait"
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Daily earn"
+    timeout: 60000
+- tapOn: "Earn"
+- extendedWaitUntil:
+    visible: "Session running"
+    timeout: 30000
+- takeScreenshot: 30-earn-counter-a
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+- takeScreenshot: 31-earn-counter-b
+- back
+- tapOn: "Prove"
+- waitForAnimationToEnd
+- takeScreenshot: 32-prove-permission
+- runFlow:
+    when:
+      visible: "Allow access"
+    commands:
+      - tapOn: "Allow access"
+      - runFlow:
+          when:
+            visible: "While using the app"
+          commands:
+            - tapOn: "While using the app"
+      - runFlow:
+          when:
+            visible: "While using the app"
+          commands:
+            - tapOn: "While using the app"
+      - runFlow:
+          when:
+            visible: "Allow"
+          commands:
+            - tapOn: "Allow"
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 33-prove-camera
+- back
+- waitForAnimationToEnd
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- takeScreenshot: 34-settings
+- scrollUntilVisible:
+    element: "Sign out"
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Password"
+    timeout: 30000
+- takeScreenshot: 35-signed-out
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- hideKeyboard
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: -1
+- extendedWaitUntil:
+    visible: "Daily earn"
+    timeout: 60000
+- takeScreenshot: 36-signed-in-again
