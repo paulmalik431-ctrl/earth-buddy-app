@@ -80,10 +80,10 @@ onFlowStart:
 - takeScreenshot: 35-signed-out
 - tapOn: "Email"
 - inputText: ${EMAIL}
-- hideKeyboard
+- tapOn: "Sign in to continue"
 - tapOn: "Password"
 - inputText: ${PASSWORD}
-- hideKeyboard
+- tapOn: "Sign in to continue"
 - tapOn:
     text: "Sign in"
     index: -1

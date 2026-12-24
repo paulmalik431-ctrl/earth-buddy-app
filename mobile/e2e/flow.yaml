@@ -34,7 +34,7 @@ onFlowStart:
     commands:
       - tapOn: "Wait"
 - inputText: ${EMAIL}
-- hideKeyboard
+- tapOn: "Sign in to continue"
 - repeat:
     while:
       visible: ".*isn't responding"
@@ -49,7 +49,7 @@ onFlowStart:
     commands:
       - tapOn: "Wait"
 - inputText: ${PASSWORD}
-- hideKeyboard
+- tapOn: "Sign in to continue"
 - repeat:
     while:
       visible: ".*isn't responding"

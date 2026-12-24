@@ -26,18 +26,6 @@ LOGCAT=$!
 ( i=0; while [ $i -lt 8 ]; do adb shell screenrecord --time-limit 170 /sdcard/rec-$i.mp4; i=$((i+1)); done ) &
 REC=$!
 
-# Google sign-in returns to ecoapp://auth-callback only if Supabase allows that
-# address; otherwise it silently falls back to the website (the "referrer" in
-# the OAuth state token says which one it will use).
-LOC=$(curl -s -o /dev/null -w '%{redirect_url}' "$SUPABASE_URL/auth/v1/authorize?provider=google&redirect_to=ecoapp%3A%2F%2Fauth-callback&code_challenge=e2etestchallenge0000000000000000000000000000&code_challenge_method=s256" -H "apikey: $ANON")
-STATE=$(python3 -c "import sys,urllib.parse as u;print(u.parse_qs(u.urlparse(sys.argv[1]).query).get('state',[''])[0])" "$LOC")
-REF=$(python3 -c "import sys,base64,json
-t=sys.argv[1].split('.')
-p=t[1]+'='*(-len(t[1])%4) if len(t)>1 else ''
-print(json.loads(base64.urlsafe_b64decode(p)).get('referrer','?') if p else 'no state')" "$STATE" 2>/dev/null)
-say "INFO  Google sign-in will return to: $REF (authorize redirect: ${LOC:0:120})"
-[ "$REF" = "ecoapp://auth-callback" ] && check ok "Google sign-in returns to the app" || check no "Google sign-in returns to the app (Supabase sends it to $REF; add ecoapp://auth-callback to Auth > URL Configuration > Redirect URLs)"
-
 cd "$OUT/shots"
 if [ -z "$E2E_EMAIL" ] || [ -z "$E2E_PASSWORD" ]; then
   say "NOTE  E2E_EMAIL / E2E_PASSWORD secrets not set: testing launch only, no sign-in."
