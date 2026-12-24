@@ -27,6 +27,27 @@ jobs:
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Use the APK from the Android test build of this app code
+        id: testapk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APP_SHA=$(git log -1 --format=%H -- mobile ':(exclude)mobile/e2e')
+          echo "App code commit: $APP_SHA"
+          for i in $(seq 1 80); do
+            ID=$(gh api "repos/${{ github.repository }}/releases?per_page=30" --jq "[.[]|select(.tag_name|startswith(\"test-\"))|select(.target_commitish==\"$APP_SHA\")][0].assets[0].id // empty")
+            if [ -n "$ID" ]; then
+              mkdir -p dist && gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$ID" > dist/app.apk
+              echo "found=true" >> "$GITHUB_OUTPUT"; echo "Using test build APK (asset $ID)"; exit 0
+            fi
+            # A test build for this code may still be running
+            if [ "$i" -gt 1 ] && ! gh api "repos/${{ github.repository }}/actions/runs?head_sha=$APP_SHA&status=in_progress" --jq '.workflow_runs[].name' | grep -q "Android test build"; then break; fi
+            sleep 45
+          done
+          echo "found=false" >> "$GITHUB_OUTPUT"
 
       - name: Free disk space for the emulator
         run: |
@@ -35,13 +56,14 @@ jobs:
 
       - name: Reuse the APK when app code is unchanged
         id: apk
+        if: steps.testapk.outputs.found != 'true'
         uses: actions/cache/restore@v4
         with:
           path: dist/app.apk
           key: e2e-apk-liveads-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/package-lock.json', 'mobile/app.config.ts', 'mobile/eas.json') }}
 
       - uses: actions/setup-node@v4
-        if: steps.apk.outputs.cache-hit != 'true'
+        if: steps.testapk.outputs.found != 'true' && steps.apk.outputs.cache-hit != 'true'
         with:
           node-version: 22
           cache: npm
@@ -51,9 +73,9 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-        if: steps.apk.outputs.cache-hit != 'true'
+        if: steps.testapk.outputs.found != 'true' && steps.apk.outputs.cache-hit != 'true'
       - name: Build APK
-        if: steps.apk.outputs.cache-hit != 'true'
+        if: steps.testapk.outputs.found != 'true' && steps.apk.outputs.cache-hit != 'true'
         working-directory: mobile
         # Same AdMob setup as the store build. Emulators are test devices, so
         # Google serves test-labelled ads on these real units (no invalid traffic).
@@ -74,7 +96,7 @@ jobs:
           df -h / | tail -1
 
       - name: Save the APK for the next run
-        if: steps.apk.outputs.cache-hit != 'true'
+        if: steps.testapk.outputs.found != 'true' && steps.apk.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: dist/app.apk

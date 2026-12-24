@@ -149,9 +149,9 @@ echo "screenshots: $(ls "$OUT/shots" | wc -l)" >> "$REPORT"
 
 grep "\[ads\]" "$OUT/logcat-full.txt" | sed 's/^.*\[ads\]/[ads]/' | sort | uniq -c > "$OUT/ads.txt"
 say "INFO  Ad events: $(tr '\n' ';' < "$OUT/ads.txt")"
-grep -q "\[ads\] banner loaded" "$OUT/logcat-full.txt" && check ok "Banner ad loads on the real banner unit" || check no "Banner ad loads on the real banner unit"
-grep -q "\[ads\] rewarded loaded" "$OUT/logcat-full.txt" && check ok "Rewarded ad loads on the real rewarded unit" || check no "Rewarded ad loads on the real rewarded unit"
-grep -q "\[ads\] app-open loaded" "$OUT/logcat-full.txt" && check ok "App-open ad loads on the real app-open unit" || check no "App-open ad loads on the real app-open unit"
+grep -q "\[ads\] banner loaded" "$OUT/logcat-full.txt" && check ok "Banner ad loads" || check no "Banner ad loads"
+grep -q "\[ads\] rewarded loaded" "$OUT/logcat-full.txt" && check ok "Rewarded ad loads" || check no "Rewarded ad loads"
+grep -q "\[ads\] app-open loaded" "$OUT/logcat-full.txt" && check ok "App-open ad loads" || check no "App-open ad loads"
 grep -q "\[ads\] app-open shown" "$OUT/logcat-full.txt" && check ok "App-open ad shows on return after a minute away" || check no "App-open ad shows on return after a minute away"
 
 grep -E "FATAL EXCEPTION|AndroidRuntime: |ReactNativeJS|OneSignal|Ads|com.google.android.gms.ads" "$OUT/logcat-full.txt" \
