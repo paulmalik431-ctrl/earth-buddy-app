@@ -66,6 +66,13 @@ else
     | perl -pe 'BEGIN{$p=$ENV{E2E_PASSWORD}} s/\Q$p\E/[hidden]/g' > "$OUT/maestro-extra.txt"
   [ "${PIPESTATUS[0]}" -eq 0 ] && check ok "Earn counter, tree-proof screen, settings, sign out and back in" || check no "Earn counter, tree-proof screen, settings, sign out and back in (see maestro-extra.txt)"
 
+  # App-open ad: leave the app for over a minute, then come back.
+  adb shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10
+  adb shell input keyevent KEYCODE_HOME; sleep 75
+  adb shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12
+  adb exec-out screencap -p > "$OUT/shots/40-app-open-on-return.png"
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+
   # --- Backend checks as the same test user -------------------------------
   TOKJSON=$(curl -s "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $ANON" \
     -H 'Content-Type: application/json' \
@@ -110,6 +117,13 @@ cd "$ROOT"
 # Maestro saves screenshots next to the flow file
 find "$HOME" "$ROOT" /tmp -path "$OUT" -prune -o -name '[0-9][0-9]-*.png' -print 2>/dev/null | while read -r f; do mv "$f" "$OUT/shots/"; done
 echo "screenshots: $(ls "$OUT/shots" | wc -l)" >> "$REPORT"
+
+grep "\[ads\]" "$OUT/logcat-full.txt" | sed 's/^.*\[ads\]/[ads]/' | sort | uniq -c > "$OUT/ads.txt"
+say "INFO  Ad events: $(tr '\n' ';' < "$OUT/ads.txt")"
+grep -q "\[ads\] banner loaded" "$OUT/logcat-full.txt" && check ok "Banner ad loads on the real banner unit" || check no "Banner ad loads on the real banner unit"
+grep -q "\[ads\] rewarded loaded" "$OUT/logcat-full.txt" && check ok "Rewarded ad loads on the real rewarded unit" || check no "Rewarded ad loads on the real rewarded unit"
+grep -q "\[ads\] app-open loaded" "$OUT/logcat-full.txt" && check ok "App-open ad loads on the real app-open unit" || check no "App-open ad loads on the real app-open unit"
+grep -q "\[ads\] app-open shown" "$OUT/logcat-full.txt" && check ok "App-open ad shows on return after a minute away" || check no "App-open ad shows on return after a minute away"
 
 grep -E "FATAL EXCEPTION|AndroidRuntime: |ReactNativeJS|OneSignal|Ads|com.google.android.gms.ads" "$OUT/logcat-full.txt" \
   | perl -pe 'BEGIN{$p=$ENV{E2E_PASSWORD}} s/\Q$p\E/[hidden]/g if length $p' | tail -n 1500 > "$OUT/logcat-app.txt"

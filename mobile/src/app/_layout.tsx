@@ -12,7 +12,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
-import mobileAds, { AdsConsent } from 'react-native-google-mobile-ads';
+import mobileAds, { AdsConsent, TestDeviceIds } from 'react-native-google-mobile-ads';
 import { markAdsReady } from '@/lib/ads';
 import { OneSignal } from 'react-native-onesignal';
 import { linkPushUser, unlinkPushUser } from '@/lib/push';
@@ -92,7 +92,16 @@ export default function RootLayout() {
     const startAds = () =>
       AdsConsent.gatherConsent()
         .catch(() => null)
-        .then((info) => (info === null || info.canRequestAds ? mobileAds().initialize().then(markAdsReady) : undefined))
+        .then((info) =>
+          info === null || info.canRequestAds
+            ? mobileAds()
+                // Emulators only ever get test ads (no invalid traffic in automated tests).
+                .setRequestConfiguration({ testDeviceIdentifiers: [TestDeviceIds.EMULATOR] })
+                .catch(() => undefined)
+                .then(() => mobileAds().initialize())
+                .then(markAdsReady)
+            : undefined,
+        )
         .catch(() => undefined);
     if (Platform.OS === 'ios') requestTrackingPermissionsAsync().finally(startAds);
     else startAds();

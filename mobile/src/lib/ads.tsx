@@ -45,6 +45,9 @@ export const AD_UNITS = {
     : pick(process.env.EXPO_PUBLIC_ADMOB_REWARDED_ANDROID, process.env.EXPO_PUBLIC_ADMOB_REWARDED_IOS, TestIds.REWARDED),
 };
 
+// One log line per ad event (visible in device logs; checked by the emulator test).
+const adLog = (msg: string) => console.log(`[ads] ${msg}`);
+
 // Ads may request only after the consent step has finished (see _layout).
 let adsReady = false;
 const readyListeners = new Set<() => void>();
@@ -74,7 +77,12 @@ export function Banner() {
   if (Platform.OS === 'web' || !ready) return null;
   return (
     <View style={{ alignItems: 'center', minHeight: 50 }}>
-      <BannerAd unitId={AD_UNITS.banner} size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} />
+      <BannerAd
+        unitId={AD_UNITS.banner}
+        size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+        onAdLoaded={() => adLog('banner loaded')}
+        onAdFailedToLoad={(e) => adLog(`banner failed ${e.code ?? ''} ${e.message ?? ''}`)}
+      />
     </View>
   );
 }
@@ -84,7 +92,9 @@ let lastInterstitial = 0;
 export function showInterstitialAtBreak() {
   if (Platform.OS === 'web' || !adsReady || Date.now() - lastInterstitial < 180_000) return;
   const ad = InterstitialAd.createForAdRequest(AD_UNITS.interstitial);
+  ad.addAdEventListener(AdEventType.ERROR, (e) => adLog(`interstitial failed ${String(e)}`));
   const off = ad.addAdEventListener(AdEventType.LOADED, () => {
+    adLog('interstitial loaded');
     lastInterstitial = Date.now();
     holdFullScreen(10 * 60_000);
     ad.show().catch(() => undefined);
@@ -109,6 +119,7 @@ export function useRewardedCosmetic() {
   useEffect(() => {
     if (!ad) return;
     const offLoad = ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
+      adLog('rewarded loaded');
       setState('showing');
       holdFullScreen(10 * 60_000);
       ad.show().catch(() => setState('idle'));
@@ -123,7 +134,8 @@ export function useRewardedCosmetic() {
       setState('idle');
       setAd(null);
     });
-    const offErr = ad.addAdEventListener(AdEventType.ERROR, () => {
+    const offErr = ad.addAdEventListener(AdEventType.ERROR, (e) => {
+      adLog(`rewarded failed ${String(e)}`);
       setError('earn.noAd');
       setState('idle');
       setAd(null);
@@ -171,10 +183,12 @@ export function useAppOpenAds(enabled: boolean) {
       ad = AppOpenAd.createForAdRequest(AD_UNITS.appOpen);
       loaded = false;
       ad.addAdEventListener(AdEventType.LOADED, () => {
+        adLog('app-open loaded');
         loaded = true;
       });
       ad.addAdEventListener(AdEventType.CLOSED, load);
-      ad.addAdEventListener(AdEventType.ERROR, () => {
+      ad.addAdEventListener(AdEventType.ERROR, (e) => {
+        adLog(`app-open failed ${String(e)}`);
         loaded = false;
       });
       ad.load();
@@ -200,6 +214,7 @@ export function useAppOpenAds(enabled: boolean) {
       const opens = Number(await AsyncStorage.getItem(OPENS_KEY).catch(() => '0')) || 0;
       if (opens < 2 || !loaded || !ad) return;
       lastShown.current = Date.now();
+      adLog('app-open shown');
       ad.show().catch(() => undefined);
     });
     return () => {
