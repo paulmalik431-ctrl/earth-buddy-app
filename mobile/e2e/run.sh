@@ -84,6 +84,8 @@ else
   fi
 fi
 cd "$ROOT"
+# Maestro saves screenshots next to the flow file
+mv "$ROOT"/mobile/e2e/*.png /tmp/*.png "$OUT/shots/" 2>/dev/null
 
 grep -E "FATAL EXCEPTION|AndroidRuntime: |ReactNativeJS|OneSignal|Ads|com.google.android.gms.ads" "$OUT/logcat-full.txt" \
   | perl -pe 'BEGIN{$p=$ENV{E2E_PASSWORD}} s/\Q$p\E/[hidden]/g if length $p' | tail -n 1500 > "$OUT/logcat-app.txt"
