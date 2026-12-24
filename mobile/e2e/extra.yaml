@@ -39,7 +39,11 @@ onFlowStart:
 - back
 - waitForAnimationToEnd
 - takeScreenshot: 39-after-rewarded
-- back
+# Back to Home whatever state the ad left (launchApp keeps the session)
+- launchApp
+- extendedWaitUntil:
+    visible: "Daily earn"
+    timeout: 30000
 - tapOn: "Prove"
 - waitForAnimationToEnd
 - takeScreenshot: 32-prove-permission

@@ -57,6 +57,15 @@ jobs:
       - run: |
           mkdir -p ../dist
           cp android/app/build/outputs/bundle/release/app-release.aab "../dist/ECO-App-${ANDROID_VERSION_CODE}.aab"
+      - name: Check the bundle has the real AdMob IDs (never ship test ads)
+        run: |
+          cd ../dist && rm -rf chk && mkdir chk && unzip -q "ECO-App-${ANDROID_VERSION_CODE}.aab" -d chk
+          for id in 6054013628 3736155247 4402192041 5368776391 7603736698; do
+            grep -rqa "$id" chk || { echo "::error::AdMob ID $id missing from the bundle"; exit 1; }
+          done
+          if grep -rqa "3940256099942544" chk/base/manifest; then echo "::error::Test AdMob app ID in manifest"; exit 1; fi
+          rm -rf chk && echo "AdMob IDs OK"
+
       - uses: actions/upload-artifact@v4
         with:
           name: ECO-App-release-${{ github.run_number }}
