@@ -42,11 +42,11 @@ EOF
   maestro test /tmp/launch.yaml > "$OUT/maestro-launch.txt" 2>&1
   [ $? -eq 0 ] && check ok "App launches to the sign-in screen" || check no "App launches to the sign-in screen"
 else
-  maestro test -e SHOTS="$OUT/shots" -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$ROOT/mobile/e2e/flow.yaml" 2>&1 \
+  maestro test -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$ROOT/mobile/e2e/flow.yaml" 2>&1 \
     | perl -pe 'BEGIN{$p=$ENV{E2E_PASSWORD}} s/\Q$p\E/[hidden]/g' > "$OUT/maestro-flow.txt"
   [ "${PIPESTATUS[0]}" -eq 0 ] && check ok "Sign in, first-run screens, tabs" || check no "Sign in, first-run screens, tabs (see maestro-flow.txt)"
   sleep 5
-  maestro test -e SHOTS="$OUT/shots" "$ROOT/mobile/e2e/earn.yaml" > "$OUT/maestro-earn.txt" 2>&1
+  maestro test "$ROOT/mobile/e2e/earn.yaml" > "$OUT/maestro-earn.txt" 2>&1
   EARN_RC=$?
 
   # --- Backend checks as the same test user -------------------------------
@@ -90,7 +90,8 @@ else
 fi
 cd "$ROOT"
 # Maestro saves screenshots next to the flow file
-mv "$ROOT"/mobile/e2e/*.png /tmp/*.png "$OUT/shots/" 2>/dev/null
+find "$HOME" "$ROOT" /tmp -path "$OUT" -prune -o -name '[0-9][0-9]-*.png' -print 2>/dev/null | while read -r f; do mv "$f" "$OUT/shots/"; done
+echo "screenshots: $(ls "$OUT/shots" | wc -l)" >> "$REPORT"
 
 grep -E "FATAL EXCEPTION|AndroidRuntime: |ReactNativeJS|OneSignal|Ads|com.google.android.gms.ads" "$OUT/logcat-full.txt" \
   | perl -pe 'BEGIN{$p=$ENV{E2E_PASSWORD}} s/\Q$p\E/[hidden]/g if length $p' | tail -n 1500 > "$OUT/logcat-app.txt"

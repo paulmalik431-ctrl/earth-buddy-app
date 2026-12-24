@@ -13,29 +13,29 @@ onFlowStart:
 - extendedWaitUntil:
     visible: "Password"
     timeout: 90000
-- takeScreenshot: ${SHOTS}/01-sign-in
+- takeScreenshot: 01-sign-in
 - tapOn: "Email"
 - inputText: ${EMAIL}
 - hideKeyboard
 - tapOn: "Password"
 - inputText: ${PASSWORD}
 - hideKeyboard
-- takeScreenshot: ${SHOTS}/02-sign-in-filled
+- takeScreenshot: 02-sign-in-filled
 - tapOn:
     text: "Sign in"
     index: -1
 - waitForAnimationToEnd:
     timeout: 15000
-- takeScreenshot: ${SHOTS}/03-after-sign-in
+- takeScreenshot: 03-after-sign-in
 # First-run screens, only if they appear
 - runFlow:
     when:
       visible: "Next"
     commands:
-      - takeScreenshot: ${SHOTS}/04-welcome-1
+      - takeScreenshot: 04-welcome-1
       - tapOn: "Next"
       - tapOn: "Next"
-      - takeScreenshot: ${SHOTS}/05-welcome-3
+      - takeScreenshot: 05-welcome-3
       - tapOn: "Allow notifications"
       - runFlow:
           when:
@@ -46,16 +46,16 @@ onFlowStart:
     when:
       visible: "About you"
     commands:
-      - takeScreenshot: ${SHOTS}/06-setup
+      - takeScreenshot: 06-setup
 - waitForAnimationToEnd:
     timeout: 10000
-- takeScreenshot: ${SHOTS}/07-home
+- takeScreenshot: 07-home
 - tapOn: "Wallet"
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/08-wallet
+- takeScreenshot: 08-wallet
 - tapOn: "Community"
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/09-community
+- takeScreenshot: 09-community
 - tapOn: "Home"
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/10-home-again
+- takeScreenshot: 10-home-again

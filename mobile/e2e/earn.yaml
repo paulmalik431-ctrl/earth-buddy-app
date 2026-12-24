@@ -10,7 +10,7 @@ onFlowStart:
 - launchApp
 - waitForAnimationToEnd:
     timeout: 15000
-- takeScreenshot: ${SHOTS}/11-earn-before
+- takeScreenshot: 11-earn-before
 - runFlow:
     when:
       visible: "Start"
@@ -23,11 +23,11 @@ onFlowStart:
       - tapOn: "Start session.*"
 - waitForAnimationToEnd:
     timeout: 15000
-- takeScreenshot: ${SHOTS}/12-earn-started
+- takeScreenshot: 12-earn-started
 # A test interstitial may cover the screen: close it with Back
 - back
 - waitForAnimationToEnd
-- takeScreenshot: ${SHOTS}/13-earn-running
+- takeScreenshot: 13-earn-running
 - swipe:
     direction: DOWN
-- takeScreenshot: ${SHOTS}/14-earn-10s-later
+- takeScreenshot: 14-earn-10s-later
