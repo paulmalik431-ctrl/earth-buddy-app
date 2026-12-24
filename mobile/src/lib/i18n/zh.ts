@@ -202,4 +202,9 @@ export const zh: Dict = {
   'welcome.skip': '以后再说',
   'streak.milestone': '连续 {n} 天！',
   'streak.milestoneBody': '你已连续签到 {n} 天，继续保持。',
+  'notify.channel': 'Daily earn 提醒',
+  'notify.endTitle': 'Daily earn 已完成',
+  'notify.endBody': '你的时段已结束。打开 ECO 领取你的 {cur}，并开始下一个时段。',
+  'notify.backTitle': '别错过今天 🌱',
+  'notify.backBody': '开始一个 Daily earn 时段，保持你的连续记录。',
 };

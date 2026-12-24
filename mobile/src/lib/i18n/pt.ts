@@ -202,4 +202,9 @@ export const pt: Dict = {
   'welcome.skip': 'Agora não',
   'streak.milestone': 'Sequência de {n} dias!',
   'streak.milestoneBody': 'Você entrou {n} dias seguidos. Continue assim.',
+  'notify.channel': 'Lembretes do Daily earn',
+  'notify.endTitle': 'Daily earn concluído',
+  'notify.endBody': 'A sua sessão terminou. Abra o ECO para recolher os seus {cur} e começar a próxima.',
+  'notify.backTitle': 'Não perca o dia de hoje 🌱',
+  'notify.backBody': 'Comece uma sessão Daily earn para manter a sua sequência.',
 };

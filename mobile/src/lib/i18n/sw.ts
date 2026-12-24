@@ -202,4 +202,9 @@ export const sw: Dict = {
   'welcome.skip': 'Si sasa',
   'streak.milestone': 'Mfululizo wa siku {n}!',
   'streak.milestoneBody': 'Umeingia siku {n} mfululizo. Endelea hivyo.',
+  'notify.channel': 'Vikumbusho vya Daily earn',
+  'notify.endTitle': 'Daily earn imekamilika',
+  'notify.endBody': 'Kipindi chako kimeisha. Fungua ECO ukusanye {cur} zako na uanze kingine.',
+  'notify.backTitle': 'Usikose leo 🌱',
+  'notify.backBody': 'Anza kipindi cha Daily earn ili kuendeleza mfululizo wako.',
 };

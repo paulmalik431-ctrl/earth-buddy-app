@@ -202,4 +202,9 @@ export const ar: Dict = {
   'welcome.skip': 'ليس الآن',
   'streak.milestone': 'سلسلة {n} أيام!',
   'streak.milestoneBody': 'سجّلت حضورك {n} أيام متتالية. واصل.',
+  'notify.channel': 'تذكيرات Daily earn',
+  'notify.endTitle': 'اكتملت جلسة Daily earn',
+  'notify.endBody': 'انتهت جلستك. افتح ECO لجمع {cur} وبدء الجلسة التالية.',
+  'notify.backTitle': 'لا تفوّت اليوم 🌱',
+  'notify.backBody': 'ابدأ جلسة Daily earn للحفاظ على سلسلتك.',
 };

@@ -1,4 +1,5 @@
 import { OneSignal } from 'react-native-onesignal';
+import { clearReminders } from './reminders';
 import { supabase } from './supabase';
 
 /**
@@ -37,4 +38,5 @@ export function linkPushUser(uid: string) {
 export function unlinkPushUser() {
   linkedFor = null;
   OneSignal.logout();
+  clearReminders().catch(() => undefined);
 }

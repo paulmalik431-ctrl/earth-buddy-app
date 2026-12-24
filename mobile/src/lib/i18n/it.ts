@@ -202,4 +202,9 @@ export const it: Dict = {
   'welcome.skip': 'Non ora',
   'streak.milestone': 'Serie di {n} giorni!',
   'streak.milestoneBody': 'Sei entrato {n} giorni di fila. Continua così.',
+  'notify.channel': 'Promemoria Daily earn',
+  'notify.endTitle': 'Daily earn completato',
+  'notify.endBody': 'La tua sessione è terminata. Apri ECO per raccogliere i tuoi {cur} e avviare la prossima.',
+  'notify.backTitle': 'Non perdere la giornata di oggi 🌱',
+  'notify.backBody': 'Avvia una sessione Daily earn per mantenere la tua serie.',
 };

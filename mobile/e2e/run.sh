@@ -61,6 +61,32 @@ else
   adb exec-out screencap -p > "$OUT/shots/40-app-open-on-return.png"
   adb shell input keyevent KEYCODE_BACK; sleep 2
 
+  # --- Reminders scheduled on the phone -----------------------------------
+  grep "\[notify\]" "$OUT/logcat-full.txt" | sed 's/^.*\[notify\]/[notify]/' | tail -6 > "$OUT/notify.txt"
+  say "INFO  Reminder log: $(tr '\n' ';' < "$OUT/notify.txt")"
+  END_AT=$(grep -o "scheduled eco-session-end at [0-9TZ:.-]*" "$OUT/notify.txt" | tail -1 | awk '{print $4}')
+  [ -n "$END_AT" ] && check ok "Session-end reminder scheduled on the phone (for $END_AT)" || check no "Session-end reminder scheduled on the phone"
+  grep -q "scheduled eco-come-back" "$OUT/notify.txt" && check ok "Come-back reminder scheduled on the phone" || check no "Come-back reminder scheduled on the phone"
+  if [ -n "$END_AT" ]; then
+    # Jump the emulator clock past the session end; the reminder must appear.
+    adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+    adb shell settings put global auto_time 0
+    adb shell input keyevent KEYCODE_HOME
+    T=$(( $(date -u -d "$END_AT" +%s) + 90 ))
+    adb shell "date -u $(date -u -d @$T +%m%d%H%M%Y.%S)" >/dev/null
+    GOTL=no
+    for i in $(seq 1 24); do
+      if adb shell dumpsys notification --noredact | grep -q "Daily earn complete"; then GOTL=ok; break; fi
+      sleep 5
+    done
+    adb shell cmd statusbar expand-notifications; sleep 2
+    adb exec-out screencap -p > "$OUT/shots/21-local-reminder.png"
+    adb shell cmd statusbar collapse
+    adb shell "date -u $(date -u +%m%d%H%M%Y.%S)" >/dev/null
+    adb shell settings put global auto_time 1
+    check $GOTL "\"Daily earn complete\" notification appears when the session ends"
+  fi
+
   # --- Backend checks as the same test user -------------------------------
   TOKJSON=$(curl -s "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $ANON" \
     -H 'Content-Type: application/json' \
@@ -91,14 +117,14 @@ else
     say "INFO  schedule-mining-reminder answered: $RES"
     adb shell input keyevent KEYCODE_HOME
     GOT=no
-    for i in $(seq 1 36); do
+    for i in $(seq 1 6); do
       if adb shell dumpsys notification --noredact | grep -q "Daily earn session has ended"; then GOT=ok; break; fi
       sleep 5
     done
     adb shell cmd statusbar expand-notifications; sleep 2
     adb exec-out screencap -p > "$OUT/shots/20-notification-shade.png"
     adb shell cmd statusbar collapse
-    check $GOT "Session-end push notification arrives on the device"
+    if [ "$GOT" = ok ]; then say "INFO  Server push via OneSignal also works"; else say "INFO  Server push via OneSignal still blocked (backend key); the app no longer relies on it"; fi
 
     # Collect earnings: the same end_session call as the Collect button, using
     # the session id (the path for a phone without a saved token). Ends the

@@ -3,7 +3,8 @@ import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
-import { scheduleSessionEndReminder, scheduleStreakReminder } from '@/lib/reminders';
+import { useI18n } from '@/lib/i18n';
+import { planReminders } from '@/lib/reminders';
 import { functionErrorMessage, supabase } from '@/lib/supabase';
 import { timezone } from '@/lib/format';
 import { useUserId } from './useAuth';
@@ -38,6 +39,7 @@ async function deviceKey(uid: string) {
  */
 export function useEarnSession() {
   const userId = useUserId();
+  const { t } = useI18n();
   const [session, setSession] = useState<EarnSession | null>(null);
   const [ratePerHour, setRatePerHour] = useState(0);
   const [token, setToken] = useState<string | null>(null);
@@ -117,10 +119,15 @@ export function useEarnSession() {
         setRatePerHour(0);
       }
     }
+    // Reminders on this phone: session end, and a nudge if the user doesn't come back.
+    if (userRef.current === uid) {
+      const running = active && new Date(active.ends_at).getTime() > Date.now() ? active.ends_at : null;
+      planReminders(t, running).catch(() => undefined);
+    }
     const { data: s } = await supabase.rpc('streak_status_simple', { p_timezone: timezone() });
     const days = Number((s as { current_streak_days?: number } | null)?.current_streak_days ?? 0);
     if (userRef.current === uid) setStreak(days);
-  }, [userId, persist, callStart]);
+  }, [userId, persist, callStart, t]);
 
   // Loads on open, on return to the screen, and when the signed-in user changes.
   useFocusEffect(
@@ -156,13 +163,10 @@ export function useEarnSession() {
       const today = new Date().toISOString().slice(0, 10);
       const next: 1 | 2 =
         status?.mining_day_anchor_date === today && status?.mining_session_number === 1 ? 2 : 1;
-      const started = await callStart(userId, next);
-      const { data: streakData } = await supabase.rpc('streak_checkin_simple', { p_timezone: timezone() });
+      await callStart(userId, next);
+      await supabase.rpc('streak_checkin_simple', { p_timezone: timezone() });
+      // load() also plans the session-end and come-back reminders on this phone.
       await load();
-      // Retention: a push when this session ends, and a streak nudge for tomorrow.
-      if (started?.ends_at) await scheduleSessionEndReminder(userId, started.ends_at);
-      const s = streakData as { current_streak_days?: number; current_streak?: number } | null;
-      await scheduleStreakReminder(userId, Number(s?.current_streak_days ?? s?.current_streak ?? 0));
     } catch (e) {
       setError(await functionErrorMessage(e));
     } finally {

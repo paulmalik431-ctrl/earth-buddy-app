@@ -202,4 +202,9 @@ export const nl: Dict = {
   'welcome.skip': 'Niet nu',
   'streak.milestone': 'Reeks van {n} dagen!',
   'streak.milestoneBody': 'Je was {n} dagen op rij actief. Ga zo door.',
+  'notify.channel': 'Daily earn-herinneringen',
+  'notify.endTitle': 'Daily earn voltooid',
+  'notify.endBody': 'Je sessie is afgelopen. Open ECO om je {cur} te innen en de volgende te starten.',
+  'notify.backTitle': 'Mis vandaag niet 🌱',
+  'notify.backBody': 'Start een Daily earn-sessie om je reeks vol te houden.',
 };

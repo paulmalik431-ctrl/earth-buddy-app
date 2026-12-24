@@ -202,6 +202,11 @@ export const en = {
   'welcome.skip': 'Not now',
   'streak.milestone': '{n}-day streak!',
   'streak.milestoneBody': 'You have checked in {n} days in a row. Keep it going.',
+  'notify.channel': 'Daily earn reminders',
+  'notify.endTitle': 'Daily earn complete',
+  'notify.endBody': 'Your session has ended. Open ECO to collect your {cur} and start the next one.',
+  'notify.backTitle': 'Don\'t miss today 🌱',
+  'notify.backBody': 'Start a Daily earn session to keep your streak going.',
 } as const;
 
 export type Key = keyof typeof en;

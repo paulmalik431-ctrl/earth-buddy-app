@@ -98,6 +98,12 @@ const config: ExpoConfig = {
     ['expo-tracking-transparency', { userTrackingPermission: TRACKING_TEXT }],
     ...(APPLE_SIGN_IN ? ['expo-apple-authentication'] : []),
     ['onesignal-expo-plugin', { mode: process.env.ONESIGNAL_MODE ?? 'development' }],
+    // Reminders scheduled on the phone (session end, come back tomorrow).
+    [
+      'expo-notifications',
+      { icon: './assets/images/notification-icon.png', color: '#32a83e', defaultChannel: 'daily-earn' },
+    ],
+    './plugins/withoutExpoFcmService',
   ],
   experiments: {
     typedRoutes: true,
