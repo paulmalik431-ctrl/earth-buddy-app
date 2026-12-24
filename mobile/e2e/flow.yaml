@@ -58,3 +58,4 @@ onFlowStart:
 - tapOn: "Home"
 - waitForAnimationToEnd
 - takeScreenshot: 10-home-again
+# Full run with test login: 2026-12-24T14:51:13Z
