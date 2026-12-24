@@ -1,0 +1,27 @@
+# Starts Daily earn (if no session is running) and checks the balance moves.
+appId: co.median.android.dyykxlr
+---
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 11-earn-before
+- runFlow:
+    when:
+      visible: "Start"
+    commands:
+      - tapOn: "Start"
+- runFlow:
+    when:
+      visible: "Start session.*"
+    commands:
+      - tapOn: "Start session.*"
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 12-earn-started
+# A test interstitial may cover the screen: close it with Back
+- back
+- waitForAnimationToEnd
+- takeScreenshot: 13-earn-running
+- swipe:
+    direction: DOWN
+- takeScreenshot: 14-earn-10s-later

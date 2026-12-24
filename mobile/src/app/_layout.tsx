@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import mobileAds, { AdsConsent } from 'react-native-google-mobile-ads';
 import { OneSignal } from 'react-native-onesignal';
+import { linkPushUser, unlinkPushUser } from '@/lib/push';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { I18nProvider, useI18n } from '@/lib/i18n';
@@ -52,13 +53,8 @@ function Gate() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const uid = session?.user.id;
-    if (uid) {
-      // The native SDK sets OneSignal's external_id to the Supabase user id,
-      // which the existing push functions already target.
-      OneSignal.login(uid);
-    } else {
-      OneSignal.logout();
-    }
+    if (uid) linkPushUser(uid);
+    else unlinkPushUser();
   }, [session?.user.id]);
 
   return (
