@@ -141,3 +141,4 @@ kill $LOGCAT 2>/dev/null
 
 say "RESULT $FAILS failed check(s)"
 exit 0
+# rerun after backend deploy 2026-12-24T21:10:01Z
