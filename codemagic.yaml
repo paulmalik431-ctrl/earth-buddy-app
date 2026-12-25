@@ -1,0 +1,49 @@
+# Codemagic builds for the ECO App (used while GitHub Actions is unavailable).
+# The bundle comes out signed with the debug key; it is re-signed with the Play upload key
+# (held outside CI) before upload.
+workflows:
+  android-release:
+    name: Android release bundle + APK
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      node: 22
+      java: 17
+      vars:
+        ONESIGNAL_MODE: production
+        ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
+        ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
+        EXPO_PUBLIC_ADMOB_BANNER_ANDROID: ca-app-pub-8107506714333680/3736155247
+        EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID: ca-app-pub-8107506714333680/4402192041
+        EXPO_PUBLIC_ADMOB_APP_OPEN_ANDROID: ca-app-pub-8107506714333680/5368776391
+        EXPO_PUBLIC_ADMOB_REWARDED_ANDROID: ca-app-pub-8107506714333680/7603736698
+    scripts:
+      - name: Install
+        script: |
+          cd mobile
+          echo "ANDROID_VERSION_CODE=$(tr -d '[:space:]' < release/android-version-code)" >> $CM_ENV
+          npm ci
+      - name: Type check and lint
+        script: cd mobile && npx tsc --noEmit && npx eslint src
+      - name: Prebuild
+        script: cd mobile && npx expo prebuild --platform android --clean --no-install
+      - name: Build bundle and APK
+        script: |
+          cd mobile/android
+          ./gradlew bundleRelease assembleRelease --no-daemon
+      - name: Collect and check
+        script: |
+          mkdir -p dist
+          cp mobile/android/app/build/outputs/bundle/release/app-release.aab "dist/ECO-App-${ANDROID_VERSION_CODE}.aab"
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk "dist/ECO-App-${ANDROID_VERSION_CODE}.apk"
+          cd dist && rm -rf chk && mkdir chk && unzip -q "ECO-App-${ANDROID_VERSION_CODE}.aab" -d chk
+          for id in 6054013628 3736155247 4402192041 5368776391 7603736698; do
+            grep -rqa "$id" chk || { echo "AdMob ID $id missing from the bundle"; exit 1; }
+          done
+          if grep -rqa "3940256099942544" chk/base/manifest; then echo "Test AdMob app ID in manifest"; exit 1; fi
+          grep -rqa "app.ecotechnologiesgroup.com" chk || { echo "New web links missing"; exit 1; }
+          if grep -rqa "earth-buddy-app.lovable.app" chk; then echo "Old lovable.app link still in bundle"; exit 1; fi
+          rm -rf chk && echo "Bundle checks OK"
+    artifacts:
+      - dist/*.aab
+      - dist/*.apk
