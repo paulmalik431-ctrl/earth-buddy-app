@@ -156,6 +156,28 @@ workflows:
           mkdir -p "$CM_BUILD_DIR/shots" && cd "$CM_BUILD_DIR/shots"
           maestro test --device "$SIM_UDID" -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$CM_BUILD_DIR/mobile/e2e/ios-shots.yaml" && echo "FLOW PASSED" || echo "FLOW FAILED"
           xcrun simctl io "$SIM_UDID" screenshot "$CM_BUILD_DIR/shots/99-final.png" || true
+          echo "=== Texts on screen at the end ==="
+          maestro --device "$SIM_UDID" hierarchy 2>/dev/null > "$CM_BUILD_DIR/shots/hierarchy.json" || true
+          python3 - "$CM_BUILD_DIR/shots/hierarchy.json" <<'PY' || true
+          import json, sys
+          try:
+              d = json.load(open(sys.argv[1]))
+          except Exception as e:
+              print("no hierarchy", e); sys.exit(0)
+          seen = []
+          def walk(n):
+              a = n.get("attributes", {})
+              for k in ("text", "accessibilityText", "hintText", "resource-id"):
+                  v = a.get(k)
+                  if v and v not in seen:
+                      seen.append(v)
+              for c in n.get("children", []):
+                  walk(c)
+          walk(d)
+          print(" | ".join(seen[:120]))
+          PY
+          echo "=== App log (last 80 lines) ==="
+          xcrun simctl spawn "$SIM_UDID" log show --last 5m --style compact --predicate 'process CONTAINS "ECO"' 2>/dev/null | grep -viE "BackBoard|CoreAnalytics" | tail -80 || true
           find "$HOME/.maestro/tests" -name "*.png" -exec cp {} "$CM_BUILD_DIR/shots/" \; 2>/dev/null || true
           ls -la
     artifacts:
