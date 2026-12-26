@@ -154,6 +154,7 @@ export default function SignIn() {
               <>
                 <TextInput
                   accessibilityLabel={t('auth.email')}
+                  testID="email-input"
                   value={email}
                   onChangeText={setEmail}
                   placeholder={t('auth.email')}
@@ -166,6 +167,7 @@ export default function SignIn() {
                 />
                 <TextInput
                   accessibilityLabel={t('auth.password')}
+                  testID="password-input"
                   value={password}
                   onChangeText={setPassword}
                   placeholder={mode === 'signUp' ? t('auth.passwordNew') : t('auth.password')}
@@ -177,7 +179,7 @@ export default function SignIn() {
                 />
                 {mode === 'signIn' ? (
                   <>
-                    <Button label={t('auth.signIn')} onPress={signIn} loading={busy} disabled={!emailOk || password.length < 6} />
+                    <Button testID="sign-in-button" label={t('auth.signIn')} onPress={signIn} loading={busy} disabled={!emailOk || password.length < 6} />
                     <Pressable accessibilityRole="link" onPress={forgot} hitSlop={8}>
                       <T v="caption" style={{ textAlign: 'center', color: colors.lime }}>{t('auth.forgot')}</T>
                     </Pressable>

@@ -65,7 +65,9 @@ export function Button({
   loading,
   disabled,
   accessibilityLabel,
+  testID,
 }: {
+  testID?: string;
   label: string;
   onPress: () => void;
   kind?: 'primary' | 'outline' | 'text';
@@ -78,6 +80,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      testID={testID}
       onPress={onPress}
       disabled={disabled || loading}
       style={({ pressed }) => [

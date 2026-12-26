@@ -154,8 +154,9 @@ workflows:
           command -v maestro || { curl -Ls "https://get.maestro.mobile.dev" | bash; }
           export PATH="$PATH:$HOME/.maestro/bin"
           mkdir -p "$CM_BUILD_DIR/shots" && cd "$CM_BUILD_DIR/shots"
-          maestro test --device "$SIM_UDID" -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$CM_BUILD_DIR/mobile/e2e/ios-shots.yaml" || true
+          maestro test --device "$SIM_UDID" -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$CM_BUILD_DIR/mobile/e2e/ios-shots.yaml" && echo "FLOW PASSED" || echo "FLOW FAILED"
           xcrun simctl io "$SIM_UDID" screenshot "$CM_BUILD_DIR/shots/99-final.png" || true
+          find "$HOME/.maestro/tests" -name "*.png" -exec cp {} "$CM_BUILD_DIR/shots/" \; 2>/dev/null || true
           ls -la
     artifacts:
       - shots/*.png

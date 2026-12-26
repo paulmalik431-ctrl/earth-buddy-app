@@ -1,4 +1,5 @@
-# App Store screenshots on an iPhone simulator (Codemagic ios-screenshots workflow).
+# iPhone simulator check + App Store screenshots (Codemagic ios-screenshots workflow).
+# Every step screenshots so a failure shows exactly where it stopped.
 appId: co.median.ios.dyykxlr
 ---
 - launchApp:
@@ -6,59 +7,70 @@ appId: co.median.ios.dyykxlr
     permissions:
       all: allow
 - extendedWaitUntil:
-    visible: "Password"
+    visible:
+      id: "email-input"
     timeout: 180000
-- tapOn: "Email"
-- inputText: ${EMAIL}
-- hideKeyboard
-- tapOn: "Password"
-- inputText: ${PASSWORD}
-- hideKeyboard
+- takeScreenshot: 00-sign-in
 - tapOn:
-    text: "Sign in"
-    index: -1
+    id: "email-input"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "password-input"
+- inputText: ${PASSWORD}
+- takeScreenshot: 00b-filled
+- runFlow:
+    when:
+      visible: "Done"
+    commands:
+      - tapOn: "Done"
+- tapOn:
+    id: "sign-in-button"
 - waitForAnimationToEnd:
-    timeout: 15000
+    timeout: 20000
+- takeScreenshot: 00c-after-sign-in
+# iOS "Save password?" sheet
+- runFlow:
+    when:
+      visible: "Not Now"
+    commands:
+      - tapOn: "Not Now"
 - runFlow:
     when:
       visible: "Next"
     commands:
       - tapOn: "Next"
       - tapOn: "Next"
-      - runFlow:
-          when:
-            visible: "Allow notifications"
-          commands:
-            - tapOn: "Allow notifications"
-      - runFlow:
-          when:
-            visible: "Allow"
-          commands:
-            - tapOn: "Allow"
+      - takeScreenshot: 00d-welcome-3
+      - tapOn:
+          text: "Allow notifications"
+          optional: true
+      - tapOn:
+          text: "Allow"
+          optional: true
+# Ad-tracking prompt (ATT)
+- tapOn:
+    text: "Ask App Not to Track"
+    optional: true
 - extendedWaitUntil:
     visible: "Wallet"
     timeout: 60000
+- tapOn:
+    text: "Ask App Not to Track"
+    optional: true
 - runFlow:
     when:
       visible: "Start"
     commands:
       - tapOn: "Start"
-- runFlow:
-    when:
-      visible: "Start session.*"
-    commands:
-      - tapOn: "Start session.*"
 - waitForAnimationToEnd:
     timeout: 20000
-- runFlow:
-    when:
-      visible: "Close"
-    commands:
-      - tapOn: "Close"
-- waitForAnimationToEnd:
-    timeout: 10000
+- tapOn:
+    text: "Close"
+    optional: true
 - takeScreenshot: 01-home
-- tapOn: "Daily earn"
+- tapOn:
+    text: "Earn"
+    optional: true
 - waitForAnimationToEnd:
     timeout: 10000
 - takeScreenshot: 02-daily-earn
@@ -72,3 +84,9 @@ appId: co.median.ios.dyykxlr
 - tapOn: "Market"
 - waitForAnimationToEnd
 - takeScreenshot: 05-market
+- tapOn: "Home"
+- tapOn:
+    text: "Prove a tree"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 06-prove
