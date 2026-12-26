@@ -81,44 +81,47 @@ workflows:
           cd mobile
           plist=$(ls ios/*/Info.plist | head -1)
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $IOS_BUILD_NUMBER" "$plist"
-      - name: App Store signing (certificate + profiles from the API key)
+      - name: Sign, build and upload to App Store Connect (TestFlight)
         script: |
           set -e
           export APP_STORE_CONNECT_ISSUER_ID="$ASC_ISSUER_ID"
           export APP_STORE_CONNECT_KEY_IDENTIFIER="$ASC_KEY_ID"
           export APP_STORE_CONNECT_PRIVATE_KEY="$ASC_KEY_P8"
+          KEY="$CM_BUILD_DIR/cert_key"
+          # Apple allows 2 distribution certificates. Clear any that an earlier CI run
+          # created (issued in the last 7 days); older ones (e.g. Median's) are left alone.
+          app-store-connect certificates list --type DISTRIBUTION --json > "$CM_BUILD_DIR/certs.json" || echo "[]" > "$CM_BUILD_DIR/certs.json"
+          python3 - "$CM_BUILD_DIR/certs.json" > "$CM_BUILD_DIR/stale.txt" <<'PY'
+          import json, sys, datetime
+          now = datetime.datetime.now(datetime.timezone.utc)
+          for c in json.load(open(sys.argv[1])):
+              a = c.get("attributes", {})
+              exp = a.get("expirationDate")
+              if not exp:
+                  continue
+              e = datetime.datetime.fromisoformat(exp.replace("Z", "+00:00"))
+              issued = e - datetime.timedelta(days=365)
+              if (now - issued).days <= 7:
+                  print(c["id"])
+          PY
+          for c in $(cat "$CM_BUILD_DIR/stale.txt"); do echo "Removing earlier CI certificate $c"; app-store-connect certificates delete "$c" || true; done
+          cleanup() {
+            ids=$(app-store-connect certificates list --type DISTRIBUTION --certificate-key=@file:"$KEY" --json 2>/dev/null | python3 -c "import json,sys;print(' '.join(c['id'] for c in json.load(sys.stdin)))" || true)
+            for c in $ids; do echo "Removing this build's certificate $c"; app-store-connect certificates delete "$c" || true; done
+            rm -f "$KEY"
+          }
+          trap cleanup EXIT
           keychain initialize
-          # One-off signing key for this build; its certificate is removed after upload.
-          ssh-keygen -t rsa -b 2048 -m PEM -f "$CM_BUILD_DIR/cert_key" -q -N ""
+          ssh-keygen -t rsa -b 2048 -m PEM -f "$KEY" -q -N ""
           for id in co.median.ios.dyykxlr co.median.ios.dyykxlr.OneSignalNotificationServiceExtension; do
-            app-store-connect fetch-signing-files "$id" --platform IOS --type IOS_APP_STORE --create \
-              --certificate-key=@file:"$CM_BUILD_DIR/cert_key"
+            app-store-connect fetch-signing-files "$id" --platform IOS --type IOS_APP_STORE --create --certificate-key=@file:"$KEY"
           done
           keychain add-certificates
           xcode-project use-profiles --project "mobile/ios/*.xcodeproj"
-      - name: Build the App Store package (.ipa)
-        script: |
-          set -e
-          cd mobile/ios
-          ws=$(ls -d *.xcworkspace | head -1); scheme=$(basename "$ws" .xcworkspace)
-          xcode-project build-ipa --workspace "$ws" --scheme "$scheme"
-      - name: Upload to App Store Connect (TestFlight)
-        script: |
-          set -e
-          export APP_STORE_CONNECT_ISSUER_ID="$ASC_ISSUER_ID"
-          export APP_STORE_CONNECT_KEY_IDENTIFIER="$ASC_KEY_ID"
-          export APP_STORE_CONNECT_PRIVATE_KEY="$ASC_KEY_P8"
+          ( cd mobile/ios && ws=$(ls -d *.xcworkspace | head -1) && xcode-project build-ipa --workspace "$ws" --scheme "$(basename "$ws" .xcworkspace)" )
           ipa=$(find mobile/ios/build -name "*.ipa" | head -1)
           echo "Uploading $ipa"
           app-store-connect publish --path "$ipa"
-      - name: Remove this build's signing certificate
-        script: |
-          export APP_STORE_CONNECT_ISSUER_ID="$ASC_ISSUER_ID"
-          export APP_STORE_CONNECT_KEY_IDENTIFIER="$ASC_KEY_ID"
-          export APP_STORE_CONNECT_PRIVATE_KEY="$ASC_KEY_P8"
-          ids=$(app-store-connect certificates list --type DISTRIBUTION --certificate-key=@file:"$CM_BUILD_DIR/cert_key" --json 2>/dev/null | python3 -c "import json,sys;print(' '.join(c['id'] for c in json.load(sys.stdin)))" || true)
-          for c in $ids; do app-store-connect certificates delete "$c" || true; done
-          rm -f "$CM_BUILD_DIR/cert_key"
     artifacts:
       - mobile/ios/build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
