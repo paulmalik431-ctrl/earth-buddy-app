@@ -1,5 +1,12 @@
-export const ecoin = (n: number | null | undefined, digits = 2) =>
-  (Number(n) || 0).toFixed(digits);
+// Amounts show 2 decimals; a small non-zero amount (e.g. one Collect of 0.00042)
+// gets up to 6 so it never reads as 0.00.
+export const ecoin = (n: number | null | undefined, digits = 2) => {
+  const v = Number(n) || 0;
+  const fixed = v.toFixed(digits);
+  if (v === 0 || Number(fixed) !== 0) return fixed;
+  const precise = v.toFixed(6).replace(/0+$/, '');
+  return Number(precise) === 0 ? fixed : precise;
+};
 
 export const hms = (totalSeconds: number) => {
   const s = Math.max(0, Math.floor(totalSeconds));

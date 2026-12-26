@@ -60,6 +60,7 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
+    './plugins/withIosReleaseTweaks',
     [
       'expo-splash-screen',
       {
@@ -82,6 +83,9 @@ const config: ExpoConfig = {
       {
         locationWhenInUsePermission:
           'ECO records where each tree is planted, so your follow-up photo can be matched to the same spot.',
+        locationAlwaysAndWhenInUsePermission:
+          'ECO records where each tree is planted, so your follow-up photo can be matched to the same spot. ECO only uses your location while you are taking a tree photo.',
+        isIosBackgroundLocationEnabled: false,
       },
     ],
     [
