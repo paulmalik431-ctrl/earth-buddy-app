@@ -1,0 +1,74 @@
+# App Store screenshots on an iPhone simulator (Codemagic ios-screenshots workflow).
+appId: co.median.ios.dyykxlr
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Password"
+    timeout: 180000
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- hideKeyboard
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: -1
+- waitForAnimationToEnd:
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Next"
+    commands:
+      - tapOn: "Next"
+      - tapOn: "Next"
+      - runFlow:
+          when:
+            visible: "Allow notifications"
+          commands:
+            - tapOn: "Allow notifications"
+      - runFlow:
+          when:
+            visible: "Allow"
+          commands:
+            - tapOn: "Allow"
+- extendedWaitUntil:
+    visible: "Wallet"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Start"
+    commands:
+      - tapOn: "Start"
+- runFlow:
+    when:
+      visible: "Start session.*"
+    commands:
+      - tapOn: "Start session.*"
+- waitForAnimationToEnd:
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Close"
+    commands:
+      - tapOn: "Close"
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 01-home
+- tapOn: "Daily earn"
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 02-daily-earn
+- back
+- tapOn: "Wallet"
+- waitForAnimationToEnd
+- takeScreenshot: 03-wallet
+- tapOn: "Community"
+- waitForAnimationToEnd
+- takeScreenshot: 04-community
+- tapOn: "Market"
+- waitForAnimationToEnd
+- takeScreenshot: 05-market

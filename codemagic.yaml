@@ -110,6 +110,57 @@ workflows:
     artifacts:
       - /tmp/xcodebuild_logs/*.log
 
+  ios-screenshots:
+    name: iPhone simulator App Store screenshots
+    instance_type: mac_mini_m2
+    max_build_duration: 75
+    environment:
+      groups:
+        - e2e            # E2E_EMAIL, E2E_PASSWORD
+      node: 22
+      xcode: latest
+      cocoapods: default
+      vars:
+        ONESIGNAL_MODE: production
+        ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
+        ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
+        EXPO_PUBLIC_ADMOB_BANNER_IOS: ca-app-pub-8107506714333680/8575896848
+        EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ca-app-pub-8107506714333680/3211889527
+        EXPO_PUBLIC_ADMOB_APP_OPEN_IOS: ca-app-pub-8107506714333680/4977573359
+        EXPO_PUBLIC_ADMOB_REWARDED_IOS: ca-app-pub-8107506714333680/3308755119
+    scripts:
+      - name: Boot a 6.9-inch iPhone simulator
+        script: |
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];r=[x for k,v in d.items() if 'iOS' in k for x in v if 'Pro Max' in x['name']];print(r[-1]['udid'])")
+          echo "SIM_UDID=$DEV" >> $CM_ENV
+          xcrun simctl boot "$DEV" || true
+          xcrun simctl status_bar "$DEV" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+      - name: Install
+        script: cd mobile && npm ci
+      - name: Prebuild
+        script: cd mobile && npx expo prebuild --platform ios --clean
+      - name: Build for simulator
+        script: |
+          set -o pipefail
+          cd mobile/ios
+          ws=$(ls -d *.xcworkspace | head -1); scheme=$(basename "$ws" .xcworkspace)
+          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphonesimulator \
+            -destination "id=$SIM_UDID" -derivedDataPath "$CM_BUILD_DIR/dd" CODE_SIGNING_ALLOWED=NO build > "$CM_BUILD_DIR/simbuild.log" 2>&1 \
+            || { grep -nE "error:" "$CM_BUILD_DIR/simbuild.log" | head -40; tail -40 "$CM_BUILD_DIR/simbuild.log"; exit 1; }
+          app=$(ls -d "$CM_BUILD_DIR"/dd/Build/Products/Release-iphonesimulator/*.app | head -1)
+          xcrun simctl install "$SIM_UDID" "$app"
+      - name: Take screenshots
+        script: |
+          command -v maestro || { curl -Ls "https://get.maestro.mobile.dev" | bash; }
+          export PATH="$PATH:$HOME/.maestro/bin"
+          mkdir -p "$CM_BUILD_DIR/shots" && cd "$CM_BUILD_DIR/shots"
+          maestro test --device "$SIM_UDID" -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$CM_BUILD_DIR/mobile/e2e/ios-shots.yaml" || true
+          xcrun simctl io "$SIM_UDID" screenshot "$CM_BUILD_DIR/shots/99-final.png" || true
+          ls -la
+    artifacts:
+      - shots/*.png
+      - simbuild.log
+
   android-e2e:
     name: Android emulator end-to-end test
     instance_type: mac_mini_m2
