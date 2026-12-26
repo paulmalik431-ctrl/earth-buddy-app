@@ -17,16 +17,32 @@ appId: co.median.ios.dyykxlr
 - tapOn:
     id: "password-input"
 - inputText: ${PASSWORD}
+# iOS types into the secure field slowly: give it 6 s, then close the keyboard.
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 6000
+    optional: true
+- tapOn: "Sign in to continue"
+- waitForAnimationToEnd:
+    timeout: 5000
 - takeScreenshot: 00b-filled
-- runFlow:
-    when:
-      visible: "Done"
-    commands:
-      - tapOn: "Done"
 - tapOn:
     id: "sign-in-button"
 - waitForAnimationToEnd:
     timeout: 20000
+# If the password was still arriving, try once more.
+- runFlow:
+    when:
+      visible: "Email or password is wrong.*"
+    commands:
+      - extendedWaitUntil:
+          visible: "__pause__"
+          timeout: 6000
+          optional: true
+      - tapOn:
+          id: "sign-in-button"
+      - waitForAnimationToEnd:
+          timeout: 20000
 - takeScreenshot: 00c-after-sign-in
 # iOS "Save password?" sheet (system, capital N)
 - tapOn:
