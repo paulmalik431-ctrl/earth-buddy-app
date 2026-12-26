@@ -75,10 +75,11 @@ workflows:
           AVD=$(emulator -list-avds | head -1)
           if [ -z "$AVD" ]; then
             yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "system-images;android-31;google_apis;arm64-v8a" > /dev/null
-            echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n eco -k "system-images;android-31;google_apis;arm64-v8a" -d pixel_5
+            echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n eco -k "system-images;android-31;google_apis;arm64-v8a" --force
+            printf 'hw.ramSize=4096\nhw.lcd.width=1080\nhw.lcd.height=2340\nhw.lcd.density=440\nhw.keyboard=yes\n' >> "$HOME/.android/avd/eco.avd/config.ini"
             AVD=eco
           fi
-          echo "Using AVD $AVD"
+          echo "Using AVD $AVD"; emulator -list-avds
           nohup emulator -avd "$AVD" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$CM_BUILD_DIR/emulator.log" 2>&1 &
       - name: Install and build the release APK (version 102 code)
         script: |
@@ -95,8 +96,10 @@ workflows:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
       - name: Run the end-to-end test on the emulator
         script: |
-          adb wait-for-device
-          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 5; done
+          tail -20 "$CM_BUILD_DIR/emulator.log" || true
+          timeout 600 adb wait-for-device || { echo "Emulator never connected"; tail -60 "$CM_BUILD_DIR/emulator.log"; exit 1; }
+          for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break; sleep 5; done
+          adb devices
           adb shell input keyevent 82
           cd "$CM_BUILD_DIR" && bash mobile/e2e/run.sh
           cat out/report.txt
