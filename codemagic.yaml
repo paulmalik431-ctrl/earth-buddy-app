@@ -47,3 +47,60 @@ workflows:
     artifacts:
       - dist/*.aab
       - dist/*.apk
+
+  android-e2e:
+    name: Android emulator end-to-end test
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      groups:
+        - e2e            # E2E_EMAIL, E2E_PASSWORD (test account), added in Codemagic by the owner
+      node: 22
+      java: 17
+      vars:
+        APP_ID: co.median.android.dyykxlr
+        SUPABASE_URL: https://wihlzxhvqjjacictzzjb.supabase.co
+        ONESIGNAL_MODE: production
+        ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
+        ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
+        EXPO_PUBLIC_ADMOB_BANNER_ANDROID: ca-app-pub-8107506714333680/3736155247
+        EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID: ca-app-pub-8107506714333680/4402192041
+        EXPO_PUBLIC_ADMOB_APP_OPEN_ANDROID: ca-app-pub-8107506714333680/5368776391
+        EXPO_PUBLIC_ADMOB_REWARDED_ANDROID: ca-app-pub-8107506714333680/7603736698
+    scripts:
+      - name: Start the emulator early (it boots while the app builds)
+        script: |
+          set -x
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          AVD=$(emulator -list-avds | head -1)
+          if [ -z "$AVD" ]; then
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "system-images;android-31;google_apis;arm64-v8a" > /dev/null
+            echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n eco -k "system-images;android-31;google_apis;arm64-v8a" -d pixel_5
+            AVD=eco
+          fi
+          echo "Using AVD $AVD"
+          nohup emulator -avd "$AVD" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$CM_BUILD_DIR/emulator.log" 2>&1 &
+      - name: Install and build the release APK (version 102 code)
+        script: |
+          cd mobile
+          echo "ANDROID_VERSION_CODE=$(tr -d '[:space:]' < release/android-version-code)" >> $CM_ENV
+          npm ci
+          npx expo prebuild --platform android --clean --no-install
+          cd android && ./gradlew assembleRelease --no-daemon
+          mkdir -p "$CM_BUILD_DIR/dist" && cp app/build/outputs/apk/release/app-release.apk "$CM_BUILD_DIR/dist/app.apk"
+      - name: Tools (GNU date, jq, Maestro)
+        script: |
+          brew install coreutils jq > /dev/null 2>&1 || true
+          echo "PATH=$(brew --prefix coreutils)/libexec/gnubin:$HOME/.maestro/bin:$PATH" >> $CM_ENV
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+      - name: Run the end-to-end test on the emulator
+        script: |
+          adb wait-for-device
+          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 5; done
+          adb shell input keyevent 82
+          cd "$CM_BUILD_DIR" && bash mobile/e2e/run.sh
+          cat out/report.txt
+          grep -q "RESULT 0 failed" out/report.txt
+    artifacts:
+      - out/**
+      - emulator.log
