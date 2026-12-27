@@ -60,7 +60,8 @@ jobs:
           EXTRA=""
           # Older Xcode (macOS 15 machines) rejects Swift 6 strict data-race checks in an Expo pod:
           # test builds there compile in Swift 5 mode. Store builds always use the newest Xcode on macOS 26.
-          if xcodebuild -version | grep -qE "Xcode 26\.[0-4]([^0-9]|$)"; then EXTRA="SWIFT_VERSION=5 SWIFT_STRICT_CONCURRENCY=minimal"; echo "Swift 5 mode for this test build"; fi
+          xv=$(xcodebuild -version); xv=${xv%%$'\n'*}; echo "$xv"
+          if echo "$xv" | grep -qE "Xcode 26\.[0-4]([^0-9]|$)"; then EXTRA="SWIFT_VERSION=5 SWIFT_STRICT_CONCURRENCY=minimal"; echo "Swift 5 mode for this test build"; fi
           xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphonesimulator \
             -destination "id=$SIM_UDID" -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO $EXTRA build > "$RUNNER_TEMP/simbuild.log" 2>&1 \
             || { grep -nE "error:" "$RUNNER_TEMP/simbuild.log" | head -40; exit 1; }

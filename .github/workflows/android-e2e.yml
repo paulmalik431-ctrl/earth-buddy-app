@@ -7,7 +7,7 @@ name: Android end-to-end test
 on:
   push:
     branches: [expo-rebuild]
-    paths: ['mobile/**', '.github/workflows/android-e2e.yml']
+    paths: ['mobile/**', '!mobile/release/ios-submit', '!mobile/release/ios-build-number', '.github/workflows/android-e2e.yml']
 
 permissions:
   contents: write

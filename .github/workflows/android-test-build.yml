@@ -5,7 +5,7 @@ name: Android test build
 on:
   push:
     branches: [expo-rebuild]
-    paths: ['mobile/**', '.github/workflows/android-test-build.yml']
+    paths: ['mobile/**', '!mobile/release/ios-submit', '!mobile/release/ios-build-number', '.github/workflows/android-test-build.yml']
   workflow_dispatch:
 
 permissions:
