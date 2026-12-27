@@ -8,7 +8,12 @@ on:
 
 jobs:
   sim:
-    runs-on: macos-26
+    # Two Mac types race: macOS 26 machines are scarce, macOS 15 ones are usually free.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 80
     env:
       E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
@@ -26,7 +31,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode
         run: |
-          x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); echo "Using $x"; sudo xcode-select -s "$x"
+          x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); echo "Using $x"; sudo xcode-select -s "$x"; xcodebuild -version
+          ls /Applications | grep Xcode
       - name: Test account login check
         run: |
           code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "https://wihlzxhvqjjacictzzjb.supabase.co/auth/v1/token?grant_type=password" \
@@ -67,7 +73,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios-shots
+          name: ios-shots-${{ matrix.os }}
           path: shots/*.png
       - name: Result
         run: test ! -f flow-failed
