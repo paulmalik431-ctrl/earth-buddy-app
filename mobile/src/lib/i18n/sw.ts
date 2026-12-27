@@ -252,4 +252,5 @@ export const sw: Dict = {
   'ecoin.r4': "Kutoa au kubadilisha, tu baada ya ECO kupata leseni inayohitajika chini ya Sheria ya Watoa Huduma za Mali Pepe ya Kenya",
   'ecoin.promise': "ECO haiahidi bei wala thamani ya ECOIN. Mabadiliko yoyote yatatangazwa kwanza ndani ya programu.",
   'ecoin.open': "Kuhusu ECOIN",
+  'auth.network': "Hakuna muunganisho na ECO sasa. Angalia intaneti yako ujaribu tena.",
 };

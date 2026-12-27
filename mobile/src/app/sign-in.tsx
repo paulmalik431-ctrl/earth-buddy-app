@@ -52,10 +52,18 @@ export default function SignIn() {
     setError(null);
     setInfo(null);
     try {
-      await fn();
+      try {
+        await fn();
+      } catch (first) {
+        // A dropped connection (common on mobile data) gets one quiet retry.
+        const m = first instanceof Error ? first.message : String(first);
+        if (!/fetch failed|network|TLS|timed out|Failed to fetch/i.test(m)) throw first;
+        await new Promise((r) => setTimeout(r, 1500));
+        await fn();
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : t('auth.genericError');
-      setError(/invalid login/i.test(msg) ? t('auth.wrongPassword') : msg);
+      setError(/invalid login/i.test(msg) ? t('auth.wrongPassword') : /fetch failed|network|TLS|timed out|Failed to fetch/i.test(msg) ? t('auth.network') : msg);
     } finally {
       setBusy(false);
     }

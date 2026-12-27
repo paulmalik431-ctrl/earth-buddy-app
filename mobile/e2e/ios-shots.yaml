@@ -46,6 +46,17 @@ appId: co.median.ios.dyykxlr
     id: "sign-in-button"
 - waitForAnimationToEnd:
     timeout: 20000
+# A dropped simulator connection: tap Sign in again once.
+- runFlow:
+    when:
+      visible: "No connection to ECO.*"
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - tapOn:
+          id: "sign-in-button"
+      - waitForAnimationToEnd:
+          timeout: 20000
 # If the password was still arriving, try once more.
 - runFlow:
     when:

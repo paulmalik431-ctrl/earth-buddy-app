@@ -252,4 +252,5 @@ export const nl: Dict = {
   'ecoin.r4': "Opnemen of wisselen, pas als ECO de vergunning heeft die de Keniaanse wet op aanbieders van virtuele activa vereist",
   'ecoin.promise': "ECO belooft nooit een prijs of waarde voor ECOIN. Elke wijziging wordt eerst in de app aangekondigd.",
   'ecoin.open': "Over ECOIN",
+  'auth.network': "Nu geen verbinding met ECO. Controleer je internet en probeer opnieuw.",
 };

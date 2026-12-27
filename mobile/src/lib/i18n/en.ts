@@ -252,6 +252,7 @@ export const en = {
   'ecoin.r4': "Withdrawal or exchange, only once ECO holds the licence required under Kenya’s Virtual Asset Service Providers Act",
   'ecoin.promise': "ECO never promises a price or value for ECOIN. Any change will be announced in the app first.",
   'ecoin.open': "About ECOIN",
+  'auth.network': "No connection to ECO right now. Check your internet and try again.",
 } as const;
 
 export type Key = keyof typeof en;

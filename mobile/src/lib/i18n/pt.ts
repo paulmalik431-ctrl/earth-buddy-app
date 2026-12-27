@@ -252,4 +252,5 @@ export const pt: Dict = {
   'ecoin.r4': "Levantamento ou troca, só quando a ECO tiver a licença exigida pela lei queniana dos prestadores de ativos virtuais",
   'ecoin.promise': "A ECO nunca promete um preço ou valor para a ECOIN. Qualquer mudança será anunciada primeiro na app.",
   'ecoin.open': "Sobre a ECOIN",
+  'auth.network': "Sem ligação à ECO neste momento. Verifique a internet e tente de novo.",
 };

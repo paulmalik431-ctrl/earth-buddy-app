@@ -252,4 +252,5 @@ export const fr: Dict = {
   'ecoin.r4': "Retrait ou échange, seulement quand ECO aura la licence exigée par la loi kényane sur les prestataires d’actifs virtuels",
   'ecoin.promise': "ECO ne promet jamais de prix ni de valeur pour ECOIN. Tout changement sera d’abord annoncé dans l’app.",
   'ecoin.open': "À propos d’ECOIN",
+  'auth.network': "Pas de connexion à ECO pour le moment. Vérifiez votre internet et réessayez.",
 };

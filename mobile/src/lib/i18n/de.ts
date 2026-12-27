@@ -252,4 +252,5 @@ export const de: Dict = {
   'ecoin.r4': "Auszahlung oder Tausch erst, wenn ECO die nach Kenias Gesetz über Anbieter virtueller Vermögenswerte nötige Lizenz hat",
   'ecoin.promise': "ECO verspricht nie einen Preis oder Wert für ECOIN. Jede Änderung wird zuerst in der App angekündigt.",
   'ecoin.open': "Über ECOIN",
+  'auth.network': "Gerade keine Verbindung zu ECO. Prüfe dein Internet und versuche es erneut.",
 };

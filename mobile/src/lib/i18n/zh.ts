@@ -252,4 +252,5 @@ export const zh: Dict = {
   'ecoin.r4': "提取或兑换，仅在ECO取得肯尼亚《虚拟资产服务提供商法》要求的牌照之后",
   'ecoin.promise': "ECO从不承诺ECOIN的价格或价值。任何变化都会先在应用内公布。",
   'ecoin.open': "关于ECOIN",
+  'auth.network': "目前无法连接ECO。请检查网络后重试。",
 };
