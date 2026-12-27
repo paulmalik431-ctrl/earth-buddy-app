@@ -1,0 +1,71 @@
+name: iOS simulator test + App Store screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [expo-rebuild]
+    paths: ['.github/workflows/ios-sim.yml', 'mobile/e2e/ios-shots.yaml']
+
+jobs:
+  sim:
+    runs-on: macos-26
+    timeout-minutes: 80
+    env:
+      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+      ONESIGNAL_MODE: production
+      ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
+      ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
+      EXPO_PUBLIC_ADMOB_BANNER_IOS: ca-app-pub-8107506714333680/8575896848
+      EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ca-app-pub-8107506714333680/3211889527
+      EXPO_PUBLIC_ADMOB_APP_OPEN_IOS: ca-app-pub-8107506714333680/4977573359
+      EXPO_PUBLIC_ADMOB_REWARDED_IOS: ca-app-pub-8107506714333680/3308755119
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); echo "Using $x"; sudo xcode-select -s "$x"
+      - name: Test account login check
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "https://wihlzxhvqjjacictzzjb.supabase.co/auth/v1/token?grant_type=password" \
+            -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpaGx6eGh2cWpqYWNpY3R6empiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI2NTk3NzAsImV4cCI6MjA2ODIzNTc3MH0.9GncxRl-8V2piMSnxgTS5XOMJn5Q5dIknGNWiUAdhco" -H "Content-Type: application/json" \
+            -d "$(python3 -c 'import json,os;print(json.dumps({"email":os.environ["E2E_EMAIL"],"password":os.environ["E2E_PASSWORD"]}))')")
+          echo "TEST ACCOUNT LOGIN HTTP $code"
+      - name: Boot a 6.9-inch iPhone simulator
+        run: |
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];r=[x for k,v in d.items() if 'iOS' in k for x in v if 'Pro Max' in x['name']];print(r[-1]['udid'])")
+          echo "SIM_UDID=$DEV" >> $GITHUB_ENV
+          xcrun simctl boot "$DEV" || true
+          xcrun simctl status_bar "$DEV" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: cd mobile && npm ci
+      - run: cd mobile && npx expo prebuild --platform ios --clean
+      - name: Build for simulator
+        run: |
+          set -o pipefail
+          cd mobile/ios
+          ws=$(ls -d *.xcworkspace | head -1); scheme=$(basename "$ws" .xcworkspace)
+          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphonesimulator \
+            -destination "id=$SIM_UDID" -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/simbuild.log" 2>&1 \
+            || { grep -nE "error:" "$RUNNER_TEMP/simbuild.log" | head -40; exit 1; }
+          app=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/*.app | head -1)
+          xcrun simctl install "$SIM_UDID" "$app"
+      - name: Run the app flow and take screenshots
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          export PATH="$PATH:$HOME/.maestro/bin"
+          mkdir -p shots && cd shots
+          maestro test --device "$SIM_UDID" -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$GITHUB_WORKSPACE/mobile/e2e/ios-shots.yaml" && echo "FLOW PASSED" || { echo "FLOW FAILED"; echo failed > ../flow-failed; }
+          xcrun simctl io "$SIM_UDID" screenshot 99-final.png || true
+          find "$HOME/.maestro/tests" -name "*.png" -exec cp {} . \; 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-shots
+          path: shots/*.png
+      - name: Result
+        run: test ! -f flow-failed
