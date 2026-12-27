@@ -102,9 +102,7 @@ appId: co.median.ios.dyykxlr
 - waitForAnimationToEnd
 - takeScreenshot: 05-market
 - tapOn: "Home"
-- tapOn:
-    text: "Prove a tree"
-    optional: true
+- tapOn: "Prove an action"
 - waitForAnimationToEnd
 - takeScreenshot: 06-prove
 - tapOn:
