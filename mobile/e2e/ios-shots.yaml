@@ -89,7 +89,9 @@ appId: co.median.ios.dyykxlr
 - waitForAnimationToEnd:
     timeout: 10000
 - takeScreenshot: 02-daily-earn
-- back
+# iPhones have no system back button: use the screen's own Back control.
+- tapOn: "Back"
+- waitForAnimationToEnd
 - tapOn: "Wallet"
 - waitForAnimationToEnd
 - takeScreenshot: 03-wallet
@@ -105,3 +107,6 @@ appId: co.median.ios.dyykxlr
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 06-prove
+- tapOn:
+    text: "(Close|Not now)"
+    optional: true
