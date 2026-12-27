@@ -98,9 +98,11 @@ appId: co.median.ios.dyykxlr
 - tapOn: "Community"
 - waitForAnimationToEnd
 - takeScreenshot: 04-community
-- tapOn: "Market"
+- tapOn: "Settings"
 - waitForAnimationToEnd
-- takeScreenshot: 05-market
+- takeScreenshot: 05-settings
+- tapOn: "Back"
+- waitForAnimationToEnd
 - tapOn: "Home"
 - tapOn: "Prove an action"
 - waitForAnimationToEnd

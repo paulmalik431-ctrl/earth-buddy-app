@@ -5,7 +5,7 @@ import { Icon } from '@/components/icons';
 import { Button, Card, Screen, T } from '@/components/ui';
 import { useEarnSession } from '@/hooks/useEarnSession';
 import { Banner, showInterstitialAtBreak, useRewardedCosmetic } from '@/lib/ads';
-import { hms } from '@/lib/format';
+import { hms, rate } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
 
@@ -51,10 +51,16 @@ export default function Earn() {
             />
           </Svg>
           <View style={styles.ringCenter} accessibilityLiveRegion="polite">
-            <T v="mono" style={{ fontSize: 26, color: colors.lime }}>
-              +{earn.earnedSoFar.toFixed(6)}
-            </T>
-            <T v="caption">{t('earn.thisSession')}</T>
+            {earn.ratePerHour > 0 ? (
+              <>
+                <T v="mono" style={{ fontSize: 26, color: colors.lime }}>
+                  +{earn.earnedSoFar.toFixed(6)}
+                </T>
+                <T v="caption">{t('earn.thisSession')}</T>
+              </>
+            ) : earn.finished ? (
+              <T v="mono" style={{ fontSize: 22, color: colors.lime }}>{t('earn.ready')}</T>
+            ) : null}
             <T v="mono" style={{ marginTop: 8, color: colors.muted }}>
               {earn.running ? t('earn.left', { time: hms(earn.leftSec) }) : earn.finished ? t('earn.complete') : t('earn.notStarted')}
             </T>
@@ -92,7 +98,9 @@ export default function Earn() {
       <Card style={{ padding: 16, gap: 6 }}>
         <T v="label">{t('earn.howTitle')}</T>
         <T v="caption" style={{ fontSize: 13 }}>{t('earn.howBody')}</T>
-        <T v="mono" style={{ color: colors.muted, fontSize: 12 }}>{t('earn.rate', { rate: earn.ratePerHour.toFixed(4) })}</T>
+        {earn.ratePerHour > 0 ? (
+          <T v="mono" style={{ color: colors.muted, fontSize: 12 }}>{t('earn.rate', { rate: rate(earn.ratePerHour) })}</T>
+        ) : null}
       </Card>
 
       <Card style={{ padding: 16, gap: 8 }}>

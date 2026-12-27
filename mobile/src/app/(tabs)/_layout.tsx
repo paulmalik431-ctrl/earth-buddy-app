@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, Tabs, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
 import { useUserId } from '@/hooks/useAuth';
@@ -17,6 +17,10 @@ const TABS = [
   { name: 'wallet', label: 'tabs.wallet', icon: Icon.Wallet },
   { name: 'community', label: 'tabs.community', icon: Icon.Community },
 ] as const;
+
+// The Market tab only previews features that aren't live yet. On iPhone it is
+// left out (App Store guideline 2.1: no "coming soon" content); Settings takes its place.
+const SHOW_MARKET = Platform.OS !== 'ios';
 
 export default function TabsLayout() {
   const router = useRouter();
@@ -70,7 +74,7 @@ export default function TabsLayout() {
         return (
           <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
             {tab(TABS[0])}
-            {tab(TABS[1])}
+            {SHOW_MARKET ? tab(TABS[1]) : tab(TABS[2])}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={tr('tabs.prove')}
@@ -79,8 +83,20 @@ export default function TabsLayout() {
             >
               <Icon.Camera size={24} color={colors.navy} />
             </Pressable>
-            {tab(TABS[2])}
-            {tab(TABS[3])}
+            {SHOW_MARKET ? tab(TABS[2]) : tab(TABS[3])}
+            {SHOW_MARKET ? (
+              tab(TABS[3])
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={tr('settings.title')}
+                onPress={() => router.push('/settings')}
+                style={styles.tab}
+              >
+                <Icon.Settings color={colors.muted} />
+                <Text style={[styles.label, { color: colors.muted, fontFamily: fonts.bodySemi }]}>{tr('settings.title')}</Text>
+              </Pressable>
+            )}
           </View>
         );
       }}

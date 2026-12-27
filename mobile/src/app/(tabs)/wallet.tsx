@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { QuickAction } from '@/components/QuickAction';
 import { Card, Row, Screen, SectionHeader, T } from '@/components/ui';
@@ -31,7 +31,7 @@ export default function Wallet() {
       <View style={{ flexDirection: 'row' }}>
         <QuickAction primary label={t('qa.prove')} icon={<Icon.Camera />} onPress={() => router.push('/prove')} />
         <QuickAction label={t('qa.earn')} icon={<Icon.Clock />} onPress={() => router.push('/earn')} />
-        <QuickAction label={t('qa.pay')} icon={<Icon.Face />} onPress={() => router.push('/market')} />
+        {Platform.OS !== 'ios' ? <QuickAction label={t('qa.pay')} icon={<Icon.Face />} onPress={() => router.push('/market')} /> : null}
         <QuickAction label={t('qa.invite')} icon={<Icon.Community color={colors.lime} />} onPress={() => router.push('/community')} />
       </View>
 

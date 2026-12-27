@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { QuickAction } from '@/components/QuickAction';
 import { Card, Row, Screen, SectionHeader, StatusPill, T } from '@/components/ui';
@@ -50,7 +50,7 @@ export default function Home() {
         <QuickAction primary label={t('qa.prove')} icon={<Icon.Camera />} onPress={() => router.push('/prove')} />
         <QuickAction label={t('qa.earn')} icon={<Icon.Clock />} onPress={() => router.push('/earn')} />
         <QuickAction label={t('qa.wallet')} icon={<Icon.Send />} onPress={() => router.push('/wallet')} />
-        <QuickAction label={t('qa.pay')} icon={<Icon.Face />} onPress={() => router.push('/market')} />
+        {Platform.OS !== 'ios' ? <QuickAction label={t('qa.pay')} icon={<Icon.Face />} onPress={() => router.push('/market')} /> : null}
       </View>
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/earn')}>
@@ -66,7 +66,13 @@ export default function Home() {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <T v="mono" style={{ color: colors.lime, fontSize: 15, flex: 1 }}>
-              {earn.session ? `+${earn.earnedSoFar.toFixed(6)} ${cur}` : t('earn.tapToStart')}
+              {!earn.session
+                ? t('earn.tapToStart')
+                : earn.ratePerHour > 0
+                  ? `+${earn.earnedSoFar.toFixed(6)} ${cur}`
+                  : earn.finished
+                    ? t('earn.complete')
+                    : t('earn.running')}
             </T>
             <View style={styles.cta}>
               <T style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.navy }}>

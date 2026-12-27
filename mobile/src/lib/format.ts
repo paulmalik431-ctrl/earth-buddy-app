@@ -26,3 +26,11 @@ export const shortDate = (iso: string) => {
 export const seasonMonth = () => new Date().toISOString().slice(0, 7);
 
 export const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Nairobi';
+
+// A per-hour rate: 4 decimals normally; tiny rates keep 2 significant digits
+// (0.000042 stays 0.000042, never 0.0000).
+export const rate = (n: number) => {
+  const v = Number(n) || 0;
+  if (v === 0 || v >= 0.0001) return v.toFixed(4);
+  return Number(v.toPrecision(2)).toString();
+};
