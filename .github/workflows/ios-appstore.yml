@@ -1,0 +1,75 @@
+name: iOS App Store build (signed upload to TestFlight)
+
+# Same steps as the Codemagic ios-release job that produced build 98:
+# App Store signing with the API key via Codemagic CLI tools, build the .ipa, upload.
+# Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contents of the .p8 file), APPLE_TEAM_ID.
+on:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      ONESIGNAL_MODE: production
+      ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
+      ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
+      EXPO_PUBLIC_ADMOB_BANNER_IOS: ca-app-pub-8107506714333680/8575896848
+      EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ca-app-pub-8107506714333680/3211889527
+      EXPO_PUBLIC_ADMOB_APP_OPEN_IOS: ca-app-pub-8107506714333680/4977573359
+      EXPO_PUBLIC_ADMOB_REWARDED_IOS: ca-app-pub-8107506714333680/3308755119
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); echo "Using $x"; sudo xcode-select -s "$x"; xcodebuild -version
+      - name: Check secrets are present
+        run: |
+          for v in APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER APP_STORE_CONNECT_PRIVATE_KEY; do
+            [ -n "${!v}" ] || { echo "Missing secret for $v"; exit 1; }
+          done
+          echo "Secrets present"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit && npx eslint src
+      - name: Generate native iOS project
+        run: npx expo prebuild --platform ios --clean
+      - name: Set build number
+        run: |
+          n=$(tr -d '[:space:]' < release/ios-build-number); echo "Build $n"
+          plist=$(ls ios/*/Info.plist | grep -v Extension | head -1)
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $n" "$plist"
+      - name: Codemagic CLI tools
+        run: pip3 install --break-system-packages codemagic-cli-tools || pip3 install codemagic-cli-tools
+      - name: Sign, build and upload
+        working-directory: .
+        run: |
+          set -e
+          KEY="$RUNNER_TEMP/cert_key"
+          cleanup() {
+            ids=$(app-store-connect certificates list --type DISTRIBUTION --certificate-key=@file:"$KEY" --json 2>/dev/null | python3 -c "import json,sys;print(' '.join(c['id'] for c in json.load(sys.stdin)))" || true)
+            for c in $ids; do echo "Removing this build's certificate $c"; app-store-connect certificates delete "$c" || true; done
+            rm -f "$KEY"
+          }
+          trap cleanup EXIT
+          keychain initialize
+          ssh-keygen -t rsa -b 2048 -m PEM -f "$KEY" -q -N ""
+          for id in co.median.ios.dyykxlr co.median.ios.dyykxlr.OneSignalNotificationServiceExtension; do
+            app-store-connect fetch-signing-files "$id" --platform IOS --type IOS_APP_STORE --create --certificate-key=@file:"$KEY"
+          done
+          keychain add-certificates
+          xcode-project use-profiles --project "mobile/ios/*.xcodeproj"
+          ( cd mobile/ios && ws=$(ls -d *.xcworkspace | head -1) && xcode-project build-ipa --workspace "$ws" --scheme "$(basename "$ws" .xcworkspace)" )
+          ipa=$(find mobile/ios/build -name "*.ipa" | head -1)
+          echo "Uploading $ipa"
+          app-store-connect publish --path "$ipa"
