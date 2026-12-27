@@ -70,9 +70,18 @@ export const Icon = {
       <Path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
     </Svg>
   ),
-  Flame: ({ size = 16, color = colors.warning, strokeWidth = 2 }: P) => (
-    <Svg {...base(size, color, strokeWidth)}>
-      <Path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.3 1.1 1.4 2.8 2.5 2.8z" />
+  /** ECO streak mark: a flame grown from leaves. Grey when there is no streak today. */
+  Flame: ({ size = 18, active = true }: { size?: number; active?: boolean; color?: string; strokeWidth?: number }) => (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d="M12.6 2.2c3.6 3 6.4 6.9 6.4 11.3a7 7 0 0 1-14 0c0-2.7 1.4-5 3.3-6.6.1 2 1 3.6 2.4 4.4-.4-3.3.3-6.4 1.9-9.1z"
+        fill={active ? '#A5DC59' : colors.lineStrong}
+      />
+      <Path
+        d="M12 21c-2.4 0-4-1.7-4-3.9 0-2.6 2.3-4.4 4.6-6.1.3 2.2 1.6 3.4 2.6 4.6.5.6.8 1.3.8 2 0 1.9-1.7 3.4-4 3.4z"
+        fill={active ? '#32A83E' : colors.line}
+      />
+      <Path d="M12 20.2c.2-2.3.9-4.4 2.2-6.2" fill="none" stroke={active ? '#A5DC59' : colors.lineStrong} strokeWidth={0.9} strokeLinecap="round" />
     </Svg>
   ),
   Sprout: ({ size = 18, color = colors.lime, strokeWidth = 1.75 }: P) => (

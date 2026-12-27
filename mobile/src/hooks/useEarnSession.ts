@@ -31,7 +31,19 @@ async function deviceKey(uid: string) {
   return created;
 }
 
+/**
+ * Counts today for the streak. Any real activity keeps it: a Daily earn
+ * session, a proved action or follow-up (and, on the server, a friend joining
+ * through your invite). Freezes earned at milestones and from invites cover
+ * missed days automatically.
+ */
+export async function checkInToday(source: 'earn' | 'action' | 'followup') {
+  const { error } = await supabase.rpc('streak_checkin_activity', { p_timezone: timezone(), p_source: source });
+  if (error) await supabase.rpc('streak_checkin_simple', { p_timezone: timezone() });
+}
+
 type StreakStatus = {
+  streak_freezes_available?: number;
   current_streak_days?: number;
   last_mined_day_key?: string | null;
   today_day_key?: string;
@@ -68,6 +80,8 @@ export function useEarnSession() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [streak, setStreak] = useState(0);
+  const [freezes, setFreezes] = useState(0);
+  const [activeToday, setActiveToday] = useState(false);
   const userRef = useRef(userId);
   const [forUser, setForUser] = useState(userId);
   if (forUser !== userId) {
@@ -77,6 +91,8 @@ export function useEarnSession() {
     setToken(null);
     setRatePerHour(0);
     setStreak(0);
+    setFreezes(0);
+    setActiveToday(false);
     setError(null);
   }
 
@@ -140,13 +156,17 @@ export function useEarnSession() {
         setRatePerHour(0);
       }
     }
-    // Reminders on this phone: session end, and a nudge if the user doesn't come back.
-    if (userRef.current === uid) {
-      const running = active && new Date(active.ends_at).getTime() > Date.now() ? active.ends_at : null;
-      planReminders(t, running).catch(() => undefined);
-    }
     const { data: s } = await supabase.rpc('streak_status_simple', { p_timezone: timezone() });
-    if (userRef.current === uid) setStreak(liveStreak(s as StreakStatus | null));
+    if (userRef.current === uid) {
+      const st = s as StreakStatus | null;
+      setStreak(liveStreak(st));
+      setFreezes(Math.max(0, Number(st?.streak_freezes_available) || 0));
+      const today = !!st?.last_mined_day_key && st.last_mined_day_key === st.today_day_key;
+      setActiveToday(today);
+      // Reminders on this phone: session end, come back, and streak at risk.
+      const running = active && new Date(active.ends_at).getTime() > Date.now() ? active.ends_at : null;
+      planReminders(t, running, { days: liveStreak(st), activeToday: today }).catch(() => undefined);
+    }
   }, [userId, persist, callStart, t]);
 
   // Loads on open, on return to the screen, and when the signed-in user changes.
@@ -184,7 +204,7 @@ export function useEarnSession() {
       const next: 1 | 2 =
         status?.mining_day_anchor_date === today && status?.mining_session_number === 1 ? 2 : 1;
       await callStart(userId, next);
-      await supabase.rpc('streak_checkin_simple', { p_timezone: timezone() });
+      await checkInToday('earn');
       // load() also plans the session-end and come-back reminders on this phone.
       await load();
     } catch (e) {
@@ -248,6 +268,8 @@ export function useEarnSession() {
     leftSec,
     progress: session ? leftSec / lengthSec : 0,
     streak,
+    freezes,
+    activeToday,
     busy,
     error,
     start,

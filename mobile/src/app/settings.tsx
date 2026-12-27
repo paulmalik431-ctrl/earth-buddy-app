@@ -113,6 +113,7 @@ export default function Settings() {
         <SectionHeader title={t('settings.help')} />
         <Card>
           <Row title={t('settings.support')} subtitle={SUPPORT_EMAIL} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+          <Row title={t('ecoin.open')} onPress={() => router.push('/ecoin')} />
           <Row title={t('settings.privacy')} onPress={() => Linking.openURL(PRIVACY_URL)} />
           {privacyChoices ? (
             <Row title={t('settings.adChoices')} onPress={() => AdsConsent.showPrivacyOptionsForm().catch(() => {})} />

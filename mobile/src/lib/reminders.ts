@@ -17,6 +17,7 @@ type T = (key: Key, vars?: Record<string, string | number>) => string;
 const CHANNEL = 'daily-earn';
 const END_ID = 'eco-session-end';
 const BACK_ID = 'eco-come-back';
+const STREAK_ID = 'eco-streak-risk';
 const HOUR = 3600_000;
 
 let setupDone: Promise<void> | null = null;
@@ -57,7 +58,11 @@ async function scheduleAt(id: string, date: Date, title: string, body: string) {
 }
 
 /** Call whenever the session state is known: on open, after start, after collect. */
-export async function planReminders(t: T, runningEndsAtIso: string | null) {
+export async function planReminders(
+  t: T,
+  runningEndsAtIso: string | null,
+  streak?: { days: number; activeToday: boolean },
+) {
   if (Platform.OS === 'web') return;
   try {
     await setup(t);
@@ -68,6 +73,15 @@ export async function planReminders(t: T, runningEndsAtIso: string | null) {
     } else {
       await Notifications.cancelScheduledNotificationAsync(END_ID).catch(() => undefined);
       await scheduleAt(BACK_ID, new Date(Date.now() + 20 * HOUR), t('notify.backTitle'), t('notify.backBody'));
+    }
+    // Streak at risk: at 7 pm local time on a day with no activity yet.
+    await Notifications.cancelScheduledNotificationAsync(STREAK_ID).catch(() => undefined);
+    if (streak && streak.days > 0 && !streak.activeToday) {
+      const at = new Date();
+      at.setHours(19, 0, 0, 0);
+      if (at.getTime() > Date.now() + 60_000) {
+        await scheduleAt(STREAK_ID, at, t('notify.streakTitle', { n: streak.days }), t('notify.streakBody'));
+      }
     }
   } catch (e) {
     console.log(`[notify] failed ${String(e)}`);

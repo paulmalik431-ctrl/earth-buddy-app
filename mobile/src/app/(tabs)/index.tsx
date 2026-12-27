@@ -28,7 +28,7 @@ export default function Home() {
         </Pressable>
         <T v="label" style={{ fontSize: 16, flex: 1 }}>{name}</T>
         <View style={styles.chip} accessibilityLabel={t('home.streak', { n: earn.streak })}>
-          <Icon.Flame />
+          <Icon.Flame active={earn.streak > 0} />
           <T v="mono">{earn.streak}</T>
         </View>
       </View>
@@ -76,6 +76,22 @@ export default function Home() {
         ) : earn.running ? null : (
           <Button testID="earn-start" label={t('earn.startEarning')} onPress={earn.start} loading={earn.busy} />
         )}
+      </Card>
+
+      <Card style={{ padding: 16, gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Icon.Sprout />
+          <T v="label" style={{ flex: 1 }}>{t('impact.week')}</T>
+        </View>
+        <T v="caption" style={{ fontSize: 13 }}>{t('impact.weekBody')}</T>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Button label={t('impact.prove')} onPress={() => router.push('/prove')} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button kind="outline" label={t('impact.open')} onPress={() => router.push('/impact')} />
+          </View>
+        </View>
       </Card>
 
       {(wallet.followupsDue.length > 0 || wallet.pending.length > 0) && (

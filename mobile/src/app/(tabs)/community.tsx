@@ -1,6 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Icon } from '@/components/icons';
+import { useCircle } from '@/hooks/useCircle';
 import { Card, Row, Screen, SectionHeader, T } from '@/components/ui';
 import { useUserId } from '@/hooks/useAuth';
 import { useWallet } from '@/hooks/useWallet';
@@ -17,6 +19,7 @@ export default function Community() {
   const { t } = useI18n();
   const userId = useUserId();
   const wallet = useWallet(1);
+  const circle = useCircle();
   const [leaders, setLeaders] = useState<Leader[]>([]);
   const [code, setCode] = useState<string | null>(null);
   const [invited, setInvited] = useState(0);
@@ -74,6 +77,43 @@ export default function Community() {
       </View>
 
       <View>
+        <SectionHeader title={t('circle.title')} />
+        <Card>
+          {circle.friends.length === 0 ? (
+            <Row title={t('circle.empty')} last />
+          ) : (
+            circle.friends.map((f, i) => (
+              <Row
+                key={f.friend_id}
+                title={f.first_name}
+                subtitle={`${f.active_today ? t('circle.activeToday') : t('circle.notYet')}${f.is_inviter ? ` · ${t('circle.inviter')}` : ''}`}
+                right={
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                      <Icon.Flame size={16} active={f.streak_days > 0} />
+                      <T v="mono" style={{ color: colors.muted }}>{f.streak_days}</T>
+                    </View>
+                    {!f.active_today ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t('circle.nudge')} ${f.first_name}`}
+                        onPress={() => Share.share({ message: `${t('circle.nudgeMsg', { name: f.first_name })} https://www.ecotechnologiesgroup.com` })}
+                        style={styles.nudge}
+                        hitSlop={6}
+                      >
+                        <T style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.navy }}>{t('circle.nudge')}</T>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                }
+                last={i === circle.friends.length - 1}
+              />
+            ))
+          )}
+        </Card>
+      </View>
+
+      <View>
         <SectionHeader title={t('community.leaderboard')} />
         <Card>
           {leaders.length === 0 ? (
@@ -115,3 +155,7 @@ export default function Community() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  nudge: { backgroundColor: colors.lime, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+});

@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
 import { Button, Card, T } from '@/components/ui';
 import { useUserId } from '@/hooks/useAuth';
+import { checkInToday } from '@/hooks/useEarnSession';
 import { showInterstitialAtBreak } from '@/lib/ads';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -78,6 +79,8 @@ export default function Prove() {
             p_photo_hash: hash,
           });
       if (res.error) throw res.error;
+      // A proved action keeps the streak for today.
+      checkInToday(followup ? 'followup' : 'action').catch(() => undefined);
       const plantingId = followup ?? (res.data as { planting_id?: string } | null)?.planting_id;
       showInterstitialAtBreak();
       if (plantingId) router.replace({ pathname: '/action/[id]', params: { id: plantingId, submitted: '1' } });

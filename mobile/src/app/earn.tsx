@@ -28,7 +28,7 @@ export default function Earn() {
         </Pressable>
         <T v="title" style={{ flex: 1 }}>{t('earn.title')}</T>
         <View style={styles.chip} accessibilityLabel={t('home.streak', { n: earn.streak })}>
-          <Icon.Flame />
+          <Icon.Flame active={earn.streak > 0} />
           <T v="mono">{t('earn.days', { n: earn.streak })}</T>
         </View>
       </View>
@@ -89,6 +89,15 @@ export default function Earn() {
       ) : earn.running ? null : (
         <Button label={t('earn.startEarning')} onPress={earn.start} loading={earn.busy} />
       )}
+
+      <Card style={{ padding: 16, gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Icon.Flame active={earn.streak > 0} />
+          <T v="label" style={{ flex: 1 }}>{t('streak.howTitle')}</T>
+          <T v="mono" style={{ color: colors.muted, fontSize: 12 }}>{t('streak.freezes', { n: earn.freezes })}</T>
+        </View>
+        <T v="caption" style={{ fontSize: 13 }}>{t('streak.howBody')}</T>
+      </Card>
 
       <Card style={{ padding: 16, gap: 6 }}>
         <T v="label">{t('earn.howTitle')}</T>
