@@ -53,12 +53,19 @@ if not open_sub:
     must(api("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
         "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": open_sub["id"]}},
         "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}), "add version to submission")
-for attempt in range(8):
+st, items = api("GET", f"/v1/reviewSubmissions/{open_sub['id']}/items")
+for it in items.get("data", []):
+    if it["attributes"].get("state") == "REJECTED":
+        print("resolve rejected item:", api("PATCH", f"/v1/reviewSubmissionItems/{it['id']}",
+              {"data": {"type": "reviewSubmissionItems", "id": it["id"], "attributes": {"resolved": True}}})[0])
+time.sleep(20)
+for attempt in range(4):
     st, body = api("PATCH", f"/v1/reviewSubmissions/{open_sub['id']}", {"data": {"type": "reviewSubmissions", "id": open_sub["id"], "attributes": {"submitted": True}}})
     if st < 300: print("OK submit for App Review", st); break
-    print(f"attempt {attempt+1}: {st} {json.dumps(body)[:600]}")
+    print(f"attempt {attempt+1}: {st}", [e.get("detail") for e in body.get("errors", [])])
     time.sleep(60)
 else:
     st, items = api("GET", f"/v1/reviewSubmissions/{open_sub['id']}/items")
-    print("submission items:", json.dumps(items)[:1500]); sys.exit(1)
+    st, items = api("GET", f"/v1/reviewSubmissions/{open_sub['id']}/items")
+    print("submission item states:", [i["attributes"].get("state") for i in items.get("data", [])]); sys.exit(1)
 print("SUBMITTED build", want)
