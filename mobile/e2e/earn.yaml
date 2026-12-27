@@ -19,14 +19,14 @@ onFlowStart:
 - takeScreenshot: 11-earn-before
 - runFlow:
     when:
-      visible: "Start"
+      visible: "Start earning"
     commands:
-      - tapOn: "Start"
+      - tapOn: "Start earning"
 - runFlow:
     when:
-      visible: "Start session.*"
+      visible: "Collect and start next session"
     commands:
-      - tapOn: "Start session.*"
+      - tapOn: "Collect and start next session"
 - waitForAnimationToEnd:
     timeout: 15000
 - repeat:

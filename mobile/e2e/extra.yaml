@@ -13,7 +13,7 @@ onFlowStart:
     timeout: 60000
 - tapOn: "Earn"
 - extendedWaitUntil:
-    visible: "Session running"
+    visible: ".*left"
     timeout: 30000
 - takeScreenshot: 30-earn-counter-a
 - swipe:
