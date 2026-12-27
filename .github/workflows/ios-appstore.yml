@@ -72,7 +72,7 @@ jobs:
           # Sign in with Apple: turn the capability on for the app's identifier and
           # drop old App Store profiles so the new one carries the entitlement.
           bid=$(app-store-connect bundle-ids list --bundle-id-identifier co.median.ios.dyykxlr --strict-match-identifier --json | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['id'])")
-          app-store-connect bundle-ids enable-capabilities "$bid" --capability "Sign In with Apple" || echo "Capability already on"
+          python3 .github/scripts/enable_siwa.py "$bid"
           for p in $(app-store-connect bundle-ids profiles --bundle-ids "$bid" --type IOS_APP_STORE --json | python3 -c "import json,sys;print(' '.join(p['id'] for p in json.load(sys.stdin)))"); do
             echo "Replacing profile $p"; app-store-connect profiles delete "$p" || true
           done
