@@ -19,9 +19,13 @@ appId: co.median.ios.dyykxlr
 - tapOn: "Back to sign in"
 - tapOn:
     id: "email-input"
+- waitForAnimationToEnd:
+    timeout: 3000
 - inputText: ${EMAIL}
 - tapOn:
     id: "password-input"
+- waitForAnimationToEnd:
+    timeout: 3000
 - inputText: ${PASSWORD}
 # The password field and Sign in button must stay above the keyboard.
 - assertVisible:
