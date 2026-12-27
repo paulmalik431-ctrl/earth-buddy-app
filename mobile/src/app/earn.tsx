@@ -82,17 +82,12 @@ export default function Earn() {
 
       {earn.finished ? (
         <Button
-          label={t('earn.collectEarnings')}
-          onPress={async () => {
-            await earn.claim();
-            showInterstitialAtBreak(); // natural break after collecting; never before
-          }}
+          label={t('earn.collectAndNext')}
+          onPress={() => earn.collectAndStart().then((ok) => ok && showInterstitialAtBreak())}
           loading={earn.busy}
         />
-      ) : earn.running ? (
-        <Button kind="outline" label={t('earn.running')} onPress={() => undefined} disabled />
-      ) : (
-        <Button label={t('earn.startSession', { n: earn.sessionNumber ?? 1 })} onPress={earn.start} loading={earn.busy} />
+      ) : earn.running ? null : (
+        <Button label={t('earn.startEarning')} onPress={earn.start} loading={earn.busy} />
       )}
 
       <Card style={{ padding: 16, gap: 6 }}>

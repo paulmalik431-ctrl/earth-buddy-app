@@ -11,12 +11,24 @@ appId: co.median.ios.dyykxlr
       id: "email-input"
     timeout: 180000
 - takeScreenshot: 00-sign-in
+# Account recovery screen opens in the app (nothing is sent).
+- tapOn:
+    id: "forgot-link"
+- assertVisible: "Send reset code"
+- takeScreenshot: 00r-forgot
+- tapOn: "Back to sign in"
 - tapOn:
     id: "email-input"
 - inputText: ${EMAIL}
 - tapOn:
     id: "password-input"
 - inputText: ${PASSWORD}
+# The password field and Sign in button must stay above the keyboard.
+- assertVisible:
+    id: "password-input"
+- assertVisible:
+    id: "sign-in-button"
+- takeScreenshot: 00k-keyboard
 # iOS types into the secure field slowly: give it 6 s, then close the keyboard.
 - extendedWaitUntil:
     visible: "__pause__"

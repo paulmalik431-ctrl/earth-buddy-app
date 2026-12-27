@@ -31,6 +31,27 @@ async function deviceKey(uid: string) {
   return created;
 }
 
+type StreakStatus = {
+  current_streak_days?: number;
+  last_mined_day_key?: string | null;
+  today_day_key?: string;
+  is_broken?: boolean;
+};
+
+/**
+ * The streak the user actually has today. The server keeps the last stored
+ * count until the next check-in, so a user who skipped days would otherwise
+ * still see their old number. A streak only counts if the user earned today
+ * or yesterday and it is not waiting to be recovered.
+ */
+export function liveStreak(s: StreakStatus | null): number {
+  if (!s || s.is_broken || !s.last_mined_day_key || !s.today_day_key) return 0;
+  const today = Date.parse(`${s.today_day_key}T00:00:00Z`);
+  const last = Date.parse(`${s.last_mined_day_key}T00:00:00Z`);
+  const gapDays = Math.round((today - last) / 86_400_000);
+  return gapDays === 0 || gapDays === 1 ? Math.max(0, Number(s.current_streak_days) || 0) : 0;
+}
+
 /**
  * Daily earn. Sessions are started, resumed and closed by the existing
  * start_session and end_session Edge Functions, which compute and record
@@ -125,8 +146,7 @@ export function useEarnSession() {
       planReminders(t, running).catch(() => undefined);
     }
     const { data: s } = await supabase.rpc('streak_status_simple', { p_timezone: timezone() });
-    const days = Number((s as { current_streak_days?: number } | null)?.current_streak_days ?? 0);
-    if (userRef.current === uid) setStreak(days);
+    if (userRef.current === uid) setStreak(liveStreak(s as StreakStatus | null));
   }, [userId, persist, callStart, t]);
 
   // Loads on open, on return to the screen, and when the signed-in user changes.
@@ -190,6 +210,25 @@ export function useEarnSession() {
     }
   }, [userId, token, persist, load]);
 
+  /** One tap when a session has ended: collect it, then start the next one. */
+  const collectAndStart = useCallback(async () => {
+    if (!userId || !token) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { error: err } = await supabase.functions.invoke('end_session', { body: { session_token: token } });
+      if (err) throw err;
+      await persist(userId, null, 0);
+    } catch (e) {
+      setError(await functionErrorMessage(e));
+      setBusy(false);
+      return false;
+    }
+    setBusy(false);
+    await start();
+    return true;
+  }, [userId, token, persist, start]);
+
   const startedMs = session ? new Date(session.started_at).getTime() : 0;
   const endsMs = session ? new Date(session.ends_at).getTime() : 0;
   const lengthSec = session ? Math.max(1, (endsMs - startedMs) / 1000) : 12 * 3600;
@@ -213,6 +252,7 @@ export function useEarnSession() {
     error,
     start,
     claim,
+    collectAndStart,
     reload: load,
   };
 }

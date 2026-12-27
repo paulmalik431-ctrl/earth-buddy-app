@@ -3,8 +3,10 @@ import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { getLocales } from 'expo-localization';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, TextInput, View } from 'react-native';
+import { dialCodeFor } from '@/lib/dialCodes';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, T } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
@@ -16,12 +18,14 @@ WebBrowser.maybeCompleteAuthSession();
 // Email and password is how every existing ECO account signs in, and it works
 // with the backend as configured today. Other methods are switched on per
 // build once enabled in Supabase (see README).
-const AUTH_GOOGLE = process.env.EXPO_PUBLIC_AUTH_GOOGLE === '1';
+// Google on iOS would also require Sign in with Apple (App Store guideline 4.8),
+// so iOS offers phone and email until Apple sign-in is set up.
+const AUTH_GOOGLE = process.env.EXPO_PUBLIC_AUTH_GOOGLE === '1' && (Platform.OS !== 'ios' || process.env.EXPO_PUBLIC_AUTH_APPLE === '1');
 const AUTH_APPLE = process.env.EXPO_PUBLIC_AUTH_APPLE === '1';
 const AUTH_PHONE = process.env.EXPO_PUBLIC_AUTH_PHONE === '1';
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://app.ecotechnologiesgroup.com';
 
-type Mode = 'signIn' | 'signUp' | 'phone' | 'phoneCode' | 'checkEmail';
+type Mode = 'signIn' | 'signUp' | 'phone' | 'phoneCode' | 'checkEmail' | 'forgot' | 'resetCode';
 
 export default function SignIn() {
   const { t } = useI18n();
@@ -33,6 +37,24 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [appleReady, setAppleReady] = useState(false);
+  const [dial, setDial] = useState(() => dialCodeFor(getLocales()[0]?.regionCode));
+  const [newPassword, setNewPassword] = useState('');
+  const [info, setInfo] = useState<string | null>(null);
+  const [keyboardUp, setKeyboardUp] = useState(false);
+  const scroll = useRef<ScrollViewInstance | null>(null);
+
+  // Keep the field being typed in above the keyboard on every phone.
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => {
+      setKeyboardUp(true);
+      setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
+    });
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardUp(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (AUTH_APPLE && Platform.OS === 'ios') {
@@ -43,6 +65,7 @@ export default function SignIn() {
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError(null);
+    setInfo(null);
     try {
       await fn();
     } catch (e) {
@@ -68,8 +91,9 @@ export default function SignIn() {
     });
 
   const e164 = () => {
-    const digits = phone.replace(/\D/g, '').replace(/^0/, '');
-    return digits.startsWith('254') ? `+${digits}` : `+254${digits}`;
+    const code = dial.replace(/\D/g, '');
+    const digits = phone.replace(/\D/g, '').replace(/^0+/, '');
+    return digits.startsWith(code) && digits.length > 9 ? `+${digits}` : `+${code}${digits}`;
   };
 
   const sendPhoneCode = () =>
@@ -127,7 +151,25 @@ export default function SignIn() {
       }
     });
 
-  const forgot = () => Linking.openURL(`${WEB_URL}/forgot-password`);
+  // Account recovery inside the app: a 6-digit code by email, then a new password.
+  const sendReset = () =>
+    run(async () => {
+      const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: Linking.createURL('reset'),
+      });
+      if (err) throw err;
+      setCode('');
+      setNewPassword('');
+      setMode('resetCode');
+    });
+
+  const confirmReset = () =>
+    run(async () => {
+      const { error: err } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'recovery' });
+      if (err) throw err;
+      const { error: upErr } = await supabase.auth.updateUser({ password: newPassword });
+      if (upErr) throw upErr;
+    });
 
   const emailOk = /.+@.+\..+/.test(email.trim());
   const subtitle =
@@ -137,15 +179,24 @@ export default function SignIn() {
         ? t('auth.subCode')
         : mode === 'checkEmail'
           ? t('auth.subCheck')
-          : t('auth.subSignIn');
+          : mode === 'forgot'
+            ? t('auth.subForgot')
+            : mode === 'resetCode'
+              ? t('auth.subResetCode')
+              : t('auth.subSignIn');
 
   return (
     <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-          <View style={styles.top}>
-            <Image source={require('@/assets/images/eco-mark.png')} style={{ width: 72, height: 72 }} accessibilityLabel="ECO" />
-            <T v="title" style={{ fontSize: 28 }}>ECO App</T>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <ScrollView
+          ref={scroll}
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+        >
+          <View style={[styles.top, keyboardUp && styles.topSmall]}>
+            {!keyboardUp && <Image source={require('@/assets/images/eco-mark.png')} style={{ width: 72, height: 72 }} accessibilityLabel="ECO" />}
+            <T v="title" style={{ fontSize: keyboardUp ? 22 : 28 }}>ECO App</T>
             <T v="caption" style={{ fontSize: 15 }}>{subtitle}</T>
           </View>
 
@@ -180,7 +231,7 @@ export default function SignIn() {
                 {mode === 'signIn' ? (
                   <>
                     <Button testID="sign-in-button" label={t('auth.signIn')} onPress={signIn} loading={busy} disabled={!emailOk || password.length < 6} />
-                    <Pressable accessibilityRole="link" onPress={forgot} hitSlop={8}>
+                    <Pressable accessibilityRole="link" testID="forgot-link" onPress={() => { setError(null); setMode('forgot'); }} hitSlop={8}>
                       <T v="caption" style={{ textAlign: 'center', color: colors.lime }}>{t('auth.forgot')}</T>
                     </Pressable>
                     <Button kind="outline" label={t('auth.createAccount')} onPress={() => setMode('signUp')} disabled={busy} />
@@ -206,14 +257,18 @@ export default function SignIn() {
             {mode === 'phone' && (
               <>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <View style={[styles.input, { justifyContent: 'center', paddingHorizontal: 12 }]}>
-                    <T v="mono" style={{ fontSize: 15 }}>+254</T>
-                  </View>
+                  <TextInput
+                    accessibilityLabel={t('auth.countryCode')}
+                    value={dial}
+                    onChangeText={(v) => setDial(`+${v.replace(/\D/g, '').slice(0, 4)}`)}
+                    keyboardType="phone-pad"
+                    style={[styles.input, { width: 84, textAlign: 'center' }]}
+                  />
                   <TextInput
                     accessibilityLabel={t('auth.phone')}
                     value={phone}
                     onChangeText={setPhone}
-                    placeholder="7XX XXX XXX"
+                    placeholder={t('auth.phonePlaceholder')}
                     placeholderTextColor={colors.lineStrong}
                     keyboardType="phone-pad"
                     autoComplete="tel"
@@ -243,6 +298,57 @@ export default function SignIn() {
               </>
             )}
 
+            {mode === 'forgot' && (
+              <>
+                <TextInput
+                  accessibilityLabel={t('auth.email')}
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder={t('auth.email')}
+                  placeholderTextColor={colors.lineStrong}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  style={styles.input}
+                />
+                <Button label={t('auth.sendResetCode')} onPress={sendReset} loading={busy} disabled={!emailOk} />
+                <Button kind="text" label={t('auth.backToSignIn')} onPress={() => setMode('signIn')} disabled={busy} />
+              </>
+            )}
+
+            {mode === 'resetCode' && (
+              <>
+                <T v="caption" style={{ textAlign: 'center' }}>{t('auth.resetSent', { email: email.trim() })}</T>
+                <TextInput
+                  accessibilityLabel={t('auth.code')}
+                  value={code}
+                  onChangeText={setCode}
+                  placeholder="123456"
+                  placeholderTextColor={colors.lineStrong}
+                  keyboardType="number-pad"
+                  autoComplete="one-time-code"
+                  textContentType="oneTimeCode"
+                  maxLength={6}
+                  style={[styles.input, { textAlign: 'center', letterSpacing: 8, fontSize: 20 }]}
+                />
+                <TextInput
+                  accessibilityLabel={t('auth.passwordNew')}
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  placeholder={t('auth.passwordNew')}
+                  placeholderTextColor={colors.lineStrong}
+                  secureTextEntry
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  style={styles.input}
+                />
+                <Button label={t('auth.savePassword')} onPress={confirmReset} loading={busy} disabled={code.trim().length < 6 || newPassword.length < 8} />
+                <Button kind="text" label={t('auth.resendCode')} onPress={sendReset} disabled={busy} />
+              </>
+            )}
+
+            {info ? <T v="caption" style={{ color: colors.success, textAlign: 'center' }}>{info}</T> : null}
             {error ? <T v="caption" style={{ color: colors.danger, textAlign: 'center' }}>{error}</T> : null}
 
             {(mode === 'signIn' || mode === 'signUp') && (AUTH_GOOGLE || appleReady || AUTH_PHONE) && (
@@ -261,8 +367,8 @@ export default function SignIn() {
                     onPress={apple}
                   />
                 )}
-                {AUTH_GOOGLE && <Button kind="outline" label={t('auth.google')} onPress={google} disabled={busy} />}
-                {AUTH_PHONE && <Button kind="outline" label={t('auth.phoneBtn')} onPress={() => setMode('phone')} disabled={busy} />}
+                {AUTH_GOOGLE && <Button kind="outline" testID="google-button" label={t('auth.google')} onPress={google} disabled={busy} />}
+                {AUTH_PHONE && <Button kind="outline" testID="phone-button" label={t('auth.phoneBtn')} onPress={() => setMode('phone')} disabled={busy} />}
               </>
             )}
           </View>
@@ -281,6 +387,7 @@ export default function SignIn() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   top: { flex: 1, minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  topSmall: { flex: 0, minHeight: 0, paddingTop: 16, paddingBottom: 16 },
   input: {
     height: 52,
     borderRadius: radius.md,

@@ -46,6 +46,8 @@ function Gate() {
   useEffect(() => {
     if (loading) return;
     const inAuth = segments[0] === 'sign-in';
+    // The reset-password link signs the user in on its own screen.
+    if (segments[0] === 'reset' || segments[0] === 'auth-callback') return;
     if (!session && !inAuth) router.replace('/sign-in');
     else if (session && inAuth) router.replace('/');
   }, [session, loading, segments, router]);
@@ -61,6 +63,8 @@ function Gate() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.navy } }}>
       <Stack.Screen name="sign-in" />
+      <Stack.Screen name="reset" />
+      <Stack.Screen name="auth-callback" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="earn" />
       <Stack.Screen name="prove" options={{ presentation: 'fullScreenModal' }} />

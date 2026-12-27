@@ -2,14 +2,14 @@ import { useRouter } from 'expo-router';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { QuickAction } from '@/components/QuickAction';
-import { Card, Row, Screen, SectionHeader, StatusPill, T } from '@/components/ui';
+import { Button, Card, Row, Screen, SectionHeader, StatusPill, T } from '@/components/ui';
 import { useEarnSession } from '@/hooks/useEarnSession';
 import { useProfile } from '@/hooks/useProfile';
 import { ledgerKey, useWallet } from '@/hooks/useWallet';
-import { Banner } from '@/lib/ads';
+import { Banner, showInterstitialAtBreak } from '@/lib/ads';
 import { ecoin, hms, shortDate } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { colors, fonts } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 
 export default function Home() {
   const router = useRouter();
@@ -53,35 +53,30 @@ export default function Home() {
         {Platform.OS !== 'ios' ? <QuickAction label={t('qa.pay')} icon={<Icon.Face />} onPress={() => router.push('/market')} /> : null}
       </View>
 
-      <Pressable accessibilityRole="button" onPress={() => router.push('/earn')}>
-        <Card style={{ padding: 16, gap: 10 }}>
+      <Card style={{ padding: 16, gap: 12 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('earn.title')} onPress={() => router.push('/earn')} style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <T v="label" style={{ flex: 1 }}>{t('earn.title')}</T>
             <T v="mono" style={{ color: colors.muted, fontSize: 12 }}>
-              {earn.running ? t('earn.left', { time: hms(earn.leftSec) }) : earn.finished ? t('earn.ready') : t('earn.notStarted')}
+              {earn.running ? t('earn.left', { time: hms(earn.leftSec) }) : earn.finished ? t('earn.ready') : t('earn.twoSessions')}
             </T>
           </View>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${Math.round(earn.progress * 100)}%` }]} />
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <T v="mono" style={{ color: colors.lime, fontSize: 15, flex: 1 }}>
-              {!earn.session
-                ? t('earn.tapToStart')
-                : earn.ratePerHour > 0
-                  ? `+${earn.earnedSoFar.toFixed(6)} ${cur}`
-                  : earn.finished
-                    ? t('earn.complete')
-                    : t('earn.running')}
-            </T>
-            <View style={styles.cta}>
-              <T style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.navy }}>
-                {earn.running ? t('earn.open') : earn.finished ? t('earn.collect') : t('earn.start')}
-              </T>
+          {earn.session ? (
+            <View style={styles.track}>
+              <View style={[styles.fill, { width: `${Math.round((1 - earn.progress) * 100)}%` }]} />
             </View>
-          </View>
-        </Card>
-      </Pressable>
+          ) : null}
+          {earn.running && earn.ratePerHour > 0 ? (
+            <T v="mono" style={{ color: colors.lime, fontSize: 15 }}>{`+${earn.earnedSoFar.toFixed(6)} ${cur}`}</T>
+          ) : null}
+        </Pressable>
+        {earn.error ? <T v="caption" style={{ color: colors.danger }}>{earn.error}</T> : null}
+        {earn.finished ? (
+          <Button testID="earn-collect-next" label={t('earn.collectAndNext')} onPress={() => earn.collectAndStart().then((ok) => ok && showInterstitialAtBreak())} loading={earn.busy} />
+        ) : earn.running ? null : (
+          <Button testID="earn-start" label={t('earn.startEarning')} onPress={earn.start} loading={earn.busy} />
+        )}
+      </Card>
 
       {(wallet.followupsDue.length > 0 || wallet.pending.length > 0) && (
         <View>
@@ -161,5 +156,4 @@ const styles = StyleSheet.create({
   },
   track: { height: 6, borderRadius: 999, backgroundColor: colors.line },
   fill: { height: 6, borderRadius: 999, backgroundColor: colors.lime },
-  cta: { backgroundColor: colors.lime, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
 });
