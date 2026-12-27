@@ -1,0 +1,23 @@
+name: iOS App Store status / submit (API, no Mac needed)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: status or submit
+        default: status
+      build:
+        description: build number to submit
+        default: '103'
+
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    env:
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pyjwt cryptography
+      - run: python3 .github/scripts/asc_release.py "${{ inputs.mode }}" "${{ inputs.build }}"

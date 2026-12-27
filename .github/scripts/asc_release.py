@@ -1,0 +1,57 @@
+"""App Store Connect release helper.
+status: print version 3.0.0, its build, recent builds and review submissions.
+submit: attach the given build to 3.0.0 and (re)submit it for App Review."""
+import json, os, sys, time, urllib.request, urllib.error
+import jwt
+
+APP = "6758142686"; VERSION = "3.0.0"
+mode = sys.argv[1]; want = sys.argv[2] if len(sys.argv) > 2 else None
+key = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"]
+tok = jwt.encode({"iss": os.environ["APP_STORE_CONNECT_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1100,
+                  "aud": "appstoreconnect-v1"}, key, algorithm="ES256",
+                 headers={"kid": os.environ["APP_STORE_CONNECT_KEY_IDENTIFIER"], "typ": "JWT"})
+B = "https://api.appstoreconnect.apple.com"
+
+def api(method, path, body=None):
+    req = urllib.request.Request(B + path, method=method, data=json.dumps(body).encode() if body else None,
+                                 headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req) as r:
+            raw = r.read(); return r.status, (json.loads(raw) if raw else {})
+    except urllib.error.HTTPError as e:
+        raw = e.read(); return e.code, (json.loads(raw) if raw else {})
+
+def must(res, what):
+    st, body = res
+    if st >= 300: print(f"FAILED {what}: {st} {json.dumps(body)[:900]}"); sys.exit(1)
+    print(f"OK {what} ({st})"); return body
+
+v = must(api("GET", f"/v1/apps/{APP}/appStoreVersions?filter[platform]=IOS&filter[versionString]={VERSION}&include=build"), "find version")
+ver = v["data"][0]; vid = ver["id"]
+print("version", VERSION, "state:", ver["attributes"].get("appStoreState"), ver["attributes"].get("appVersionState"))
+cur = [i for i in v.get("included", []) if i["type"] == "builds"]
+print("attached build:", cur[0]["attributes"]["version"] if cur else None)
+b = must(api("GET", f"/v1/builds?filter[app]={APP}&sort=-uploadedDate&limit=6&fields[builds]=version,processingState,usesNonExemptEncryption,uploadedDate"), "list builds")
+for x in b["data"]:
+    a = x["attributes"]; print("  build", a["version"], a["processingState"], "encryption:", a.get("usesNonExemptEncryption"), a["uploadedDate"])
+subs = must(api("GET", f"/v1/apps/{APP}/reviewSubmissions?filter[platform]=IOS&limit=5"), "list submissions")
+for s in subs["data"]:
+    print("  submission", s["id"], s["attributes"].get("state"), s["attributes"].get("submittedDate"))
+
+if mode != "submit":
+    sys.exit(0)
+build = next((x for x in b["data"] if x["attributes"]["version"] == want), None)
+if not build: print("build", want, "not found"); sys.exit(1)
+if build["attributes"]["processingState"] != "VALID": print("build", want, "still", build["attributes"]["processingState"]); sys.exit(2)
+if build["attributes"].get("usesNonExemptEncryption") is None:
+    must(api("PATCH", f"/v1/builds/{build['id']}", {"data": {"type": "builds", "id": build["id"], "attributes": {"usesNonExemptEncryption": False}}}), "export compliance: no non-exempt encryption")
+must(api("PATCH", f"/v1/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": build["id"]}}), f"attach build {want} to {VERSION}")
+open_sub = next((s for s in subs["data"] if s["attributes"].get("state") in ("UNRESOLVED_ISSUES", "READY_FOR_REVIEW")), None)
+if not open_sub:
+    open_sub = must(api("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+        "relationships": {"app": {"data": {"type": "apps", "id": APP}}}}}), "create submission")["data"]
+    must(api("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+        "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": open_sub["id"]}},
+        "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}), "add version to submission")
+must(api("PATCH", f"/v1/reviewSubmissions/{open_sub['id']}", {"data": {"type": "reviewSubmissions", "id": open_sub["id"], "attributes": {"submitted": True}}}), "submit for App Review")
+print("SUBMITTED build", want)
