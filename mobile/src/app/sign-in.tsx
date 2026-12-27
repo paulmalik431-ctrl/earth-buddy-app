@@ -4,8 +4,8 @@ import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { getLocales } from 'expo-localization';
-import { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { dialCodeFor } from '@/lib/dialCodes';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, T } from '@/components/ui';
@@ -40,21 +40,6 @@ export default function SignIn() {
   const [dial, setDial] = useState(() => dialCodeFor(getLocales()[0]?.regionCode));
   const [newPassword, setNewPassword] = useState('');
   const [info, setInfo] = useState<string | null>(null);
-  const [keyboardUp, setKeyboardUp] = useState(false);
-  const scroll = useRef<ScrollViewInstance | null>(null);
-
-  // Keep the field being typed in above the keyboard on every phone.
-  useEffect(() => {
-    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => {
-      setKeyboardUp(true);
-      setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
-    });
-    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardUp(false));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
 
   useEffect(() => {
     if (AUTH_APPLE && Platform.OS === 'ios') {
@@ -189,14 +174,12 @@ export default function SignIn() {
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView
-          ref={scroll}
           contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 }}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
         >
-          <View style={[styles.top, keyboardUp && styles.topSmall]}>
-            {!keyboardUp && <Image source={require('@/assets/images/eco-mark.png')} style={{ width: 72, height: 72 }} accessibilityLabel="ECO" />}
-            <T v="title" style={{ fontSize: keyboardUp ? 22 : 28 }}>ECO App</T>
+          <View style={styles.top}>
+            <Image source={require('@/assets/images/eco-mark.png')} style={{ width: 64, height: 64 }} accessibilityLabel="ECO" />
+            <T v="title" style={{ fontSize: 28 }}>ECO App</T>
             <T v="caption" style={{ fontSize: 15 }}>{subtitle}</T>
           </View>
 
@@ -206,7 +189,7 @@ export default function SignIn() {
                 <TextInput
                   accessibilityLabel={t('auth.email')}
                   testID="email-input"
-                  value={email}
+                  defaultValue={email}
                   onChangeText={setEmail}
                   placeholder={t('auth.email')}
                   placeholderTextColor={colors.lineStrong}
@@ -219,7 +202,7 @@ export default function SignIn() {
                 <TextInput
                   accessibilityLabel={t('auth.password')}
                   testID="password-input"
-                  value={password}
+                  defaultValue={password}
                   onChangeText={setPassword}
                   placeholder={mode === 'signUp' ? t('auth.passwordNew') : t('auth.password')}
                   placeholderTextColor={colors.lineStrong}
@@ -302,7 +285,7 @@ export default function SignIn() {
               <>
                 <TextInput
                   accessibilityLabel={t('auth.email')}
-                  value={email}
+                  defaultValue={email}
                   onChangeText={setEmail}
                   placeholder={t('auth.email')}
                   placeholderTextColor={colors.lineStrong}
@@ -386,8 +369,7 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
-  top: { flex: 1, minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  topSmall: { flex: 0, minHeight: 0, paddingTop: 16, paddingBottom: 16 },
+  top: { flex: 1, minHeight: 150, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16 },
   input: {
     height: 52,
     borderRadius: radius.md,
