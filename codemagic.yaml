@@ -147,20 +147,28 @@ workflows:
     scripts:
       - name: Check the test account signs in (server only)
         script: |
-          code=$(python3 - <<'PY'
+          python3 - <<'PY'
           import json, os, urllib.request
-          req = urllib.request.Request(
-              "https://wihlzxhvqjjacictzzjb.supabase.co/auth/v1/token?grant_type=password",
-              data=json.dumps({"email": os.environ["E2E_EMAIL"], "password": os.environ["E2E_PASSWORD"]}).encode(),
-              headers={"apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpaGx6eGh2cWpqYWNpY3R6empiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI2NTk3NzAsImV4cCI6MjA2ODIzNTc3MH0.9GncxRl-8V2piMSnxgTS5XOMJn5Q5dIknGNWiUAdhco", "Content-Type": "application/json"})
-          try:
-              print(urllib.request.urlopen(req, timeout=20).status)
-          except urllib.error.HTTPError as e:
-              print(e.code)
+          def login(email, pw):
+              req = urllib.request.Request(
+                  "https://wihlzxhvqjjacictzzjb.supabase.co/auth/v1/token?grant_type=password",
+                  data=json.dumps({"email": email, "password": pw}).encode(),
+                  headers={"apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpaGx6eGh2cWpqYWNpY3R6empiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI2NTk3NzAsImV4cCI6MjA2ODIzNTc3MH0.9GncxRl-8V2piMSnxgTS5XOMJn5Q5dIknGNWiUAdhco", "Content-Type": "application/json"})
+              try:
+                  return urllib.request.urlopen(req, timeout=20).status, ""
+              except urllib.error.HTTPError as e:
+                  body = e.read().decode(errors="replace")
+                  try:
+                      j = json.loads(body); msg = j.get("error_code") or j.get("error") or ""
+                      msg = f"{msg}: {j.get('msg') or j.get('error_description') or ''}"
+                  except Exception:
+                      msg = body[:120]
+                  return e.code, msg
+          e, p = os.environ.get("E2E_EMAIL", ""), os.environ.get("E2E_PASSWORD", "")
+          print("email has spaces/newlines around it:", e != e.strip(), "| password has spaces/newlines around it:", p != p.strip())
+          print("as saved      ->", *login(e, p))
+          print("trimmed       ->", *login(e.strip(), p.strip()))
           PY
-          )
-          echo "TEST ACCOUNT LOGIN HTTP $code (200 = the saved email and password are right)"
-          echo "E2E password length: ${#E2E_PASSWORD}"
       - name: Boot a 6.9-inch iPhone simulator
         script: |
           DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];r=[x for k,v in d.items() if 'iOS' in k for x in v if 'Pro Max' in x['name']];print(r[-1]['udid'])")
@@ -215,6 +223,39 @@ workflows:
     artifacts:
       - shots/*.png
       - simbuild.log
+
+  creds-check:
+    name: Test account login check (1 minute)
+    instance_type: mac_mini_m2
+    max_build_duration: 5
+    environment:
+      groups:
+        - e2e
+    scripts:
+      - name: Check the test account signs in (server only)
+        script: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          def login(email, pw):
+              req = urllib.request.Request(
+                  "https://wihlzxhvqjjacictzzjb.supabase.co/auth/v1/token?grant_type=password",
+                  data=json.dumps({"email": email, "password": pw}).encode(),
+                  headers={"apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpaGx6eGh2cWpqYWNpY3R6empiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI2NTk3NzAsImV4cCI6MjA2ODIzNTc3MH0.9GncxRl-8V2piMSnxgTS5XOMJn5Q5dIknGNWiUAdhco", "Content-Type": "application/json"})
+              try:
+                  return urllib.request.urlopen(req, timeout=20).status, ""
+              except urllib.error.HTTPError as e:
+                  body = e.read().decode(errors="replace")
+                  try:
+                      j = json.loads(body); msg = j.get("error_code") or j.get("error") or ""
+                      msg = f"{msg}: {j.get('msg') or j.get('error_description') or ''}"
+                  except Exception:
+                      msg = body[:120]
+                  return e.code, msg
+          e, p = os.environ.get("E2E_EMAIL", ""), os.environ.get("E2E_PASSWORD", "")
+          print("email has spaces/newlines around it:", e != e.strip(), "| password has spaces/newlines around it:", p != p.strip())
+          print("as saved      ->", *login(e, p))
+          print("trimmed       ->", *login(e.strip(), p.strip()))
+          PY
 
   android-e2e:
     name: Android emulator end-to-end test
