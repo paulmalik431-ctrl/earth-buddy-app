@@ -20,6 +20,8 @@ jobs:
       ONESIGNAL_MODE: production
       ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
       ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
+      EXPO_PUBLIC_AUTH_APPLE: '1'
+      EXPO_PUBLIC_AUTH_GOOGLE: '1'
       EXPO_PUBLIC_ADMOB_BANNER_IOS: ca-app-pub-8107506714333680/8575896848
       EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ca-app-pub-8107506714333680/3211889527
       EXPO_PUBLIC_ADMOB_APP_OPEN_IOS: ca-app-pub-8107506714333680/4977573359
@@ -67,6 +69,13 @@ jobs:
           trap cleanup EXIT
           keychain initialize
           ssh-keygen -t rsa -b 2048 -m PEM -f "$KEY" -q -N ""
+          # Sign in with Apple: turn the capability on for the app's identifier and
+          # drop old App Store profiles so the new one carries the entitlement.
+          bid=$(app-store-connect bundle-ids list --bundle-id-identifier co.median.ios.dyykxlr --strict-match-identifier --json | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['id'])")
+          app-store-connect bundle-ids enable-capabilities "$bid" --capability "Sign In with Apple" || echo "Capability already on"
+          for p in $(app-store-connect bundle-ids profiles --bundle-ids "$bid" --type IOS_APP_STORE --json | python3 -c "import json,sys;print(' '.join(p['id'] for p in json.load(sys.stdin)))"); do
+            echo "Replacing profile $p"; app-store-connect profiles delete "$p" || true
+          done
           for id in co.median.ios.dyykxlr co.median.ios.dyykxlr.OneSignalNotificationServiceExtension; do
             app-store-connect fetch-signing-files "$id" --platform IOS --type IOS_APP_STORE --create --certificate-key=@file:"$KEY"
           done
