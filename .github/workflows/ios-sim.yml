@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15]
+        os: [macos-26]  # macOS 15 Xcode (26.3) cannot compile Expo SDK 58
     runs-on: ${{ matrix.os }}
     timeout-minutes: 80
     env:

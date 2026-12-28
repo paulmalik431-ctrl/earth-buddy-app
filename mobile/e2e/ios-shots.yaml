@@ -10,6 +10,16 @@ appId: co.median.ios.dyykxlr
     visible:
       id: "email-input"
     timeout: 180000
+# Apple's ad-tracking prompt (App Tracking Transparency) can appear a moment after launch.
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Ask App Not to Track"
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: "Ask App Not to Track"
+    optional: true
 - takeScreenshot: 00-sign-in
 # Account recovery screen opens in the app (nothing is sent).
 - tapOn:
