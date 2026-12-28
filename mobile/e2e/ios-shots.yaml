@@ -20,10 +20,16 @@ appId: co.median.ios.dyykxlr
 - tapOn:
     text: "Ask App Not to Track"
     optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: 00-sign-in
 # Account recovery screen opens in the app (nothing is sent).
 - tapOn:
     id: "forgot-link"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "Send reset code"
+    timeout: 10000
 - assertVisible: "Send reset code"
 - takeScreenshot: 00r-forgot
 - tapOn: "Back to sign in"

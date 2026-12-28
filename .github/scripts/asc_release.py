@@ -28,7 +28,7 @@ def must(res, what):
 
 v = must(api("GET", f"/v1/apps/{APP}/appStoreVersions?filter[platform]=IOS&filter[versionString]={VERSION}&include=build"), "find version")
 ver = v["data"][0]; vid = ver["id"]
-print("version", VERSION, "state:", ver["attributes"].get("appStoreState"), ver["attributes"].get("appVersionState"))
+print("version", VERSION, "state:", ver["attributes"].get("appStoreState"), ver["attributes"].get("appVersionState"), "release:", ver["attributes"].get("releaseType"))
 cur = [i for i in v.get("included", []) if i["type"] == "builds"]
 print("attached build:", cur[0]["attributes"]["version"] if cur else None)
 b = must(api("GET", f"/v1/builds?filter[app]={APP}&sort=-uploadedDate&limit=6&fields[builds]=version,processingState,usesNonExemptEncryption,uploadedDate"), "list builds")
