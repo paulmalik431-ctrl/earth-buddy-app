@@ -112,14 +112,23 @@ appId: co.median.ios.dyykxlr
 - tapOn:
     text: "Ask App Not to Track"
     optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+# A tap that lands as a system prompt closes can open "Your impact": step back.
+- runFlow:
+    when:
+      visible: "Your impact"
+    commands:
+      - tapOn: "Back"
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Wallet"
     timeout: 60000
 - runFlow:
     when:
-      visible: "Start"
+      visible: "Start earning"
     commands:
-      - tapOn: "Start"
+      - tapOn: "Start earning"
 - waitForAnimationToEnd:
     timeout: 20000
 - tapOn:
