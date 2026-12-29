@@ -38,6 +38,19 @@ subs = must(api("GET", f"/v1/apps/{APP}/reviewSubmissions?filter[platform]=IOS&l
 for s in subs["data"]:
     print("  submission", s["id"], s["attributes"].get("state"), s["attributes"].get("submittedDate"))
 
+if mode == "fix-urls":
+    NEW_PRIVACY = "https://www.ecotechnologiesgroup.com/privacy-policy/"
+    st, infos = api("GET", f"/v1/apps/{APP}/appInfos")
+    for inf in infos.get("data", []):
+        st, il = api("GET", f"/v1/appInfos/{inf['id']}/appInfoLocalizations")
+        for x in il.get("data", []):
+            st, body = api("PATCH", f"/v1/appInfoLocalizations/{x['id']}", {"data": {"type": "appInfoLocalizations", "id": x["id"], "attributes": {"privacyPolicyUrl": NEW_PRIVACY}}})
+            print("privacy url", inf["attributes"].get("appStoreState"), st, [e.get("detail") for e in body.get("errors", [])])
+    st, loc = api("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")
+    for l in loc.get("data", []):
+        st, body = api("PATCH", f"/v1/appStoreVersionLocalizations/{l['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": l["id"], "attributes": {"marketingUrl": "https://www.ecotechnologiesgroup.com/eco-app/", "supportUrl": "https://www.ecotechnologiesgroup.com/support/"}}})
+        print("support/marketing urls", st, [e.get("detail") for e in body.get("errors", [])])
+    sys.exit(0)
 if mode == "audit":
     # Public listing text only (no review notes or demo account).
     st, loc = api("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")
