@@ -50,6 +50,13 @@ if mode == "fix-urls":
     for l in loc.get("data", []):
         st, body = api("PATCH", f"/v1/appStoreVersionLocalizations/{l['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": l["id"], "attributes": {"marketingUrl": "https://www.ecotechnologiesgroup.com/eco-app/", "supportUrl": "https://www.ecotechnologiesgroup.com/support/"}}})
         print("support/marketing urls", st, [e.get("detail") for e in body.get("errors", [])])
+        d = l["attributes"].get("description") or ""
+        nd = d.replace(" Earnings come from ECO's ad-revenue pool, so the rate can change.", " The earning rate can change.")
+        if nd != d:
+            st, body = api("PATCH", f"/v1/appStoreVersionLocalizations/{l['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": l["id"], "attributes": {"description": nd}}})
+            print("description", st, [e.get("detail") for e in body.get("errors", [])])
+        else:
+            print("description unchanged")
     sys.exit(0)
 if mode == "audit":
     # Public listing text only (no review notes or demo account).
