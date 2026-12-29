@@ -37,7 +37,7 @@ def stores(extra_class=""):
 </div>"""
 
 
-def page(path, title, description, body, *, legal=False):
+def page(path, title, description, body, *, legal=False, ld=None):
     nav = "".join(
         f'<a href="{href}"{" aria-current=\"page\"" if href == path else ""}>{label}</a>' for href, label in NAV
     )
@@ -53,6 +53,7 @@ def page(path, title, description, body, *, legal=False):
 <link rel="canonical" href="{canonical}">
 <meta name="theme-color" content="#010a1c">
 <meta property="og:type" content="website">
+<meta property="og:locale" content="en_KE">
 <meta property="og:site_name" content="ECO Technologies">
 <meta property="og:title" content="{html.escape(full_title)}">
 <meta property="og:description" content="{html.escape(description)}">
@@ -63,7 +64,9 @@ def page(path, title, description, body, *, legal=False):
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 {FONTS}
+{"<link rel=\"preload\" as=\"image\" href=\"/img/shot-impact.webp\">" if path == "/" else ""}
 <link rel="stylesheet" href="/site.css">
+{ld_tags(path, title, description, ld)}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -105,6 +108,54 @@ def page(path, title, description, body, *, legal=False):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(doc, encoding="utf-8")
 
+
+import json
+
+ORG = {
+    "@type": "Organization", "@id": SITE + "/#org", "name": "ECO Technologies", "alternateName": "ECO",
+    "legalName": "Grade AI Limited", "url": SITE + "/", "logo": SITE + "/img/eco-mark.png", "email": EMAIL,
+    "telephone": "+254721285697", "foundingDate": "2023-10",
+    "address": {"@type": "PostalAddress", "addressLocality": "Kileleshwa, Nairobi", "addressCountry": "KE"},
+    "areaServed": ["KE", "TZ"],
+    "founder": {"@type": "Person", "name": "Miskel Raphael Guya", "jobTitle": "Founder and CEO", "sameAs": ["https://www.linkedin.com/in/miskelguya"]},
+}
+APP_LD = {
+    "@type": "MobileApplication", "@id": SITE + "/#app", "name": "ECO App", "operatingSystem": "iOS, Android",
+    "applicationCategory": "LifestyleApplication", "url": SITE + "/eco-app/", "publisher": {"@id": SITE + "/#org"},
+    "description": "Prove the trees you plant with a photo and location, earn ECOIN every day with Daily earn, and keep a streak with friends.",
+    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+    "installUrl": [PLAY, APPSTORE], "inLanguage": ["en", "sw", "fr", "pt", "es", "de", "ar", "zh", "it", "nl"],
+}
+
+
+def faq_ld(pairs):
+    return {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in pairs]}
+
+
+def ld_tags(path, title, description, extra):
+    graph = [ORG, {"@type": "WebSite", "@id": SITE + "/#site", "url": SITE + "/", "name": "ECO Technologies", "publisher": {"@id": SITE + "/#org"}, "inLanguage": "en"},
+             {"@type": "WebPage", "@id": SITE + path + "#page", "url": SITE + path, "name": title, "description": description, "isPartOf": {"@id": SITE + "/#site"}}]
+    if path != "/":
+        graph.append({"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 2, "name": title.split(" · ")[0], "item": SITE + path}]})
+    graph += extra or []
+    return '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False) + "</script>"
+
+
+APP_FAQ = [
+    ("Is ECO App free?", "Yes. ECO App is free on the App Store and Google Play, and supported by ads."),
+    ("How do I sign in to ECO App?", "With Apple on iPhone, Google, or email and password. If you forget your password, the app emails you a 6-digit code to set a new one."),
+    ("Why does ECO App need my camera and location?", "Only when you prove a tree: the camera photographs it, and your location confirms where it was planted."),
+    ("Are ECO App ads connected to rewards?", "No. Watching an ad can unlock a profile badge, which is for show only and never changes your earnings."),
+    ("How do I delete my ECO account?", "In the app, open Settings, then Delete my account. You can also ask by email at " + EMAIL + "."),
+]
+SUPPORT_FAQ = [
+    ("How do I earn with Daily earn?", "On the Home screen, tap Start earning. Each session runs for 12 hours, two a day. When a session ends, tap Collect and start next session."),
+    ("How does the ECO App streak work?", "A Daily earn session, a proved climate action, or a friend joining with your invite keeps your streak for the day. Freezes earned at 7, 30 and 100 days and for each friend who joins cover a missed day; you can hold up to three."),
+    ("How do I prove a tree in ECO App?", "Tap Prove an action, allow camera and location, and photograph the planted seedling in daylight with the soil visible. After 30 days, take a follow-up photo from the same spot."),
+    ("Can I withdraw ECOIN?", "Not today. ECOIN has no cash value and cannot be withdrawn, sold or exchanged. Withdrawals are planned only once ECO holds the required licence."),
+]
 
 # ---------------------------------------------------------------- Home
 HOME = f"""
@@ -654,15 +705,15 @@ def main():
     if DIST.exists():
         shutil.rmtree(DIST)
     shutil.copytree(ROOT / "static", DIST)
-    page("/", "ECO: plant a tree, prove it, get rewarded", "ECO App turns climate action into a daily habit: prove the trees you plant with your phone, earn every day with Daily earn, and keep a streak with friends. Free on iPhone and Android.", HOME)
-    page("/eco-app/", "ECO App", "Prove trees with a photo and location, earn with Daily earn, keep a streak and invite friends. Free on the App Store and Google Play.", APP)
-    page("/ecoin/", "ECOIN", "ECOIN is ECO’s in-app reward for verified climate action. It has no cash value today, and ECO never promises a price.", ECOIN)
+    page("/", "ECO App: plant trees, prove it with your phone, earn rewards", "ECO App turns climate action into a daily habit: prove the trees you plant with your phone, earn every day with Daily earn, and keep a streak with friends. Free on iPhone and Android.", HOME, ld=[APP_LD])
+    page("/eco-app/", "ECO App: free climate action and tree planting app", "ECO App is a free climate action app: prove trees with a photo and location, earn ECOIN with Daily earn, keep a streak and invite friends. iPhone and Android.", APP, ld=[APP_LD, faq_ld(APP_FAQ)])
+    page("/ecoin/", "ECOIN: ECO’s reward for verified climate action", "ECOIN is ECO’s in-app reward for verified climate action. It has no cash value today, and ECO never promises a price.", ECOIN)
     page("/impact/", "Impact", "How ECO separates participation, evidence-backed actions, estimates and independently measured impact.", IMPACT)
     page("/about/", "About ECO", "ECO is built in Nairobi and operated by Grade AI Limited. We make climate action easy to start, possible to prove and worth keeping up.", ABOUT)
     page("/partners/", "Partner with ECO at AI for Good 2027", "ECO represents Kenya at the AI for Good Global Summit in Geneva, 21–24 June 2027. Partner tiers, budget and how it works.", PARTNERS)
     page("/partnerships/", "Partnerships", "Ways brands, funders, community groups and institutions can work with ECO.", PARTNERSHIPS + MAILTO_JS)
     page("/contact/", "Contact", "Contact ECO in Nairobi, Kenya.", CONTACT + MAILTO_JS)
-    page("/support/", "Support", "Help with ECO App: Daily earn, streaks, proving trees, passwords and deleting your account.", SUPPORT)
+    page("/support/", "ECO App support and FAQ", "Help with ECO App: Daily earn, streaks, proving trees, passwords and deleting your account.", SUPPORT, ld=[faq_ld(SUPPORT_FAQ)])
     page("/delete-account/", "Delete your account", "How to delete your ECO App account and data.", DELETE)
     page("/privacy-policy/", "Privacy policy", "How ECO App collects, uses and protects your personal information.", PRIVACY)
     page("/terms/", "Terms of service", "The terms for using ECO App and ECOIN.", TERMS)
@@ -684,7 +735,7 @@ def main():
     urls = ["/", "/eco-app/", "/ecoin/", "/impact/", "/about/", "/partners/", "/partnerships/", "/contact/", "/support/", "/delete-account/", "/privacy-policy/", "/terms/"]
     (DIST / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + "".join(f"  <url><loc>{SITE}{u}</loc></url>\n" for u in urls)
+        + "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>2026-12-29</lastmod></url>\n" for u in urls)
         + "</urlset>\n"
     )
     print("built", sum(1 for _ in DIST.rglob("*.html")), "pages into", DIST)
