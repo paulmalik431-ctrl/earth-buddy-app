@@ -38,6 +38,23 @@ subs = must(api("GET", f"/v1/apps/{APP}/reviewSubmissions?filter[platform]=IOS&l
 for s in subs["data"]:
     print("  submission", s["id"], s["attributes"].get("state"), s["attributes"].get("submittedDate"))
 
+if mode == "audit":
+    # Public listing text only (no review notes or demo account).
+    st, loc = api("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")
+    for l in loc.get("data", []):
+        a = l["attributes"]
+        print("LOCALE", a.get("locale"), "| support:", a.get("supportUrl"), "| marketing:", a.get("marketingUrl"))
+        print("KEYWORDS", a.get("keywords"))
+        print("PROMO", a.get("promotionalText"))
+        print("DESCRIPTION<<", (a.get("description") or "").replace("\n", " / "), ">>")
+        print("WHATSNEW", a.get("whatsNew"))
+    st, infos = api("GET", f"/v1/apps/{APP}/appInfos")
+    for inf in infos.get("data", []):
+        st, il = api("GET", f"/v1/appInfos/{inf['id']}/appInfoLocalizations")
+        for x in il.get("data", []):
+            a = x["attributes"]; print("APPINFO", inf["attributes"].get("appStoreState"), a.get("locale"), "| name:", a.get("name"), "| subtitle:", a.get("subtitle"), "| privacy:", a.get("privacyPolicyUrl"))
+    print("COPYRIGHT", ver["attributes"].get("copyright"))
+    sys.exit(0)
 if mode != "submit":
     sys.exit(0)
 build = next((x for x in b["data"] if x["attributes"]["version"] == want), None)
