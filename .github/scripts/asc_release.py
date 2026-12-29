@@ -38,6 +38,21 @@ subs = must(api("GET", f"/v1/apps/{APP}/reviewSubmissions?filter[platform]=IOS&l
 for s in subs["data"]:
     print("  submission", s["id"], s["attributes"].get("state"), s["attributes"].get("submittedDate"))
 
+if mode == "resubmit":
+    # Take the waiting submission back (developer removal), so a newer build can be attached.
+    for sub in subs["data"]:
+        if sub["attributes"].get("state") in ("WAITING_FOR_REVIEW", "READY_FOR_REVIEW", "UNRESOLVED_ISSUES"):
+            st, body = api("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"], "attributes": {"canceled": True}}})
+            print("cancel submission", sub["id"], st, [e.get("detail") for e in body.get("errors", [])])
+    for _ in range(30):
+        st, cur = api("GET", f"/v1/apps/{APP}/reviewSubmissions?filter[platform]=IOS&limit=5")
+        states = [x["attributes"].get("state") for x in cur.get("data", [])]
+        print("submission states:", states)
+        if "CANCELING" not in states and "WAITING_FOR_REVIEW" not in states:
+            break
+        time.sleep(20)
+    subs = cur
+    mode = "submit"
 if mode == "fix-urls":
     NEW_PRIVACY = "https://www.ecotechnologiesgroup.com/privacy-policy/"
     st, infos = api("GET", f"/v1/apps/{APP}/appInfos")
