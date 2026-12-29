@@ -12,7 +12,7 @@ import { LANGUAGES, useI18n } from '@/lib/i18n';
 import { functionErrorMessage, supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
-const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://app.ecotechnologiesgroup.com/privacy-policy';
+const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://www.ecotechnologiesgroup.com/privacy-policy/';
 const SUPPORT_EMAIL = 'info@ecotechnologiesgroup.com';
 
 export default function Settings() {
