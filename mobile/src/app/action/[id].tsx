@@ -8,9 +8,9 @@ import { useUserId } from '@/hooks/useAuth';
 
 import { ecoin, shortDate } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { supabase } from '@/lib/supabase';
 import { colors, fonts } from '@/lib/theme';
-import { isMarker, treeStage, treeState, type Planting } from '@/lib/trees';
+import { loadTrees } from '@/lib/treeData';
+import { treeStage, treeState, type Planting } from '@/lib/trees';
 
 type Step = { label: string; when?: string | null; done: boolean };
 
@@ -21,28 +21,47 @@ export default function ActionDetail() {
   const { id, submitted } = useLocalSearchParams<{ id: string; submitted?: string }>();
   const [p, setP] = useState<Planting | null>(null);
   const [now, setNow] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!userId || !id) return;
-    supabase
-      .from('planting_records')
-      .select('id, status, ecoin_awarded, planted_at, created_at, followup_due_at, followup_submitted_at, rejection_reason')
-      .eq('id', id)
-      .eq('user_id', userId)
-      .maybeSingle()
-      .then(({ data }) => {
-        const row = (data as Planting | null) ?? null;
-        setP(row && !isMarker(row) ? row : null);
-        setNow(Date.now());
-      });
-  }, [id, userId]);
+    let alive = true;
+    loadTrees(userId).then(({ rows }) => {
+      if (!alive) return;
+      setP(rows.find((row) => row.id === id) ?? null);
+      setLoaded(true);
+      setNow(Date.now());
+    });
+    return () => {
+      alive = false;
+    };
+  }, [id, userId, attempt]);
 
   if (!p) {
     return (
       <Screen>
         <Header title={t('action.tree')} />
-        <Skeleton width="100%" height={220} style={{ borderRadius: 28 }} />
-        <Skeleton width="100%" height={150} style={{ borderRadius: 20 }} />
+        {loaded ? (
+          // The tree could not be read (no connection, or it is not this account's).
+          <>
+            <T v="body" style={{ color: colors.muted }}>{t('auth.network')}</T>
+            <Button
+              label={t('common.tryAgain')}
+              onPress={() => {
+                setLoaded(false);
+                setAttempt((n) => n + 1);
+              }}
+            />
+            <Button kind="outline" label={t('action.backHome')} onPress={() => router.replace('/')} />
+          </>
+        ) : (
+          <>
+            <Skeleton width="100%" height={220} style={{ borderRadius: 28 }} />
+            <Skeleton width="100%" height={150} style={{ borderRadius: 20 }} />
+          </>
+        )}
       </Screen>
     );
   }

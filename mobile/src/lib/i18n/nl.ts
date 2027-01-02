@@ -288,4 +288,5 @@ export const nl: Dict = {
   'prove.tooFar': "Je bent te ver van de plek waar deze boom is geplant. Ga terug naar dezelfde plek en maak de foto opnieuw.",
   'prove.alreadyDone': "Deze boom heeft zijn vervolgfoto al.",
   'prove.submitFail': "Je foto kon niet worden verzonden. Probeer het opnieuw.",
+  'community.invitePlain': "Deel ECO met vrienden die bomen willen planten.",
 };

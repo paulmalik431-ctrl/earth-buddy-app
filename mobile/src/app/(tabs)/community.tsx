@@ -10,7 +10,7 @@ import { Banner } from '@/lib/ads';
 import { countryCode, countryFlag, countryName } from '@/lib/countries';
 import { ecoin } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { joinByCode } from '@/lib/invites';
+import { joinByCode, useInviteCodes } from '@/lib/invites';
 import { INVITE_PERK_COPY } from '@/lib/platformRules';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts } from '@/lib/theme';
@@ -28,6 +28,8 @@ export default function Community() {
   const [leaders, setLeaders] = useState<Leader[] | null>(null);
   // null until known; false when the backend has no live leaderboard yet.
   const [boardOn, setBoardOn] = useState<boolean | null>(null);
+  // Codes are offered only where the backend can resolve them.
+  const codesOn = useInviteCodes();
   const [codeInput, setCodeInput] = useState('');
   const [joinState, setJoinState] = useState<{ busy: boolean; note: string | null; ok: boolean }>({ busy: false, note: null, ok: false });
   const [forUser, setForUser] = useState(userId);
@@ -68,7 +70,7 @@ export default function Community() {
 
   const share = () =>
     Share.share({
-      message: `${code ? t('community.shareMsgCode', { code }) : t('community.shareMsg')} ${SITE}`,
+      message: `${codesOn && code ? t('community.shareMsgCode', { code }) : t('community.shareMsg')} ${SITE}`,
     }).catch(() => undefined);
 
   const hasInviter = circle.friends.some((f) => f.is_inviter);
@@ -89,36 +91,38 @@ export default function Community() {
     <Screen>
       <T v="title">{t('community.title')}</T>
 
-      <View>
-        <SectionHeader title={t('circle.title')} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('community.shareLabel')} onPress={share} style={styles.person}>
-            <View style={styles.addRing}>
-              <Icon.UserPlus />
-            </View>
-            <T v="caption" style={{ fontSize: 12, color: colors.lime }}>{t('circle.invite')}</T>
-          </Pressable>
-          {circle.friends.map((f) => (
-            <Pressable
-              key={f.friend_id}
-              accessibilityRole="button"
-              accessibilityLabel={`${f.first_name}, ${f.active_today ? t('circle.activeToday') : `${t('circle.notYet')}. ${t('circle.nudge')}`}`}
-              disabled={f.active_today}
-              onPress={() => Share.share({ message: `${t('circle.nudgeMsg', { name: f.first_name })} ${SITE}` }).catch(() => undefined)}
-              style={styles.person}
-            >
-              <Avatar name={f.first_name} size={58} active={f.active_today} />
-              <T v="caption" style={{ fontSize: 12, color: colors.ink }} numberOfLines={1}>{f.first_name}</T>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                <Icon.Flame size={12} active={f.streak_days > 0} />
-                <T v="num" style={{ fontSize: 11, color: colors.muted }}>{f.streak_days}</T>
+      {codesOn || circle.friends.length > 0 ? (
+        <View>
+          <SectionHeader title={t('circle.title')} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 8 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('community.shareLabel')} onPress={share} style={styles.person}>
+              <View style={styles.addRing}>
+                <Icon.UserPlus />
               </View>
+              <T v="caption" style={{ fontSize: 12, color: colors.lime }}>{t('circle.invite')}</T>
             </Pressable>
-          ))}
-        </ScrollView>
-        {circle.friends.length === 0 ? <T v="caption" style={{ marginTop: 12 }}>{t('circle.empty')}</T> : null}
-        {circle.friends.some((f) => !f.active_today) ? <T v="caption" style={{ marginTop: 10, fontSize: 12 }}>{t('circle.nudgeHint')}</T> : null}
-      </View>
+            {circle.friends.map((f) => (
+              <Pressable
+                key={f.friend_id}
+                accessibilityRole="button"
+                accessibilityLabel={`${f.first_name}, ${f.active_today ? t('circle.activeToday') : `${t('circle.notYet')}. ${t('circle.nudge')}`}`}
+                disabled={f.active_today}
+                onPress={() => Share.share({ message: `${t('circle.nudgeMsg', { name: f.first_name })} ${SITE}` }).catch(() => undefined)}
+                style={styles.person}
+              >
+                <Avatar name={f.first_name} size={58} active={f.active_today} />
+                <T v="caption" style={{ fontSize: 12, color: colors.ink }} numberOfLines={1}>{f.first_name}</T>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                  <Icon.Flame size={12} active={f.streak_days > 0} />
+                  <T v="num" style={{ fontSize: 11, color: colors.muted }}>{f.streak_days}</T>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+          {circle.friends.length === 0 ? <T v="caption" style={{ marginTop: 12 }}>{t('circle.empty')}</T> : null}
+          {circle.friends.some((f) => !f.active_today) ? <T v="caption" style={{ marginTop: 10, fontSize: 12 }}>{t('circle.nudgeHint')}</T> : null}
+        </View>
+      ) : null}
 
       {boardOn ? (
         <View style={{ gap: 10 }}>
@@ -163,19 +167,21 @@ export default function Community() {
       <Card style={{ backgroundColor: colors.lime, padding: 20, gap: 12, borderRadius: 28 }}>
         <T style={{ fontFamily: fonts.display, fontSize: 20, color: colors.navy }}>{t('community.inviteTitle')}</T>
         <T style={{ fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20, color: colors.navy }}>
-          {INVITE_PERK_COPY ? t('community.inviteBonus') : t('community.inviteShare')}
+          {!codesOn ? t('community.invitePlain') : INVITE_PERK_COPY ? t('community.inviteBonus') : t('community.inviteShare')}
         </T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={styles.code} accessibilityLabel={code ?? ''}>
-            <T style={{ fontFamily: fonts.displayBold, fontSize: 16, letterSpacing: 2, color: colors.lime }}>{code ?? '······'}</T>
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('community.shareLabel')} onPress={share} style={styles.share}>
+          {codesOn ? (
+            <View style={styles.code} accessibilityLabel={code ?? ''}>
+              <T style={{ fontFamily: fonts.displayBold, fontSize: 16, letterSpacing: 2, color: colors.lime }}>{code ?? '······'}</T>
+            </View>
+          ) : null}
+          <Pressable accessibilityRole="button" accessibilityLabel={t('community.shareLabel')} onPress={share} style={[styles.share, !codesOn && { flex: 1 }]}>
             <T style={{ fontFamily: fonts.displayBold, fontSize: 15, color: colors.lime }}>{t('community.share')}</T>
           </Pressable>
         </View>
       </Card>
 
-      {!hasInviter ? (
+      {codesOn && !hasInviter ? (
         <View style={{ gap: 8 }}>
           <T v="label">{t('invite.have')}</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>

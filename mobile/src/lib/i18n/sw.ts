@@ -288,4 +288,5 @@ export const sw: Dict = {
   'prove.tooFar': "Uko mbali sana na mahali mti huu ulipopandwa. Rudi mahali pale pale upige picha tena.",
   'prove.alreadyDone': "Mti huu tayari una picha yake ya ufuatiliaji.",
   'prove.submitFail': "Picha yako haikuweza kutumwa. Jaribu tena.",
+  'community.invitePlain': "Shiriki ECO na marafiki wanaotaka kupanda miti.",
 };

@@ -6,7 +6,7 @@ import { AppState, Platform } from 'react-native';
 // Same Supabase project as the current app, so every existing account,
 // balance and streak carries over. The publishable (anon) key is safe in the
 // client: row-level security decides what each user can read and write.
-const SUPABASE_URL =
+export const SUPABASE_URL =
   process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://wihlzxhvqjjacictzzjb.supabase.co';
 const SUPABASE_ANON_KEY =
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??

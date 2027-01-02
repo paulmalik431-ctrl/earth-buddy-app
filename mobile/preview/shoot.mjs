@@ -128,6 +128,12 @@ function answer(url, method, headers, s, flags) {
   if (path.startsWith('/auth/v1/')) return {};
   if (path.startsWith('/functions/v1/')) return { ok: true };
   if (path.endsWith('/rpc/streak_status_simple')) return s.streak;
+  if (path.endsWith('/rpc/join_circle_by_code')) return { state: 'bad' };
+  if (path.endsWith('/rpc/get_my_forest')) {
+    return s.plantings
+      .filter((p) => !String(p.rejection_reason ?? '').startsWith('followup_marker:'))
+      .map(({ id, status, ecoin_awarded, planted_at, followup_due_at, followup_submitted_at }) => ({ id, status, ecoin_awarded, planted_at, followup_due_at, followup_submitted_at, gps_lat: -1.28, gps_lng: 36.82, photo_url: 'x' }));
+  }
   if (path.endsWith('/rpc/get_circle_today')) return s.circle;
   if (path.endsWith('/rpc/ad_freeze_status')) return { state: s.adFreeze };
   if (path.endsWith('/rpc/get_leaderboard_live')) {
@@ -175,6 +181,15 @@ async function shoot(browser, base, name, scenarioKey, route, flags = {}) {
       body = null;
     }
     const data = answer(url, req.method(), req.headers(), s, { ...flags, body });
+    // "today" answers like the live backend before the 2 Jan 2027 migration: the three new
+    // functions do not exist, and the tree table refuses ordinary accounts.
+    const pathOnly = new URL(req.url()).pathname;
+    if (flags.today && /\/rpc\/(get_leaderboard_live|ad_freeze_status|grant_ad_streak_freeze|join_circle_by_code)$/.test(pathOnly)) {
+      return req.respond({ status: 404, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function' }) });
+    }
+    if (flags.today && pathOnly.endsWith('/planting_records')) {
+      return req.respond({ status: 403, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ code: '42501', message: 'permission denied for function has_role' }) });
+    }
     req.respond({ status: 200, headers: { ...cors, 'content-type': 'application/json', 'content-range': '0-0/0' }, body: JSON.stringify(data) });
   });
   const session = flags.signedOut
@@ -232,6 +247,11 @@ const JOBS = [
   ['31-impact-new', 'fresh', ROUTES.impact, { full: true }],
   ['40-community', 'running', ROUTES.community, { full: true }],
   ['41-community-new', 'fresh', ROUTES.community, { full: true }],
+  // The same account against the backend as it is today (no new functions yet).
+  ['42-community-today', 'running', ROUTES.community, { full: true, today: true }],
+  ['23-earn-today', 'running', ROUTES.earn, { full: true, today: true }],
+  ['32-impact-today', 'running', ROUTES.impact, { full: true, today: true }],
+  ['06-setup-today', 'fresh', '/setup', { noProfile: true, today: true }],
   ['50-wallet', 'running', ROUTES.wallet, { full: true }],
   ['60-tree', 'running', ROUTES.tree, {}],
   ['70-settings', 'running', ROUTES.settings, { full: true }],

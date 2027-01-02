@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
 export type JoinResult = {
@@ -42,4 +43,33 @@ export async function joinByCode(raw: string, userId: string, ownCode?: string |
   if (error) return { state: 'error' };
   const first = typeof inviter.first_name === 'string' ? inviter.first_name.trim().split(/\s+/)[0] : '';
   return { state: 'joined', name: first || undefined };
+}
+
+let available: Promise<boolean> | null = null;
+
+/**
+ * Whether this backend can resolve invite codes. It can once
+ * join_circle_by_code exists; before that an ordinary account is not allowed
+ * to look up another account's code, so the app does not offer codes at all
+ * rather than take one and do nothing with it. Asked once per app run; an
+ * empty code is refused by the function before it reads or writes anything.
+ */
+export function inviteCodesAvailable(): Promise<boolean> {
+  available ??= Promise.resolve(supabase.rpc('join_circle_by_code', { p_code: '' }))
+    .then(({ error }) => !error)
+    .catch(() => false);
+  return available;
+}
+
+/** Whether invite codes can be offered, for screens: false until the backend has answered. */
+export function useInviteCodes(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    inviteCodesAvailable().then((v) => alive && setOn(v));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return on;
 }

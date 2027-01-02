@@ -68,6 +68,7 @@ export const en = {
   'community.inviteTitle': 'Invite a friend',
   'community.inviteBonus': 'Share your code. When a friend joins you see each other’s streaks, and you earn a streak freeze.',
   'community.inviteShare': 'Share your code. When a friend joins you see each other’s streaks and keep each other going.',
+  'community.invitePlain': 'Share ECO with friends who want to plant trees.',
   'community.share': 'Share',
   'community.shareLabel': 'Share your invite code',
   'community.shareMsgCode': 'Join me on ECO: plant trees and prove it with your phone. Use my code {code} when you sign up.',

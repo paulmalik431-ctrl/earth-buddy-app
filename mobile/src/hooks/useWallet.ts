@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { earnedTotal, type LedgerEntry } from '@/lib/ledger';
 import { planFollowups } from '@/lib/reminders';
-import { realTrees, treeState, type Planting } from '@/lib/trees';
+import { loadTrees } from '@/lib/treeData';
+import { treeState, type Planting } from '@/lib/trees';
 import { supabase } from '@/lib/supabase';
 import { useUserId } from './useAuth';
 
@@ -53,12 +54,7 @@ export function useWallet(ledgerLimit = 20) {
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(ledgerLimit),
-      supabase
-        .from('planting_records')
-        .select('id, status, ecoin_awarded, planted_at, created_at, followup_due_at, followup_submitted_at, rejection_reason')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(50),
+      loadTrees(userId),
       supabase.from('eco_ledger').select('amount, type').eq('user_id', userId).gte('created_at', dayStart.toISOString()).limit(200),
     ]);
     // Drop a late reply if another user signed in meanwhile.
@@ -71,13 +67,12 @@ export function useWallet(ledgerLimit = 20) {
         ? before?.today ?? 0
         : earnedTotal((day.data as { amount: number; type: string }[] | null) ?? []),
       ledger: led.error ? before?.ledger ?? [] : ((led.data as LedgerEntry[]) ?? []),
-      // The backend's follow-up marker rows are bookkeeping, not trees.
-      plantings: pl.error ? before?.plantings ?? [] : realTrees((pl.data as Planting[]) ?? []),
+      plantings: pl.failed ? before?.plantings ?? [] : pl.rows,
     };
     memory.set(userId, next);
     setSnap(next);
     setLoadedAt(Date.now());
-    if (!pl.error) planFollowups(next.plantings).catch(() => undefined);
+    if (!pl.failed) planFollowups(next.plantings).catch(() => undefined);
     if (!bal.error) AsyncStorage.setItem(balanceKey(userId), String(next.balance)).catch(() => undefined);
   }, [userId, ledgerLimit]);
 

@@ -288,4 +288,5 @@ export const pt: Dict = {
   'prove.tooFar': "Você está longe demais de onde esta árvore foi plantada. Volte ao mesmo local e tire a foto de novo.",
   'prove.alreadyDone': "Esta árvore já tem a foto de acompanhamento.",
   'prove.submitFail': "Não foi possível enviar sua foto. Tente de novo.",
+  'community.invitePlain': "Compartilhe a ECO com amigos que querem plantar árvores.",
 };

@@ -9,7 +9,7 @@ import { Button, T } from '@/components/ui';
 import { useUserId } from '@/hooks/useAuth';
 import { countryCode } from '@/lib/countries';
 import { useI18n } from '@/lib/i18n';
-import { joinByCode } from '@/lib/invites';
+import { joinByCode, useInviteCodes } from '@/lib/invites';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
@@ -25,6 +25,7 @@ export default function Setup() {
   const [invite, setInvite] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const codesOn = useInviteCodes();
 
   const valid = first.trim().length > 0 && last.trim().length > 0 && !!country;
 
@@ -43,7 +44,7 @@ export default function Setup() {
 
       // An invite code is optional and never blocks finishing setup. A wrong
       // code can be entered again later on the Community tab.
-      if (invite.trim()) await joinByCode(invite, userId).catch(() => undefined);
+      if (codesOn && invite.trim()) await joinByCode(invite, userId).catch(() => undefined);
       router.replace('/');
     } catch (e) {
       setError(e instanceof Error ? e.message : t('setup.saveFail'));
@@ -61,7 +62,9 @@ export default function Setup() {
           <Field label={t('setup.first')} value={first} onChangeText={setFirst} autoComplete="given-name" textContentType="givenName" />
           <Field label={t('setup.last')} value={last} onChangeText={setLast} autoComplete="family-name" textContentType="familyName" />
           <CountryPicker label={t('setup.country')} value={country} onChange={setCountry} />
-          <Field label={t('setup.invite')} value={invite} onChangeText={setInvite} autoCapitalize="characters" autoCorrect={false} />
+          {codesOn ? (
+            <Field label={t('setup.invite')} value={invite} onChangeText={setInvite} autoCapitalize="characters" autoCorrect={false} />
+          ) : null}
           {error ? <T v="caption" style={{ color: colors.danger }}>{error}</T> : null}
           <Button label={t('common.continue')} onPress={save} loading={busy} disabled={!valid} />
         </ScrollView>

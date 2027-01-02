@@ -6,6 +6,7 @@ import { Button, Card, Header, Screen, T } from '@/components/ui';
 import { Banner, useRewardedAd } from '@/lib/ads';
 import { rate } from '@/lib/format';
 import { useI18n, type Key } from '@/lib/i18n';
+import { useInviteCodes } from '@/lib/invites';
 import { INVITE_PERK_COPY } from '@/lib/platformRules';
 import { colors, fonts, tabular } from '@/lib/theme';
 import { claimAdFreeze, useEarn, useEarnRefresh } from '@/state/earn';
@@ -17,6 +18,8 @@ export default function Earn() {
   const { t, cur } = useI18n();
   useEarnRefresh();
   const earn = useEarn();
+  // A freeze for a friend joining is only mentioned where friends can join with a code.
+  const codesOn = useInviteCodes();
   const reward = useRewardedAd(claimAdFreeze);
   const milestone = nextMilestone(earn.streak);
   // The ad offer shows only when the server can hand out a freeze and the user has room for one.
@@ -75,7 +78,7 @@ export default function Earn() {
               </View>
             ))}
           </View>
-          <T v="caption" style={{ flex: 1, fontSize: 12 }}>{t(INVITE_PERK_COPY ? 'streak.freezeWhat' : 'streak.freezeWhatPlain')}</T>
+          <T v="caption" style={{ flex: 1, fontSize: 12 }}>{t(INVITE_PERK_COPY && codesOn ? 'streak.freezeWhat' : 'streak.freezeWhatPlain')}</T>
         </View>
 
         {adOffer ? (

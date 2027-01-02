@@ -288,4 +288,5 @@ export const de: Dict = {
   'prove.tooFar': "Du bist zu weit von der Pflanzstelle dieses Baums entfernt. Geh an dieselbe Stelle zurück und mach das Foto noch einmal.",
   'prove.alreadyDone': "Dieser Baum hat sein Folgefoto bereits.",
   'prove.submitFail': "Dein Foto konnte nicht gesendet werden. Versuch es erneut.",
+  'community.invitePlain': "Teile ECO mit Freunden, die Bäume pflanzen möchten.",
 };

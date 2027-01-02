@@ -288,4 +288,5 @@ export const zh: Dict = {
   'prove.tooFar': "你离这棵树的种植地点太远。请回到原地重新拍照。",
   'prove.alreadyDone': "这棵树已有回访照片。",
   'prove.submitFail': "照片发送失败，请重试。",
+  'community.invitePlain': "与想种树的朋友分享 ECO。",
 };

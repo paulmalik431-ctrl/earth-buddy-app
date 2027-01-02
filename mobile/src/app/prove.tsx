@@ -14,7 +14,7 @@ import { checkInToday } from '@/state/earn';
 import { showInterstitialAtBreak } from '@/lib/ads';
 import { proofErrorKey } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
-import { supabase } from '@/lib/supabase';
+import { supabase, SUPABASE_URL } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
 type Shot = { uri: string; lat: number; lng: number; accuracy: number | null };
@@ -62,13 +62,18 @@ export default function Prove() {
       const path = `${userId}/${Date.now()}_${hash.slice(0, 12)}.jpg`;
       const up = await supabase.storage.from('tree-plantings').upload(path, bytes, { contentType: 'image/jpeg' });
       if (up.error) throw up.error;
+      // The record keeps a link to the photo. A signed link is preferred; where the
+      // backend refuses to sign (its read policy calls a role check ordinary accounts
+      // may not run), the photo's own address is stored instead, so the tree is still
+      // submitted and the photo stays reachable by its path.
       const signed = await supabase.storage.from('tree-plantings').createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
-      if (signed.error || !signed.data) throw signed.error ?? new Error('Upload failed');
+      const photoUrl = signed.data?.signedUrl ?? `${SUPABASE_URL}/storage/v1/object/authenticated/tree-plantings/${path}`;
+      if (signed.error) console.log(`[prove] signed link refused: ${signed.error.message}`);
 
       const res = followup
         ? await supabase.rpc('submit_planting_followup', {
             p_planting_id: followup,
-            p_followup_photo_url: signed.data.signedUrl,
+            p_followup_photo_url: photoUrl,
             p_followup_photo_hash: hash,
             p_current_lat: shot.lat,
             p_current_lng: shot.lng,
@@ -76,7 +81,7 @@ export default function Prove() {
         : await supabase.rpc('submit_planting', {
             p_gps_lat: shot.lat,
             p_gps_lng: shot.lng,
-            p_photo_url: signed.data.signedUrl,
+            p_photo_url: photoUrl,
             p_photo_hash: hash,
           });
       if (res.error) throw res.error;
