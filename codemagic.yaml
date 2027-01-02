@@ -1,0 +1,318 @@
+# Codemagic builds for the ECO App (used while GitHub Actions is unavailable).
+# The bundle comes out signed with the debug key; it is re-signed with the Play upload key
+# (held outside CI) before upload.
+workflows:
+  android-release:
+    name: Android release bundle + APK
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      node: 22
+      java: 17
+      vars:
+        ONESIGNAL_MODE: production
+        ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
+        ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
+        EXPO_PUBLIC_ADMOB_BANNER_ANDROID: ca-app-pub-8107506714333680/3736155247
+        EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID: ca-app-pub-8107506714333680/4402192041
+        EXPO_PUBLIC_ADMOB_APP_OPEN_ANDROID: ca-app-pub-8107506714333680/5368776391
+        EXPO_PUBLIC_ADMOB_REWARDED_ANDROID: ca-app-pub-8107506714333680/7603736698
+    scripts:
+      - name: Install
+        script: |
+          cd mobile
+          echo "ANDROID_VERSION_CODE=$(tr -d '[:space:]' < release/android-version-code)" >> $CM_ENV
+          npm ci
+      - name: Type check and lint
+        script: cd mobile && npx tsc --noEmit && npx eslint src
+      - name: Prebuild
+        script: cd mobile && npx expo prebuild --platform android --clean --no-install
+      - name: Build bundle and APK
+        script: |
+          cd mobile/android
+          ./gradlew bundleRelease assembleRelease --no-daemon
+      - name: Collect and check
+        script: |
+          mkdir -p dist
+          cp mobile/android/app/build/outputs/bundle/release/app-release.aab "dist/ECO-App-${ANDROID_VERSION_CODE}.aab"
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk "dist/ECO-App-${ANDROID_VERSION_CODE}.apk"
+          cd dist && rm -rf chk && mkdir chk && unzip -q "ECO-App-${ANDROID_VERSION_CODE}.aab" -d chk
+          for id in 6054013628 3736155247 4402192041 5368776391 7603736698; do
+            grep -rqa "$id" chk || { echo "AdMob ID $id missing from the bundle"; exit 1; }
+          done
+          if grep -rqa "3940256099942544" chk/base/manifest; then echo "Test AdMob app ID in manifest"; exit 1; fi
+          grep -rqa "app.ecotechnologiesgroup.com" chk || { echo "New web links missing"; exit 1; }
+          if grep -rqa "earth-buddy-app.lovable.app" chk; then echo "Old lovable.app link still in bundle"; exit 1; fi
+          rm -rf chk && echo "Bundle checks OK"
+    artifacts:
+      - dist/*.aab
+      - dist/*.apk
+
+  ios-release:
+    name: iOS build + TestFlight upload
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      groups:
+        - asc            # ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (secret), APPLE_TEAM_ID, added in Codemagic by the owner
+      node: 22
+      xcode: latest
+      cocoapods: default
+      vars:
+        ONESIGNAL_MODE: production
+        ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
+        ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
+        EXPO_PUBLIC_ADMOB_BANNER_IOS: ca-app-pub-8107506714333680/8575896848
+        EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ca-app-pub-8107506714333680/3211889527
+        EXPO_PUBLIC_ADMOB_APP_OPEN_IOS: ca-app-pub-8107506714333680/4977573359
+        EXPO_PUBLIC_ADMOB_REWARDED_IOS: ca-app-pub-8107506714333680/3308755119
+    scripts:
+      - name: Install
+        script: |
+          cd mobile
+          echo "IOS_BUILD_NUMBER=$(tr -d '[:space:]' < release/ios-build-number)" >> $CM_ENV
+          npm ci
+      - name: Type check and lint
+        script: cd mobile && npx tsc --noEmit && npx eslint src
+      - name: Prebuild
+        script: cd mobile && npx expo prebuild --platform ios --clean
+      - name: Set build number
+        script: |
+          cd mobile
+          plist=$(ls ios/*/Info.plist | head -1)
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $IOS_BUILD_NUMBER" "$plist"
+      - name: Sign, build and upload to App Store Connect (TestFlight)
+        script: |
+          set -e
+          export APP_STORE_CONNECT_ISSUER_ID="$ASC_ISSUER_ID"
+          export APP_STORE_CONNECT_KEY_IDENTIFIER="$ASC_KEY_ID"
+          export APP_STORE_CONNECT_PRIVATE_KEY="$ASC_KEY_P8"
+          KEY="$CM_BUILD_DIR/cert_key"
+          # Apple allows 2 distribution certificates. Clear any that an earlier CI run
+          # created (issued in the last 7 days); older ones (e.g. Median's) are left alone.
+          app-store-connect certificates list --type DISTRIBUTION --json > "$CM_BUILD_DIR/certs.json" || echo "[]" > "$CM_BUILD_DIR/certs.json"
+          python3 - "$CM_BUILD_DIR/certs.json" > "$CM_BUILD_DIR/stale.txt" <<'PY'
+          import json, sys, datetime
+          now = datetime.datetime.now(datetime.timezone.utc)
+          for c in json.load(open(sys.argv[1])):
+              a = c.get("attributes", {})
+              exp = a.get("expirationDate")
+              if not exp:
+                  continue
+              e = datetime.datetime.fromisoformat(exp.replace("Z", "+00:00"))
+              issued = e - datetime.timedelta(days=365)
+              if (now - issued).days <= 7:
+                  print(c["id"])
+          PY
+          for c in $(cat "$CM_BUILD_DIR/stale.txt"); do echo "Removing earlier CI certificate $c"; app-store-connect certificates delete "$c" || true; done
+          cleanup() {
+            ids=$(app-store-connect certificates list --type DISTRIBUTION --certificate-key=@file:"$KEY" --json 2>/dev/null | python3 -c "import json,sys;print(' '.join(c['id'] for c in json.load(sys.stdin)))" || true)
+            for c in $ids; do echo "Removing this build's certificate $c"; app-store-connect certificates delete "$c" || true; done
+            rm -f "$KEY"
+          }
+          trap cleanup EXIT
+          keychain initialize
+          ssh-keygen -t rsa -b 2048 -m PEM -f "$KEY" -q -N ""
+          for id in co.median.ios.dyykxlr co.median.ios.dyykxlr.OneSignalNotificationServiceExtension; do
+            app-store-connect fetch-signing-files "$id" --platform IOS --type IOS_APP_STORE --create --certificate-key=@file:"$KEY"
+          done
+          keychain add-certificates
+          xcode-project use-profiles --project "mobile/ios/*.xcodeproj"
+          ( cd mobile/ios && ws=$(ls -d *.xcworkspace | head -1) && xcode-project build-ipa --workspace "$ws" --scheme "$(basename "$ws" .xcworkspace)" )
+          ipa=$(find mobile/ios/build -name "*.ipa" | head -1)
+          echo "Uploading $ipa"
+          app-store-connect publish --path "$ipa"
+    artifacts:
+      - mobile/ios/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+  ios-screenshots:
+    name: iPhone simulator App Store screenshots
+    instance_type: mac_mini_m2
+    max_build_duration: 75
+    environment:
+      groups:
+        - e2e            # E2E_EMAIL, E2E_PASSWORD
+      node: 22
+      xcode: latest
+      cocoapods: default
+      vars:
+        ONESIGNAL_MODE: production
+        ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
+        ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
+        EXPO_PUBLIC_ADMOB_BANNER_IOS: ca-app-pub-8107506714333680/8575896848
+        EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS: ca-app-pub-8107506714333680/3211889527
+        EXPO_PUBLIC_ADMOB_APP_OPEN_IOS: ca-app-pub-8107506714333680/4977573359
+        EXPO_PUBLIC_ADMOB_REWARDED_IOS: ca-app-pub-8107506714333680/3308755119
+    scripts:
+      - name: Check the test account signs in (server only)
+        script: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          def login(email, pw):
+              req = urllib.request.Request(
+                  "https://wihlzxhvqjjacictzzjb.supabase.co/auth/v1/token?grant_type=password",
+                  data=json.dumps({"email": email, "password": pw}).encode(),
+                  headers={"apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpaGx6eGh2cWpqYWNpY3R6empiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI2NTk3NzAsImV4cCI6MjA2ODIzNTc3MH0.9GncxRl-8V2piMSnxgTS5XOMJn5Q5dIknGNWiUAdhco", "Content-Type": "application/json"})
+              try:
+                  return urllib.request.urlopen(req, timeout=20).status, ""
+              except urllib.error.HTTPError as e:
+                  body = e.read().decode(errors="replace")
+                  try:
+                      j = json.loads(body); msg = j.get("error_code") or j.get("error") or ""
+                      msg = f"{msg}: {j.get('msg') or j.get('error_description') or ''}"
+                  except Exception:
+                      msg = body[:120]
+                  return e.code, msg
+          e, p = os.environ.get("E2E_EMAIL", ""), os.environ.get("E2E_PASSWORD", "")
+          print("email has spaces/newlines around it:", e != e.strip(), "| password has spaces/newlines around it:", p != p.strip())
+          print("as saved      ->", *login(e, p))
+          print("trimmed       ->", *login(e.strip(), p.strip()))
+          PY
+      - name: Boot a 6.9-inch iPhone simulator
+        script: |
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];r=[x for k,v in d.items() if 'iOS' in k for x in v if 'Pro Max' in x['name']];print(r[-1]['udid'])")
+          echo "SIM_UDID=$DEV" >> $CM_ENV
+          xcrun simctl boot "$DEV" || true
+          xcrun simctl status_bar "$DEV" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+      - name: Install
+        script: cd mobile && npm ci
+      - name: Prebuild
+        script: cd mobile && npx expo prebuild --platform ios --clean
+      - name: Build for simulator
+        script: |
+          set -o pipefail
+          cd mobile/ios
+          ws=$(ls -d *.xcworkspace | head -1); scheme=$(basename "$ws" .xcworkspace)
+          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphonesimulator \
+            -destination "id=$SIM_UDID" -derivedDataPath "$CM_BUILD_DIR/dd" CODE_SIGNING_ALLOWED=NO build > "$CM_BUILD_DIR/simbuild.log" 2>&1 \
+            || { grep -nE "error:" "$CM_BUILD_DIR/simbuild.log" | head -40; tail -40 "$CM_BUILD_DIR/simbuild.log"; exit 1; }
+          app=$(ls -d "$CM_BUILD_DIR"/dd/Build/Products/Release-iphonesimulator/*.app | head -1)
+          xcrun simctl install "$SIM_UDID" "$app"
+      - name: Take screenshots
+        script: |
+          command -v maestro || { curl -Ls "https://get.maestro.mobile.dev" | bash; }
+          export PATH="$PATH:$HOME/.maestro/bin"
+          mkdir -p "$CM_BUILD_DIR/shots" && cd "$CM_BUILD_DIR/shots"
+          maestro test --device "$SIM_UDID" -e EMAIL="$E2E_EMAIL" -e PASSWORD="$E2E_PASSWORD" "$CM_BUILD_DIR/mobile/e2e/ios-shots.yaml" && echo "FLOW PASSED" || echo "FLOW FAILED"
+          xcrun simctl io "$SIM_UDID" screenshot "$CM_BUILD_DIR/shots/99-final.png" || true
+          echo "=== Texts on screen at the end ==="
+          maestro --device "$SIM_UDID" hierarchy 2>/dev/null > "$CM_BUILD_DIR/shots/hierarchy.json" || true
+          python3 - "$CM_BUILD_DIR/shots/hierarchy.json" <<'PY' || true
+          import json, sys
+          try:
+              d = json.load(open(sys.argv[1]))
+          except Exception as e:
+              print("no hierarchy", e); sys.exit(0)
+          seen = []
+          def walk(n):
+              a = n.get("attributes", {})
+              for k in ("text", "accessibilityText", "hintText", "resource-id"):
+                  v = a.get(k)
+                  if v and v not in seen:
+                      seen.append(v)
+              for c in n.get("children", []):
+                  walk(c)
+          walk(d)
+          print(" | ".join(seen[:120]))
+          PY
+          echo "=== App log (last 80 lines) ==="
+          xcrun simctl spawn "$SIM_UDID" log show --last 5m --style compact --predicate 'process CONTAINS "ECO"' 2>/dev/null | grep -viE "BackBoard|CoreAnalytics" | tail -80 || true
+          find "$HOME/.maestro/tests" -name "*.png" -exec cp {} "$CM_BUILD_DIR/shots/" \; 2>/dev/null || true
+          ls -la
+    artifacts:
+      - shots/*.png
+      - simbuild.log
+
+  creds-check:
+    name: Test account login check (1 minute)
+    instance_type: mac_mini_m2
+    max_build_duration: 5
+    environment:
+      groups:
+        - e2e
+    scripts:
+      - name: Check the test account signs in (server only)
+        script: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          def login(email, pw):
+              req = urllib.request.Request(
+                  "https://wihlzxhvqjjacictzzjb.supabase.co/auth/v1/token?grant_type=password",
+                  data=json.dumps({"email": email, "password": pw}).encode(),
+                  headers={"apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpaGx6eGh2cWpqYWNpY3R6empiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI2NTk3NzAsImV4cCI6MjA2ODIzNTc3MH0.9GncxRl-8V2piMSnxgTS5XOMJn5Q5dIknGNWiUAdhco", "Content-Type": "application/json"})
+              try:
+                  return urllib.request.urlopen(req, timeout=20).status, ""
+              except urllib.error.HTTPError as e:
+                  body = e.read().decode(errors="replace")
+                  try:
+                      j = json.loads(body); msg = j.get("error_code") or j.get("error") or ""
+                      msg = f"{msg}: {j.get('msg') or j.get('error_description') or ''}"
+                  except Exception:
+                      msg = body[:120]
+                  return e.code, msg
+          e, p = os.environ.get("E2E_EMAIL", ""), os.environ.get("E2E_PASSWORD", "")
+          print("email has spaces/newlines around it:", e != e.strip(), "| password has spaces/newlines around it:", p != p.strip())
+          print("as saved      ->", *login(e, p))
+          print("trimmed       ->", *login(e.strip(), p.strip()))
+          PY
+
+  android-e2e:
+    name: Android emulator end-to-end test
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      groups:
+        - e2e            # E2E_EMAIL, E2E_PASSWORD (test account), added in Codemagic by the owner
+      node: 22
+      java: 17
+      vars:
+        APP_ID: co.median.android.dyykxlr
+        SUPABASE_URL: https://wihlzxhvqjjacictzzjb.supabase.co
+        ONESIGNAL_MODE: production
+        ADMOB_ANDROID_APP_ID: ca-app-pub-8107506714333680~6054013628
+        ADMOB_IOS_APP_ID: ca-app-pub-8107506714333680~9777297879
+        EXPO_PUBLIC_ADMOB_BANNER_ANDROID: ca-app-pub-8107506714333680/3736155247
+        EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID: ca-app-pub-8107506714333680/4402192041
+        EXPO_PUBLIC_ADMOB_APP_OPEN_ANDROID: ca-app-pub-8107506714333680/5368776391
+        EXPO_PUBLIC_ADMOB_REWARDED_ANDROID: ca-app-pub-8107506714333680/7603736698
+    scripts:
+      - name: Start the emulator early (it boots while the app builds)
+        script: |
+          set -x
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          AVD=$(emulator -list-avds | head -1)
+          if [ -z "$AVD" ]; then
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "system-images;android-31;google_apis;arm64-v8a" > /dev/null
+            echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n eco -k "system-images;android-31;google_apis;arm64-v8a" --force
+            printf 'hw.ramSize=4096\nhw.lcd.width=1080\nhw.lcd.height=2340\nhw.lcd.density=440\nhw.keyboard=yes\n' >> "$HOME/.android/avd/eco.avd/config.ini"
+            AVD=eco
+          fi
+          echo "Using AVD $AVD"; emulator -list-avds
+          nohup emulator -avd "$AVD" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$CM_BUILD_DIR/emulator.log" 2>&1 &
+      - name: Install and build the release APK (version 102 code)
+        script: |
+          cd mobile
+          echo "ANDROID_VERSION_CODE=$(tr -d '[:space:]' < release/android-version-code)" >> $CM_ENV
+          npm ci
+          npx expo prebuild --platform android --clean --no-install
+          cd android && ./gradlew assembleRelease --no-daemon
+          mkdir -p "$CM_BUILD_DIR/dist" && cp app/build/outputs/apk/release/app-release.apk "$CM_BUILD_DIR/dist/app.apk"
+      - name: Tools (GNU date, jq, Maestro)
+        script: |
+          brew install coreutils jq > /dev/null 2>&1 || true
+          echo "PATH=$(brew --prefix coreutils)/libexec/gnubin:$HOME/.maestro/bin:$PATH" >> $CM_ENV
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+      - name: Run the end-to-end test on the emulator
+        script: |
+          tail -20 "$CM_BUILD_DIR/emulator.log" || true
+          timeout 600 adb wait-for-device || { echo "Emulator never connected"; tail -60 "$CM_BUILD_DIR/emulator.log"; exit 1; }
+          for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break; sleep 5; done
+          adb devices
+          adb shell input keyevent 82
+          cd "$CM_BUILD_DIR" && bash mobile/e2e/run.sh
+          cat out/report.txt
+          grep -q "RESULT 0 failed" out/report.txt
+    artifacts:
+      - out/**
+      - emulator.log

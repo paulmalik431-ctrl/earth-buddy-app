@@ -1,0 +1,27 @@
+name: Auth config check
+
+# Reads (does not change) the live Supabase auth settings: which providers are
+# enabled, and whether the app's return address ecoapp://auth-callback is on
+# the redirect allow list (Supabase falls back to the Site URL if it is not).
+on:
+  push:
+    branches: [expo-rebuild]
+    paths: ['.github/workflows/auth-check.yml']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      URL: https://wihlzxhvqjjacictzzjb.supabase.co
+      ANON: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpaGx6eGh2cWpqYWNpY3R6empiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI2NTk3NzAsImV4cCI6MjA2ODIzNTc3MH0.9GncxRl-8V2piMSnxgTS5XOMJn5Q5dIknGNWiUAdhco
+    steps:
+      - name: Providers
+        run: |
+          curl -s "$URL/auth/v1/settings" -H "apikey: $ANON" | jq -c '{external: (.external|with_entries(select(.value==true))), disable_signup, mailer_autoconfirm, phone_autoconfirm, sms_provider}'
+      - name: Redirect allow list
+        run: |
+          for R in "ecoapp://auth-callback" "ecoapp://" "https://earth-buddy-app.lovable.app/auth/callback"; do
+            ENC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$R")
+            LOC=$(curl -s -o /dev/null -w '%{redirect_url}' "$URL/auth/v1/verify?token=invalid-check&type=magiclink&redirect_to=$ENC" -H "apikey: $ANON")
+            echo "redirect_to=$R  ->  ${LOC%%#*}"
+          done

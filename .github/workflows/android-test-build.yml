@@ -1,0 +1,74 @@
+name: Android test build
+
+# Builds an installable ECO App APK for testing (Google test ads, no store signing).
+# Runs on every push to expo-rebuild, or by hand from the Actions tab.
+on:
+  push:
+    branches: [expo-rebuild]
+    paths: ['mobile/**', '!mobile/release/ios-submit', '!mobile/release/ios-build-number', '.github/workflows/android-test-build.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-test-build
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install
+        run: npm ci
+
+      - name: Check
+        run: npx tsc --noEmit && npx eslint src
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Build APK
+        working-directory: mobile/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Name the APK
+        run: |
+          mkdir -p ../dist
+          cp android/app/build/outputs/apk/release/app-release.apk "../dist/ECO-App-test-${GITHUB_RUN_NUMBER}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECO-App-test-${{ github.run_number }}
+          path: dist/*.apk
+
+      - name: Publish as a downloadable test release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: test-${{ github.run_number }}
+          name: ECO App test build ${{ github.run_number }}
+          prerelease: true
+          target_commitish: ${{ github.sha }}
+          body: |
+            Test build from ${{ github.sha }}. Install on an Android phone (allow "install unknown apps").
+            Uses Google test ads and the live ECO backend. Not for the Play Store.
+          files: dist/*.apk

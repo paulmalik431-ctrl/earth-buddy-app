@@ -1,0 +1,55 @@
+# Starts Daily earn (if no session is running) and checks the balance moves.
+appId: co.median.android.dyykxlr
+onFlowStart:
+  - runFlow:
+      when:
+        visible: ".*isn't responding"
+      commands:
+        - tapOn: "Wait"
+---
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 15000
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
+- takeScreenshot: 11-earn-before
+- runFlow:
+    when:
+      visible: "Start earning"
+    commands:
+      - tapOn: "Start earning"
+- runFlow:
+    when:
+      visible: "Collect and start next session"
+    commands:
+      - tapOn: "Collect and start next session"
+- waitForAnimationToEnd:
+    timeout: 15000
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
+- takeScreenshot: 12-earn-started
+- waitForAnimationToEnd
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
+- takeScreenshot: 13-earn-running
+- swipe:
+    direction: DOWN
+- repeat:
+    while:
+      visible: ".*isn't responding"
+    times: 5
+    commands:
+      - tapOn: "Wait"
+- takeScreenshot: 14-earn-10s-later

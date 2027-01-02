@@ -1,0 +1,164 @@
+# iPhone simulator check + App Store screenshots (Codemagic ios-screenshots workflow).
+# Every step screenshots so a failure shows exactly where it stopped.
+appId: co.median.ios.dyykxlr
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: "email-input"
+    timeout: 180000
+# Apple's ad-tracking prompt (App Tracking Transparency) can appear a moment after launch.
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Ask App Not to Track"
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: "Ask App Not to Track"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 00-sign-in
+# Account recovery screen opens in the app (nothing is sent).
+- tapOn:
+    id: "forgot-link"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "Send reset code"
+    timeout: 10000
+- assertVisible: "Send reset code"
+- takeScreenshot: 00r-forgot
+- tapOn: "Back to sign in"
+- tapOn:
+    id: "email-input"
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: ${EMAIL}
+- tapOn:
+    id: "password-input"
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: ${PASSWORD}
+# The password field and Sign in button must stay above the keyboard.
+- assertVisible:
+    id: "password-input"
+- assertVisible:
+    id: "sign-in-button"
+- takeScreenshot: 00k-keyboard
+# iOS types into the secure field slowly: give it 6 s, then close the keyboard.
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 6000
+    optional: true
+- tapOn: "Sign in to continue"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 00b-filled
+- tapOn:
+    id: "sign-in-button"
+- waitForAnimationToEnd:
+    timeout: 20000
+# A dropped simulator connection: tap Sign in again once.
+- runFlow:
+    when:
+      visible: "No connection to ECO.*"
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - tapOn:
+          id: "sign-in-button"
+      - waitForAnimationToEnd:
+          timeout: 20000
+# If the password was still arriving, try once more.
+- runFlow:
+    when:
+      visible: "Email or password is wrong.*"
+    commands:
+      - extendedWaitUntil:
+          visible: "__pause__"
+          timeout: 6000
+          optional: true
+      - tapOn:
+          id: "sign-in-button"
+      - waitForAnimationToEnd:
+          timeout: 20000
+- takeScreenshot: 00c-after-sign-in
+# iOS "Save password?" sheet (system, capital N)
+- tapOn:
+    text: "Not Now"
+    optional: true
+# Fresh install: the three welcome cards come up a moment after sign-in.
+- extendedWaitUntil:
+    visible: "(Next|Wallet|About you)"
+    timeout: 90000
+- takeScreenshot: 00d-after-login-screen
+- repeat:
+    while:
+      visible: "Next"
+    times: 4
+    commands:
+      - tapOn: "Next"
+      - waitForAnimationToEnd
+- tapOn:
+    text: "Allow notifications"
+    optional: true
+- tapOn:
+    text: "Allow"
+    optional: true
+- tapOn:
+    text: "Ask App Not to Track"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+# A tap that lands as a system prompt closes can open "Your impact": step back.
+- runFlow:
+    when:
+      visible: "Your impact"
+    commands:
+      - tapOn: "Back"
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Wallet"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Start earning"
+    commands:
+      - tapOn: "Start earning"
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    text: "Close"
+    optional: true
+- takeScreenshot: 01-home
+- tapOn:
+    text: "Earn"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 02-daily-earn
+# iPhones have no system back button: use the screen's own Back control.
+- tapOn: "Back"
+- waitForAnimationToEnd
+- tapOn: "Wallet"
+- waitForAnimationToEnd
+- takeScreenshot: 03-wallet
+- tapOn: "Community"
+- waitForAnimationToEnd
+- takeScreenshot: 04-community
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- takeScreenshot: 05-settings
+- tapOn: "Back"
+- waitForAnimationToEnd
+- tapOn: "Home"
+- tapOn: "Prove an action"
+- waitForAnimationToEnd
+- takeScreenshot: 06-prove
+- tapOn:
+    text: "(Close|Not now)"
+    optional: true

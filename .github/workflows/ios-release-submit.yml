@@ -1,0 +1,29 @@
+name: iOS App Store status / submit (API, no Mac needed)
+
+on:
+  push:
+    branches: [expo-rebuild]
+    paths: ['mobile/release/ios-submit']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: status or submit
+        default: status
+      build:
+        description: build number to submit
+        default: '103'
+
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    env:
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pyjwt cryptography
+      - name: Status or submit
+        run: |
+          if [ -n "${{ inputs.mode }}" ]; then set -- "${{ inputs.mode }}" "${{ inputs.build }}"; else set -- $(cat mobile/release/ios-submit); fi
+          echo "Mode: $*"; python3 .github/scripts/asc_release.py "$@"
