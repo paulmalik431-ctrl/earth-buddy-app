@@ -48,6 +48,12 @@ jobs:
           print("::add-mask::" + tok); print("::add-mask::" + uid)
           print("signed in as the test account")
 
+          def rows_or_error(label, st, data):
+              if isinstance(data, list): return data
+              err = data if isinstance(data, dict) else {}
+              print(f"{label}: http {st} ERROR code={err.get('code')} message={err.get('message')}")
+              return None
+
           def count(table, query=""):
               st, _, h, _ = call("GET", f"/rest/v1/{table}?select=id{query}", token=tok, headers={"Prefer": "count=exact", "Range": "0-0"})
               total = (h.get("Content-Range") or h.get("content-range") or "").split("/")[-1]
@@ -76,6 +82,7 @@ jobs:
 
           # 3. The ledger entries this account really has: type and reason/source names with counts.
           st, rows, _, _ = call("GET", f"/rest/v1/eco_ledger?select=type,amount,meta&user_id=eq.{uid}&order=created_at.desc&limit=1000", token=tok)
+          rows = rows_or_error("eco_ledger", st, rows)
           kinds = {}
           for r in rows or []:
               m = r.get("meta") or {}
@@ -88,6 +95,10 @@ jobs:
 
           # 4. Trees: statuses and whether bookkeeping rows exist.
           st, rows, _, _ = call("GET", f"/rest/v1/planting_records?select=status,rejection_reason,followup_due_at,followup_submitted_at&user_id=eq.{uid}&limit=500", token=tok)
+          rows = rows_or_error("planting_records", st, rows)
+          # The exact query the app sends for its tree list.
+          st2, rows2, _, _ = call("GET", f"/rest/v1/planting_records?select=id,status,ecoin_awarded,planted_at,created_at,followup_due_at,followup_submitted_at,rejection_reason&user_id=eq.{uid}&order=created_at.desc&limit=50", token=tok)
+          if rows_or_error("planting_records (app query)", st2, rows2) is not None: print(f"planting_records (app query): http {st2} ok")
           st_counts = {}
           for r in rows or []:
               marker = str(r.get("rejection_reason") or "").startswith("followup_marker:")
@@ -108,7 +119,14 @@ jobs:
               key = "id" if table in ("profiles",) else "user_id"
               q = f"&{key}=eq.{uid}" if table != "referrals" else ""
               st, rows, _, _ = call("GET", f"/rest/v1/{table}?select={cols}{q}&limit=3", token=tok)
-              print(f"{table} ({cols}): http {st}, rows {len(rows) if isinstance(rows, list) else rows and rows.get('code')}")
+              rows = rows_or_error(f"{table} ({cols})", st, rows)
+              if rows is not None: print(f"{table} ({cols}): http {st}, {'has rows' if rows else 'no rows'}")
+          # The storage bucket the tree photos go to: can this account list its own folder?
+          st, data, _, _ = call("POST", "/storage/v1/object/list/tree-plantings", {"prefix": uid + "/", "limit": 1}, token=tok)
+          print(f"storage tree-plantings list own folder: http {st}" + ("" if st < 300 else f" {json.dumps(data)[:160]}"))
+          # user_roles is read by policies through has_role(): does it answer for a normal account?
+          st, data, _, _ = call("POST", "/rest/v1/rpc/has_role", {"_user_id": uid, "_role": "admin"}, token=tok)
+          print(f"rpc has_role: http {st} " + (str(data) if st < 300 else f"code={(data or {}).get('code')} message={(data or {}).get('message')}"))
           st, rows, _, _ = call("GET", f"/rest/v1/profiles?select=country&id=eq.{uid}", token=tok)
           c = (rows or [{}])[0].get("country") if isinstance(rows, list) and rows else None
           print("profile country stored as:", "two-letter code" if isinstance(c, str) and len(c) == 2 and c.isupper() else "a name" if c else "empty")
