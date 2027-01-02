@@ -93,6 +93,9 @@ jobs:
               kinds[k] = kinds.get(k, 0) + 1
           print(f"eco_ledger for this account: http {st}, {len(rows or [])} rows")
           for k, n in sorted(kinds.items(), key=lambda x: -x[1]): print(f"  type={k[0]} reason={k[1]} source={k[2]} {k[3]}: {n}")
+          # What a collected Daily earn session pays (the test account's own amounts).
+          paid = sorted(float(r.get("amount") or 0) for r in (rows or []) if (r.get("meta") or {}).get("reason") == "end_session")
+          if paid: print(f"  Daily earn per collected session: min {paid[0]:.6f}, median {paid[len(paid)//2]:.6f}, max {paid[-1]:.6f} ({len(paid)} sessions)")
           meta_keys = sorted({key for r in (rows or []) for key in (r.get("meta") or {}).keys()})
           print("  meta keys seen:", meta_keys)
 
