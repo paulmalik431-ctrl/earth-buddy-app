@@ -3,7 +3,9 @@ name: Backend probe (read-only)
 # Signs in as the E2E test account and reads what the app reads, to confirm
 # the app and the live backend agree. Every request is a read, or a call the
 # app itself makes when a screen opens (the leaderboard call may refresh its
-# own 10-minute cache). No balance, session, streak, tree or invite changes.
+# own 10-minute cache). To test the photo path it uploads one 125-byte image
+# to the test account's own folder and removes it again. No balance, session,
+# streak, tree or invite changes.
 # This repository is public, so the log holds only HTTP codes, counts, field
 # names and category names. Never a value, a name, an email or a token.
 on:
@@ -124,6 +126,38 @@ jobs:
           # The storage bucket the tree photos go to: can this account list its own folder?
           st, data, _, _ = call("POST", "/storage/v1/object/list/tree-plantings", {"prefix": uid + "/", "limit": 1}, token=tok)
           print(f"storage tree-plantings list own folder: http {st}" + ("" if st < 300 else f" {json.dumps(data)[:160]}"))
+          # The server-side tree list (runs with its own rights, so it does not depend on table policies).
+          st, data, _, _ = call("POST", "/rest/v1/rpc/get_my_forest", {}, token=tok)
+          if isinstance(data, list):
+              print(f"rpc get_my_forest: http {st}, {'has rows' if data else 'no rows'}" + (f", fields {sorted(data[0].keys())}" if data else ""))
+              sc = {}
+              for r in data: sc[(r.get('status'), 'followup_sent' if r.get('followup_submitted_at') else 'no_followup')] = sc.get((r.get('status'), 'followup_sent' if r.get('followup_submitted_at') else 'no_followup'), 0) + 1
+              for k, n in sc.items(): print(f"  status={k[0]} {k[1]}: {n}")
+          else:
+              print(f"rpc get_my_forest: http {st} code={(data or {}).get('code')} message={(data or {}).get('message')}")
+
+          # The photo path the app uses: upload to the account's own folder, then a signed link.
+          # One 125-byte test image in the test account's own folder, removed again afterwards.
+          import base64
+          jpeg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z")
+          path = f"{uid}/probe_{int(time.time())}.jpg"
+          def raw(method, url, data=None, ctype=None):
+              h = {"apikey": ANON, "Authorization": "Bearer " + tok}
+              if ctype: h["Content-Type"] = ctype
+              req = urllib.request.Request(URL + url, method=method, data=data, headers=h)
+              try:
+                  with urllib.request.urlopen(req, timeout=40) as r: return r.status, r.read()[:200].decode("utf-8", "replace")
+              except urllib.error.HTTPError as e: return e.code, e.read()[:200].decode("utf-8", "replace")
+          def safe(text): return text.replace(uid, "<uid>")[:170]
+          st, body = raw("POST", f"/storage/v1/object/tree-plantings/{path}", jpeg, "image/jpeg")
+          print(f"storage upload to own folder: http {st}" + ("" if st < 300 else f" {safe(body)}"))
+          uploaded = st < 300
+          st, body = raw("POST", f"/storage/v1/object/sign/tree-plantings/{path}", json.dumps({"expiresIn": 60}).encode(), "application/json")
+          print(f"storage signed link for that photo: http {st}" + (" ok" if st < 300 else f" {safe(body)}"))
+          if uploaded:
+              st, body = raw("DELETE", f"/storage/v1/object/tree-plantings/{path}")
+              print(f"storage remove the test image: http {st}" + ("" if st < 300 else f" {safe(body)}"))
+
           # user_roles is read by policies through has_role(): does it answer for a normal account?
           st, data, _, _ = call("POST", "/rest/v1/rpc/has_role", {"_user_id": uid, "_role": "admin"}, token=tok)
           print(f"rpc has_role: http {st} " + (str(data) if st < 300 else f"code={(data or {}).get('code')} message={(data or {}).get('message')}"))
