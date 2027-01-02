@@ -1,143 +1,117 @@
-import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import { View } from 'react-native';
+import { EarnPanel } from '@/components/EarnPanel';
 import { Icon } from '@/components/icons';
-import { Button, Card, Screen, T } from '@/components/ui';
-import { useEarnSession } from '@/hooks/useEarnSession';
-import { Banner, showInterstitialAtBreak, useRewardedCosmetic } from '@/lib/ads';
-import { hms, rate } from '@/lib/format';
-import { useI18n } from '@/lib/i18n';
-import { colors } from '@/lib/theme';
+import { StreakWeek } from '@/components/StreakWeek';
+import { Button, Card, Header, Screen, T } from '@/components/ui';
+import { Banner, useRewardedAd } from '@/lib/ads';
+import { rate } from '@/lib/format';
+import { useI18n, type Key } from '@/lib/i18n';
+import { INVITE_PERK_COPY } from '@/lib/platformRules';
+import { colors, fonts, tabular } from '@/lib/theme';
+import { claimAdFreeze, useEarn, useEarnRefresh } from '@/state/earn';
+import { nextMilestone } from '@/state/streak';
 
-const SIZE = 240;
-const STROKE = 14;
-const R = (SIZE - STROKE) / 2;
-const C = 2 * Math.PI * R;
+const MAX_FREEZES = 3;
 
 export default function Earn() {
-  const router = useRouter();
-  const { t } = useI18n();
-  const earn = useEarnSession();
-  const reward = useRewardedCosmetic();
+  const { t, cur } = useI18n();
+  useEarnRefresh();
+  const earn = useEarn();
+  const reward = useRewardedAd(claimAdFreeze);
+  const milestone = nextMilestone(earn.streak);
+  // The ad offer shows only when the server can hand out a freeze and the user has room for one.
+  const adOffer = reward.available && (earn.adFreeze === 'ready' || earn.adFreeze === 'used') && earn.freezes < MAX_FREEZES;
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} hitSlop={12}>
-          <Icon.Back color={colors.ink} />
-        </Pressable>
-        <T v="title" style={{ flex: 1 }}>{t('earn.title')}</T>
-        <View style={styles.chip} accessibilityLabel={t('home.streak', { n: earn.streak })}>
-          <Icon.Flame active={earn.streak > 0} />
-          <T v="mono">{t('earn.days', { n: earn.streak })}</T>
-        </View>
-      </View>
+      <Header title={t('earn.title')} />
 
-      <View style={{ alignItems: 'center', marginVertical: 8 }}>
-        <View style={{ width: SIZE, height: SIZE }}>
-          <Svg width={SIZE} height={SIZE}>
-            <Circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke={colors.line} strokeWidth={STROKE} fill="none" />
-            <Circle
-              cx={SIZE / 2}
-              cy={SIZE / 2}
-              r={R}
-              stroke={colors.lime}
-              strokeWidth={STROKE}
-              strokeLinecap="round"
-              fill="none"
-              strokeDasharray={`${C} ${C}`}
-              strokeDashoffset={C * (1 - earn.progress)}
-              transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
-            />
-          </Svg>
-          <View style={styles.ringCenter} accessibilityLiveRegion="polite">
-            {earn.ratePerHour > 0 ? (
-              <>
-                <T v="mono" style={{ fontSize: 26, color: colors.lime }}>
-                  +{earn.earnedSoFar.toFixed(6)}
-                </T>
-                <T v="caption">{t('earn.thisSession')}</T>
-              </>
-            ) : earn.finished ? (
-              <T v="mono" style={{ fontSize: 22, color: colors.lime }}>{t('earn.ready')}</T>
-            ) : null}
-            <T v="mono" style={{ marginTop: 8, color: colors.muted }}>
-              {earn.running ? t('earn.left', { time: hms(earn.leftSec) }) : earn.finished ? t('earn.complete') : t('earn.notStarted')}
+      <Card tone="forest" style={{ padding: 24, paddingTop: 28 }}>
+        <EarnPanel large />
+      </Card>
+
+      <Card style={{ padding: 18, gap: 18 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Icon.Flame active={earn.streak > 0} size={34} />
+          <View style={{ flex: 1 }}>
+            <T style={{ fontFamily: fonts.display, fontSize: 24, color: colors.ink, ...tabular }}>
+              {earn.streak > 0 ? t('home.streak', { n: earn.streak }) : t('streak.start')}
+            </T>
+            <T v="caption">
+              {earn.streak === 0 ? t('streak.startBody') : earn.activeToday ? t('streak.safeToday') : t('streak.keepToday')}
             </T>
           </View>
         </View>
-      </View>
 
-      {earn.error ? <T v="caption" style={{ color: colors.danger, textAlign: 'center' }}>{earn.error}</T> : null}
+        <StreakWeek todayKey={earn.todayKey} activeDays={earn.activeDays} streak={earn.streak} activeToday={earn.activeToday} />
 
-      {[3, 7, 14, 30, 60, 100].includes(earn.streak) && earn.running ? (
-        <Card style={{ padding: 16, gap: 4, borderColor: colors.lime, borderWidth: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icon.Flame />
-            <T v="label" style={{ color: colors.lime }}>{t('streak.milestone', { n: earn.streak })}</T>
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <T v="caption" style={{ flex: 1 }}>{t('streak.next', { left: milestone.left, target: milestone.target })}</T>
+            <T v="num" style={{ fontSize: 12, color: colors.muted }}>{`${earn.streak} / ${milestone.target}`}</T>
           </View>
-          <T v="caption" style={{ fontSize: 13 }}>{t('streak.milestoneBody', { n: earn.streak })}</T>
-        </Card>
-      ) : null}
-
-      {earn.finished ? (
-        <Button
-          label={t('earn.collectAndNext')}
-          onPress={() => earn.collectAndStart().then((ok) => ok && showInterstitialAtBreak())}
-          loading={earn.busy}
-        />
-      ) : earn.running ? null : (
-        <Button label={t('earn.startEarning')} onPress={earn.start} loading={earn.busy} />
-      )}
-
-      <Card style={{ padding: 16, gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Icon.Flame active={earn.streak > 0} />
-          <T v="label" style={{ flex: 1 }}>{t('streak.howTitle')}</T>
-          <T v="mono" style={{ color: colors.muted, fontSize: 12 }}>{t('streak.freezes', { n: earn.freezes })}</T>
+          <View style={{ height: 8, borderRadius: 999, backgroundColor: colors.line }}>
+            <View style={{ height: 8, borderRadius: 999, backgroundColor: colors.lime, width: `${Math.max(3, Math.round(milestone.share * 100))}%` }} />
+          </View>
         </View>
-        <T v="caption" style={{ fontSize: 13 }}>{t('streak.howBody')}</T>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 14 }}>
+          <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={t('streak.freezes', { n: earn.freezes })}>
+            {Array.from({ length: MAX_FREEZES }, (_, i) => (
+              <View
+                key={i}
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 999,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderWidth: 1.5,
+                  borderColor: i < earn.freezes ? colors.ice : colors.line,
+                  backgroundColor: i < earn.freezes ? '#0d2a3d' : 'transparent',
+                }}
+              >
+                <Icon.Ice size={15} color={i < earn.freezes ? colors.ice : colors.line} />
+              </View>
+            ))}
+          </View>
+          <T v="caption" style={{ flex: 1, fontSize: 12 }}>{t(INVITE_PERK_COPY ? 'streak.freezeWhat' : 'streak.freezeWhatPlain')}</T>
+        </View>
+
+        {adOffer ? (
+          <View style={{ gap: 8 }}>
+            {reward.done ? <T v="caption" style={{ color: colors.success }}>{t('reward.done')}</T> : null}
+            {reward.error ? <T v="caption" style={{ color: colors.danger }}>{t(reward.error as Key)}</T> : null}
+            {earn.adFreeze === 'ready' ? (
+              <Button
+                kind="outline"
+                small
+                label={reward.state === 'idle' ? t('reward.watch') : t('earn.loadingAd')}
+                onPress={reward.watch}
+                disabled={reward.state !== 'idle'}
+              />
+            ) : (
+              <T v="caption" style={{ fontSize: 12 }}>{t('reward.used')}</T>
+            )}
+          </View>
+        ) : null}
       </Card>
 
-      <Card style={{ padding: 16, gap: 6 }}>
-        <T v="label">{t('earn.howTitle')}</T>
-        <T v="caption" style={{ fontSize: 13 }}>{t('earn.howBody')}</T>
+      <View style={{ gap: 14, paddingHorizontal: 4 }}>
+        {(['earn.how1', 'earn.how2', 'earn.how3'] as const).map((k, i) => (
+          <View key={k} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <View style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' }}>
+              <T v="num" style={{ fontSize: 13, color: colors.lime }}>{i + 1}</T>
+            </View>
+            <T v="body" style={{ flex: 1, color: colors.muted, fontSize: 14 }}>{t(k)}</T>
+          </View>
+        ))}
         {earn.ratePerHour > 0 ? (
-          <T v="mono" style={{ color: colors.muted, fontSize: 12 }}>{t('earn.rate', { rate: rate(earn.ratePerHour) })}</T>
+          <T v="caption" style={{ fontSize: 12, color: colors.faint }}>{t('earn.rate', { rate: rate(earn.ratePerHour), cur })}</T>
         ) : null}
-      </Card>
-
-      <Card style={{ padding: 16, gap: 8 }}>
-        <T v="label">{t('earn.badgeTitle')}</T>
-        <T v="caption" style={{ fontSize: 13 }}>{t('earn.badgeBody')}</T>
-        {reward.result ? (
-          <T v="caption" style={{ color: colors.success }}>
-            {t('earn.badgeUnlocked', { badge: reward.result.badge, n: reward.result.remaining_today })}
-          </T>
-        ) : null}
-        {reward.error ? <T v="caption" style={{ color: colors.danger }}>{reward.error === 'earn.noAd' ? t('earn.noAd') : reward.error}</T> : null}
-        <Button
-          kind="outline"
-          label={reward.state === 'idle' ? t('earn.watchAd') : t('earn.loadingAd')}
-          onPress={reward.watch}
-          disabled={reward.state !== 'idle'}
-        />
-      </Card>
+      </View>
 
       <Banner />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    height: 36,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: colors.raised,
-  },
-  ringCenter: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-});

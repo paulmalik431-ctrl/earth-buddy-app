@@ -1,12 +1,18 @@
 # Proposed backend changes for the new ECO App
 
 Nothing in this folder has been applied. The new app's core flows (sign-in,
-Daily earn, tree proof, wallet, leaderboard, referrals) use the existing
-Supabase backend unchanged.
+Daily earn, tree proof, wallet, circle) use the existing Supabase backend
+unchanged.
+
+The additive changes ECO App 3.1 can use are in
+`supabase/migrations/20270102120000_live_leaderboard_and_ad_freeze.sql` (live
+leaderboard, a streak freeze for a watched ad, joining a circle by code). Until
+that file is applied the app simply leaves the leaderboard and the ad offer
+out, and joins circles the earlier way.
 
 | File | What it does | When |
 | --- | --- | --- |
-| 001_cosmetic_unlocks.sql | New table + `grant_ad_cosmetic()` RPC for rewarded-ad badges (max 5 a day). Without it the "Watch an ad" card shows an error; nothing else breaks. | Before the first Play Store release of the new app |
+| 001_cosmetic_unlocks.sql | Superseded. ECO App 3.1 no longer gives badges for ads; a watched ad earns a streak freeze (see the migration above). | Do not apply |
 | 002_retire_ad_for_ecoin.sql | Stops the old ad-for-ECOIN streak recovery and removes `process-ad-reward`. | After the old app is retired |
 
 ## Open decision (not written as SQL)

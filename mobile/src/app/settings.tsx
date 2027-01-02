@@ -3,16 +3,18 @@ import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { AdsConsent, AdsConsentPrivacyOptionsRequirementStatus } from 'react-native-google-mobile-ads';
-import { Icon } from '@/components/icons';
-import { Button, Card, Row, Screen, SectionHeader, T } from '@/components/ui';
+import { Avatar, Button, Card, Header, Row, Screen, SectionHeader, T } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
+import { forgetProfile, useProfile } from '@/hooks/useProfile';
+import { adPrivacyRequired, showAdPrivacyOptions } from '@/lib/ads';
+import { countryFlag, countryName } from '@/lib/countries';
 import { LANGUAGES, useI18n } from '@/lib/i18n';
-import { functionErrorMessage, supabase } from '@/lib/supabase';
+import { errorKey } from '@/lib/errors';
+import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
 const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://www.ecotechnologiesgroup.com/privacy-policy/';
+const SITE = 'https://www.ecotechnologiesgroup.com';
 const SUPPORT_EMAIL = 'info@ecotechnologiesgroup.com';
 
 export default function Settings() {
@@ -29,11 +31,9 @@ export default function Settings() {
 
   useEffect(() => {
     let alive = true;
-    AdsConsent.getConsentInfo()
-      .then((info) => {
-        if (alive) setPrivacyChoices(info.privacyOptionsRequirementStatus === AdsConsentPrivacyOptionsRequirementStatus.REQUIRED);
-      })
-      .catch(() => {});
+    adPrivacyRequired().then((required) => {
+      if (alive) setPrivacyChoices(required);
+    });
     return () => {
       alive = false;
     };
@@ -44,6 +44,7 @@ export default function Settings() {
 
   const signOut = async () => {
     setBusy(true);
+    if (session?.user.id) await forgetProfile(session.user.id);
     await supabase.auth.signOut();
     setBusy(false);
   };
@@ -54,28 +55,26 @@ export default function Settings() {
     setError(null);
     const { error: err } = await supabase.functions.invoke('delete-account');
     if (err) {
-      setError(await functionErrorMessage(err));
+      setError(t(errorKey(err)));
       setBusy(false);
       return;
     }
+    if (session?.user.id) await forgetProfile(session.user.id);
     await supabase.auth.signOut();
     setBusy(false);
   };
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} hitSlop={12}>
-          <Icon.Back color={colors.ink} />
-        </Pressable>
-        <T v="title" style={{ flex: 1 }}>{t('settings.title')}</T>
+      <Header title={t('settings.title')} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Avatar name={name} size={56} />
+        <View style={{ flex: 1 }}>
+          <T v="h2" numberOfLines={1}>{name}</T>
+          <T v="caption" numberOfLines={1}>{contact}</T>
+          {profile?.country ? <T v="caption">{`${countryFlag(profile.country)} ${countryName(profile.country)}`.trim()}</T> : null}
+        </View>
       </View>
-
-      <Card style={{ padding: 16, gap: 4 }}>
-        <T v="label" style={{ fontSize: 17 }}>{name}</T>
-        <T v="caption">{contact}</T>
-        {profile?.country ? <T v="caption">{profile.country}</T> : null}
-      </Card>
 
       <View>
         <SectionHeader title={t('settings.language')} />
@@ -112,13 +111,19 @@ export default function Settings() {
       <View>
         <SectionHeader title={t('settings.help')} />
         <Card>
-          <Row title={t('settings.support')} subtitle={SUPPORT_EMAIL} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
-          <Row title={t('ecoin.open')} onPress={() => router.push('/ecoin')} />
-          <Row title={t('settings.privacy')} onPress={() => Linking.openURL(PRIVACY_URL)} />
-          {privacyChoices ? (
-            <Row title={t('settings.adChoices')} onPress={() => AdsConsent.showPrivacyOptionsForm().catch(() => {})} />
-          ) : null}
-          <Row title={t('settings.notifications')} subtitle={t('settings.notificationsSub')} onPress={() => Linking.openSettings()} last />
+          <Row title={t('settings.faq')} chevron onPress={() => Linking.openURL(`${SITE}/support/`)} />
+          <Row title={t('settings.support')} subtitle={SUPPORT_EMAIL} chevron onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+          <Row title={t('settings.notifications')} subtitle={t('settings.notificationsSub')} chevron onPress={() => Linking.openSettings()} last />
+        </Card>
+      </View>
+
+      <View>
+        <SectionHeader title={t('settings.about')} />
+        <Card>
+          <Row title={t('ecoin.open')} chevron onPress={() => router.push('/ecoin')} />
+          <Row title={t('settings.terms')} chevron onPress={() => Linking.openURL(`${SITE}/terms/`)} />
+          <Row title={t('settings.privacy')} chevron onPress={() => Linking.openURL(PRIVACY_URL)} last={!privacyChoices} />
+          {privacyChoices ? <Row title={t('settings.adChoices')} chevron onPress={() => showAdPrivacyOptions()} last /> : null}
         </Card>
       </View>
 

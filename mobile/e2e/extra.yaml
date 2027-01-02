@@ -11,9 +11,9 @@ onFlowStart:
 - extendedWaitUntil:
     visible: "Daily earn"
     timeout: 60000
-- tapOn: "Earn"
+- tapOn: "Daily earn"
 - extendedWaitUntil:
-    visible: ".*left"
+    visible: ".*until you can collect"
     timeout: 30000
 - takeScreenshot: 30-earn-counter-a
 - swipe:
@@ -21,30 +21,37 @@ onFlowStart:
 - swipe:
     direction: DOWN
 - takeScreenshot: 31-earn-counter-b
-# Rewarded ad (real ad unit; the emulator gets a test-labelled ad)
+# Rewarded ad (real ad unit; the emulator gets a test-labelled ad). The offer
+# shows only when the backend can hand out a streak freeze and the account
+# has room for one, so this part runs when it is on screen.
 - scrollUntilVisible:
-    element: "Watch an ad"
-- tapOn: "Watch an ad"
-- extendedWaitUntil:
-    notVisible: "Watch an ad"
-    timeout: 30000
+    element: "Watch an ad for a freeze"
     optional: true
-- takeScreenshot: 37-rewarded-ad
-- swipe:
-    direction: DOWN
-- swipe:
-    direction: DOWN
-- takeScreenshot: 38-rewarded-ad-later
-- back
-- back
-- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Watch an ad for a freeze"
+    commands:
+      - tapOn: "Watch an ad for a freeze"
+      - extendedWaitUntil:
+          notVisible: "Watch an ad for a freeze"
+          timeout: 30000
+          optional: true
+      - takeScreenshot: 37-rewarded-ad
+      - swipe:
+          direction: DOWN
+      - swipe:
+          direction: DOWN
+      - takeScreenshot: 38-rewarded-ad-later
+      - back
+      - back
+      - waitForAnimationToEnd
 - takeScreenshot: 39-after-rewarded
 # Back to Home whatever state the ad left (launchApp keeps the session)
 - launchApp
 - extendedWaitUntil:
     visible: "Daily earn"
     timeout: 30000
-- tapOn: "Prove"
+- tapOn: "Prove an action"
 - waitForAnimationToEnd
 - takeScreenshot: 32-prove-permission
 - runFlow:

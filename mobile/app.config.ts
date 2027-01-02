@@ -18,7 +18,7 @@ const TRACKING_TEXT =
 const config: ExpoConfig = {
   name: 'ECO App',
   slug: 'eco-app',
-  version: '3.0.0',
+  version: process.env.APP_VERSION ?? '3.1.0',
   orientation: 'portrait',
   icon: './assets/images/app-icon.png',
   scheme: 'ecoapp',

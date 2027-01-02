@@ -1,61 +1,51 @@
-import { useCallback, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import type { Key } from '@/lib/i18n';
+import { earnedTotal, type LedgerEntry } from '@/lib/ledger';
+import { planFollowups } from '@/lib/reminders';
+import { realTrees, treeState, type Planting } from '@/lib/trees';
 import { supabase } from '@/lib/supabase';
 import { useUserId } from './useAuth';
 
-export type LedgerEntry = {
-  id: string;
-  amount: number;
-  type: string;
-  created_at: string;
-  meta: { reason?: string } | null;
-};
-export type Planting = {
-  id: string;
-  status: string;
-  ecoin_awarded: number | null;
-  planted_at: string | null;
-  created_at: string;
-  followup_due_at: string | null;
-  followup_submitted_at: string | null;
-  rejection_reason: string | null;
-};
+type Snapshot = { balance: number; today: number; ledger: LedgerEntry[]; plantings: Planting[] };
 
-const LEDGER_KEYS: Record<string, Key> = {
-  session: 'ledger.daily',
-  mining: 'ledger.daily',
-  tree_planting_deposit: 'ledger.treeSubmitted',
-  tree_planting_followup: 'ledger.treeFollowup',
-  referral: 'ledger.referral',
-  withdrawal: 'ledger.withdrawal',
-};
-
-/** Translation key for a ledger row, from its meta.reason or type. */
-export const ledgerKey = (e: Pick<LedgerEntry, 'type' | 'meta'>): Key =>
-  LEDGER_KEYS[e.meta?.reason ?? ''] ?? LEDGER_KEYS[e.type] ?? 'ledger.other';
+// The last answer for each account, so a screen paints at once instead of
+// flashing 0.00 while the network replies. The balance also survives a restart.
+const memory = new Map<string, Snapshot>();
+const balanceKey = (uid: string) => `eco.cache.balance.${uid}`;
 
 /** Balance, recent ledger entries and plantings for the signed-in user only. */
 export function useWallet(ledgerLimit = 20) {
   const userId = useUserId();
-  const [balance, setBalance] = useState(0);
-  const [ledger, setLedger] = useState<LedgerEntry[]>([]);
-  const [plantings, setPlantings] = useState<Planting[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [dueCutoff, setDueCutoff] = useState(0);
+  const [snap, setSnap] = useState<Snapshot | null>(() => (userId ? memory.get(userId) ?? null : null));
+  const [loadedAt, setLoadedAt] = useState(0);
   const [forUser, setForUser] = useState(userId);
   if (forUser !== userId) {
-    // A different user signed in: clear everything before loading theirs.
+    // A different user signed in: show theirs (if known), never the last user's.
     setForUser(userId);
-    setBalance(0);
-    setLedger([]);
-    setPlantings([]);
-    setLoading(true);
+    setSnap(userId ? memory.get(userId) ?? null : null);
   }
+
+  // Cold start: show the balance this phone last saw until the server answers.
+  useEffect(() => {
+    if (!userId || memory.has(userId)) return;
+    let alive = true;
+    AsyncStorage.getItem(balanceKey(userId))
+      .then((v) => {
+        if (!alive || v === null || memory.has(userId)) return;
+        setSnap((cur) => cur ?? { balance: Number(v) || 0, today: 0, ledger: [], plantings: [] });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
 
   const load = useCallback(async () => {
     if (!userId) return;
-    const [bal, led, pl] = await Promise.all([
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
+    const [bal, led, pl, day] = await Promise.all([
       supabase.from('eco_balances').select('balance_points').eq('user_id', userId).maybeSingle(),
       supabase
         .from('eco_ledger')
@@ -69,31 +59,49 @@ export function useWallet(ledgerLimit = 20) {
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(50),
+      supabase.from('eco_ledger').select('amount, type').eq('user_id', userId).gte('created_at', dayStart.toISOString()).limit(200),
     ]);
     // Drop a late reply if another user signed in meanwhile.
     if ((await supabase.auth.getSession()).data.session?.user.id !== userId) return;
-    setBalance(Number(bal.data?.balance_points) || 0);
-    setLedger((led.data as LedgerEntry[]) ?? []);
-    setPlantings((pl.data as Planting[]) ?? []);
-    setDueCutoff(Date.now() + 2 * 86400_000);
-    setLoading(false);
+    // A failed request keeps what is on screen instead of showing zero.
+    const before = memory.get(userId);
+    const next: Snapshot = {
+      balance: bal.error ? before?.balance ?? 0 : Number(bal.data?.balance_points) || 0,
+      today: day.error
+        ? before?.today ?? 0
+        : earnedTotal((day.data as { amount: number; type: string }[] | null) ?? []),
+      ledger: led.error ? before?.ledger ?? [] : ((led.data as LedgerEntry[]) ?? []),
+      // The backend's follow-up marker rows are bookkeeping, not trees.
+      plantings: pl.error ? before?.plantings ?? [] : realTrees((pl.data as Planting[]) ?? []),
+    };
+    memory.set(userId, next);
+    setSnap(next);
+    setLoadedAt(Date.now());
+    if (!pl.error) planFollowups(next.plantings).catch(() => undefined);
+    if (!bal.error) AsyncStorage.setItem(balanceKey(userId), String(next.balance)).catch(() => undefined);
   }, [userId, ledgerLimit]);
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      load().catch(() => undefined);
     }, [load]),
   );
 
+  const plantings = snap?.plantings ?? [];
+  // Waiting for a follow-up photo (the deposit for these is already in the balance).
   const pending = plantings.filter((p) => p.status === 'pending');
-  const followupsDue = plantings.filter(
-    (p) =>
-      p.status !== 'rejected' &&
-      p.status !== 'pending' &&
-      !p.followup_submitted_at &&
-      p.followup_due_at &&
-      new Date(p.followup_due_at).getTime() <= dueCutoff,
-  );
+  // The follow-up photo can be taken now: 30 days have passed.
+  const followupsDue = pending.filter((p) => treeState(p, loadedAt) === 'due');
 
-  return { balance, ledger, plantings, pending, followupsDue, loading, reload: load };
+  return {
+    balance: snap?.balance ?? 0,
+    today: snap?.today ?? 0,
+    ledger: snap?.ledger ?? [],
+    plantings,
+    pending,
+    followupsDue,
+    /** True until there is something real to show. */
+    loading: snap === null,
+    reload: load,
+  };
 }

@@ -114,12 +114,12 @@ appId: co.median.ios.dyykxlr
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000
-# A tap that lands as a system prompt closes can open "Your impact": step back.
+# A tap that lands as a system prompt closes can open the Impact tab: go back to Home.
 - runFlow:
     when:
-      visible: "Your impact"
+      visible: "Your forest"
     commands:
-      - tapOn: "Back"
+      - tapOn: "Home"
       - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Wallet"
@@ -136,7 +136,7 @@ appId: co.median.ios.dyykxlr
     optional: true
 - takeScreenshot: 01-home
 - tapOn:
-    text: "Earn"
+    text: "Daily earn"
     optional: true
 - waitForAnimationToEnd:
     timeout: 10000
@@ -150,12 +150,16 @@ appId: co.median.ios.dyykxlr
 - tapOn: "Community"
 - waitForAnimationToEnd
 - takeScreenshot: 04-community
+- tapOn: "Impact"
+- waitForAnimationToEnd
+- takeScreenshot: 05-impact
+- tapOn: "Home"
+- waitForAnimationToEnd
 - tapOn: "Settings"
 - waitForAnimationToEnd
-- takeScreenshot: 05-settings
+- takeScreenshot: 07-settings
 - tapOn: "Back"
 - waitForAnimationToEnd
-- tapOn: "Home"
 - tapOn: "Prove an action"
 - waitForAnimationToEnd
 - takeScreenshot: 06-prove

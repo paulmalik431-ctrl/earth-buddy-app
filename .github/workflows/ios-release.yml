@@ -38,7 +38,7 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
-      - run: npx tsc --noEmit && npx eslint src
+      - run: npx tsc --noEmit && npx eslint src && npm test
       - name: Generate native iOS project
         run: npx expo prebuild --platform ios --clean
       - name: Set build number

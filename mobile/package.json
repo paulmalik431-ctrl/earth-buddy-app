@@ -1,9 +1,8 @@
 {
   "name": "mobile",
-  "version": "1.0.0",
+  "version": "3.1.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/ibm-plex-mono": "^0.4.2",
     "@expo-google-fonts/montserrat": "^0.4.2",
     "@expo-google-fonts/nunito-sans": "^0.4.2",
     "@expo/ui": "~58.2.1",
@@ -53,11 +52,13 @@
   },
   "scripts": {
     "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types tests/*.test.ts",
+    "check": "tsc --noEmit && eslint src && npm test"
   },
   "private": true
 }

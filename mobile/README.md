@@ -1,25 +1,58 @@
-# ECO App (native rebuild)
+# ECO App (native)
 
-Expo SDK 58 / React Native app that replaces the Lovable web app wrapped by
-Median. It ships under the same package name (`co.median.android.dyykxlr`) so
-it updates the existing Google Play listing instead of creating a new one.
+Expo SDK 58 / React Native app for iOS and Android. It ships under the package
+name and bundle ID of the earlier wrapped web app (`co.median.android.dyykxlr`,
+`co.median.ios.dyykxlr`) so it updates the existing store listings.
 
-It uses the existing Supabase project unchanged: `start_session` /
-`end_session` for Daily earn, `submit_planting` for tree proof, `eco_balances`
-and `eco_ledger` for the wallet, `get_leaderboard_top` and `referrals` for
-Community. Proposed backend additions are in `supabase-proposed/` (not applied).
+It uses the existing Supabase project. What the app calls:
 
-## Screens
+| For | Backend |
+| --- | --- |
+| Daily earn | `start_session`, `end_session` (Edge Functions), `mining_sessions`, `user_mining_status` |
+| Streak | `streak_status_simple`, `streak_checkin_activity`, `mining_checkins` |
+| Trees | `submit_planting`, `submit_planting_followup`, `planting_records`, storage bucket `tree-plantings` |
+| Wallet | `eco_balances`, `eco_ledger` |
+| Circle | `get_circle_today`, `join_circle_by_code` (falls back to `award-referral-boost`) |
+| Leaderboard, ad freeze | `get_leaderboard_live`, `ad_freeze_status`, `grant_ad_streak_freeze` |
 
-Sign in (phone, email or Google) · Profile setup with invite code · Home · Daily earn · Prove (camera + GPS) ·
-Action status · Wallet · Market (coming next) · Community · Settings (support, privacy, sign out, delete account).
+The last row, and `join_circle_by_code`, come from
+`supabase/migrations/20270102120000_live_leaderboard_and_ad_freeze.sql`. Until
+that file is applied the app leaves the leaderboard and the ad offer out and
+nothing else changes. Changes that need sign-off are in `supabase-proposed/`.
+
+## Where things are
+
+- `src/app` screens (Expo Router): Home, Impact, Community, Wallet tabs; Daily earn; Prove (camera + GPS); tree detail; About ECOIN; Settings; sign-in, setup, welcome.
+- `src/state` the Daily earn store (one copy for every screen) and the streak rules.
+- `src/lib` pure rules with no React in them: `trees.ts` (tree states), `ledger.ts` (wallet rows), `countries.ts`, `errors.ts`, `format.ts`. Native SDKs (ads, push) sit behind `ads.tsx` and `push.ts`, with `.web` stand-ins.
+- `src/components` the seedling and dial, the streak week, shared UI.
+
+## Checks
+
+```bash
+npm run check        # types, lint and unit tests (tests/logic.test.ts)
+```
+
+Screens without a phone or an account: the app is exported for the web with
+the native SDKs stubbed, and every screen is photographed in headless Chrome
+against canned backend answers.
+
+```bash
+npx expo export --platform web --output-dir preview/dist
+cd preview && npm install && node shoot.mjs     # writes preview/shots/*.png
+```
+
+SQL checks for the migrations are in `supabase/tests` at the repository root.
+Emulator and simulator flows are in `e2e/` and run in GitHub Actions on every
+push to `expo-rebuild`.
 
 ## Ads, policy-safe
 
 - Starting a Daily earn session needs no ad.
-- Rewarded ads unlock cosmetic badges only, never ECOIN.
-- Interstitials show at natural breaks (after a submission), at most every 3 min.
-- Banners on Home and Daily earn.
+- A rewarded ad earns one streak freeze a day (an in-app item), never ECOIN.
+- Interstitials show at natural breaks (after collecting or a submission), at most every 3 minutes; an app-open ad after a minute away.
+- Banners at the foot of Home, Impact, Community, Wallet and Daily earn.
+- Ads start only after the consent and tracking prompts have been answered.
 
 ## Sign-in methods
 
@@ -34,12 +67,12 @@ redirect allow list:
 | `EXPO_PUBLIC_AUTH_GOOGLE=1` | Google provider | |
 | `EXPO_PUBLIC_AUTH_PHONE=1` | SMS provider (Twilio) | |
 
-Forgot password opens the web app's reset page (`EXPO_PUBLIC_WEB_URL`, default https://earth-buddy-app.lovable.app).
+Forgot password is handled in the app: a 6-digit code by email, then a new password.
 
 ## iOS notes
 
 - Tracking prompt (ATT) shows before ads start; ads work either way.
-- Referral bonuses are hidden on iOS: App Review 3.1.5(v) bars crypto rewards for getting others to download.
+- Joining a friend's circle with a code gives no ECOIN on any platform. The inviter gets a streak freeze; on iOS the app does not present that as a reward for inviting (App Review 3.1.5(v) bars crypto apps from paying currency for referrals).
 - Sending to App Store Connect needs an App Store Connect API key in EAS, and `ascAppId` in eas.json.
 
 ## Run it
@@ -59,15 +92,17 @@ npx eas-cli@latest build --profile development --platform android
 | App Store Connect | Create an App Store Connect API key (Users and Access > Integrations), and add the .p8 key, key ID and issuer ID to EAS |
 | AdMob | Share the app IDs and ad unit IDs (not secret) |
 
-## Release (needs the account owner)
+## Release
 
-1. `npx eas-cli@latest login` then `npx eas-cli@latest init` (creates EAS_PROJECT_ID).
-2. Set the AdMob IDs and Supabase anon key as EAS environment variables.
-3. Upload the existing Play upload key to EAS (`eas credentials`) so the build is
-   signed like the current app. Without it Play rejects the update.
-4. Set the Android version code above the live build's (Play Console → App bundle explorer):
-   `npx eas-cli@latest build:version:set --platform android`. EAS starts at 1 otherwise and Play rejects it.
-5. `npx eas-cli@latest build --profile production --platform android`
-6. `npx eas-cli@latest submit --profile production --platform android`
-   (goes to the internal track as a draft).
-7. Update the Play "Financial features" declaration and Data safety form.
+Builds run in GitHub Actions from the `expo-rebuild` branch, each started by a
+one-line control file in `release/`:
+
+| File | Starts |
+| --- | --- |
+| `release/android-version-code` | a Play bundle with that version code (`android-release.yml`) |
+| `release/ios-build-number` | a signed App Store build uploaded to TestFlight (`ios-appstore.yml`) |
+| `release/ios-app-version` | nothing by itself: the version the iOS build carries, which must match the App Store record it will be attached to |
+| `release/ios-submit` | `status <build>` or `submit <build>` against App Store Connect (`ios-release-submit.yml`) |
+| `release/backend-probe` | a read-only check that the app and the live backend agree (`backend-probe.yml`) |
+
+Store text: `store/listing.md`, `store/whats-new.md`.

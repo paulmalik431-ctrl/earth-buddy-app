@@ -89,7 +89,7 @@ jobs:
           EXPO_PUBLIC_ADMOB_REWARDED_ANDROID: ca-app-pub-8107506714333680/7603736698
         run: |
           npm ci
-          npx tsc --noEmit && npx eslint src
+          npx tsc --noEmit && npx eslint src && npm test
           npx expo prebuild --platform android --clean --no-install
           (cd android && ./gradlew assembleRelease --no-daemon)
           mkdir -p ../dist && cp android/app/build/outputs/apk/release/app-release.apk ../dist/app.apk

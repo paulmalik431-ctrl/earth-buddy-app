@@ -1,24 +1,27 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform, View } from 'react-native';
-import {
+import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
+import mobileAds, {
   AdEventType,
+  AdsConsent,
+  AdsConsentPrivacyOptionsRequirementStatus,
   AppOpenAd,
   BannerAd,
   BannerAdSize,
   InterstitialAd,
   RewardedAd,
   RewardedAdEventType,
+  TestDeviceIds,
   TestIds,
 } from 'react-native-google-mobile-ads';
-import { supabase } from './supabase';
 
 /*
  * Ad rules for ECO (AdMob policy for ad units that offer rewards):
  * - A rewarded ad never pays, boosts or unlocks ECOIN. Cryptocurrency is a
  *   "direct monetary item" and may not be offered as a reward.
- * - Rewarded ads give in-app cosmetic items only (badges), recorded by the
- *   grant_ad_cosmetic database function, at most 5 a day.
+ * - A rewarded ad gives one in-app item only: a streak freeze. A freeze has no
+ *   cash value, cannot be transferred and never changes a balance.
  * - Rewarded ads play only after the user taps "Watch an ad".
  * - Interstitials run at natural breaks (after submitting proof, after
  *   collecting earnings), never as the price of starting a Daily earn session.
@@ -74,7 +77,7 @@ const holdFullScreen = (ms: number) => {
 
 export function Banner() {
   const ready = useAdsReady();
-  if (Platform.OS === 'web' || !ready) return null;
+  if (!ready) return null;
   return (
     <View style={{ alignItems: 'center', minHeight: 50 }}>
       <BannerAd
@@ -90,7 +93,7 @@ export function Banner() {
 let lastInterstitial = 0;
 /** Shows an interstitial at a natural break, at most once every 3 minutes. */
 export function showInterstitialAtBreak() {
-  if (Platform.OS === 'web' || !adsReady || Date.now() - lastInterstitial < 180_000) return;
+  if (!adsReady || Date.now() - lastInterstitial < 180_000) return;
   const ad = InterstitialAd.createForAdRequest(AD_UNITS.interstitial);
   ad.addAdEventListener(AdEventType.ERROR, (e) => adLog(`interstitial failed ${String(e)}`));
   const off = ad.addAdEventListener(AdEventType.LOADED, () => {
@@ -107,14 +110,20 @@ export function showInterstitialAtBreak() {
   ad.load();
 }
 
-export type CosmeticResult = { badge: string; remaining_today: number };
-
-/** Loads a rewarded ad when asked; the reward is a cosmetic badge, never ECOIN. */
-export function useRewardedCosmetic() {
+/**
+ * Loads and shows a rewarded ad when the user asks for one. onEarned runs
+ * once the ad has been watched to the end; it returns an error key to show,
+ * or nothing on success.
+ */
+export function useRewardedAd(onEarned: () => Promise<string | void>) {
   const [state, setState] = useState<'idle' | 'loading' | 'showing'>('idle');
   const [ad, setAd] = useState<RewardedAd | null>(null);
-  const [result, setResult] = useState<CosmeticResult | null>(null);
+  const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const earned = useRef(onEarned);
+  useEffect(() => {
+    earned.current = onEarned;
+  }, [onEarned]);
 
   useEffect(() => {
     if (!ad) return;
@@ -125,9 +134,9 @@ export function useRewardedCosmetic() {
       ad.show().catch(() => setState('idle'));
     });
     const offEarn = ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, async () => {
-      const { data, error: err } = await supabase.rpc('grant_ad_cosmetic');
-      if (err) setError(err.message);
-      else setResult(data as CosmeticResult);
+      const problem = await earned.current().catch(() => 'reward.failed');
+      if (problem) setError(problem);
+      else setDone(true);
     });
     const offClose = ad.addAdEventListener(AdEventType.CLOSED, () => {
       fullScreenAdUntil = Date.now() + 60_000;
@@ -149,18 +158,54 @@ export function useRewardedCosmetic() {
   }, [ad]);
 
   const watch = () => {
-    if (Platform.OS === 'web') return;
     if (!adsReady) return setError('earn.noAd');
     setError(null);
-    setResult(null);
+    setDone(false);
     const next = RewardedAd.createForAdRequest(AD_UNITS.rewarded);
     setAd(next);
     setState('loading');
     next.load();
   };
 
-  return { watch, state, result, error };
+  return { watch, state, done, error, available: true };
 }
+
+/**
+ * Starts the ads SDK once, after the two consent steps: Apple's tracking
+ * prompt on iPhone (either answer works), then Google's consent form, which
+ * only shows where the law requires it (EEA, UK, Switzerland). No ad is
+ * requested before this finishes.
+ */
+export function startAds() {
+  const begin = () =>
+    AdsConsent.gatherConsent()
+      .catch(() => null)
+      .then((info) =>
+        info === null || info.canRequestAds
+          ? mobileAds()
+              // Emulators only ever get test ads (no invalid traffic in automated tests).
+              .setRequestConfiguration({ testDeviceIdentifiers: [TestDeviceIds.EMULATOR] })
+              .catch(() => undefined)
+              .then(() => mobileAds().initialize())
+              .then(markAdsReady)
+          : undefined,
+      )
+      .catch(() => undefined);
+  if (Platform.OS === 'ios') requestTrackingPermissionsAsync().finally(begin);
+  else begin();
+}
+
+/** True where the user must be able to reopen Google's ad privacy choices. */
+export async function adPrivacyRequired() {
+  try {
+    const info = await AdsConsent.getConsentInfo();
+    return info.privacyOptionsRequirementStatus === AdsConsentPrivacyOptionsRequirementStatus.REQUIRED;
+  } catch {
+    return false;
+  }
+}
+
+export const showAdPrivacyOptions = () => AdsConsent.showPrivacyOptionsForm().catch(() => undefined);
 
 const APP_OPEN_GAP_MS = 4 * 60 * 60 * 1000; // at most one app-open ad every 4 hours
 const BACKGROUND_MIN_MS = 60 * 1000; // only after a real return, not a quick switch
@@ -175,7 +220,7 @@ export function useAppOpenAds(enabled: boolean) {
   const wentBackground = useRef(0);
 
   useEffect(() => {
-    if (!enabled || Platform.OS === 'web') return;
+    if (!enabled) return;
     let ad: AppOpenAd | null = null;
     let loaded = false;
 

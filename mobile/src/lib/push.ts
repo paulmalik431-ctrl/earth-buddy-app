@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { OneSignal } from 'react-native-onesignal';
 import { clearReminders } from './reminders';
 import { supabase } from './supabase';
@@ -40,3 +41,12 @@ export function unlinkPushUser() {
   OneSignal.logout();
   clearReminders().catch(() => undefined);
 }
+
+/** Starts OneSignal once, when the app opens. */
+export function initPush() {
+  const appId = Constants.expoConfig?.extra?.oneSignalAppId as string | undefined;
+  if (appId) OneSignal.initialize(appId);
+}
+
+/** Asks for notification permission; resolves to whether it was granted. */
+export const requestPushPermission = () => OneSignal.Notifications.requestPermission(true).catch(() => false);

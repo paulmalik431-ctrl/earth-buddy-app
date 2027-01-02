@@ -50,7 +50,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
-      - run: npx tsc --noEmit && npx eslint src
+      - run: npx tsc --noEmit && npx eslint src && npm test
       - run: npx expo prebuild --platform android --clean --no-install
       - name: Build app bundle
         working-directory: mobile/android

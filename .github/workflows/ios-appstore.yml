@@ -46,7 +46,16 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
-      - run: npx tsc --noEmit && npx eslint src
+      - run: npx tsc --noEmit && npx eslint src && npm test
+      # The version must match the App Store record the build will be attached to.
+      # mobile/release/ios-app-version holds it; without that file app.config.ts decides.
+      - name: App version for this build
+        run: |
+          if [ -f release/ios-app-version ]; then
+            v=$(tr -d '[:space:]' < release/ios-app-version); echo "APP_VERSION=$v" >> "$GITHUB_ENV"; echo "App version $v (release/ios-app-version)"
+          else
+            echo "App version from app.config.ts"
+          fi
       - name: Generate native iOS project
         run: npx expo prebuild --platform ios --clean
       - name: Set build number

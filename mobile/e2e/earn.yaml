@@ -24,9 +24,9 @@ onFlowStart:
       - tapOn: "Start earning"
 - runFlow:
     when:
-      visible: "Collect and start next session"
+      visible: "Collect and start the next"
     commands:
-      - tapOn: "Collect and start next session"
+      - tapOn: "Collect and start the next"
 - waitForAnimationToEnd:
     timeout: 15000
 - repeat:

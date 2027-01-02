@@ -186,8 +186,12 @@ export default function SignIn() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.top}>
-            <Image source={require('@/assets/images/eco-mark.png')} style={{ width: 64, height: 64 }} accessibilityLabel="ECO" />
-            <T v="title" style={{ fontSize: 28 }}>ECO App</T>
+            <Image source={require('@/assets/images/eco-mark.png')} style={{ width: 60, height: 60 }} accessibilityLabel="ECO" />
+            {mode === 'signIn' || mode === 'signUp' ? (
+              <T v="display" style={{ textAlign: 'center' }}>{t('auth.tagline').replace(/([.!?。])\s+/g, '$1\n')}</T>
+            ) : (
+              <T v="title" style={{ fontSize: 26 }}>ECO</T>
+            )}
             <T v="caption" style={{ fontSize: 15 }}>{subtitle}</T>
           </View>
 

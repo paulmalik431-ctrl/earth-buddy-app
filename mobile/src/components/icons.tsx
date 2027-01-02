@@ -88,6 +88,7 @@ export const Icon = {
     <Svg {...base(size, color, strokeWidth)}>
       <Path d="M7 20h10" />
       <Path d="M10 20c5.5-2.5.8-6.4 3-10" />
+      <Path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z" />
       <Path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z" />
     </Svg>
   ),
@@ -104,6 +105,60 @@ export const Icon = {
   Play: ({ size = 20, color = colors.lime, strokeWidth = 2 }: P) => (
     <Svg {...base(size, color, strokeWidth)}>
       <Path d="m7 4 13 8-13 8z" />
+    </Svg>
+  ),
+  Chevron: ({ size = 18, color = colors.muted, strokeWidth = 2 }: P) => (
+    <Svg {...base(size, color, strokeWidth)}>
+      <Path d="m9 18 6-6-6-6" />
+    </Svg>
+  ),
+  Tree: ({ size = 22, color = colors.muted, strokeWidth = 1.75 }: P) => (
+    <Svg {...base(size, color, strokeWidth)}>
+      <Path d="M8 19a4 4 0 0 1-2.24-7.32A3.5 3.5 0 0 1 9 6.03V6a3 3 0 1 1 6 0v.04a3.5 3.5 0 0 1 3.24 5.65A4 4 0 0 1 16 19Z" />
+      <Path d="M12 19v3" />
+    </Svg>
+  ),
+  Leaf: ({ size = 18, color = colors.lime, strokeWidth = 1.75 }: P) => (
+    <Svg {...base(size, color, strokeWidth)}>
+      <Path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+      <Path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+    </Svg>
+  ),
+  Ice: ({ size = 18, color = colors.ice, strokeWidth = 1.75 }: P) => (
+    <Svg {...base(size, color, strokeWidth)}>
+      <Path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17" />
+      <Path d="m9.5 3.5 2.5 2 2.5-2M9.5 20.5l2.5-2 2.5 2" />
+    </Svg>
+  ),
+  Bell: ({ size = 20, color = colors.lime, strokeWidth = 1.75 }: P) => (
+    <Svg {...base(size, color, strokeWidth)}>
+      <Path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <Path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </Svg>
+  ),
+  Pin: ({ size = 18, color = colors.lime, strokeWidth = 1.75 }: P) => (
+    <Svg {...base(size, color, strokeWidth)}>
+      <Path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+      <Circle cx="12" cy="10" r="3" />
+    </Svg>
+  ),
+  UserPlus: ({ size = 20, color = colors.lime, strokeWidth = 1.75 }: P) => (
+    <Svg {...base(size, color, strokeWidth)}>
+      <Path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <Circle cx="9" cy="7" r="4" />
+      <Path d="M19 8v6M22 11h-6" />
+    </Svg>
+  ),
+  Lock: ({ size = 16, color = colors.faint, strokeWidth = 1.75 }: P) => (
+    <Svg {...base(size, color, strokeWidth)}>
+      <Rect x="4" y="11" width="16" height="10" rx="2" />
+      <Path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </Svg>
+  ),
+  Info: ({ size = 18, color = colors.muted, strokeWidth = 1.75 }: P) => (
+    <Svg {...base(size, color, strokeWidth)}>
+      <Circle cx="12" cy="12" r="10" />
+      <Path d="M12 16v-4M12 8h.01" />
     </Svg>
   ),
 };

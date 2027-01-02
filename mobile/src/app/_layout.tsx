@@ -1,22 +1,18 @@
-import { IBMPlexMono_500Medium } from '@expo-google-fonts/ibm-plex-mono';
-import { Montserrat_700Bold, Montserrat_800ExtraBold } from '@expo-google-fonts/montserrat';
+import { Montserrat_600SemiBold, Montserrat_700Bold, Montserrat_800ExtraBold } from '@expo-google-fonts/montserrat';
 import {
   NunitoSans_400Regular,
   NunitoSans_600SemiBold,
   NunitoSans_700Bold,
 } from '@expo-google-fonts/nunito-sans';
-import Constants from 'expo-constants';
 import { useFonts } from 'expo-font';
 import { ErrorBoundaryProps, Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
-import mobileAds, { AdsConsent, TestDeviceIds } from 'react-native-google-mobile-ads';
-import { markAdsReady } from '@/lib/ads';
-import { OneSignal } from 'react-native-onesignal';
-import { linkPushUser, unlinkPushUser } from '@/lib/push';
-import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
+import { Pressable, Text, View } from 'react-native';
+import { startAds } from '@/lib/ads';
+import { initPush, linkPushUser, unlinkPushUser } from '@/lib/push';
+import { onReminderOpened } from '@/lib/reminders';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
@@ -38,7 +34,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
-function Gate() {
+function Gate({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { session, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
@@ -54,11 +50,26 @@ function Gate() {
 
   // Link this device to the signed-in user for push, and unlink on sign-out.
   useEffect(() => {
-    if (Platform.OS === 'web') return;
     const uid = session?.user.id;
     if (uid) linkPushUser(uid);
     else unlinkPushUser();
   }, [session?.user.id]);
+
+  // The splash screen stays up until the fonts are in and we know whether
+  // someone is signed in, so the first thing on screen is the right screen.
+  const ready = fontsLoaded && !loading;
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready]);
+
+  // A tapped reminder opens the screen it is about (Daily earn, Community, the camera).
+  const signedIn = !!session;
+  useEffect(() => {
+    if (!ready || !signedIn) return;
+    return onReminderOpened((path) => router.push(path as never));
+  }, [ready, signedIn, router]);
+
+  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.navy }} />;
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.navy } }}>
@@ -71,7 +82,6 @@ function Gate() {
       <Stack.Screen name="action/[id]" />
       <Stack.Screen name="setup" options={{ gestureEnabled: false }} />
       <Stack.Screen name="settings" />
-      <Stack.Screen name="impact" />
       <Stack.Screen name="ecoin" />
       <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
     </Stack>
@@ -80,50 +90,24 @@ function Gate() {
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
+    Montserrat_600SemiBold,
     Montserrat_700Bold,
     Montserrat_800ExtraBold,
     NunitoSans_400Regular,
     NunitoSans_600SemiBold,
     NunitoSans_700Bold,
-    IBMPlexMono_500Medium,
   });
 
   useEffect(() => {
-    if (Platform.OS === 'web') return;
-    const appId = Constants.expoConfig?.extra?.oneSignalAppId as string | undefined;
-    if (appId) OneSignal.initialize(appId);
-    // iOS asks for tracking permission before ads load; either answer works.
-    // Google's consent form (shown only where the law requires it, such as the
-    // EEA and UK) runs before any ad request; ads start only if allowed.
-    const startAds = () =>
-      AdsConsent.gatherConsent()
-        .catch(() => null)
-        .then((info) =>
-          info === null || info.canRequestAds
-            ? mobileAds()
-                // Emulators only ever get test ads (no invalid traffic in automated tests).
-                .setRequestConfiguration({ testDeviceIdentifiers: [TestDeviceIds.EMULATOR] })
-                .catch(() => undefined)
-                .then(() => mobileAds().initialize())
-                .then(markAdsReady)
-            : undefined,
-        )
-        .catch(() => undefined);
-    if (Platform.OS === 'ios') requestTrackingPermissionsAsync().finally(startAds);
-    else startAds();
+    initPush();
+    startAds();
   }, []);
-
-  useEffect(() => {
-    if (fontsLoaded) SplashScreen.hideAsync().catch(() => undefined);
-  }, [fontsLoaded]);
-
-  if (!fontsLoaded) return null;
 
   return (
     <I18nProvider>
       <AuthProvider>
         <StatusBar style="light" />
-        <Gate />
+        <Gate fontsLoaded={fontsLoaded} />
       </AuthProvider>
     </I18nProvider>
   );

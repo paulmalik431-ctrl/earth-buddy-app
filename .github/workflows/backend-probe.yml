@@ -1,0 +1,115 @@
+name: Backend probe (read-only)
+
+# Signs in as the E2E test account and reads what the app reads, to confirm
+# the app and the live backend agree. Every request is a read, or a call the
+# app itself makes when a screen opens (the leaderboard call may refresh its
+# own 10-minute cache). No balance, session, streak, tree or invite changes.
+# This repository is public, so the log holds only HTTP codes, counts, field
+# names and category names. Never a value, a name, an email or a token.
+on:
+  push:
+    branches: [expo-rebuild]
+    paths: ['.github/workflows/backend-probe.yml', 'mobile/release/backend-probe']
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: https://wihlzxhvqjjacictzzjb.supabase.co
+      ANON: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpaGx6eGh2cWpqYWNpY3R6empiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI2NTk3NzAsImV4cCI6MjA2ODIzNTc3MH0.9GncxRl-8V2piMSnxgTS5XOMJn5Q5dIknGNWiUAdhco
+      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+    steps:
+      - name: Probe
+        run: |
+          python3 - <<'EOF'
+          import json, os, time, urllib.request, urllib.error, urllib.parse
+          URL, ANON = os.environ["URL"], os.environ["ANON"]
+
+          def call(method, path, body=None, token=None, headers=None):
+              h = {"apikey": ANON, "Authorization": "Bearer " + (token or ANON), "Content-Type": "application/json"}
+              h.update(headers or {})
+              req = urllib.request.Request(URL + path, method=method, data=json.dumps(body).encode() if body is not None else None, headers=h)
+              t = time.time()
+              try:
+                  with urllib.request.urlopen(req, timeout=40) as r:
+                      raw = r.read(); return r.status, (json.loads(raw) if raw else None), dict(r.headers), time.time() - t
+              except urllib.error.HTTPError as e:
+                  raw = e.read()
+                  try: data = json.loads(raw)
+                  except Exception: data = None
+                  return e.code, data, dict(e.headers), time.time() - t
+
+          st, auth, _, _ = call("POST", "/auth/v1/token?grant_type=password", {"email": os.environ["E2E_EMAIL"], "password": os.environ["E2E_PASSWORD"]})
+          if st != 200 or not auth or "access_token" not in auth:
+              print("SIGN-IN FAILED", st); raise SystemExit(1)
+          tok = auth["access_token"]; uid = auth["user"]["id"]
+          print("::add-mask::" + tok); print("::add-mask::" + uid)
+          print("signed in as the test account")
+
+          def count(table, query=""):
+              st, _, h, _ = call("GET", f"/rest/v1/{table}?select=id{query}", token=tok, headers={"Prefer": "count=exact", "Range": "0-0"})
+              total = (h.get("Content-Range") or h.get("content-range") or "").split("/")[-1]
+              return st, total
+
+          # 1. Can a signed-in user see other people's profiles? The invite-code lookup from the phone depends on it.
+          # Printed as yes/no only: how many accounts exist is not for a public log.
+          st, total = count("profiles", f"&id=neq.{uid}&referral_code=not.is.null")
+          print(f"can a signed-in user look up another account's invite code from the phone: http {st}, {'yes' if total.isdigit() and int(total) > 0 else 'no'}")
+
+          # 2. Which functions exist, and what shape they return (field names only).
+          def rpc(name, args):
+              st, data, _, secs = call("POST", f"/rest/v1/rpc/{name}", args, token=tok)
+              shape = sorted(data.keys()) if isinstance(data, dict) else (("list, empty" if not data else "list") + (f" of {sorted(data[0].keys())}" if data and isinstance(data[0], dict) else "")) if isinstance(data, list) else type(data).__name__
+              code = (data or {}).get("code") if isinstance(data, dict) and st >= 300 else ""
+              print(f"rpc {name}: http {st} {code} {shape if st < 300 else ''} ({secs:.2f}s)")
+              return st, data
+          rpc("streak_status_simple", {"p_timezone": "Africa/Nairobi"})
+          rpc("get_circle_today", {})
+          rpc("get_leaderboard_top", {"p_season_month": time.strftime("%Y-%m"), "p_limit": 5})
+          rpc("ad_freeze_status", {"p_timezone": "Africa/Nairobi"})
+          rpc("get_leaderboard_live", {"p_scope": "world", "p_limit": 5})
+          # A two-letter code is refused by the function before it reads or writes anything.
+          st, data = rpc("join_circle_by_code", {"p_code": "ZZ"})
+          if st == 200 and isinstance(data, dict): print("  join_circle_by_code answered state:", data.get("state"))
+
+          # 3. The ledger entries this account really has: type and reason/source names with counts.
+          st, rows, _, _ = call("GET", f"/rest/v1/eco_ledger?select=type,amount,meta&user_id=eq.{uid}&order=created_at.desc&limit=1000", token=tok)
+          kinds = {}
+          for r in rows or []:
+              m = r.get("meta") or {}
+              k = (r.get("type"), m.get("reason"), m.get("source"), "amount>0" if (r.get("amount") or 0) > 0 else "amount<=0")
+              kinds[k] = kinds.get(k, 0) + 1
+          print(f"eco_ledger for this account: http {st}, {len(rows or [])} rows")
+          for k, n in sorted(kinds.items(), key=lambda x: -x[1]): print(f"  type={k[0]} reason={k[1]} source={k[2]} {k[3]}: {n}")
+          meta_keys = sorted({key for r in (rows or []) for key in (r.get("meta") or {}).keys()})
+          print("  meta keys seen:", meta_keys)
+
+          # 4. Trees: statuses and whether bookkeeping rows exist.
+          st, rows, _, _ = call("GET", f"/rest/v1/planting_records?select=status,rejection_reason,followup_due_at,followup_submitted_at&user_id=eq.{uid}&limit=500", token=tok)
+          st_counts = {}
+          for r in rows or []:
+              marker = str(r.get("rejection_reason") or "").startswith("followup_marker:")
+              k = (r.get("status"), "marker" if marker else "tree", "followup_sent" if r.get("followup_submitted_at") else "no_followup")
+              st_counts[k] = st_counts.get(k, 0) + 1
+          print(f"planting_records for this account: http {st}, {len(rows or [])} rows")
+          for k, n in sorted(st_counts.items(), key=lambda x: -x[1]): print(f"  status={k[0]} {k[1]} {k[2]}: {n}")
+
+          # 5. Other tables the app reads: reachable, and the fields it selects exist.
+          for table, cols in [
+              ("eco_balances", "balance_points"),
+              ("mining_sessions", "id,started_at,ends_at,status,mining_session_number,earned_points,boost_multiplier"),
+              ("user_mining_status", "mining_session_number,mining_day_anchor_date"),
+              ("mining_checkins", "day_key"),
+              ("profiles", "first_name,last_name,country,referral_code"),
+              ("referrals", "inviter_id,invitee_id,status"),
+          ]:
+              key = "id" if table in ("profiles",) else "user_id"
+              q = f"&{key}=eq.{uid}" if table != "referrals" else ""
+              st, rows, _, _ = call("GET", f"/rest/v1/{table}?select={cols}{q}&limit=3", token=tok)
+              print(f"{table} ({cols}): http {st}, rows {len(rows) if isinstance(rows, list) else rows and rows.get('code')}")
+          st, rows, _, _ = call("GET", f"/rest/v1/profiles?select=country&id=eq.{uid}", token=tok)
+          c = (rows or [{}])[0].get("country") if isinstance(rows, list) and rows else None
+          print("profile country stored as:", "two-letter code" if isinstance(c, str) and len(c) == 2 and c.isupper() else "a name" if c else "empty")
+          EOF

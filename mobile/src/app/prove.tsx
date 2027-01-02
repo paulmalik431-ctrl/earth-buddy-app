@@ -10,8 +10,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
 import { Button, Card, T } from '@/components/ui';
 import { useUserId } from '@/hooks/useAuth';
-import { checkInToday } from '@/hooks/useEarnSession';
+import { checkInToday } from '@/state/earn';
 import { showInterstitialAtBreak } from '@/lib/ads';
+import { proofErrorKey } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -86,8 +87,8 @@ export default function Prove() {
       if (plantingId) router.replace({ pathname: '/action/[id]', params: { id: plantingId, submitted: '1' } });
       else router.back();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setError(/duplicate|already/i.test(msg) ? t('prove.duplicate') : msg);
+      console.log(`[prove] submit failed: ${String((e as { message?: string })?.message ?? e)}`);
+      setError(t(proofErrorKey(e)));
     } finally {
       setBusy(false);
     }

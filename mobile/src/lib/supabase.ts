@@ -32,17 +32,3 @@ if (Platform.OS !== 'web') {
     else supabase.auth.stopAutoRefresh();
   });
 }
-
-/** Reads the error message an Edge Function sent back, if any. */
-export async function functionErrorMessage(error: unknown): Promise<string> {
-  const anyErr = error as { context?: Response; message?: string };
-  try {
-    if (anyErr?.context && typeof anyErr.context.json === 'function') {
-      const body = await anyErr.context.json();
-      if (body?.error) return String(body.error);
-    }
-  } catch {
-    /* fall through */
-  }
-  return anyErr?.message ?? 'Something went wrong';
-}

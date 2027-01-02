@@ -42,7 +42,7 @@ jobs:
         run: npm ci
 
       - name: Check
-        run: npx tsc --noEmit && npx eslint src
+        run: npx tsc --noEmit && npx eslint src && npm test
 
       - name: Generate native Android project
         run: npx expo prebuild --platform android --clean --no-install

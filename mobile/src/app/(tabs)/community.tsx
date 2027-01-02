@@ -1,161 +1,233 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 import { Icon } from '@/components/icons';
-import { useCircle } from '@/hooks/useCircle';
-import { Card, Row, Screen, SectionHeader, T } from '@/components/ui';
+import { Avatar, Button, Card, Row, Screen, SectionHeader, Segmented, T } from '@/components/ui';
 import { useUserId } from '@/hooks/useAuth';
-import { useWallet } from '@/hooks/useWallet';
-import { seasonMonth } from '@/lib/format';
-import { useI18n } from '@/lib/i18n';
-import { REFERRAL_REWARDS } from '@/lib/platformRules';
-import { supabase } from '@/lib/supabase';
+import { useCircle } from '@/hooks/useCircle';
+import { useProfile } from '@/hooks/useProfile';
 import { Banner } from '@/lib/ads';
+import { countryCode, countryFlag, countryName } from '@/lib/countries';
+import { ecoin } from '@/lib/format';
+import { useI18n } from '@/lib/i18n';
+import { joinByCode } from '@/lib/invites';
+import { INVITE_PERK_COPY } from '@/lib/platformRules';
+import { supabase } from '@/lib/supabase';
 import { colors, fonts } from '@/lib/theme';
 
-type Leader = { user_id: string; global_rank: number; country: string | null; total_mined: number };
+type Scope = 'friends' | 'country' | 'world';
+type Leader = { rank: number; user_id: string; first_name: string | null; country: string | null; earned: number; is_me: boolean };
+const SITE = 'https://www.ecotechnologiesgroup.com/eco-app/';
 
 export default function Community() {
-  const { t } = useI18n();
+  const { t, cur } = useI18n();
   const userId = useUserId();
-  const wallet = useWallet(1);
+  const { profile } = useProfile();
   const circle = useCircle();
-  const [leaders, setLeaders] = useState<Leader[]>([]);
-  const [code, setCode] = useState<string | null>(null);
-  const [invited, setInvited] = useState(0);
+  const [scope, setScope] = useState<Scope>('world');
+  const [leaders, setLeaders] = useState<Leader[] | null>(null);
+  // null until known; false when the backend has no live leaderboard yet.
+  const [boardOn, setBoardOn] = useState<boolean | null>(null);
+  const [codeInput, setCodeInput] = useState('');
+  const [joinState, setJoinState] = useState<{ busy: boolean; note: string | null; ok: boolean }>({ busy: false, note: null, ok: false });
   const [forUser, setForUser] = useState(userId);
   if (forUser !== userId) {
     setForUser(userId);
-    setLeaders([]);
-    setCode(null);
-    setInvited(0);
+    setLeaders(null);
+    setBoardOn(null);
   }
+  const code = profile?.referral_code ?? null;
+  const country = profile?.country ?? null;
 
-  const load = useCallback(async () => {
-    if (!userId) return;
-    const [lb, profile, refs] = await Promise.all([
-      supabase.rpc('get_leaderboard_top', { p_season_month: seasonMonth(), p_limit: 10 }),
-      supabase.from('profiles').select('referral_code').eq('id', userId).maybeSingle(),
-      supabase.from('referrals').select('id', { count: 'exact', head: true }).eq('inviter_id', userId),
-    ]);
-    setLeaders((lb.data as Leader[]) ?? []);
-    setCode((profile.data?.referral_code as string | null) ?? null);
-    setInvited(refs.count ?? 0);
-  }, [userId]);
-
-  // Loads on open and whenever the tab comes back into view.
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load]),
+  const loadBoard = useCallback(
+    async (s: Scope) => {
+      if (!userId) return;
+      const { data, error } = await supabase.rpc('get_leaderboard_live', {
+        p_scope: s,
+        // Older profiles hold a typed country name, newer ones a code: send both.
+        p_country: countryCode(country),
+        p_country_name: country ? countryName(country) : null,
+        p_limit: 25,
+      });
+      if (error) {
+        // Not deployed yet (or unreachable): say nothing rather than show an empty board forever.
+        setBoardOn((on) => on ?? false);
+        return;
+      }
+      setBoardOn(true);
+      setLeaders((data as Leader[]) ?? []);
+    },
+    [userId, country],
   );
 
-  const verified = wallet.plantings.filter((p) => p.status === 'verified').length;
-  const growing = wallet.plantings.filter((p) => !!p.followup_submitted_at).length;
+  useFocusEffect(
+    useCallback(() => {
+      loadBoard(scope).catch(() => undefined);
+    }, [loadBoard, scope]),
+  );
 
   const share = () =>
-    code &&
     Share.share({
-      message: `${REFERRAL_REWARDS ? t('community.shareMsgCode', { code }) : t('community.shareMsg')} https://www.ecotechnologiesgroup.com`,
-    });
+      message: `${code ? t('community.shareMsgCode', { code }) : t('community.shareMsg')} ${SITE}`,
+    }).catch(() => undefined);
+
+  const hasInviter = circle.friends.some((f) => f.is_inviter);
+  const join = async () => {
+    if (!codeInput.trim() || !userId) return;
+    setJoinState({ busy: true, note: null, ok: false });
+    const r = await joinByCode(codeInput, userId, code).catch(() => ({ state: 'error' as const, name: undefined }));
+    if (r.state !== 'joined') {
+      const note = { bad: t('invite.bad'), own: t('invite.own'), already: t('invite.already'), error: t('auth.genericError') }[r.state];
+      return setJoinState({ busy: false, note, ok: false });
+    }
+    setCodeInput('');
+    setJoinState({ busy: false, note: t('invite.joined', { name: r.name ?? t('community.member') }), ok: true });
+    circle.reload().catch(() => undefined);
+  };
 
   return (
     <Screen>
       <T v="title">{t('community.title')}</T>
 
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {[
-          { n: verified, label: t('community.treesVerified') },
-          { n: growing, label: t('community.followedUp') },
-          { n: invited, label: t('community.invited') },
-        ].map((s) => (
-          <Card key={s.label} style={{ flex: 1, padding: 12 }}>
-            <T v="mono" style={{ fontSize: 22, color: colors.lime }}>{s.n}</T>
-            <T v="caption">{s.label}</T>
-          </Card>
-        ))}
-      </View>
-
       <View>
         <SectionHeader title={t('circle.title')} />
-        <Card>
-          {circle.friends.length === 0 ? (
-            <Row title={t('circle.empty')} last />
-          ) : (
-            circle.friends.map((f, i) => (
-              <Row
-                key={f.friend_id}
-                title={f.first_name}
-                subtitle={`${f.active_today ? t('circle.activeToday') : t('circle.notYet')}${f.is_inviter ? ` · ${t('circle.inviter')}` : ''}`}
-                right={
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                      <Icon.Flame size={16} active={f.streak_days > 0} />
-                      <T v="mono" style={{ color: colors.muted }}>{f.streak_days}</T>
-                    </View>
-                    {!f.active_today ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t('circle.nudge')} ${f.first_name}`}
-                        onPress={() => Share.share({ message: `${t('circle.nudgeMsg', { name: f.first_name })} https://www.ecotechnologiesgroup.com` })}
-                        style={styles.nudge}
-                        hitSlop={6}
-                      >
-                        <T style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.navy }}>{t('circle.nudge')}</T>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                }
-                last={i === circle.friends.length - 1}
-              />
-            ))
-          )}
-        </Card>
-      </View>
-
-      <View>
-        <SectionHeader title={t('community.leaderboard')} />
-        <Card>
-          {leaders.length === 0 ? (
-            <Row title={t('community.noRankings')} last />
-          ) : (
-            leaders.map((l, i) => (
-              <View key={l.user_id} style={l.user_id === userId ? { backgroundColor: colors.raisedDeep } : undefined}>
-                <Row
-                  title={`${l.global_rank}. ${l.user_id === userId ? t('community.you') : l.country ?? t('community.member')}`}
-                  right={<T v="mono" style={{ color: colors.muted }}>{Number(l.total_mined).toFixed(2)}</T>}
-                  last={i === leaders.length - 1}
-                />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('community.shareLabel')} onPress={share} style={styles.person}>
+            <View style={styles.addRing}>
+              <Icon.UserPlus />
+            </View>
+            <T v="caption" style={{ fontSize: 12, color: colors.lime }}>{t('circle.invite')}</T>
+          </Pressable>
+          {circle.friends.map((f) => (
+            <Pressable
+              key={f.friend_id}
+              accessibilityRole="button"
+              accessibilityLabel={`${f.first_name}, ${f.active_today ? t('circle.activeToday') : `${t('circle.notYet')}. ${t('circle.nudge')}`}`}
+              disabled={f.active_today}
+              onPress={() => Share.share({ message: `${t('circle.nudgeMsg', { name: f.first_name })} ${SITE}` }).catch(() => undefined)}
+              style={styles.person}
+            >
+              <Avatar name={f.first_name} size={58} active={f.active_today} />
+              <T v="caption" style={{ fontSize: 12, color: colors.ink }} numberOfLines={1}>{f.first_name}</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                <Icon.Flame size={12} active={f.streak_days > 0} />
+                <T v="num" style={{ fontSize: 11, color: colors.muted }}>{f.streak_days}</T>
               </View>
-            ))
-          )}
-        </Card>
+            </Pressable>
+          ))}
+        </ScrollView>
+        {circle.friends.length === 0 ? <T v="caption" style={{ marginTop: 12 }}>{t('circle.empty')}</T> : null}
+        {circle.friends.some((f) => !f.active_today) ? <T v="caption" style={{ marginTop: 10, fontSize: 12 }}>{t('circle.nudgeHint')}</T> : null}
       </View>
 
-      <Card style={{ backgroundColor: colors.lime, padding: 18, gap: 10, borderRadius: 24 }}>
-        <T style={{ fontFamily: fonts.display, fontSize: 18, color: colors.navy }}>{t('community.inviteTitle')}</T>
-        <T style={{ fontFamily: fonts.body, fontSize: 13, color: colors.navy }}>
-          {REFERRAL_REWARDS ? t('community.inviteBonus') : t('community.inviteShare')}
+      {boardOn ? (
+        <View style={{ gap: 10 }}>
+          <SectionHeader title={t('lb.title')} />
+          <Segmented
+            value={scope}
+            onChange={(s) => {
+              setScope(s);
+              setLeaders(null);
+            }}
+            options={[
+              { value: 'world', label: t('lb.world') },
+              { value: 'country', label: country ? `${countryFlag(country)} ${countryName(country)}`.trim() : t('lb.country') },
+              { value: 'friends', label: t('lb.friends') },
+            ]}
+          />
+          <Card>
+            {leaders === null ? (
+              <Row title={t('common.loading')} last />
+            ) : leaders.length === 0 ? (
+              <View style={{ padding: 16 }}>
+                <T v="caption">{t(scope === 'friends' ? 'lb.emptyFriends' : 'lb.empty')}</T>
+              </View>
+            ) : (
+              leaders.map((l, i) => (
+                <View key={l.user_id} style={l.is_me ? { backgroundColor: colors.raisedDeep } : undefined}>
+                  <Row
+                    icon={<T v="num" style={{ color: l.rank <= 3 ? colors.lime : colors.muted, fontSize: 13 }}>{l.rank}</T>}
+                    title={l.is_me ? t('community.you') : l.first_name || t('community.member')}
+                    subtitle={l.country ? `${countryFlag(l.country)} ${countryName(l.country)}`.trim() : undefined}
+                    right={<T v="num" style={{ color: l.is_me ? colors.lime : colors.ink }}>{ecoin(l.earned, l.earned < 1 ? 4 : 2)}</T>}
+                    last={i === leaders.length - 1}
+                  />
+                </View>
+              ))
+            )}
+          </Card>
+          <T v="caption" style={{ fontSize: 12, color: colors.faint }}>{t('lb.note', { cur })}</T>
+        </View>
+      ) : null}
+
+      <Card style={{ backgroundColor: colors.lime, padding: 20, gap: 12, borderRadius: 28 }}>
+        <T style={{ fontFamily: fonts.display, fontSize: 20, color: colors.navy }}>{t('community.inviteTitle')}</T>
+        <T style={{ fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20, color: colors.navy }}>
+          {INVITE_PERK_COPY ? t('community.inviteBonus') : t('community.inviteShare')}
         </T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1, height: 44, borderRadius: 999, backgroundColor: colors.navy, justifyContent: 'center', paddingHorizontal: 16 }}>
-            <T v="mono" style={{ color: colors.lime, fontSize: 14 }}>{code ?? '…'}</T>
+          <View style={styles.code} accessibilityLabel={code ?? ''}>
+            <T style={{ fontFamily: fonts.displayBold, fontSize: 16, letterSpacing: 2, color: colors.lime }}>{code ?? '······'}</T>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('community.shareLabel')}
-            onPress={share}
-            style={{ height: 44, paddingHorizontal: 18, borderRadius: 999, borderWidth: 2, borderColor: colors.navy, justifyContent: 'center' }}
-          >
-            <T style={{ fontFamily: fonts.displayBold, fontSize: 14, color: colors.navy }}>{t('community.share')}</T>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('community.shareLabel')} onPress={share} style={styles.share}>
+            <T style={{ fontFamily: fonts.displayBold, fontSize: 15, color: colors.lime }}>{t('community.share')}</T>
           </Pressable>
         </View>
       </Card>
+
+      {!hasInviter ? (
+        <View style={{ gap: 8 }}>
+          <T v="label">{t('invite.have')}</T>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TextInput
+              accessibilityLabel={t('invite.enter')}
+              placeholder={t('invite.enter')}
+              placeholderTextColor={colors.faint}
+              value={codeInput}
+              onChangeText={setCodeInput}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={12}
+              style={styles.input}
+            />
+            <View style={{ width: 96 }}>
+              <Button kind="outline" label={t('invite.join')} onPress={join} loading={joinState.busy} disabled={codeInput.trim().length < 4} />
+            </View>
+          </View>
+          {joinState.note ? <T v="caption" style={{ color: joinState.ok ? colors.success : colors.danger }}>{joinState.note}</T> : null}
+        </View>
+      ) : null}
+
       <Banner />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  nudge: { backgroundColor: colors.lime, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  person: { width: 66, alignItems: 'center', gap: 4 },
+  addRing: {
+    width: 58,
+    height: 58,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.lime,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  code: { flex: 1, height: 52, borderRadius: 999, backgroundColor: colors.navy, justifyContent: 'center', paddingHorizontal: 20 },
+  share: { height: 52, paddingHorizontal: 24, borderRadius: 999, backgroundColor: colors.navy, justifyContent: 'center', alignItems: 'center' },
+  input: {
+    flex: 1,
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.raised,
+    color: colors.ink,
+    paddingHorizontal: 14,
+    fontFamily: fonts.bodySemi,
+    fontSize: 16,
+    letterSpacing: 1,
+  },
 });

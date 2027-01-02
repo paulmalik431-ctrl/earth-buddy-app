@@ -1,0 +1,13 @@
+{
+  "name": "eco-app-preview",
+  "private": true,
+  "type": "module",
+  "description": "Screenshots of every ECO App screen from the web build, with sample data. No account, no backend, no phone.",
+  "scripts": {
+    "build": "cd .. && npx expo export --platform web --output-dir preview/dist",
+    "shoot": "node shoot.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

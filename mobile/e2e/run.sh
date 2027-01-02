@@ -150,7 +150,9 @@ echo "screenshots: $(ls "$OUT/shots" | wc -l)" >> "$REPORT"
 grep "\[ads\]" "$OUT/logcat-full.txt" | sed 's/^.*\[ads\]/[ads]/' | sort | uniq -c > "$OUT/ads.txt"
 say "INFO  Ad events: $(tr '\n' ';' < "$OUT/ads.txt")"
 grep -q "\[ads\] banner loaded" "$OUT/logcat-full.txt" && check ok "Banner ad loads" || check no "Banner ad loads"
-grep -q "\[ads\] rewarded loaded" "$OUT/logcat-full.txt" && check ok "Rewarded ad loads" || check no "Rewarded ad loads"
+if grep -q "\[ads\] rewarded loaded" "$OUT/logcat-full.txt"; then check ok "Rewarded ad loads"
+elif [ -f "$OUT/37-rewarded-ad.png" ] || ls "$OUT" | grep -q "37-rewarded-ad"; then check no "Rewarded ad loads"
+else say "SKIP  Rewarded ad (the freeze offer was not on screen: backend function not deployed, or the account already holds 3)"; fi
 grep -q "\[ads\] app-open loaded" "$OUT/logcat-full.txt" && check ok "App-open ad loads" || check no "App-open ad loads"
 grep -q "\[ads\] app-open shown" "$OUT/logcat-full.txt" && check ok "App-open ad shows on return after a minute away" || check no "App-open ad shows on return after a minute away"
 

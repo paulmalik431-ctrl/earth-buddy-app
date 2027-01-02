@@ -41,3 +41,8 @@ example
 # generated native folders
 /ios
 /android
+
+# preview harness output
+/preview/dist
+/preview/shots
+/preview/node_modules
